@@ -5,15 +5,19 @@
  *
  * @file        godot_hud_ui_frame_rate.hpp
  * @brief       The small number of the frames per second in the upper right corner, its place, ink and tone
- * @description Operator order 2026-11-24: the frames per second stand in a corner of the screen while the game runs, as
- *              a very small number that can still be read. UiFrameRate holds the count (HudFrameRate) and draws it.
+ * @description Operator order 2026-11-24: the frames per second stand in a corner of the screen as a very small number
+ *              that can still be read. UiFrameRate holds the count (HudFrameRate) and draws it. Since
+ *              PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 row 1c it is a developer text: the view hands a scale only while
+ *              debug is on (godot_vivarium_frame_rate.cpp), and the count goes on without one.
  *
- *              THE PLACE IS THE GAP OF THE STATUS LINE: right of the battery up to the edge of the mockup's frame,
- *              on the battery's height, centred, in the size of the status line's clock. Every measure is a token of
- *              SHA the status line already has (hud_band_battery_*, hud_band_clock_size, hud_frame_width). Nothing
- *              of the HUD is drawn there and no touch lands there: the debug gear stands under it, the sky's field
- *              ends left of it. The ink is the HUD's ink; a number under the floor takes the tone of the alert. The
- *              outline in the HUD's shadow (hud_text_shadow_width) keeps it readable over a bright sky.
+ *              THE PLACE IS THE NUMBER'S OWN, IN THE TOP BAND: from hud_band_rate_x to the edge of the mockup's frame
+ *              (hud_frame_width), centred on the line hud_band_rate_y, in hud_band_rate_size. The clock and the
+ *              battery of the device that framed it before are gone (rows 1a and 1b, no replacement), so the
+ *              number keeps its old place and size by tokens of its own. keep() is that place grown by
+ *              hud_band_rate_clear (10 lg) on every side: the room no other element of the band may reach (row 1c,
+ *              read by the ring ends of U.2). The ink is the HUD's ink; a number under the floor takes the tone of
+ *              the alert. The outline in the HUD's shadow (hud_text_shadow_width) keeps it readable over a bright
+ *              sky.
  *
  *              A CANVAS ITEM OF ITS OWN. The view's canvas is drawn anew in every frame. The number is a Label under
  *              the view's node, laid again only when the number, its tone or its place changes, so the reading of the
@@ -26,7 +30,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
- * @modified    2026-11-24
+ * @modified    2026-11-28
  * @version     00.00.01.00001 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -73,6 +77,9 @@ public:
 
     const HudFrameRate& rate() const { return rate_; }
 
+    /** The number's place grown by hud_band_rate_clear, mockup units of the band zone: kept free of the band (1c). */
+    const ::godot::Rect2& keep() const { return keep_; }
+
 private:
     void lay(::godot::Node& parent);                              // the label under the view's node, once
     void place(const ::godot::Vector2& origin, float scale);      // its rectangle and its size, on a change only
@@ -83,7 +90,8 @@ private:
     ::godot::Color   ink_;
     ::godot::Color   alert_;
     ::godot::Color   shadow_;
-    ::godot::Rect2   gap_;                  // the free gap of the status line, mockup units
+    ::godot::Rect2   gap_;                  // the number's own place in the top band, mockup units
+    ::godot::Rect2   keep_;                 // gap_ grown by hud_band_rate_clear, the room kept free round it
     double           size_ = 0.0;           // type size, mockup units
     double           outline_ = 0.0;        // width of the outline, mockup units
     ::godot::Vector2 origin_;               // where the band zone's units were laid last

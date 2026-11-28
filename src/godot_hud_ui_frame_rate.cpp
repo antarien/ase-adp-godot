@@ -44,18 +44,16 @@ int32_t pixels(double units, float scale) {
 bool UiFrameRate::bind(const UiTheme& theme, double frame_budget_ms, std::string& failed) {
     double refresh_ms = 0.0;
     double frame_w = 0.0;
-    double battery_x = 0.0;
-    double battery_y = 0.0;
-    double battery_w = 0.0;
-    double battery_h = 0.0;
+    double rate_x = 0.0;
+    double rate_y = 0.0;
+    double clear = 0.0;
     const struct {
         const char* token;
         double*     out;
     } measures[] = {
-        {"hud_refresh_ms", &refresh_ms},       {"hud_frame_width", &frame_w},
-        {"hud_band_battery_x", &battery_x},    {"hud_band_battery_y", &battery_y},
-        {"hud_band_battery_w", &battery_w},    {"hud_band_battery_h", &battery_h},
-        {"hud_band_clock_size", &size_},       {"hud_text_shadow_width", &outline_},
+        {"hud_refresh_ms", &refresh_ms},  {"hud_frame_width", &frame_w},       {"hud_band_rate_x", &rate_x},
+        {"hud_band_rate_y", &rate_y},     {"hud_band_rate_size", &size_},      {"hud_band_rate_clear", &clear},
+        {"hud_text_shadow_width", &outline_},
     };
     for (const auto& entry : measures) {
         if (!theme.measure(entry.token, *entry.out) || !(*entry.out > 0.0)) {
@@ -78,14 +76,14 @@ bool UiFrameRate::bind(const UiTheme& theme, double frame_budget_ms, std::string
         failed = "hud face of the numbers";
         return false;
     }
-    const double left = battery_x + battery_w;
-    if (!(left < frame_w)) {
-        failed = "hud_frame_width";  // the battery leaves no gap to the edge
+    if (!(rate_x < frame_w)) {
+        failed = "hud_band_rate_x";  // the number's place starts beyond the frame's edge
         return false;
     }
-    // a line of twice the type's size, centred on the battery's middle: the outline of no digit is cut
-    gap_ = ::godot::Rect2(static_cast<float>(left), static_cast<float>(battery_y + battery_h / 2.0 - size_),
-                          static_cast<float>(frame_w - left), static_cast<float>(size_ * 2.0));
+    // a line of twice the type's size, centred on hud_band_rate_y: the outline of no digit is cut
+    gap_ = ::godot::Rect2(static_cast<float>(rate_x), static_cast<float>(rate_y - size_),
+                          static_cast<float>(frame_w - rate_x), static_cast<float>(size_ * 2.0));
+    keep_ = gap_.grow(static_cast<float>(clear));
     if (!rate_.configure(refresh_ms / GODOT_MS_PER_SECOND, frame_budget_ms)) {
         failed = "view.frame_budget_ms";
         return false;
