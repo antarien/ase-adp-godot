@@ -177,6 +177,53 @@ TEST_CASE("EXT_2 rows 11, 11c to 11h: the CORPO bars are half as long, their ran
           token(theme, "hud-survival-rail-health-alert", found));
 }
 
+TEST_CASE("EXT_2 rows 11a, 11b, 11i: CORPO stands as SINAIS on the right edge, its line a pearl chain to the pulse") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    bool found = false;
+    const double width = 360.0;  // the HUD frame: 720 lg, one unit is two lg
+    const double left_x = token(theme, "hud-rail-x", found);
+    REQUIRE(found);
+    const double left_label_x = token(theme, "hud-rail-label-x", found);
+    REQUIRE(found);
+    const double left_label_y = token(theme, "hud-rail-label-y", found);
+    REQUIRE(found);
+    const double right_x = token(theme, "hud-survival-rail-x", found);
+    REQUIRE(found);
+    const double right_label_x = token(theme, "hud-survival-rail-label-x", found);
+    REQUIRE(found);
+    const double right_label_y = token(theme, "hud-survival-rail-label-y", found);
+    REQUIRE(found);
+    // positive control: the left rail stands off its edge
+    CHECK(left_x > 0.0);
+    // the same distances to the right edge and to the line as SINAIS on the left, at the same height
+    CHECK(width - right_x == doctest::Approx(left_x));
+    CHECK(width - right_label_x == doctest::Approx(left_label_x));
+    CHECK(right_label_y == doctest::Approx(left_label_y));
+
+    // the pearl chain: with every row shown, no piece of line comes within a radius (half a diameter) of a glyph
+    const double top = token(theme, "hud-survival-rail-top", found);
+    REQUIRE(found);
+    const double row_y = token(theme, "hud-survival-rail-row-y", found);
+    REQUIRE(found);
+    const double step = token(theme, "hud-survival-rail-row-step", found);
+    REQUIRE(found);
+    const double glyph = token(theme, "hud-survival-rail-glyph-size", found);
+    REQUIRE(found);
+    const double pulse = token(theme, "hud-survival-rail-pulse-size", found);
+    REQUIRE(found);
+    const double gap = token(theme, "hud-survival-rail-pearl-gap", found);
+    REQUIRE(found);
+    CHECK(gap >= 1.0);
+    // the first glyph leaves room for a piece of line under the word's start of the line
+    CHECK(row_y - glyph - glyph * gap > top);
+    // two glyphs one step apart leave a piece of line between their gaps (the plan rule at 10)
+    CHECK(step - 2.0 * (glyph + glyph * gap) > 0.0);
+    // the pulse closes the chain one step under the last row, its gap clear of the last glyph's gap
+    CHECK(step - (glyph + glyph * gap) - (pulse + pulse * gap) > 0.0);
+}
+
 TEST_CASE("EXT_2 row 11f: ENERGIA reads \"99 %\" like every other share row, in every language") {
     const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
     for (const char* language : {"de", "en", "pt-br"}) {

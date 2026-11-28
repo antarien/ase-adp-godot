@@ -9,9 +9,11 @@
  *              s.html 193 to 210, element S1). The counterpart of the rail of signs SINAIS (UiEdgeRail) on the
  *              opposite edge. The mockup draws:
  *
- *                line     a vertical line at hud_survival_rail_x from hud_survival_rail_top to
- *                         hud_survival_rail_bottom in OVERLAY_INK_FAINT (--hud3), at the line width hud_line
- *                label    the word survival.body.label (CORPO) start-anchored at (hud_survival_rail_x,
+ *                line     a vertical line at hud_survival_rail_x from hud_survival_rail_top, at most to
+ *                         hud_survival_rail_bottom, in OVERLAY_INK_FAINT (--hud3), at the line width hud_line, as a
+ *                         pearl chain (EXT_2 rows 11b, 11i): broken hud_survival_rail_pearl_gap radii before and
+ *                         after each shown row's glyph and the pulse, which closes it at the bottom
+ *                label    the word survival.body.label (CORPO) start-anchored at (hud_survival_rail_label_x,
  *                         hud_survival_rail_label_y), size hud_survival_rail_label_size, turned by
  *                         hud_survival_rail_label_turn degrees about that point, in OVERLAY_INK_SOFT (--hud2)
  *                rows     one row per body quantity that counts for the figure, in the order heat, hunger, thirst,
@@ -29,7 +31,7 @@
  *                           number  the row's value in the data font at (hud_survival_rail_number_x,
  *                                   y + hud_survival_rail_text_dy), size hud_survival_rail_number_size, in
  *                                   OVERLAY_INK_SOFT
- *                pulse    hud_survival_glyph_pulse at (x, hud_survival_rail_pulse_y), size
+ *                pulse    hud_survival_glyph_pulse at x right under the last shown row (one row step below it), size
  *                         hud_survival_rail_pulse_size, in OVERLAY_INK (--hud) while at least one row shows,
  *                         otherwise OVERLAY_INK_SOFT: at rest the rail is its line, its word and its pulse
  *
@@ -219,7 +221,8 @@ private:
     ::godot::Color alert_;           // DOMAIN_ALERT
     double x_ = 0.0;                 // hud_survival_rail_x
     double top_ = 0.0;               // hud_survival_rail_top
-    double bottom_ = 0.0;            // hud_survival_rail_bottom
+    double bottom_ = 0.0;            // hud_survival_rail_bottom: the line's foot, never passed
+    double label_x_ = 0.0;           // hud_survival_rail_label_x: the word's column, at the right edge as hud_rail_label_x at the left
     double label_y_ = 0.0;           // hud_survival_rail_label_y
     double label_size_ = 0.0;        // hud_survival_rail_label_size
     double label_turn_ = 0.0;        // hud_survival_rail_label_turn
@@ -248,7 +251,7 @@ private:
     double number_x_ = 0.0;          // hud_survival_rail_number_x
     double number_size_ = 0.0;       // hud_survival_rail_number_size
     double text_gap_ = 0.0;          // hud_survival_rail_text_gap: the least room between number and word
-    double pulse_y_ = 0.0;           // hud_survival_rail_pulse_y
+    double pearl_gap_ = 0.0;         // hud_survival_rail_pearl_gap: the line's gap before and after a pearl, in radii
     double pulse_size_ = 0.0;        // hud_survival_rail_pulse_size
     double level_full_ = 0.0;        // hud_survival_rail_level_full
     double stress_onset_ = 0.0;      // hud_survival_rail_stress_onset

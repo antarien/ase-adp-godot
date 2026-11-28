@@ -95,6 +95,7 @@ bool SurvivalBodyRail::bind(const UiTheme& theme, std::string& failed) {
     if (!read_token(theme, "hud_survival_rail_x", x_, failed) ||
         !read_token(theme, "hud_survival_rail_top", top_, failed) ||
         !read_token(theme, "hud_survival_rail_bottom", bottom_, failed) ||
+        !read_token(theme, "hud_survival_rail_label_x", label_x_, failed) ||
         !read_token(theme, "hud_survival_rail_label_y", label_y_, failed) ||
         !read_token(theme, "hud_survival_rail_label_size", label_size_, failed) ||
         !read_token(theme, "hud_survival_rail_label_turn", label_turn_, failed) ||
@@ -122,7 +123,7 @@ bool SurvivalBodyRail::bind(const UiTheme& theme, std::string& failed) {
         !read_token(theme, "hud_survival_rail_number_x", number_x_, failed) ||
         !read_token(theme, "hud_survival_rail_number_size", number_size_, failed) ||
         !read_token(theme, "hud_survival_rail_text_gap", text_gap_, failed) ||
-        !read_token(theme, "hud_survival_rail_pulse_y", pulse_y_, failed) ||
+        !read_token(theme, "hud_survival_rail_pearl_gap", pearl_gap_, failed) ||
         !read_token(theme, "hud_survival_rail_pulse_size", pulse_size_, failed) ||
         !read_token(theme, "hud_survival_rail_level_full", level_full_, failed) ||
         !read_token(theme, "hud_survival_rail_stress_onset", stress_onset_, failed) ||
@@ -337,15 +338,32 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
         return;
     }
     canvas.draw_set_transform_matrix(frame);
-    // L([[x, top], [x, bottom]], {col: --hud3}): the rail's line, outside the rows' fade.
-    ::godot::PackedVector2Array rail;
-    rail.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(top_)));
-    rail.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(bottom_)));
-    svg_polyline_round(canvas, frame, rail, faint_, line_.width());
+    // THE LINE IS A PEARL CHAIN (EXT_2 rows 11, 11b, 11i, plan rule at 10 and T03): it begins under the word CORPO at
+    // top, runs through no symbol and stops hud_survival_rail_pearl_gap radii (half a diameter) before each and
+    // goes on as far after it; the symbols are the shown rows' glyphs and, as the lowest pearl, the pulse right
+    // under the last row. The gaps follow the rows as they come and go; the line never passes the rail's foot.
+    const double pulse_y = row_y_ + row_step_ * static_cast<double>(shown_);
+    double cursor = top_;
+    const auto pearl = [&](double centre, double radius) {
+        const double gap = radius * pearl_gap_;
+        const double end = ase::math::min(centre - radius - gap, bottom_);
+        if (end > cursor) {
+            ::godot::PackedVector2Array piece;
+            piece.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(cursor)));
+            piece.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(end)));
+            svg_polyline_round(canvas, frame, piece, faint_, line_.width());
+        }
+        cursor = centre + radius + gap;
+    };
+    for (size_t index = 0; index < shown_; ++index) {
+        pearl(row_y_ + row_step_ * static_cast<double>(index), glyph_size_);  // a glyph spans one size about its centre
+    }
+    pearl(pulse_y, pulse_size_);
 
-    // T(x, label_y, 'CORPO', {z, a: start, tr: rotate(turn x label_y), col: --hud2})
+    // T(label_x, label_y, 'CORPO', {z, a: start, tr: rotate(turn x label_y), col: --hud2}): the counterpart of SINAIS
+    // on the right edge (EXT_2 row 11a): the same height, the same distances to its edge and to its line
     UiTextPlace word;
-    word.at = ::godot::Vector2(static_cast<float>(x_), static_cast<float>(label_y_));
+    word.at = ::godot::Vector2(static_cast<float>(label_x_), static_cast<float>(label_y_));
     word.size = label_size_;
     word.anchor = GODOT_TEXT_ANCHOR_START;
     word.bare = true;  // s.html T writes class o.c without sh: no outline
@@ -436,7 +454,7 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     // longer on a fixed y (EXT_2 row 11i, Jan 27.11. 18:35)
     canvas.draw_set_transform_matrix(frame);
     // GL.pulse is one open L() line: round ends and round knees, as every open stroke.
-    stroke_glyph(canvas, frame, pulse_, ::godot::Vector2(static_cast<float>(x_), static_cast<float>(pulse_y_)),
+    stroke_glyph(canvas, frame, pulse_, ::godot::Vector2(static_cast<float>(x_), static_cast<float>(pulse_y)),
                  pulse_size_, shown_ > 0 ? ink_ : soft_, glyph_line_, 0.0);
 }
 
