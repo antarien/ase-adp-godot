@@ -372,7 +372,6 @@ add_library(ase-adp-godot SHARED
     src/godot_hud_survival_spoil_ring.cpp # SurvivalSpoilRing: the ring ESTRAGO around the food of the bag, closing as the food spoils (usecase:101440, U07)
     src/godot_hud_survival_water_mark.cpp # SurvivalWaterMark: the drop at the bag, ÁGUA TURVA while the figure is poisoned (usecase:101440, U08)
     src/godot_hud_survival_view.cpp     # SurvivalView: the eight survival marks U01 to U08 bound and drawn as one part of VivariumHud (usecase:101440)
-    src/godot_hud_ui_glyph_chain.cpp    # UiGlyphChain: the day's phases on the sky band with daylight and the wandering sun or moon (usecase:101440, 06.3)
     src/godot_hud_ui_item_shadow.cpp    # UiItemShadow: the drop-shadow of a thing's drawing, its mask blurred by a Gaussian and kept as a texture (usecase:101440, 06.3)
     src/godot_hud_ui_activity_art.cpp   # UiActivityArt: the thirteen activity symbols read from activity_art.json, no fallback (usecase:101440, MIG_ASE_SKILL_RSM B7)
     src/godot_hud_ui_item_sprite.cpp    # UiItemSprite: a carried thing's SVG paths from item_art.json, fitted into its box with fill, stroke and level (usecase:101440, 06.3)

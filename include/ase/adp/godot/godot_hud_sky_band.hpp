@@ -15,12 +15,11 @@
  *              hud_band_battery_fill_w by hud_band_battery_fill_h hud_band_battery_fill_inset inside it in
  *              OVERLAY_INK_LEVEL.
  *
- *              THE DAY. UiGlyphChain with the phases of the day (texts.hud.phases.*), their hours, the current
- *              phase, the clock's hour, sunrise, sunset and night. The date line texts.hud.band_date with VEC,
- *              LUN, TUM and the hour to hud_band_decimals in class d at (hud_band_date_x, hud_band_date_y), size
- *              hud_band_date_size, in OVERLAY_INK_SOFT. The season's word texts.hud.seasons.<n> in class t at
- *              (hud_band_season_x, hud_band_season_y), size hud_band_season_size, anchored at its end, in the
- *              season's own colour SEASON_*.
+ *              THE SUN. ICON_SUN in DOMAIN_CUT, at night ICON_MOON in DOMAIN_SKY, at the clock's hour on the
+ *              band's hour axis: (hud_band_sun_x + hour * hud_band_sun_step, hud_band_sun_y), size
+ *              hud_band_sun_size (EXT_2 row 4b). The phase chain (row 4a), the date line (row 7) and the season
+ *              word (row 8a) are gone: the sky arc's day ring, the SURA date and the year ring show them, and
+ *              their place stays free.
  *
  *              THE WEATHER. The glyph texts.hud.weather_glyph.<kind>.day or .night in DOMAIN_SKY centred at
  *              (hud_band_weather_x, hud_band_weather_y), size hud_band_weather_size. From perception
@@ -42,14 +41,9 @@
  *              it is the device's clock, so the unit reads it from Godot's Time, never from the clock record.
  *              The battery is drawn as the mockup draws it: the level rect of its tokens.
  *
- *              BRIDGE GAP N0460. Sunrise, sunset, the light hours and the season come from the day record
- *              flora.day.v1 (sunrise_h, sunset_h, daylight_h from CAL_DAYLIGHT_DURATION, season from
- *              CAL_SEASON), the hour each phase begins from the six records of flora.phase.v1 (period, start_h:
- *              0 for ASO, else TIM_CONST_PERIOD_BND_*). GodotHostResourceManager::read_snapshot reads them into
- *              VivariumClockView::day_known and phases_known, the bridge fills phase_starts, sunrise, sunset
- *              and season, and the night is the sky port's sun_y. The date, the chain and the season word are
- *              always drawn in full from that frame: while a port files no record the bridge writes the
- *              mockup's values from hud_bridge_clock_* of SHA and logs the gap once on its edge
+ *              BRIDGE GAP N0460. The clock's hour comes from the clock record, the night from the sky port's
+ *              sun_y. The sun is always drawn in full from that frame: while a port files no record the bridge
+ *              writes the mockup's values from hud_bridge_clock_* of SHA and logs the gap once on its edge
  *              (godot_vivarium_hud_bridge.cpp, bridge_clock); the band never asks whether a port delivered.
  *
  *              BRIDGE GAP N0449. The kind of weather, the temperature and the wind come from sky.weather.v1.
@@ -74,7 +68,6 @@
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
-#include <ase/adp/godot/godot_hud_ui_glyph_chain.hpp>
 #include <ase/adp/godot/godot_hud_ui_icon_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
@@ -99,12 +92,7 @@ struct SkyBandFrame {
     double hour = 0.0;                   // the clock's hour (HOR)
     int32_t period = 0;                  // the current phase, GODOT_PERIOD_FIRST .. GODOT_PERIOD_LAST
 
-    std::vector<double> phase_starts;    // the hour each phase begins, in the order of GODOT_PERIOD_*
-    double hours_per_day = 0.0;          // where the last phase ends
-    double sunrise = 0.0;                // the hour the sun rises
-    double sunset = 0.0;                 // the hour the sun sets
-    bool night = false;                  // the sun is under the horizon
-    int32_t season = 0;                  // the season, the index of texts.hud.seasons.*
+    bool night = false;                  // the sun is under the horizon: the moon stands at the hour (row 4b)
 
     const char* weather_kind = nullptr;  // the weather key of the port or of the bridge (GODOT_HUD_WEATHER_*), N0449
     double temperature = 0.0;            // the temperature of the port
@@ -148,7 +136,7 @@ private:
     bool draw_status(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
                      std::string& failed);
 
-    /** The chain of the day and the season's word from the frame; a missing day record is logged as N0460. */
+    /** The sun or the moon at the clock's hour (EXT_2 row 4b). */
     bool draw_day(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
                   std::string& failed);
 

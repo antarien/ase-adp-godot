@@ -265,14 +265,6 @@ bool VivariumView::fill_hud(std::string& failed) {
     band.tum = static_cast<uint32_t>(clock.month_day);
     band.hour = clock.hour;
     band.period = static_cast<int32_t>(clock.period);
-    // The day record (N0460, flora.day.v1) with sunrise, sunset and the season, and the phase records
-    // (flora.phase.v1) with the hour each phase begins, in the order of GODOT_PERIOD_*; the last phase ends where
-    // ase-time's day ends.
-    band.phase_starts = clock.phase_start_h;
-    band.hours_per_day = clock.hours_per_day;
-    band.sunrise = clock.sunrise_h;
-    band.sunset = clock.sunset_h;
-    band.season = static_cast<int32_t>(clock.season);
     // Night as the last sample read it from ase-pl-sky's sun (hud_state_.hud_shown_.night).
     band.night = hud_state_.hud_shown_.night;
     band.elapsed = hud_state_.hud_clock_;

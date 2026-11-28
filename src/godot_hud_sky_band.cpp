@@ -45,7 +45,6 @@ namespace ase::adp::godot {
 
 
 bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
-    phases_.clear();
     for (const std::pair<const char*, double*>& slot : std::initializer_list<std::pair<const char*, double*>>{
              {"hud_band_clock_x", &clock_x_},
              {"hud_band_clock_y", &clock_y_},
