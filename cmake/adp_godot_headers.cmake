@@ -12,12 +12,12 @@ ASE ADAPTER BUILD GROUP
 
 @module      ase-adp-godot
 @layer       adapter (3rd-party isolation, consumed by L5 clients)
-@actor       Unit Lifecycle Conductor (UNITLIFCON)
-@usecase     usecase:100653 - publish the module catalog
+@actor       Tier Build Orchestrator (TIERBUIORC)
+@usecase     usecase:100035 - compile used headers
 @design      DSGN_021
 @created     2026-11-21
-@modified    2026-11-25
-@version     00.00.27.00027 [refine]
+@modified    2026-11-28
+@version     00.00.28.00028 [refine]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
