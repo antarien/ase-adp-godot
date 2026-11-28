@@ -123,12 +123,6 @@ struct SkyBandWeatherGlyph {
     UiIcon night;      // texts.hud.weather_glyph.<kind>.night
 };
 
-/** The word and the colour of one season. */
-struct SkyBandSeason {
-    std::vector<HudRun> word;  // texts.hud.seasons.<n>
-    ::godot::Color color;      // SEASON_*
-};
-
 /** The sky band. */
 class SkyBand {
 public:
@@ -196,12 +190,6 @@ private:
     double wind_text_x_ = 0.0;          // hud_band_wind_text_x
     double wind_text_y_ = 0.0;          // hud_band_wind_text_y
     double wind_text_size_ = 0.0;       // hud_band_wind_text_size
-    double date_x_ = 0.0;               // hud_band_date_x
-    double date_y_ = 0.0;               // hud_band_date_y
-    double date_size_ = 0.0;            // hud_band_date_size
-    double season_x_ = 0.0;             // hud_band_season_x
-    double season_y_ = 0.0;             // hud_band_season_y
-    double season_size_ = 0.0;          // hud_band_season_size
     double hit_x_ = 0.0;                // hud_band_hit_x
     double hit_y_ = 0.0;                // hud_band_hit_y
     double hit_w_ = 0.0;                // hud_band_hit_w
@@ -223,13 +211,9 @@ private:
     std::vector<HudRun> clock_words_;          // texts.hud.band_clock
     std::vector<HudRun> temp_words_;           // texts.hud.band_temp
     std::vector<HudRun> wind_words_;           // texts.hud.band_wind
-    std::vector<HudRun> date_words_;           // texts.hud.band_date
-    std::vector<std::string> phase_labels_;    // texts.hud.phases.*, in the order of GODOT_PERIOD_*
-    std::vector<SkyBandSeason> seasons_;       // texts.hud.seasons.* with SEASON_*, in the order of the year
     std::vector<SkyBandWeatherGlyph> weather_; // one per kind of weather
 
-    UiGlyphChain chain_;   // the day's phases with the sun or moon
-    UiIcon sun_;           // ICON_SUN: the body at the clock's hour while the sun is up (row 4b of EXT_2)
+    UiIcon sun_;          // ICON_SUN: the body at the clock's hour while the sun is up (row 4b of EXT_2)
     UiIcon moon_;          // ICON_MOON: the body at the clock's hour while the sun is under the horizon
     double sun_x_ = 0.0;     // hud_band_sun_x: where HORAX 0 stands
     double sun_step_ = 0.0;  // hud_band_sun_step: the distance of one HORAX
@@ -241,10 +225,6 @@ private:
     UiTextBlock clock_;    // class d
     UiTextBlock temp_;     // class d
     UiTextBlock wind_;     // class d
-    UiTextBlock date_;     // class d
-    UiTextBlock season_;   // class t
-
-    std::vector<UiGlyphChainPhase> phases_;  // the chain's phases of this frame
 };
 
 }  // namespace ase::adp::godot
