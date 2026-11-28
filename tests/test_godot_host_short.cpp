@@ -9,8 +9,10 @@
  *              days to the seedling bound when its growth time ends. ase-phytomer files them (PHY_SIZE_SHRT_D),
  *              ase-plant publishes them for the stand (PLT_GROW_SHRT_D), ase-pl-flora files them on the forecast
  *              record, and GodotHostResourceManager keeps them per patch (stage_short_d). The case pours the seed
- *              until its shoot stands and waits until the forecast port answers for CRESCENDO: an hour or a lack,
- *              never neither. For this birch the answer is the lack, and it carries no hour beside it.
+ *              until its shoot stands, moves the clock one game day ahead through the seek port (the apex gets its
+ *              sun factor and level only in the cycle of a whole day), and waits until the forecast port answers for
+ *              CRESCENDO: an hour or a lack, never neither. For this birch the answer is the lack, and it carries no
+ *              hour beside it.
  *
  *              ONE GAME HOST PER RUN, in its own executable beside the others of the bundle. THE PATCH IS THE
  *              CLIENT'S OWN: the shared configuration of the bundle tests lays arosaruebe on seed 1 + place
@@ -23,14 +25,15 @@
  * @usecase     usecase:6592 - time growth by age
  * @actor       VPS Basic Growth Time (VPSGROWTHTIME)
  * @created     2026-11-27
- * @modified    2026-11-27
- * @version     00.00.01.00001 [init]
+ * @modified    2026-11-28
+ * @version     00.00.47.00047 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include "test_godot_host_figure_support.hpp"
 #include "test_godot_host_support.hpp"
 
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
@@ -97,6 +100,18 @@ TEST_CASE("D2676: the forecast port reports CRESCENDO unreachable for the birch 
         }
     }
     REQUIRE(!resources.get_organs(GODOT_ORGAN_SEGMENT).empty());
+
+    // The lack is measured from the apex of the shoot, and ase-phytomer lays its sun factor and its level only in the
+    // cycle of a whole game day (PhytomerClkTickTag); the cycle of the sprout files no PHY_SIZE_SHRT_D yet. A game day
+    // is far more than the bound of frames at the default pace, so the case moves the clock one day ahead through
+    // the seek port as a player in the debug mode would, and ase-time answers it.
+    const VivariumClockView& clock = resources.get_clock();
+    REQUIRE(clock.seconds_per_hour > 0.0);
+    REQUIRE(clock.hours_per_day > 0.0);
+    const double target_h = clock.elapsed_s / clock.seconds_per_hour + clock.hours_per_day;
+    REQUIRE(resources.seek(1.0, GODOT_SEEK_FORM_NONE, clock.hours_per_day, GODOT_SEEK_FORM_NONE) ==
+            ase::kernel::HostStatusOk);
+    (void)test::await_hour(resources, target_h);
 
     for (uint32_t frame = 0u; frame < kBoundFrames && !answered(resources, patch_at(resources, kBirchPlace)); ++frame) {
         advance_frames(resources, 1u);
