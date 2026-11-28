@@ -12,7 +12,7 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.02.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -179,6 +179,20 @@ void activity_band_step(const ActivityBandInput& in, double hold_seconds, Activi
     if (!state.pinned && state.shows == GODOT_RSM_BAND_BARS && quiet) {
         state.shows = GODOT_RSM_BAND_SLOTS;  // the bars stood still for the hold: the slots return
     }
+}
+
+bool activity_switch_covered(const ActivityRect& toggle, const std::vector<ActivityRect>& covers) {
+    if (toggle.w <= 0.0 || toggle.h <= 0.0) {
+        return false;
+    }
+    bool covered = false;
+    for (const ActivityRect& chip : covers) {
+        const bool wide = chip.w > 0.0 && chip.h > 0.0;
+        const bool across = chip.x < toggle.x + toggle.w && toggle.x < chip.x + chip.w;
+        const bool along = chip.y < toggle.y + toggle.h && toggle.y < chip.y + chip.h;
+        covered = covered || (wide && across && along);
+    }
+    return covered;
 }
 
 }  // namespace ase::adp::godot

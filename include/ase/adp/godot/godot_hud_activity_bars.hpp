@@ -36,7 +36,7 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.02.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -121,5 +121,16 @@ uint64_t activity_bars_sign(const std::vector<ActivityBar>& ordered);
 
 /** The band after the frame `in`, held `hold_seconds` by the bars after their last change, in `state`. */
 void activity_band_step(const ActivityBandInput& in, double hold_seconds, ActivityBandState& state);
+
+/** A rect in the mockup's units under the hand's frame: the band switch or a verb chip of the hand. */
+struct ActivityRect {
+    double x = 0.0;
+    double y = 0.0;
+    double w = 0.0;
+    double h = 0.0;
+};
+
+/** Whether a chip of `covers` overlaps the switch `toggle` (B1020): touching edges do not, an empty rect never does. */
+bool activity_switch_covered(const ActivityRect& toggle, const std::vector<ActivityRect>& covers);
 
 }  // namespace ase::adp::godot

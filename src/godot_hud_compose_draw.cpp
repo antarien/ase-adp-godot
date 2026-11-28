@@ -21,7 +21,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -251,6 +251,15 @@ bool VivariumHud::draw_inventory(UiPen& canvas, const ::godot::Transform2D& fram
     // the tool in the hand, hidden or not; a thing lifted by a drag has left the hand. They draw the band switch too.
     now.bars.held = press_.down && same(press_.hit.act, GODOT_RSM_ACT_BARS) ? press_.hit.index : GODOT_RSM_ACTION_NONE;
     now.bars.hand = now.hand.thing != nullptr && !now.hand.dragged ? now.hand.thing->id : std::string();
+    // The verb chips the hand drew this frame (B1020): the band switch yields where one overlaps it, so the tap on
+    // the top chip of the verb arc chooses the verb; a hidden hand drew no chip.
+    now.bars.covers.clear();
+    if (slots) {
+        for (const std::pair<std::string, ::godot::Rect2>& chip : hand_.place().verbs) {
+            now.bars.covers.push_back(ActivityRect{chip.second.position.x, chip.second.position.y, chip.second.size.x,
+                                                   chip.second.size.y});
+        }
+    }
     if (!bars_.draw(canvas, hand, now.bars, failed)) {
         return false;
     }

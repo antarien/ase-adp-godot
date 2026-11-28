@@ -32,6 +32,10 @@
  *              BagIcon stand hidden; on the slots they stand in the strip above. THE SWITCH stands in the gap of the
  *              dividers over the hand (hud_band_switch_*) while there is a bar to turn to; it names the content a tap
  *              turns the band to (texts.hud.band.slots, texts.hud.band.bars), switch_hit() answers the tap.
+ *              THE SWITCH YIELDS TO THE VERB CHIPS: the top chip of the hand's verb arc (r 52 over the hand) stands in
+ *              the same gap; where a chip the hand drew this frame (ActivityBarsFrame::covers) overlaps the switch, the
+ *              switch is neither drawn nor hit, so the tap chooses the verb (register B1020, run
+ *              rsm_20261128-173942: the tap on amontoar reached the switch).
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -40,7 +44,7 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.02.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -70,6 +74,7 @@ struct ActivityBarsFrame {
     std::vector<ActivityBar> bars;     // avatar.skill.bar.v1 of the led figure as the port laid it, written by the view
     std::string hand;                  // the item in the hand (HandThing::id), set by the HUD; empty while the hand is free
     uint32_t held = UINT32_MAX;        // the action of the bar a finger holds, set by the HUD; GODOT_RSM_ACTION_NONE: none
+    std::vector<ActivityRect> covers;  // the verb chips the hand drew this frame (HandThingPlace::verbs), set by the HUD: the switch yields where one overlaps it
 };
 
 /** One action of hud.bars: the colour of its domain and the items whose holding lights it. */

@@ -12,7 +12,7 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.02.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -243,8 +243,10 @@ bool ActivityBars::draw(UiPen& canvas, const ::godot::Transform2D& frame, const 
     // THE ROW STANDS ALWAYS, as the volume bars of the prototype (VolumeBarManager): the foot dashes of the
     // GODOT_RSM_BARS_MAX places stand before the first slice of the led figure too, so the row is seen; a bar grows
     // on its dash once the port names its slice. The switch stands only beside bars: without one the band has
-    // nothing to turn to (activity_band_step).
-    if (!places_.empty()) {
+    // nothing to turn to (activity_band_step). It yields to a verb chip of the hand over it (B1020): drawn over the
+    // chip it would take the chip's tap, so where one overlaps it the switch is neither drawn nor hit.
+    const ActivityRect toggle{switch_.position.x, switch_.position.y, switch_.size.x, switch_.size.y};
+    if (!places_.empty() && !activity_switch_covered(toggle, now.covers)) {
         draw_toggle(canvas, frame, band_.shows);
     }
     const ActivityBarsLayout& row = *drawn_layout_;
