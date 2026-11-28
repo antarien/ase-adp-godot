@@ -356,6 +356,7 @@ bool SignMarker::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Si
     reading.places = &now.places;
     reading.opened = now.opened;
     reading.still = now.still;
+    reading.debug_on = now.debug_on;
     return reading_.draw(canvas, frame, reading, failed);
 }
 

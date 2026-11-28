@@ -66,6 +66,7 @@ struct CalendarSheetFrame {
     HourglassFrame glass;         // the hourglass
     double elapsed = 0.0;         // seconds since the sheet opened
     bool still = false;           // every motion held
+    bool debug_on = false;        // the debug switch is on: the case line stands (EXT_2 R4)
     HudCover cover;               // the surface the dim reaches, set by the HUD
 };
 

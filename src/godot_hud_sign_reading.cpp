@@ -410,6 +410,9 @@ bool SignReading::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
             return false;
         }
         yy += numbers_step_;
+    }
+    // The case line is developer text (EXT_2 R4): it stands only while the debug switch is on.
+    if (now.debug_on && now.level >= level_numbers_) {
         if (!case_.set(sign.case_words, failed)) {
             return false;
         }

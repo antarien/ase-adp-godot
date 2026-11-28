@@ -102,6 +102,7 @@ struct SignReadingFrame {
     const std::vector<SignPlace>* places = nullptr;  // where each item in possession lies
     double opened = 0.0;                      // seconds since the sign opened
     bool still = false;                       // every motion held
+    bool debug_on = false;                    // the debug switch is on: the case line stands (EXT_2 R4)
 };
 
 /** The reading of the open sign. */

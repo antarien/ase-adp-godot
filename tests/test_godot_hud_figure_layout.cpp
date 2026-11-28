@@ -70,8 +70,6 @@ TEST_CASE("07.1 B0352: the tap square of cam.mode covers no row of the band") {
     REQUIRE(found);
     const double switch_hit = token(theme, "hud-figure-switch-hit", found);  // half the side of its tap square
     REQUIRE(found);
-    const double season_x = token(theme, "hud-band-season-x", found);  // the season word ends here, right-aligned
-    REQUIRE(found);
     const double sky_x = token(theme, "hud-band-hit-x", found);
     REQUIRE(found);
     const double sky_y = token(theme, "hud-band-hit-y", found);
@@ -91,8 +89,7 @@ TEST_CASE("07.1 B0352: the tap square of cam.mode covers no row of the band") {
     // positive control: the measures are read, a square of no side would pass every check below
     CHECK(switch_hit > 0.0);
 
-    // the season word ends at season_x; the square begins right of it
-    CHECK(left > season_x);
+    // the season word of the band is gone (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 row 8a): the year ring shows it
     // the sky field reaches to sky_x + sky_w; the square begins right of it or stands below it
     CHECK((left >= sky_x + sky_w || top >= sky_y + sky_h));
     // the debug switch's square ends half its side under its centre; the square of cam.mode begins under it

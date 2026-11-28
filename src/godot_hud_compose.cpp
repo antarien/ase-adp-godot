@@ -309,6 +309,8 @@ void VivariumHud::fill(VivariumHudFrame& now) const {
     now.trail.debug_on = debug_on_;
     now.sheet.year.level = shown_.level;
     now.sheet.forecast.level = shown_.level;
+    now.sheet.debug_on = debug_on_;
+    now.signs.debug_on = debug_on_;
 
     now.terrain.reticle.verb = verb_;
     now.debug.open = drawer_open_;

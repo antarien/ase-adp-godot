@@ -100,11 +100,14 @@ bool CalendarSheet::draw(UiPen& canvas, const ::godot::Transform2D& frame,
     text.elapsed = now.elapsed;
     text.still = now.still;
     title_.draw(canvas, frame, text);
-    UiTextPlace line = text;
-    line.at = ::godot::Vector2(static_cast<float>(x_), static_cast<float>(case_y_));
-    line.size = case_size_;
-    line.color = faint_;
-    case_.draw(canvas, frame, line);
+    // The case line is developer text (EXT_2 R4): it stands only while the debug switch is on.
+    if (now.debug_on) {
+        UiTextPlace line = text;
+        line.at = ::godot::Vector2(static_cast<float>(x_), static_cast<float>(case_y_));
+        line.size = case_size_;
+        line.color = faint_;
+        case_.draw(canvas, frame, line);
+    }
     close_.draw(canvas, frame, ::godot::Vector2(static_cast<float>(close_x_), static_cast<float>(close_y_)),
                 close_size_, soft_, 1.0);
 

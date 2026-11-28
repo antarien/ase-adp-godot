@@ -86,6 +86,7 @@ struct SignMarkerFrame {
     double elapsed = 0.0;                 // seconds since the signs appeared
     double opened = 0.0;                  // seconds since the open sign opened
     bool still = false;                   // every motion held
+    bool debug_on = false;                // the debug switch is on: the reading shows its case line (EXT_2 R4)
 };
 
 /** What a tap on the signs hit. */
