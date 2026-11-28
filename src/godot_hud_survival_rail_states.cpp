@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-21
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -24,6 +24,7 @@
 #include <ase/adp/godot/godot_hud_survival_rail_states.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
+#include <ase/math/math.hpp>
 
 #include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -162,6 +163,28 @@ bool SurvivalRailStates::set(const SurvivalBodyFrame& body, std::string& failed)
     return true;
 }
 
+void SurvivalRailStates::place(const UiEdgeRail& rail, std::vector<UiEdgeRailPearl>& pearls) {
+    // THE STATES FOLLOW THE SIGNS (EXT_2 rows 10, 10c, Jan 27.11. 18:56): the first stands at hud_rail_state_y, each
+    // further one a state step lower, and every one at least as low as the rail's pearl chain asks under the point
+    // above it, a sign or a state; under three signs and more they no longer stand on the signs (EXT_2 row 10c).
+    const size_t signs = pearls.size();
+    double floor = y_;
+    first_at_ = y_;
+    for (State* walked : {&poison_, &bleed_, &emaciated_, &rested_}) {
+        State& state = *walked;
+        if (!state.shown) {
+            continue;
+        }
+        UiEdgeRailPearl pearl;
+        pearl.radius = state.alert ? ase::math::max(radius_, pulse_radius_) : radius_;
+        pearl.y = pearls.empty() ? floor : ase::math::max(floor, rail.next(pearls.back(), pearl.radius));
+        first_at_ = pearls.size() == signs ? pearl.y : first_at_;
+        state.at = pearl.y;
+        pearls.push_back(pearl);
+        floor = pearl.y + step_;
+    }
+}
+
 void SurvivalRailStates::stroke(UiPen& canvas, const ::godot::Transform2D& frame,
                                 const std::vector<UiSvgOutline>& outlines, const ::godot::Vector2& centre, double size,
                                 const ::godot::Color& color, double width) const {
@@ -190,20 +213,20 @@ void SurvivalRailStates::draw(UiPen& canvas, const ::godot::Transform2D& frame, 
         alerts += walked->shown && walked->alert ? 1.0 : 0.0;
     }
     if (alerts > 0.0) {
-        canvas.draw_rect(::godot::Rect2(static_cast<float>(alert_x_), static_cast<float>(alert_y_),
+        // the bar keeps its distance to the first shown state where the pearl chain moved that state down
+        canvas.draw_rect(::godot::Rect2(static_cast<float>(alert_x_), static_cast<float>(alert_y_ + first_at_ - y_),
                                         static_cast<float>(alert_w_),
                                         static_cast<float>(alert_base_ + alerts * alert_step_)),
                          alert_);
     }
     // list.forEach((g, i) => <g class="fade"> C(x, y, r, {col: c, fill: c}), the pulse, GL[g.g](glyph_x, y, k, c)).
     const double share = fade_.progress(elapsed, 0.0, still);
-    double place = 0.0;
     for (const State* walked : {&poison_, &bleed_, &emaciated_, &rested_}) {
         const State& state = *walked;
         if (!state.shown) {
             continue;
         }
-        const double y = y_ + place * step_;
+        const double y = state.at;  // laid by place() on the rail's pearl chain this frame
         const ::godot::Color tone = faded(state.tone, share);
         const ::godot::Vector2 dot(static_cast<float>(x_), static_cast<float>(y));
         ring_.disc(canvas, dot, radius_, tone);
@@ -218,7 +241,6 @@ void SurvivalRailStates::draw(UiPen& canvas, const ::godot::Transform2D& frame, 
         if (state.fill_line > 0.0) {
             stroke(canvas, frame, state.fill, glyph, glyph_size_, tone, state.fill_line);
         }
-        place += 1.0;
     }
 }
 

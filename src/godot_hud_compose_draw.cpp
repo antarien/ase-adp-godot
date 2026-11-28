@@ -147,8 +147,16 @@ bool VivariumHud::draw_layer(UiPen& canvas, const ::godot::Transform2D& frame, c
         // THE MARK STANDS ON THE WALL CLOCK (replay, godot_hud_compose.cpp): the elapsed time of a fade is taken on
         // that same clock. On the capped HUD clock it ran negative, the rail's line drew a share of 0 and stood
         // nowhere while its dots and its word showed (run 20261113-230745 debug_stage_3.png)
-        rail_.draw(canvas, frame, wall_ - replay_.since(), now.still);
-        return survival_.draw_states(canvas, frame, survival(now), failed);
+        // THE LINE IS A PEARL CHAIN (EXT_2 row 10): the signs and the states of the body under them are laid first,
+        // in every frame, so the line keeps clear of each point wherever it came, went or shifted to
+        const SurvivalViewFrame body = survival(now);
+        std::vector<UiEdgeRailPearl> pearls;
+        rail_.pearls(pearls);
+        if (!survival_.place_states(body, rail_, pearls, failed)) {
+            return false;
+        }
+        rail_.draw(canvas, frame, wall_ - replay_.since(), now.still, pearls);
+        return survival_.draw_states(canvas, frame, body, failed);
     }
     if (layer == LAYER_BODY) {
         return survival_.draw_body(canvas, frame, survival(now), failed);

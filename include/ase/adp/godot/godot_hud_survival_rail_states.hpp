@@ -11,8 +11,11 @@
  *
  *                alert    while at least one shown state is alerting: a bar at (hud_rail_alert_x,
  *                         hud_rail_state_alert_y), hud_rail_alert_w wide and hud_rail_alert_base + alerts *
- *                         hud_rail_alert_step high, in DOMAIN_ALERT (--alert), outside the fade
- *                states   shown state i at y = hud_rail_state_y + i * hud_rail_state_step, fading in (class fade,
+ *                         hud_rail_alert_step high, in DOMAIN_ALERT (--alert), outside the fade; it moves with the
+ *                         first shown state
+ *                states   shown state i at y = hud_rail_state_y + i * hud_rail_state_step, or lower where the pearl
+ *                         chain of the rail asks it (EXT_2 rows 10, 10c: under three signs and more the states follow
+ *                         the last sign by UiEdgeRail::next instead of standing on it), fading in (class fade,
  *                         hud_anim_fade): a dot at hud_rail_x of radius hud_rail_state_radius filled and stroked
  *                         (hud_rail_state_line) in the colour its domain names (hud_rail_state_<name>_domain);
  *                         an alerting state (hud_rail_state_<name>_alert 1) carries a pulse ring of
@@ -43,7 +46,7 @@
  * @register    N0528 (survival rows of the inventory), N0530 (facets without a hub value), D2601 (no sleep plan of
  *              the figure), N0592 (toadstool taste), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-23
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -52,6 +55,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_survival_body_rail.hpp>
+#include <ase/adp/godot/godot_hud_ui_edge_rail.hpp>
 #include <ase/adp/godot/godot_hud_ui_motion.hpp>
 #include <ase/adp/godot/godot_hud_ui_ring.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_path.hpp>
@@ -76,6 +80,12 @@ public:
     /** The states `body` shows for this frame; false with the reason in `failed`. */
     bool set(const SurvivalBodyFrame& body, std::string& failed);
 
+    /**
+     * Places the shown states under the last of `pearls` (the signs of `rail`) by the rail's pearl chain and appends
+     * each as a pearl; called after set() and before draw() in every frame.
+     */
+    void place(const UiEdgeRail& rail, std::vector<UiEdgeRailPearl>& pearls);
+
     /** Draws the shown states under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) const;
 
@@ -91,6 +101,7 @@ private:
         double fill_opacity = 0.0;           // hud_rail_state_<name>_fill_opacity
         double fill_line = 0.0;              // hud_rail_state_<name>_fill_line: 0 draws no stroke
         bool shown = false;                  // the record carries the mark on the figure this frame
+        double at = 0.0;                     // the centre place() laid on the rail this frame
     };
 
     /** Binds `state` to the tokens hud_rail_state_<name>_* of `theme`. */
@@ -117,7 +128,8 @@ private:
     double alert_base_ = 0.0;        // hud_rail_alert_base
     double alert_step_ = 0.0;        // hud_rail_alert_step
     double alert_y_ = 0.0;           // hud_rail_state_alert_y: the bar of the states, apart from the signs' bar
-    double y_ = 0.0;                 // hud_rail_state_y: the first state
+    double y_ = 0.0;                 // hud_rail_state_y: the first state, where no sign reaches down to it
+    double first_at_ = 0.0;          // the first shown state's centre this frame: the bar moves with it
     double step_ = 0.0;              // hud_rail_state_step
     double radius_ = 0.0;            // hud_rail_state_radius
     double dot_line_ = 0.0;          // hud_rail_state_line: the dot's stroke

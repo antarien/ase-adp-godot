@@ -12,7 +12,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-13
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -24,6 +24,7 @@
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
+#include <ase/math/math.hpp>
 
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/rect2.hpp>
@@ -84,7 +85,10 @@ bool UiEdgeRail::bind(const UiTheme& theme, std::string& failed) {
         !read_token(theme, "hud_rail_hit_h", hit_h_, failed) ||
         !read_token(theme, "hud_rail_system_y", system_y_, failed) ||
         !read_token(theme, "hud_rail_system_size", system_size_, failed) ||
-        !read_token(theme, "hud_rail_system_hit", system_hit_, failed)) {
+        !read_token(theme, "hud_rail_system_hit", system_hit_, failed) ||
+        !read_token(theme, "hud_rail_pearl_gap", pearl_gap_, failed) ||
+        !read_token(theme, "hud_rail_pearl_piece", pearl_piece_, failed) ||
+        !read_token(theme, "hud_rail_pearl_reach", pearl_reach_, failed)) {
         return false;
     }
     theme_ = &theme;
@@ -100,16 +104,54 @@ bool UiEdgeRail::set(const std::string& label, const std::vector<UiEdgeRailSign>
     return label_.set(label, failed);
 }
 
-void UiEdgeRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) {
+void UiEdgeRail::pearls(std::vector<UiEdgeRailPearl>& out) const {
+    double y = dot_y_;
+    for (const UiEdgeRailSign& sign : signs_) {
+        UiEdgeRailPearl pearl;
+        pearl.y = y;
+        pearl.radius = sign.opened ? dot_on_radius_ : dot_radius_;
+        // an alerting sign carries its pulse ring: the line keeps clear of the ring at rest as well
+        pearl.radius = sign.alert ? ase::math::max(pearl.radius, pulse_radius_) : pearl.radius;
+        out.push_back(pearl);
+        y += dot_step_;
+    }
+}
+
+double UiEdgeRail::next(const UiEdgeRailPearl& above, double radius) const {
+    const double clear = above.y + above.radius * (1.0 + pearl_gap_) + pearl_piece_ + radius * (1.0 + pearl_gap_);
+    return ase::math::max(clear, above.y + radius * pearl_reach_);
+}
+
+void UiEdgeRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still,
+                      const std::vector<UiEdgeRailPearl>& pearls) {
     if (theme_ == nullptr) {
         return;
     }
     canvas.draw_set_transform_matrix(frame);
-    // L([[x, top], [x, bottom]], {col: --hud3}): the line grows in from the top with class draw, no delay.
-    ::godot::PackedVector2Array points;
-    points.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(top_)));
-    points.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(bottom_)));
-    line_.draw(canvas, points, faint_, line_.width(), line_.drawn(elapsed, 0.0, still));
+    // L([[x, top], [x, bottom]], {col: --hud3}) AS A PEARL CHAIN (EXT_2 rows 10, 10c, 10d, Jan 27.11. 18:56; T03): the
+    // line runs through no dot, ring or glyph; it stops hud_rail_pearl_gap radii (half a diameter) before each and
+    // goes on as far after it. The pearls are the signs, the states of the body under them and the system glyph,
+    // laid anew every frame as they come, go and shift. It grows in from the top with class draw, no delay: each
+    // piece shows as far as the drawn share of the whole line reaches.
+    const double reach = top_ + (bottom_ - top_) * line_.drawn(elapsed, 0.0, still);
+    double cursor = top_;
+    const auto piece_to = [&](double end) {
+        const double shown = ase::math::min(ase::math::min(end, bottom_), reach);
+        if (shown > cursor) {
+            ::godot::PackedVector2Array points;
+            points.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(cursor)));
+            points.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(shown)));
+            line_.draw(canvas, points, faint_, line_.width(), 1.0);
+        }
+    };
+    for (const UiEdgeRailPearl& pearl : pearls) {
+        const double gap = pearl.radius * pearl_gap_;
+        piece_to(pearl.y - pearl.radius - gap);
+        cursor = ase::math::max(cursor, pearl.y + pearl.radius + gap);
+    }
+    // the system glyph is drawn at the font size system_size: it spans half of it about its centre
+    const double system_radius = system_size_ * GODOT_HALF;
+    piece_to(system_y_ - system_radius - system_radius * pearl_gap_);
 
     // T(x, label_y, word, {a: end, tr: rotate(turn x label_y), col: --hud2}), on a column of its own
     // (hud_rail_label_x): turned, the word's glyph height lies across x, so on the rail's x it stood over the

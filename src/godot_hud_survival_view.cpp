@@ -32,16 +32,28 @@ bool SurvivalView::bind(const UiTheme& theme, std::string& failed) {
            food_.bind(theme, failed) && water_.bind(theme, failed);
 }
 
+bool SurvivalView::place_states(const SurvivalViewFrame& now, const UiEdgeRail& rail,
+                                std::vector<UiEdgeRailPearl>& pearls, std::string& failed) {
+    if (now.body == nullptr) {
+        failed = "SurvivalViewFrame.body";
+        return false;
+    }
+    // The states of the body stand under the signs on the same rail (s.html 187), placed by its pearl chain
+    // (EXT_2 rows 10, 10c) before the rail draws its line around them.
+    if (!states_.set(*now.body, failed)) {
+        return false;
+    }
+    states_.place(rail, pearls);
+    return true;
+}
+
 bool SurvivalView::draw_states(UiPen& canvas, const ::godot::Transform2D& frame, const SurvivalViewFrame& now,
                                std::string& failed) {
     if (now.body == nullptr) {
         failed = "SurvivalViewFrame.body";
         return false;
     }
-    // The states of the body stand under the signs on the same rail and fade in on the same clock (s.html 187).
-    if (!states_.set(*now.body, failed)) {
-        return false;
-    }
+    // The states fade in on the clock of the signs, at the places place_states() laid this frame.
     states_.draw(canvas, frame, now.elapsed, now.still);
     return true;
 }

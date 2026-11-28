@@ -38,7 +38,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-13
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -70,6 +70,12 @@ struct UiEdgeRailSign {
     bool opened = false;    // S.sign === g.id: the sign is the one opened in the view
 };
 
+/** One symbol the rail's line passes as a pearl: its centre on the rail and the radius the line keeps clear of. */
+struct UiEdgeRailPearl {
+    double y = 0.0;       // the centre on the rail's column, mockup units
+    double radius = 0.0;  // the outer radius of the dot or of its pulse ring at rest
+};
+
 /** The rail of signs at the left edge, with the system glyph under it. */
 class UiEdgeRail {
 public:
@@ -79,8 +85,21 @@ public:
     /** The rail's word and its signs for this frame; false with the reason in `failed`. */
     bool set(const std::string& label, const std::vector<UiEdgeRailSign>& signs, std::string& failed);
 
-    /** Draws the rail under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
-    void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still);
+    /** Appends the signs of this frame to `out` as pearls, top to bottom, in mockup units. */
+    void pearls(std::vector<UiEdgeRailPearl>& out) const;
+
+    /**
+     * The highest centre a point of `radius` may take under `above` (EXT_2 row 10): at least hud_rail_pearl_reach own
+     * radii lower, and so far that a piece of line of hud_rail_pearl_piece fits between the two gaps.
+     */
+    double next(const UiEdgeRailPearl& above, double radius) const;
+
+    /**
+     * Draws the rail under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. The line
+     * is a pearl chain around `pearls` (the signs and what stands under them, top to bottom) and the system glyph.
+     */
+    void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still,
+              const std::vector<UiEdgeRailPearl>& pearls);
 
     /** True with the sign's place in `index` when `point` (mockup units) lies on a sign's target. */
     bool hit_sign(const ::godot::Vector2& point, int32_t& index) const;
@@ -127,6 +146,9 @@ private:
     double system_y_ = 0.0;         // hud_rail_system_y
     double system_size_ = 0.0;      // hud_rail_system_size
     double system_hit_ = 0.0;       // hud_rail_system_hit
+    double pearl_gap_ = 0.0;        // hud_rail_pearl_gap: the line's gap before and after a pearl, in radii
+    double pearl_piece_ = 0.0;      // hud_rail_pearl_piece: the shortest piece of line between two pearls' gaps
+    double pearl_reach_ = 0.0;      // hud_rail_pearl_reach: the least distance to the point above, in own radii
     std::vector<UiEdgeRailSign> signs_;
 };
 

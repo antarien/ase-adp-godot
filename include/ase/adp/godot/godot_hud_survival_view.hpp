@@ -50,6 +50,7 @@
 #include <godot_cpp/variant/transform2d.hpp>
 
 #include <string>
+#include <vector>
 
 namespace ase::adp::godot {
 
@@ -71,7 +72,14 @@ public:
     /** Binds all eight marks from `theme`; false with the missing name. */
     bool bind(const UiTheme& theme, std::string& failed);
 
-    /** The layer rail: the states of the body under the signs (U02); false with the reason. */
+    /**
+     * The layer rail before its line: the states of `now` set and placed under the signs of `rail` by its pearl
+     * chain, each appended to `pearls` (EXT_2 rows 10, 10c); false with the reason.
+     */
+    bool place_states(const SurvivalViewFrame& now, const UiEdgeRail& rail, std::vector<UiEdgeRailPearl>& pearls,
+                      std::string& failed);
+
+    /** The layer rail: the states of the body under the signs (U02) at their placed centres; false with the reason. */
     bool draw_states(UiPen& canvas, const ::godot::Transform2D& frame, const SurvivalViewFrame& now,
                      std::string& failed);
 

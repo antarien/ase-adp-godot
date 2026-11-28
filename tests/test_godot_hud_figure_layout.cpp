@@ -224,6 +224,55 @@ TEST_CASE("EXT_2 rows 11a, 11b, 11i: CORPO stands as SINAIS on the right edge, i
     CHECK(step - (glyph + glyph * gap) - (pulse + pulse * gap) > 0.0);
 }
 
+TEST_CASE("EXT_2 rows 10, 10c, 10d: the line of SINAIS is a pearl chain, the states follow the signs") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    bool found = false;
+    const double step = token(theme, "hud-rail-dot-step", found);
+    REQUIRE(found);
+    const double dot = token(theme, "hud-rail-dot-radius", found);
+    REQUIRE(found);
+    const double on = token(theme, "hud-rail-dot-on-radius", found);
+    REQUIRE(found);
+    const double ring = token(theme, "hud-rail-pulse-radius", found);
+    REQUIRE(found);
+    const double dot_y = token(theme, "hud-rail-dot-y", found);
+    REQUIRE(found);
+    const double state_y = token(theme, "hud-rail-state-y", found);
+    REQUIRE(found);
+    const double state_r = token(theme, "hud-rail-state-radius", found);
+    REQUIRE(found);
+    const double gap = token(theme, "hud-rail-pearl-gap", found);
+    REQUIRE(found);
+    const double piece = token(theme, "hud-rail-pearl-piece", found);
+    REQUIRE(found);
+    const double reach = token(theme, "hud-rail-pearl-reach", found);
+    REQUIRE(found);
+    // positive control: a sign has a radius
+    CHECK(dot > 0.0);
+    CHECK(gap >= 1.0);  // half a diameter at the least (T03)
+
+    // UiEdgeRail::next: the highest centre under a point above
+    const auto next = [&](double above_y, double above_r, double radius) {
+        const double clear = above_y + above_r * (1.0 + gap) + piece + radius * (1.0 + gap);
+        return clear > above_y + radius * reach ? clear : above_y + radius * reach;
+    };
+    // the signs keep the rule where they stand, even two opened or alerting signs in a row (row 10: nothing moves)
+    const double largest = on > ring ? on : ring;
+    CHECK(dot_y + step >= next(dot_y, largest, largest));
+    CHECK(dot_y + step >= next(dot_y, dot, dot));
+    // the finding of row 10c: three signs reach the first state; the chain moves it below the third sign
+    const double third = dot_y + 2.0 * step;
+    CHECK(third + dot + state_r > state_y - 1e-9);   // counter-check: on its fixed place the state touched the sign
+    const double moved = next(third, dot, state_r);
+    CHECK(moved > state_y);
+    CHECK(moved - third >= reach * state_r);          // twice the state's diameter below the sign
+    CHECK(moved - state_r * (1.0 + gap) - (third + dot * (1.0 + gap)) >= piece);  // a piece of line between the gaps
+    // with two signs the first state keeps its place
+    CHECK(next(dot_y + step, dot, state_r) <= state_y);
+}
+
 TEST_CASE("EXT_2 row 11f: ENERGIA reads \"99 %\" like every other share row, in every language") {
     const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
     for (const char* language : {"de", "en", "pt-br"}) {
