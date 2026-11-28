@@ -12,7 +12,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.39.00039 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -93,6 +93,10 @@ bool UiSpine::bind(const UiTheme& theme, std::string& failed) {
         !read_token(theme, "hud_focus_row_label_delay", label_delay_, failed) ||
         !read_token(theme, "hud_focus_row_value_x", value_x_, failed) ||
         !read_token(theme, "hud_survival_rail_track_left", rail_left_, failed) ||
+        !read_token(theme, "hud_focus_rail_clear", rail_clear_, failed) ||
+        !read_token(theme, "hud_focus_bar_share", bar_share_, failed) ||
+        !read_token(theme, "hud_focus_pearl_gap", pearl_gap_, failed) ||
+        !read_token(theme, "hud_focus_pearl_piece", pearl_piece_, failed) ||
         !read_token(theme, "hud_focus_row_value_size", value_size_, failed) ||
         !read_token(theme, "hud_focus_row_value_strong_size", value_strong_size_, failed) ||
         !read_token(theme, "hud_focus_row_value_delay", value_delay_, failed) ||
@@ -145,7 +149,7 @@ bool UiSpine::set(const std::vector<UiSpineRow>& rows, std::string& failed) {
 double UiSpine::need(const UiPen& canvas, const ::godot::Transform2D& frame) {
     // B1001: the values end at spine_value_end under the rail; what lies between that end and the rail's content
     // counts to the row, so a column placed at rail_left - need keeps every label left of its value.
-    const double room = rail_left_ - spine_value_end(value_x_, true, rail_left_);
+    const double room = rail_left() - spine_value_end(value_x_, true, rail_left());
     double widest = 0.0;
     for (size_t index = 0; index < rows_.size(); ++index) {
         UiSpineLine& line = lines_[index];
@@ -157,29 +161,32 @@ double UiSpine::need(const UiPen& canvas, const ::godot::Transform2D& frame) {
     return widest;
 }
 
-void UiSpine::draw(UiPen& canvas, const ::godot::Transform2D& frame, double column_x, double elapsed,
+void UiSpine::draw(UiPen& canvas, const ::godot::Transform2D& frame, double column_x, double lift, double elapsed,
                    bool still, bool debug, bool rail) {
     // Dots, ticks, bars and pips draw in the mockup's units: under the frame, as every text block leaves it.
     canvas.draw_set_transform_matrix(frame);
     const double text_x = column_x + text_dx_;
-    // B0937: while the body rail draws beside the card, the values and the bars yield the rail's content.
-    const double value_end = spine_value_end(value_x_, rail, rail_left_);
-    const double bar_w = spine_bar_width(value_end, text_x);
+    // B0937: while the body rail draws beside the card, the values and the bars yield the rail's content and the room
+    // the card keeps from it (EXT_2 row 12).
+    const double value_end = spine_value_end(value_x_, rail, rail_left());
+    // EXT_2 row 12: the row's line runs over hud_focus_bar_share of the way from the label to the value.
+    const double bar_w = spine_bar_width(value_end, text_x) * bar_share_;
     for (size_t index = 0; index < rows_.size(); ++index) {
         const UiSpineRow& row = rows_[index];
         UiSpineLine& line = lines_[index];
         const double step = static_cast<double>(index);
-        const double y = row_y_ + step * row_step_;
+        const double y = row_y_ - lift + step * row_step_;
         const double stagger = step * stagger_;
-        const float dot_y = static_cast<float>(y + dot_dy_);
+        const float dot_at = static_cast<float>(dot_y(index, lift));
 
-        // The dot fades in; the tick grows from its left end, as L without a delay does.
+        // The dot fades in; the tick grows from its left end, as L without a delay does, and stops the dot's cut
+        // before its centre (EXT_2 row 12: no line runs through a dot, hud_focus_row_tick_to lies there).
         const double dot_shown = fade_.progress(elapsed, dot_delay_ + stagger, still);
-        canvas.draw_circle(::godot::Vector2(static_cast<float>(column_x), dot_y), static_cast<float>(dot_radius_),
-                           faded(row.tone, dot_shown));
+        canvas.draw_circle(::godot::Vector2(static_cast<float>(column_x), dot_at), static_cast<float>(dot_radius_),
+                           faded(row.own_dot ? row.dot : row.tone, dot_shown));
         ::godot::PackedVector2Array tick;
-        tick.push_back(::godot::Vector2(static_cast<float>(column_x + tick_from_), dot_y));
-        tick.push_back(::godot::Vector2(static_cast<float>(column_x + tick_to_), dot_y));
+        tick.push_back(::godot::Vector2(static_cast<float>(column_x + tick_from_), dot_at));
+        tick.push_back(::godot::Vector2(static_cast<float>(column_x + tick_to_), dot_at));
         line_.draw(canvas, tick, faint_, line_.width(), line_.drawn(elapsed, 0.0, still));
 
         UiTextPlace label;

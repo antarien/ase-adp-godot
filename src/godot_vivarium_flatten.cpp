@@ -6,7 +6,7 @@
  * @description PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.8, operator order of 2026-10-25 (flatten an area of
  *              the ground): the player levels the ground at a place of his choosing with the mouse or
  *              the finger. In the flatten mode a tap on the ground sends a disc of radius view.flatten_m
- *              around the terrain sample under the tap to the flatten port; ase-pl-flora lays its body,
+ *              around the terrain sample under the tap to the flatten port; ase-pl-ptg lays its body (PtgHostFlatSystem),
  *              ase-terrain levels it to the height of its centre, and the view shows the new ground once
  *              the terrain port carries it - never an optimistic shape. The ground shader paints the disc as
  *              bare soil like a levelled patch (fill_ground). Nivelar stays the level of the selected
@@ -134,7 +134,7 @@ bool VivariumView::raise(float x, float z, float radius_m, float height_m) {
 }
 
 bool VivariumView::loosen(float x, float z, float half_m, float depth_m) {
-    // The hoe stroke goes to the owner of the ground (B0649): ase-pl-flora files it as a cultivation order, ase-terrain
+    // The hoe stroke goes to the owner of the ground (B0649): ase-pl-ptg files it as a cultivation order (PtgHostCultSystem), ase-terrain
     // loosens the topsoil and moves no height. NotFound names a plugin set without ptg.loosen.v1 in the log line.
     ::godot::Time* clock = ::godot::Time::get_singleton();
     const uint64_t act_start_usec = clock->get_ticks_usec();

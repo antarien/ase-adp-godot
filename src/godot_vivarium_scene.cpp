@@ -24,7 +24,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0487 (the stem base as a body its owner reports through its port), carrier N0448
  * @created     2026-10-18
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.36.00036 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -360,13 +360,7 @@ void VivariumView::follow_scene(double elapsed_s) {
     // uniform condition names a wilting stand. Before the HUD stands the shade leaves the leaf as its material paints it
     LeafSeasonShade leaf_shade;
     if (hud_live()) {
-        const VivariumClockView& clock = resources_.get_clock();
-        LeafSeasonFrame leaf;
-        leaf.season = static_cast<int32_t>(ase::math::floor(
-            static_cast<float>(clock.day_known ? clock.season : hud_state_.hud_bridge_clock_.season)));
-        // autumn by the code of HALITRIX the date record carries (usecase:101646 colour the leaves in autumn): only
-        // then each birch turns at its own pace; without the codes no leaf takes its own colour
-        leaf.autumn = clock.season_codes_known && leaf.season == static_cast<int32_t>(clock.season_halitrix);
+        const LeafSeasonFrame leaf = LeafSeason::frame_of(resources_.get_clock(), hud_state_.hud_bridge_clock_);
         std::string failed;
         if (!hud_state_.hud_leaf_season_.shade(leaf, leaf_shade, failed)) {
             fail_hud("leaf season " + failed);

@@ -189,8 +189,8 @@ struct VivariumDebugDate {
 
 /**
  * One relief button of the debug mode (debug.reliefs of the start configuration): it asks the elevation
- * port for the relief of the whole ground at runtime (GodotHostResourceManager::shape). ase-pl-flora writes
- * it as TER_GEN_HGT_SCL and TER_GEN_BAS_HGT, ase-terrain moves every generated chunk onto the new profile;
+ * port for the relief of the whole ground at runtime (GodotHostResourceManager::shape). ase-pl-ptg writes
+ * it as TER_GEN_HGT_SCL and TER_GEN_BAS_HGT (PtgHostElevSystem), ase-terrain moves every generated chunk onto the new profile;
  * the seed keeps the shape of the landscape (usecase:6018 derive terrain heights).
  */
 struct VivariumDebugRelief {

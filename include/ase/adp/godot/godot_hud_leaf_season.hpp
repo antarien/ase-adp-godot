@@ -22,7 +22,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    B0278, N0460 (flora.day.v1: the season)
  * @created     2026-11-13
- * @modified    2026-11-13
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -30,6 +30,7 @@
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_host_clock_view.hpp>  // VivariumClockView, the clock the season is read from
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
 #include <ase/adp/godot/godot_plant_leaf_season.hpp>  // LeafSeasonShade, the shade the scene paints the leaf from
 
@@ -55,6 +56,13 @@ public:
 
     /** The shade of `now`; false with the reason in `failed` for a season without colour. */
     bool shade(const LeafSeasonFrame& now, LeafSeasonShade& out, std::string& failed) const;
+
+    /**
+     * The season the leaf follows this frame, one reading for the scene's leaves and the HUD's stage dot (EXT_2 row
+     * 12): the clock's season where its day is known, else the bridge's stand-in (N0460); autumn only by the code of
+     * HALITRIX the date record carries (usecase:101646 colour the leaves in autumn).
+     */
+    static LeafSeasonFrame frame_of(const VivariumClockView& clock, const VivariumClockView& bridge);
 
 private:
     double dry_share_ = 0.0;               // leaf_dry_share

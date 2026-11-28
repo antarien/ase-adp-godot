@@ -353,14 +353,14 @@ public:
     ase::kernel::HostStatus lay_rack(uint32_t patch, double x, double z);
     /**
      * Flatten a disc of the ground where the player tapped (03.8): a flatten request on the flatten port
-     * with the centre `x`, `z` and the radius `radius_m`, metres; ase-pl-flora files it in its next
-     * Reception run, ase-terrain levels the disc to the height of its centre.
+     * with the centre `x`, `z` and the radius `radius_m`, metres; ase-pl-ptg files it in its next
+     * Reception run (PtgHostFlatSystem), ase-terrain levels the disc to the height of its centre.
      */
     ase::kernel::HostStatus flatten(double x, double z, double radius_m);
     /**
      * Dig the ground down where the player tapped (a spade stroke at run time): a lower request on the lower
-     * port with the centre `x`, `z`, the radius `radius_m` and the depth `depth_m`, metres; ase-pl-flora files
-     * it in its next Reception run as a dig order to ase-terrain, which lowers the disc. Water stands wherever
+     * port with the centre `x`, `z`, the radius `radius_m` and the depth `depth_m`, metres; ase-pl-ptg files
+     * it in its next Reception run as a dig order to ase-terrain (PtgHostLowrSystem), which lowers the disc. Water stands wherever
      * the ground then lies at or below the zero level. `figure` is the figure that made the stroke, carried
      * under kFigureKeyBearer the way prune carries it, so the stroke can be booked as the figure's work
      * (MIG_ASE_SKILL_RSM B2, register D2650); GODOT_NO_OBJECT names no figure.
@@ -368,8 +368,8 @@ public:
     ase::kernel::HostStatus lower(double x, double z, double radius_m, double depth_m, uint32_t figure);
     /**
      * Heap the ground up where the player tapped (a spade stroke at run time): a raise request on the raise
-     * port with the centre `x`, `z`, the radius `radius_m` and the height `height_m`, metres; ase-pl-flora
-     * files it as a heap order to ase-terrain, which raises the disc. `figure` as for lower.
+     * port with the centre `x`, `z`, the radius `radius_m` and the height `height_m`, metres; ase-pl-ptg
+     * files it as a heap order to ase-terrain (PtgHostRaisSystem), which raises the disc. `figure` as for lower.
      */
     ase::kernel::HostStatus raise(double x, double z, double radius_m, double height_m, uint32_t figure);
     /**
@@ -415,8 +415,8 @@ public:
     ase::kernel::HostStatus seek_event(double seq, double kind);
     /**
      * Shape the relief of the whole ground - a shape request on the elevation port with the height
-     * amplitude `height_scale_m` and the ground level `base_height_m`, metres. ase-pl-flora writes them
-     * as TER_GEN_HGT_SCL and TER_GEN_BAS_HGT, ase-terrain derives every height from them; the seed keeps
+     * amplitude `height_scale_m` and the ground level `base_height_m`, metres. ase-pl-ptg writes them
+     * as TER_GEN_HGT_SCL and TER_GEN_BAS_HGT (PtgHostElevSystem), ase-terrain derives every height from them; the seed keeps
      * the shape of the landscape. Which values are valid is the plugin's to check.
      */
     ase::kernel::HostStatus shape(double height_scale_m, double base_height_m);

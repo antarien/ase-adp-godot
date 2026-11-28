@@ -16,7 +16,18 @@
  *              it texts.hud.selection_of with the area in OVERLAY_INK_SOFT at hud_focus_subtitle_y, size
  *              hud_focus_subtitle_size, each fading in after its delay. While the body rail draws in the same view
  *              (FocusClusterFrame::rail) the column yields left until the widest text of the head and the rows ends
- *              at hud_survival_rail_track_left (spine_column_x, B1001); the leader reaches it at forty-five degrees.
+ *              hud_focus_rail_clear left of hud_survival_rail_track_left (spine_column_x, B1001), so the card never
+ *              touches CORPO (EXT_2 row 12); the leader reaches it at forty-five degrees.
+ *
+ *              THE LEADER AS A PEARL CHAIN (EXT_2 row 12, Jan 27.11. 19:05). No line runs through a row's dot: the
+ *              leader stops hud_focus_pearl_gap dot radii before and after every dot on its upright piece (a gap of
+ *              half a diameter at 1). A dot never sits on the leader's knee: when a dot lies nearer the knee than
+ *              its radius, its gap and hud_focus_pearl_piece, the whole card (head and rows) rises until that dot
+ *              stands that far above the knee, so a piece of line with its gap stays under it.
+ *
+ *              THE STAGE DOT follows the leaf (EXT_2 row 12): DOMAIN_LIFE turned toward the season's leaf colour by
+ *              its share and toward LEAF_DRY by leaf_dry_share while the stand wilts or is dead, the shade the scene
+ *              paints the leaves from (LeafSeason, FocusClusterFrame::leaf); the stage pips stay DOMAIN_LIFE.
  *
  *              THE ROWS, drawn by UiSpine down the column. Stage: texts.hud.stages.<n> or texts.hud.words.none
  *              for a dead stand, with the stage pips lit up to the stage. Soil water: below perception levels[1]
@@ -51,7 +62,7 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-11-27
+ * @modified    2026-11-28
  * @version     00.00.39.00039 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -65,6 +76,7 @@
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
+#include <ase/adp/godot/godot_plant_leaf_season.hpp>  // LeafSeasonShade, the stage dot's colour
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
@@ -90,6 +102,7 @@ struct FocusClusterFrame {
     bool cond_known = true;      // the patch condition equals a code of flora.cond.v1; a frame without a patch shows a stand without a mark
     bool wilted = false;         // ase-plant marks the stand wilted (VivariumPatchView::wilted)
     bool dead = false;           // ase-plant marks the stand dead (VivariumPatchView::dead)
+    LeafSeasonShade leaf;        // the leaf's shade this frame (LeafSeason::shade), the stage dot's colour; not shown: DOMAIN_LIFE
     double soil_mm = 0.0;        // soil water, mm
     double soil_rel = 0.0;       // soil water over field capacity, 0..1
     double coverage = 0.0;       // covered share, 0..1
@@ -130,7 +143,11 @@ private:
      * The leader line, the species and the area line at the card's column `column_x`, which yields left of the body
      * rail's content while the rail draws (spine_column_x, B1001); the area line is set before it is measured.
      */
-    void draw_head(UiPen& canvas, const ::godot::Transform2D& frame, const FocusClusterFrame& now, double column_x);
+    void draw_head(UiPen& canvas, const ::godot::Transform2D& frame, const FocusClusterFrame& now, double column_x,
+                   double lift);
+
+    /** The height of the leader's knee for the column at `column_x`: forty-five degrees up from the ring. */
+    double knee_y(double column_x) const;
 
     /** The rows of stage, soil water and cover, handed to the spine; false with the reason in `failed`. */
     bool rows(const FocusClusterFrame& now, std::vector<UiSpineRow>& out, std::string& failed) const;

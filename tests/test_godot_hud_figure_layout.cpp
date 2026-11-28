@@ -274,6 +274,51 @@ TEST_CASE("EXT_2 rows 10, 10c, 10d: the line of SINAIS is a pearl chain, the sta
     CHECK(next(dot_y + step, dot, state_r) <= state_y);
 }
 
+TEST_CASE("EXT_2 rows 12, 12d: the card clears CORPO, the leader is a pearl chain, no dot on the knee") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    bool found = false;
+    const double radius = token(theme, "hud-focus-row-dot-radius", found);
+    REQUIRE(found);  // positive control
+    const double gap = token(theme, "hud-focus-pearl-gap", found);
+    REQUIRE(found);
+    const double piece = token(theme, "hud-focus-pearl-piece", found);
+    REQUIRE(found);
+    const double clear = token(theme, "hud-focus-rail-clear", found);
+    REQUIRE(found);
+    const double share = token(theme, "hud-focus-bar-share", found);
+    REQUIRE(found);
+    const double tick_to = token(theme, "hud-focus-row-tick-to", found);
+    REQUIRE(found);
+    const double tick_from = token(theme, "hud-focus-row-tick-from", found);
+    REQUIRE(found);
+    const double step = token(theme, "hud-focus-row-step", found);
+    REQUIRE(found);
+    const double label = token(theme, "hud-focus-next-label-size", found);
+    REQUIRE(found);
+    const double value = token(theme, "hud-focus-next-value-size", found);
+    REQUIRE(found);
+
+    // half a diameter before and after every dot, as at row 10
+    CHECK(gap * radius == doctest::Approx(radius));
+    // the card keeps room from CORPO; the line of a row is at least halved
+    CHECK(clear > 0.0);
+    CHECK(share <= 0.5);
+    CHECK(share > 0.0);
+    // the tick ends the cut before the dot's centre and keeps the mockup's length 4
+    const double cut = radius * (1.0 + gap);
+    CHECK(tick_to == doctest::Approx(-cut));
+    CHECK(tick_to - tick_from == doctest::Approx(4.0));
+    CHECK(-3.0 > -cut);  // counter-check: the mockup's tick end lay inside the cut
+    // one dot at most lies near the knee: the rows are more than two clearances apart, so one lift serves
+    CHECK(step > 2.0 * (cut + piece));
+    // 12d: smaller than the mockup's 6.8 and 9, the other sizes stay
+    CHECK(label < 6.8);
+    CHECK(value < 9.0);
+    CHECK(label / 6.8 == doctest::Approx(value / 9.0).epsilon(0.01));
+}
+
 TEST_CASE("EXT_2 rows 14, 13d: the fan 21 lg further left, the growth number on the orbit of the water number") {
     const std::string theme = theme_text();
     REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");

@@ -12,7 +12,7 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-11-27
+ * @modified    2026-11-28
  * @version     00.00.39.00039 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -176,29 +176,82 @@ bool FocusCluster::draw(UiPen& canvas, const ::godot::Transform2D& frame,
         need = ase::math::max(head, spine_.need(canvas, frame));
     }
     const double column_x = spine_column_x(ring_.centre().x + column_dx_, now.rail, spine_.rail_left(), need);
-    draw_head(canvas, frame, now, column_x);
-    spine_.draw(canvas, frame, column_x, now.elapsed, now.still, now.debug, now.rail);
+    // EXT_2 row 12: no dot sits on the leader's knee. A dot nearer the knee than its clearance lifts the whole card
+    // until it stands its clearance above the knee; the rows are a row step apart, more than twice the clearance, so
+    // one dot at most lies that near.
+    const double knee = knee_y(column_x);
+    const double clear = spine_.clear();
+    double lift = 0.0;
+    for (size_t index = 0; index < spine_.count(); ++index) {
+        const double dot = spine_.dot_y(index, 0.0);
+        if (ase::math::abs(dot - knee) < clear) {
+            lift = ase::math::max(lift, dot - (knee - clear));
+        }
+    }
+    draw_head(canvas, frame, now, column_x, lift);
+    spine_.draw(canvas, frame, column_x, lift, now.elapsed, now.still, now.debug, now.rail);
     return draw_next(canvas, frame, now, failed);
 }
 
-void FocusCluster::draw_head(UiPen& canvas, const ::godot::Transform2D& frame, const FocusClusterFrame& now,
-                             double column_x) {
-    // L([[TX+R*k, ry-R*k], [SX, ry-R*k-(SX-TX-R*k)], [SX, top]]): forty-five degrees up, then straight up; a column
-    // that yielded left of the knee (B1001) is reached forty-five degrees up as well, never down.
+double FocusCluster::knee_y(double column_x) const {
+    // L([[TX+R*k, ry-R*k], [SX, ry-R*k-(SX-TX-R*k)], ...]): a column that yielded left of the ring's knee point
+    // (B1001) is reached forty-five degrees up as well, never down.
     const ::godot::Vector2& centre = ring_.centre();
     const double knee = ring_.radius() * leader_knee_;
-    const double start_x = centre.x + knee;
-    const double start_y = centre.y - knee;
-    ::godot::PackedVector2Array leader;
-    leader.push_back(::godot::Vector2(static_cast<float>(start_x), static_cast<float>(start_y)));
-    leader.push_back(::godot::Vector2(static_cast<float>(column_x),
-                                      static_cast<float>(start_y - ase::math::abs(column_x - start_x))));
-    leader.push_back(::godot::Vector2(static_cast<float>(column_x), static_cast<float>(leader_top_)));
+    return centre.y - knee - ase::math::abs(column_x - (centre.x + knee));
+}
+
+void FocusCluster::draw_head(UiPen& canvas, const ::godot::Transform2D& frame, const FocusClusterFrame& now,
+                             double column_x, double lift) {
+    // L([[TX+R*k, ry-R*k], [SX, knee], [SX, top]]): forty-five degrees up, then straight up, as a pearl chain
+    // (EXT_2 row 12): the upright piece stops a dot's radius and its gap before and after every dot it passes, and
+    // the whole line grows from the ring as the drawn form does.
+    const ::godot::Vector2& centre = ring_.centre();
+    const double knee = ring_.radius() * leader_knee_;
+    const ::godot::Vector2 start(static_cast<float>(centre.x + knee), static_cast<float>(centre.y - knee));
+    const double bend_y = knee_y(column_x);
+    const ::godot::Vector2 bend(static_cast<float>(column_x), static_cast<float>(bend_y));
+    const double top = leader_top_ - lift;
+    const double diagonal = static_cast<double>(start.distance_to(bend));
+    const double length = diagonal + ase::math::max(bend_y - top, 0.0);
+    const double reach = length * leader_.drawn(now.elapsed, leader_delay_, now.still);
+    // the point at the way `way` along the leader from the ring
+    const auto at = [&](double way) {
+        if (way <= diagonal) {
+            return diagonal > 0.0 ? start.lerp(bend, static_cast<float>(way / diagonal)) : bend;
+        }
+        return ::godot::Vector2(static_cast<float>(column_x), static_cast<float>(bend_y - (way - diagonal)));
+    };
     canvas.draw_set_transform_matrix(frame);
-    leader_.draw(canvas, leader, soft_, leader_.width(), leader_.drawn(now.elapsed, leader_delay_, now.still));
+    // the pieces between the cuts: the rows stand top down, so their ways along the leader fall; walked from the
+    // last row up, the cuts come in rising order
+    const double cut = spine_.cut();
+    double from = 0.0;
+    const auto piece = [&](double to) {
+        const double end = ase::math::min(to, reach);
+        if (end > from) {
+            ::godot::PackedVector2Array line;
+            line.push_back(at(from));
+            if (from < diagonal && end > diagonal) {
+                line.push_back(bend);
+            }
+            line.push_back(at(end));
+            leader_.draw(canvas, line, soft_, leader_.width(), 1.0);
+        }
+    };
+    for (size_t index = spine_.count(); index > 0; --index) {
+        const double dot = spine_.dot_y(index - 1, lift);
+        if (dot < top || dot > bend_y) {
+            continue;
+        }
+        const double way = diagonal + (bend_y - dot);
+        piece(way - cut);
+        from = ase::math::max(from, way + cut);
+    }
+    piece(length);
 
     UiTextPlace text;
-    text.at = ::godot::Vector2(static_cast<float>(column_x + title_dx_), static_cast<float>(title_y_));
+    text.at = ::godot::Vector2(static_cast<float>(column_x + title_dx_), static_cast<float>(title_y_ - lift));
     text.size = title_size_;
     text.anchor = GODOT_TEXT_ANCHOR_START;
     text.color = ink_;
@@ -209,7 +262,7 @@ void FocusCluster::draw_head(UiPen& canvas, const ::godot::Transform2D& frame, c
     text.still = now.still;
     title_.draw(canvas, frame, text);
     UiTextPlace line = text;
-    line.at = ::godot::Vector2(static_cast<float>(column_x + title_dx_), static_cast<float>(subtitle_y_));
+    line.at = ::godot::Vector2(static_cast<float>(column_x + title_dx_), static_cast<float>(subtitle_y_ - lift));
     line.size = subtitle_size_;
     line.color = soft_;
     line.delay = subtitle_delay_;
@@ -231,6 +284,19 @@ bool FocusCluster::rows(const FocusClusterFrame& now, std::vector<UiSpineRow>& o
         return false;
     }
     stage.tone = life_;
+    // EXT_2 row 12: the stage dot follows the leaf, the shade the scene paints the leaves from: DOMAIN_LIFE turned
+    // toward the season's colour by its share (gold before the fall), then toward LEAF_DRY by leaf_dry_share while the
+    // stand wilts or is dead; the pips stay in DOMAIN_LIFE (Jan 27.11. 19:09)
+    stage.own_dot = true;
+    stage.dot = life_;
+    if (now.leaf.shown) {
+        const ::godot::Color& season = now.leaf.season;
+        stage.dot = stage.dot.lerp(::godot::Color(season.r, season.g, season.b), season.a);
+        if (now.wilted || now.dead) {
+            const ::godot::Color& dry = now.leaf.dry;
+            stage.dot = stage.dot.lerp(::godot::Color(dry.r, dry.g, dry.b), dry.a);
+        }
+    }
     stage.pips = true;
     stage.pips_lit = dead ? 0 : static_cast<int32_t>(now.stage) + 1;
     out.push_back(stage);
@@ -338,16 +404,9 @@ bool FocusCluster::draw_next(UiPen& canvas, const ::godot::Transform2D& frame,
     if (now.level < level_bars_ || now.dead || !now.next_due) {
         return true;
     }
-    // L([[TX+R*k, ry+R*k], [TX+from, fy], [TX+to, fy]]) under the ring.
     const ::godot::Vector2& centre = ring_.centre();
     const double knee = ring_.radius() * leader_knee_;
     const double line_y = centre.y + next_dy_;
-    ::godot::PackedVector2Array leader;
-    leader.push_back(::godot::Vector2(static_cast<float>(centre.x + knee), static_cast<float>(centre.y + knee)));
-    leader.push_back(::godot::Vector2(static_cast<float>(centre.x + next_from_dx_), static_cast<float>(line_y)));
-    leader.push_back(::godot::Vector2(static_cast<float>(centre.x + next_to_dx_), static_cast<float>(line_y)));
-    canvas.draw_set_transform_matrix(frame);
-    leader_.draw(canvas, leader, soft_, leader_.width(), leader_.drawn(now.elapsed, next_delay_, now.still));
 
     // PRÓXIMO ESTÁGIO: the next stage's word, with the days from levels[2] on (ceil, as the mockup's daysToNext).
     std::string value;
@@ -375,6 +434,20 @@ bool FocusCluster::draw_next(UiPen& canvas, const ::godot::Transform2D& frame,
     if (!next_value_.set(value, failed)) {
         return false;
     }
+
+    // L([[TX+R*k, ry+R*k], [TX+from, fy], [TX+end, fy]]) under the ring. EXT_2 row 12 (Jan 27.11. 19:05): the level
+    // piece ends at most where the wider of its two texts ends, never beyond hud_focus_next_to_dx; the texts are set
+    // above, so they are measured.
+    const double text_w = ase::math::max(next_label_.width(canvas, frame, next_label_size_),
+                                         next_value_.width(canvas, frame, next_value_size_));
+    const double end_dx = ase::math::min(next_to_dx_, next_label_dx_ + text_w);
+    ::godot::PackedVector2Array leader;
+    leader.push_back(::godot::Vector2(static_cast<float>(centre.x + knee), static_cast<float>(centre.y + knee)));
+    leader.push_back(::godot::Vector2(static_cast<float>(centre.x + next_from_dx_), static_cast<float>(line_y)));
+    leader.push_back(::godot::Vector2(static_cast<float>(centre.x + ase::math::max(end_dx, next_from_dx_)),
+                                      static_cast<float>(line_y)));
+    canvas.draw_set_transform_matrix(frame);
+    leader_.draw(canvas, leader, soft_, leader_.width(), leader_.drawn(now.elapsed, next_delay_, now.still));
 
     UiTextPlace label;
     label.at = ::godot::Vector2(static_cast<float>(centre.x + next_label_dx_),

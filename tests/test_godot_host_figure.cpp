@@ -455,8 +455,8 @@ TEST_CASE("usecase:100411 learn skills by experience: the led figure cuts a bran
 
 /*
  * THE SPADE STROKE OF THE FIGURE (usecase:100411 - learn skills by experience, MIG_ASE_SKILL_RSM B2, register D2650).
- * The dig and heap ports take the place and the figure of the seat; ase-pl-flora orders the stroke from ase-terrain
- * and books it as work of that figure (HUB_SKL_WORK_DIG, taken by ase-skill, pinned in modules/ase-skill/tests/
+ * The dig and heap ports take the place and the figure of the seat; ase-pl-ptg orders the stroke from ase-terrain
+ * (PtgHostLowrSystem, PtgHostRaisSystem) and books it as work of that figure (HUB_SKL_WORK_DIG, taken by ase-skill, pinned in modules/ase-skill/tests/
  * test_skill.cpp). Here: the stroke of the led figure is booked, a stroke without a figure stands and is booked on
  * no one.
  */

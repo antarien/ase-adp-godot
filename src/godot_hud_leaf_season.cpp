@@ -13,7 +13,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    B0278, N0460 (flora.day.v1: the season)
  * @created     2026-11-13
- * @modified    2026-11-13
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -22,6 +22,8 @@
  */
 
 #include <ase/adp/godot/godot_hud_leaf_season.hpp>
+
+#include <ase/math/math.hpp>
 
 namespace ase::adp::godot {
 
@@ -69,6 +71,16 @@ bool LeafSeason::shade(const LeafSeasonFrame& now, LeafSeasonShade& out, std::st
     out.autumn = now.autumn ? 1.0f : 0.0f;
     out.shown = true;
     return true;
+}
+
+LeafSeasonFrame LeafSeason::frame_of(const VivariumClockView& clock, const VivariumClockView& bridge) {
+    LeafSeasonFrame leaf;
+    leaf.season = static_cast<int32_t>(
+        ase::math::floor(static_cast<float>(clock.day_known ? clock.season : bridge.season)));
+    // autumn by the code of HALITRIX the date record carries (usecase:101646 colour the leaves in autumn): only then
+    // each birch turns at its own pace; without the codes no leaf takes its own colour
+    leaf.autumn = clock.season_codes_known && leaf.season == static_cast<int32_t>(clock.season_halitrix);
+    return leaf;
 }
 
 }  // namespace ase::adp::godot

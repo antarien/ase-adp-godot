@@ -2586,7 +2586,7 @@ HostStatus GodotHostResourceManager::boot(const VivariumStartConfig& config) {
         return fail(GODOT_STEP_START, status);
     }
 
-    // THE RELIEF OF THE GROUND FIRST: ase-pl-flora takes the shape request in Ingestion of the first
+    // THE RELIEF OF THE GROUND FIRST: ase-pl-ptg takes the shape request in Ingestion of the first
     // frame, ase-terrain reads the contract in Reception, and the first chunk is generated in Dynamics
     // with it - so the patches, the square and the brooks lie on the configured relief from the start.
     status = shape(config_.ground.height_scale_m, config_.ground.base_height_m);
@@ -5873,7 +5873,8 @@ HostStatus GodotHostResourceManager::lay_rack(uint32_t patch, double x, double z
 }
 
 HostStatus GodotHostResourceManager::lower(double x, double z, double radius_m, double depth_m, uint32_t figure) {
-    // A spade stroke names a place, no patch: ase-pl-flora files it as a dig order, ase-terrain lowers the disc.
+    // A spade stroke names a place, no patch: ase-pl-ptg files it as a dig order (PtgHostLowrSystem), ase-terrain
+    // lowers the disc.
     // The figure that made it rides along as the bearer, as with prune, so the stroke can be booked as its work.
     if (!running()) {
         return ase::kernel::HostStatusInvalidState;
@@ -5907,9 +5908,9 @@ HostStatus GodotHostResourceManager::raise(double x, double z, double radius_m, 
 }
 
 HostStatus GodotHostResourceManager::loosen(double x, double z, double half_m, double depth_m) {
-    // A hoe stroke names a place, no patch: ase-pl-flora files it as a cultivation order, ase-terrain loosens the
-    // topsoil of the block (B0649). The port is asked first: a plugin set without it answers NotFound, never a
-    // refused submit, and the view keeps its bridge (N0456).
+    // A hoe stroke names a place, no patch: ase-pl-ptg files it as a cultivation order (PtgHostCultSystem),
+    // ase-terrain loosens the topsoil of the block (B0649). The port is asked first: a plugin set without it
+    // answers NotFound, never a refused submit, and the view keeps its bridge (N0456).
     if (!running()) {
         return ase::kernel::HostStatusInvalidState;
     }
@@ -5982,7 +5983,7 @@ HostStatus GodotHostResourceManager::seek_event(double seq, double kind) {
 
 HostStatus GodotHostResourceManager::shape(double height_scale_m, double base_height_m) {
     // The request names no object: the relief is the one relief of this world. Which values are valid
-    // is ase-pl-flora's and ase-terrain's to check.
+    // is ase-pl-ptg's (PtgHostElevSystem) and ase-terrain's to check.
     if (!running()) {
         return ase::kernel::HostStatusInvalidState;
     }

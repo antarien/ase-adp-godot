@@ -39,7 +39,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
- * @modified    2026-11-27
+ * @modified    2026-11-28
  * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -238,6 +238,14 @@ void VivariumView::bridge_patch(FocusClusterFrame& focus, const VivariumPatchVie
     // port field named.
     open_gap(GODOT_HUD_GAP_PATCH, "flora.patch.v1.growth_share");
     focus.growth_share = hud_state_.hud_bridge_growth_;
+
+    // EXT_2 row 12: the stage dot takes the shade the scene paints the leaves from, by the same season
+    // (LeafSeason::frame_of): the clock's where its day is known, else the bridge's stand-in (N0460)
+    std::string leaf_failed;
+    if (!hud_state_.hud_leaf_season_.shade(LeafSeason::frame_of(clock, hud_state_.hud_bridge_clock_), focus.leaf,
+                                           leaf_failed)) {
+        fail_hud("leaf season " + leaf_failed);
+    }
 
     // The days to the next stage stand on ase-plant's forecast where the forecast port carries one (grow_at_h for
     // CRESCENDO, mtur_at_h for MADURA, an absolute game hour, NaN unmeasured); otherwise they are the mockup's

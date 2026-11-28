@@ -37,7 +37,7 @@
  *
  *              THE RELIEF BUTTONS (debug.reliefs, usecase:6018 derive terrain heights) change the relief of the
  *              whole ground at runtime. A button asks the elevation port for its height amplitude and ground level
- *              (GodotHostResourceManager::shape); ase-pl-flora writes them as TER_GEN_HGT_SCL and TER_GEN_BAS_HGT
+ *              (GodotHostResourceManager::shape); ase-pl-ptg writes them as TER_GEN_HGT_SCL and TER_GEN_BAS_HGT
  *              on the star, ase-terrain moves every generated chunk onto the new profile and lays the brook beds
  *              and the flattened patches anew. The seed is not touched, so the landscape keeps its shape and only
  *              its height changes.
@@ -324,7 +324,7 @@ void VivariumView::ask_pace(const VivariumDebugButton& button) {
 
 void VivariumView::ask_shape(const VivariumDebugRelief& relief) {
     // The relief goes through the elevation port of the host, the same port the start configuration uses
-    // for the ground: ase-pl-flora files it on the star, ase-terrain derives the heights from it.
+    // for the ground: ase-pl-ptg files it on the star (PtgHostElevSystem), ase-terrain derives the heights from it.
     const HostStatus status = resources_.shape(relief.height_scale_m, relief.base_height_m);
     note("debug shape height_scale_m=" + ::godot::String::num(relief.height_scale_m, GODOT_LOG_DECIMALS) +
          " base_height_m=" + ::godot::String::num(relief.base_height_m, GODOT_LOG_DECIMALS) + " result=" +

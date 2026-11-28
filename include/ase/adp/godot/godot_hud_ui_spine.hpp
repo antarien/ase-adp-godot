@@ -8,9 +8,10 @@
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.3, primitive UiSpine. The mockup's focus() lays the
  *              rows of the focused plant (stage, soil water, cover, and the rows a state adds: loose soil, sap,
  *              condition) down the column SX = TX + hud_focus_column_dx. Row i stands at the baseline
- *              y = hud_focus_row_y + i * hud_focus_row_step and draws:
+ *              y = hud_focus_row_y - lift + i * hud_focus_row_step (lift: the caller raises the card off the leader's
+ *              knee, EXT_2 row 12) and draws:
  *                the dot     a disc of hud_focus_row_dot_radius at (SX, y + hud_focus_row_dot_dy) in the row's
- *                            tone, fading in after hud_focus_row_dot_delay + i * hud_focus_row_stagger
+ *                            tone or its own dot colour, fading in after hud_focus_row_dot_delay + i * stagger
  *                the tick    a leader line from SX + hud_focus_row_tick_from to SX + hud_focus_row_tick_to at
  *                            the dot's height, in OVERLAY_INK_FAINT
  *                the label   class t at SX + hud_focus_title_dx, hud_focus_row_label_size, OVERLAY_INK_SOFT,
@@ -19,9 +20,10 @@
  *                            carries a digit, class t at hud_focus_row_value_strong_size when it is a word; in
  *                            the row's tone for an alert row, OVERLAY_INK otherwise; fading in after
  *                            hud_focus_row_value_delay + i * stagger
- *                the bar     with a share: a track of hud_focus_bar_h in OVERLAY_INK_FAINT over the label's
- *                            start to the value's end at y + hud_focus_bar_dy, and the share of it filled at
- *                            hud_focus_bar_strong_h in the row's tone
+ *                the bar     with a share: a track of hud_focus_bar_h in OVERLAY_INK_FAINT from the label's start
+ *                            over hud_focus_bar_share of the way to the value's end (EXT_2 row 12: at least
+ *                            halved) at y + hud_focus_bar_dy, and the share of it filled at hud_focus_bar_strong_h
+ *                            in the row's tone
  *                the pips    on a row that carries them: hud_focus_pip_count marks of hud_focus_pip_w by
  *                            hud_focus_pip_h, hud_focus_pip_step apart at y + hud_focus_pip_dy, the first
  *                            `pips_lit` of them in the row's tone, the rest in OVERLAY_INK_FAINT
@@ -39,7 +41,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.39.00039 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -67,6 +69,8 @@ struct UiSpineRow {
     std::string label;          // the row's name, e.g. the word of texts.hud.focus_stage
     std::string value;          // the row's value: a word, or a number with its unit
     ::godot::Color tone;        // the domain tone of the row (DOMAIN_*)
+    bool own_dot = false;       // the dot takes `dot` instead of the tone (EXT_2 row 12: the stage dot follows the leaf)
+    ::godot::Color dot;         // the dot's colour while own_dot
     bool alert = false;         // the value is drawn in the tone instead of OVERLAY_INK
     bool bar = false;           // a bar shows under the row
     double share = 0.0;         // the filled share of the bar, 0 to 1
@@ -98,8 +102,22 @@ public:
      * opened; `still` puts every animation at its end, `debug` adds each row's source. While `rail` (the body rail
      * draws in the same view) the values and bars end at the rail's content (spine_value_end, B0937).
      */
-    void draw(UiPen& canvas, const ::godot::Transform2D& frame, double column_x, double elapsed,
+    void draw(UiPen& canvas, const ::godot::Transform2D& frame, double column_x, double lift, double elapsed,
               bool still, bool debug, bool rail);
+
+    /** The rows of this frame. */
+    size_t count() const { return rows_.size(); }
+
+    /** The height of row `index`'s dot centre with the card raised by `lift`. */
+    double dot_y(size_t index, double lift) const {
+        return row_y_ - lift + static_cast<double>(index) * row_step_ + dot_dy_;
+    }
+
+    /** How far a line stops from a dot's centre: its radius and hud_focus_pearl_gap radii (EXT_2 row 12). */
+    double cut() const { return dot_radius_ * (1.0 + pearl_gap_); }
+
+    /** How far a dot keeps from the leader's knee: the cut and a piece of line, hud_focus_pearl_piece. */
+    double clear() const { return cut() + pearl_piece_; }
 
     /**
      * The widest row of this frame measured from the column to the rail's content while the rail draws (B1001): the
@@ -107,8 +125,11 @@ public:
      */
     double need(const UiPen& canvas, const ::godot::Transform2D& frame);
 
-    /** hud_survival_rail_track_left: where the body rail's content begins, the bound the card yields to. */
-    double rail_left() const { return rail_left_; }
+    /**
+     * The bound the card yields to while the rail draws: hud_focus_rail_clear left of hud_survival_rail_track_left,
+     * where the body rail's content begins, so the card never touches CORPO (EXT_2 row 12).
+     */
+    double rail_left() const { return rail_left_ - rail_clear_; }
 
 private:
     const UiTheme* theme_ = nullptr;   // the theme the text blocks of a new row bind against
@@ -133,6 +154,10 @@ private:
     double label_delay_ = 0.0;         // hud_focus_row_label_delay
     double value_x_ = 0.0;             // hud_focus_row_value_x
     double rail_left_ = 0.0;           // hud_survival_rail_track_left: where the body rail's content begins
+    double rail_clear_ = 0.0;          // hud_focus_rail_clear: the room the card keeps from it
+    double bar_share_ = 0.0;           // hud_focus_bar_share: the share of the way from the label to the value a bar runs
+    double pearl_gap_ = 0.0;           // hud_focus_pearl_gap: a line's gap before a dot, in dot radii
+    double pearl_piece_ = 0.0;         // hud_focus_pearl_piece: the line a dot keeps between itself and the knee
     double value_size_ = 0.0;          // hud_focus_row_value_size
     double value_strong_size_ = 0.0;   // hud_focus_row_value_strong_size
     double value_delay_ = 0.0;         // hud_focus_row_value_delay

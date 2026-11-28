@@ -139,7 +139,7 @@ bool VivariumView::load_ground(const ::godot::Dictionary& root) {
         return fail_config("ground.step_m");
     }
     // THE RELIEF OF THE WHOLE GROUND: the height amplitude and the ground level ase-terrain derives every
-    // height from. Their spans are ase-pl-flora's to check; here only that both are finite numbers.
+    // height from. Their spans are ase-pl-ptg's to check (PtgHostElevSystem); here only that both are finite numbers.
     if (!read_number(ground, "height_scale_m", start_.ground.height_scale_m) ||
         !std::isfinite(start_.ground.height_scale_m)) {
         return fail_config("ground.height_scale_m");

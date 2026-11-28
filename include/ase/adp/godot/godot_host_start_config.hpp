@@ -61,8 +61,8 @@ struct VivariumPatchSpec {
 
 /**
  * The measured square of terrain the view draws as the ground of the scene (PLAN_ASE_VIVARIUM_PHASE_03_
- * ASSETS 03.8): one lay request on the ground port of ase-pl-flora, which orders the samples at
- * ase-terrain.
+ * ASSETS 03.8): one lay request on the ground port of ase-pl-ptg (PtgHostGrndSystem), which orders the
+ * samples at ase-terrain.
  */
 struct VivariumGroundSpec {
     double x = 0.0;       // centre of the square, world metres east
