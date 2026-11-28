@@ -7,7 +7,7 @@
  * @brief       One record of the terrain port as the view of one ground sample
  * @description The terrain port hands the app every sample of the patch ground: its body, its place, the
  *              height ase-terrain computed and the normal and texture coordinates ase-render-data computed
- *              (ase-pl-flora, FloraHostTernExptSystem). The reader lays one record out into the view the
+ *              (ase-pl-ptg, PtgHostTernExptSystem). The reader lays one record out into the view the
  *              node meshes the ground from, and refuses a record that misses one of the nine keys or carries
  *              a value that is no finite number - never ground drawn at height zero or lit with a normal the
  *              view chose.

@@ -148,10 +148,10 @@ struct VivariumStartConfig {
     std::string scene_port;          // host port the patches are laid through (ase-pl-flora: flora.scene.v1)
     std::string organ_ports[GODOT_ORGAN_COUNT];  // one host port per organ class, index = GODOT_ORGAN_*
     std::string instance_ports[GODOT_DRAWN_COUNT];  // one instance port per drawn class, index = GODOT_ORGAN_* before the root
-    std::string ground_port;         // host port the ground square is laid through (ase-pl-flora: flora.ground.v1)
+    std::string ground_port;         // host port the ground square is laid through (ase-pl-ptg: ptg.ground.v1)
     std::string brook_port;          // host port the brooks are laid through (ase-pl-water: water.brook.v1, H.8)
-    std::string terrain_port;        // host port of the terrain samples (ase-pl-flora: flora.terrain.v1)
-    std::string ground_cell_port;    // host port of the ground cells (ase-pl-flora: flora.ground.cell.v1)
+    std::string terrain_port;        // host port of the terrain samples (ase-pl-ptg: ptg.terrain.v1)
+    std::string ground_cell_port;    // host port of the ground cells (ase-pl-ptg: ptg.ground.cell.v1)
     std::string sky_port;            // host port of the sky and the light of the scene (ase-pl-sky: sky.scene.v1)
     std::string stars_port;          // host port of the visible star set at its places on the celestial sphere (ase-pl-sky: sky.stars.v1)
     std::string seed_port;           // host port of the seed bodies of ase-physics (ase-pl-flora: flora.seed.v1)
@@ -193,10 +193,10 @@ struct VivariumStartConfig {
     std::string glacier_port;        // host port of the chunks with glacier ice (ase-pl-water: water.glacier.v1, H.13), read once offered
     std::string salt_port;           // host port of the salt of every chunk, water half, soil half and sum (ase-pl-hydrogeology: hydrogeology.salt.v1, H.9 I-4), read once offered
     std::string level_port;          // host port the player levels a patch through (ase-pl-flora: flora.level.v1)
-    std::string flatten_port;        // host port the player flattens the ground at a place through (ase-pl-flora: flora.flatten.v1)
-    std::string lower_port;          // host port the player digs the ground down at a place through (ase-pl-flora: flora.lower.v1)
-    std::string raise_port;          // host port the player heaps the ground up at a place through (ase-pl-flora: flora.raise.v1)
-    std::string loosen_port;         // host port the player loosens the soil at a place through, the hoe (ase-pl-flora: flora.loosen.v1, B0649)
+    std::string flatten_port;        // host port the player flattens the ground at a place through (ase-pl-ptg: ptg.flatten.v1)
+    std::string lower_port;          // host port the player digs the ground down at a place through (ase-pl-ptg: ptg.lower.v1)
+    std::string raise_port;          // host port the player heaps the ground up at a place through (ase-pl-ptg: ptg.raise.v1)
+    std::string loosen_port;         // host port the player loosens the soil at a place through, the hoe (ase-pl-ptg: ptg.loosen.v1, B0649)
     std::string pace_port;          // host port the debug mode asks the pace of the game clock through (ase-pl-flora: flora.pace.v1)
     std::string seek_port;           // host port the debug mode moves the game clock to a computed hour through (ase-pl-flora: flora.seek.v1)
     std::string real_port;           // host port every frame files the absolute real position on, sleep included (ase-pl-flora: flora.real.v1)
@@ -212,7 +212,7 @@ struct VivariumStartConfig {
     std::string weather_code_port;   // host port of the one record of ase-atmosphere's weather kind codes (ase-pl-sky: sky.weather.code.v1, N0449)
     std::string sap_port;            // host port of the one record of the birch's tap and bark vessel (ase-pl-flora: flora.sap.v1, N0457)
     std::string loose_port;          // host port of the soil's looseness raster, one record per cell of its ase-gis layer (ase-terrain, the owner of the compaction: terrain.loose.v1, N0456)
-    std::string elevation_port;      // host port the relief of the ground is shaped through (ase-pl-flora: flora.elevation.v1)
+    std::string elevation_port;      // host port the relief of the ground is shaped through (ase-pl-ptg: ptg.elevation.v1)
     std::string view_port;           // host port the view hands the place of its camera through (ase-pl-flora: flora.view.v1)
     std::string template_corner_port;   // host port of the corners of the organ templates (ase-pl-flora: flora.template.corner.v1)
     std::string template_triangle_port;  // host port of the triangles of the organ templates (ase-pl-flora: flora.template.triangle.v1)

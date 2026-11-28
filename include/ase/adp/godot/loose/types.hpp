@@ -6,7 +6,7 @@
  * @file        types.hpp
  * @brief       Single Source of Truth for the record key of the looseness port the adapter reads
  * @description The port terrain.loose.v1 (register N0456, CAUSA_ASE_TERRAIN Loosened soil): one record per macro
- *              cell of ase-terrain, filed by FloraHostCpctExptSystem of ase-pl-flora from the rows HUB_TERN_MCRO,
+ *              cell of ase-terrain, filed by PtgHostCpctExptSystem of ase-pl-ptg from the rows HUB_TERN_MCRO,
  *              with the cell's centre x and z (GODOT_KEY_X, GODOT_KEY_Z), its edge (GODOT_KEY_CELL_M) and the
  *              compaction share and the owner's start share of undisturbed topsoil named here.
  *              GodotHostResourceManager::read_loose keeps the cells as the grid they form; the looseness the HUD's

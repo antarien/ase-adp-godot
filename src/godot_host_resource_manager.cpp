@@ -546,8 +546,8 @@ uint32_t organ_class_of(const std::string& word) {
 
 /**
  * One ground cell record as a view. false for a record that misses a key or names no whole object id:
- * the ground cell port writes the body and all four corners of every cell (ase-pl-flora,
- * FloraHostGrndCellExptSystem).
+ * the ground cell port writes the body and all four corners of every cell (ase-pl-ptg,
+ * PtgHostGrndCellExptSystem).
  */
 bool ground_cell_view_of(const KernelHostRecord& record, VivariumGroundCellView& out) {
     out = VivariumGroundCellView{};
@@ -5236,7 +5236,7 @@ HostStatus GodotHostResourceManager::read_sap() {
 HostStatus GodotHostResourceManager::read_loose() {
     // THE LOOSENED SOIL IS THE SOIL'S OWN, READ EVERY SNAPSHOT (N0456, m.html patchLoose): ase-terrain keeps the
     // compaction of every macro cell (TerrainStaMcroCpctComponent, ase-gis GIS_CAT_LITHO_CPCT), the spade lowers it,
-    // rain settles it back, and its rows HUB_TERN_MCRO reach the host through ase-pl-flora (FloraHostCpctExptSystem):
+    // rain settles it back, and its rows HUB_TERN_MCRO reach the host through ase-pl-ptg (PtgHostCpctExptSystem):
     // one record per cell on terrain.loose.v1 with the cell's centre x and z, its edge cell_m, cpct_share 0..1 and
     // cpct_start, the owner's compaction of undisturbed topsoil (TER_CONST_SOIL_CPCT_START) the rain settles a cell
     // back to. The looseness the HUD draws is how far the share lies below that start, (start - share) / start, 0

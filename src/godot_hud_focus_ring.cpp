@@ -12,7 +12,7 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-11-11
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -59,7 +59,8 @@ bool FocusRing::bind(const UiTheme& theme, std::string& failed) {
              {"hud_focus_plain_ring_alpha", &plain_alpha_},
              {"hud_focus_number_gap", &number_gap_},
              {"hud_focus_number_dy", &number_dy_},
-             {"hud_focus_number_second_dy", &number_second_dy_},
+             {"hud_focus_number_rise", &number_rise_},
+             {"hud_focus_number_angle_share", &number_angle_share_},
              {"hud_focus_number_size", &number_size_},
              {"hud_focus_stage_glyph_size", &glyph_size_},
              {"hud_focus_soil_dry_below", &soil_dry_},
@@ -183,9 +184,20 @@ bool FocusRing::draw_numbers(UiPen& canvas, const ::godot::Transform2D& frame,
     text.elapsed = now.elapsed;
     text.still = now.still;
     water_number_.draw(canvas, frame, text);
-    text.at = ::godot::Vector2(static_cast<float>(centre_.x + radius_ + number_gap_),
-                               static_cast<float>(centre_.y + number_second_dy_));
-    text.anchor = GODOT_TEXT_ANCHOR_START;
+    // THE GROWTH NUMBER ON THE ORBIT OF THE WATER NUMBER (EXT_2 row 13d, Jan 27.11. 17:47, 17:49): its text middle
+    // stands as far from the ring's centre as the water number's text middle, on the angle the growth arc reaches at
+    // hud_focus_number_angle_share of the right half, low right in the free area under the ring; a text middle is
+    // the middle of its advance, hud_focus_number_rise font sizes over its baseline.
+    const double rise = number_size_ * number_rise_;
+    const double water_width = water_number_.width(canvas, frame, number_size_);
+    const ::godot::Vector2 water_middle(
+        static_cast<float>(centre_.x - radius_ - number_gap_ - water_width * static_cast<double>(GODOT_HALF)),
+        static_cast<float>(centre_.y + number_dy_ - rise));
+    const double orbit = static_cast<double>(water_middle.distance_to(centre_));
+    const double half = GODOT_RING_TURN_DEG * static_cast<double>(GODOT_HALF);
+    const ::godot::Vector2 growth_middle = UiRing::point(centre_, orbit, half * number_angle_share_);
+    text.at = ::godot::Vector2(growth_middle.x, static_cast<float>(static_cast<double>(growth_middle.y) + rise));
+    text.anchor = GODOT_TEXT_ANCHOR_MIDDLE;
     text.color = life_;
     growth_number_.draw(canvas, frame, text);
     return true;

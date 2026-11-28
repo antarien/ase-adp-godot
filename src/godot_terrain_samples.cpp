@@ -4,7 +4,7 @@
  * @file        godot_terrain_samples.cpp
  * @brief       One record of the terrain port as the view of one ground sample
  * @description The terrain port writes all nine keys of every sample - place and height of ase-terrain,
- *              normal and texture coordinates of ase-render-data (ase-pl-flora, FloraHostTernExptSystem) - so
+ *              normal and texture coordinates of ase-render-data (ase-pl-ptg, PtgHostTernExptSystem) - so
  *              a gap is a broken port, never ground drawn at height zero or lit with a normal the view chose.
  *
  * @module      ase-adp-godot

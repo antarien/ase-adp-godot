@@ -375,7 +375,7 @@ public:
     /**
      * Loosen the soil where the player tapped with the hoe or the digging stick (soltar, furar; B0649): a loosen
      * request on the loosen port with the centre `x`, `z`, the half side `half_m` and the tilth depth `depth_m`,
-     * metres; ase-pl-flora files it as a cultivation order to ase-terrain (FloraHostCultSystem), whose compaction
+     * metres; ase-pl-ptg files it as a cultivation order to ase-terrain (PtgHostCultSystem), whose compaction
      * the patch reads back through the soil layer of ase-gis (CAUSA_ASE_TERRAIN, loosened soil). A host that does
      * not hold the port answers HostStatusNotFound, and the view keeps its bridge under N0456.
      */

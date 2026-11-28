@@ -328,8 +328,8 @@ bool VivariumView::load_host_config(const ::godot::Dictionary& root) {
     start_.sap_port = utf8_of(text);
     // The looseness raster of the soil (N0456, CAUSA_ASE_TERRAIN loosened soil): one record per macro cell with x, z,
     // cell_m, cpct_share 0..1, the compaction ase-terrain owns (TerrainStaMcroCpctComponent, ase-gis
-    // GIS_CAT_LITHO_CPCT), and cpct_start, the share of undisturbed topsoil, filed by FloraHostCpctExptSystem of
-    // ase-pl-flora. The looseness is how far the share lies below the start, (start - share) / start, 0 on untouched
+    // GIS_CAT_LITHO_CPCT), and cpct_start, the share of undisturbed topsoil, filed by PtgHostCpctExptSystem of
+    // ase-pl-ptg. The looseness is how far the share lies below the start, (start - share) / start, 0 on untouched
     // ground; never the complement 1 - share, which drew crumbs of 0.57 over the whole map (measured 2026-11-25).
     // GodotHostResourceManager::read_loose reads it; until the port is offered the
     // HUD's loose bridge keeps the share of SHA.

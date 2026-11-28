@@ -427,7 +427,7 @@ TEST_CASE("03.8: the ground shader takes slope, marks and grid from its uniforms
 }
 
 TEST_CASE("03.11: a terrain record with all nine keys is one sample, a record with a gap is none") {
-    // usecase:100971 - lay out terrain samples: the record as FloraHostTernExptSystem lays it
+    // usecase:100971 - lay out terrain samples: the record as PtgHostTernExptSystem lays it
     ase::kernel::KernelHostRecord record;
     record.object_id = 42u;
     const auto put = [&record](const char* key, double value) {

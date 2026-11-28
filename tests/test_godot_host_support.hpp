@@ -135,9 +135,9 @@ inline VivariumStartConfig vivarium_config(std::string& bundle) {
     config.scene_port = "flora.scene.v1";
     // The ground of the scene (03.8) and the sky of the scene (03.11 step 3): boot() asks the set for
     // these ports like for the others, so the tests name them as the client's start configuration does.
-    config.ground_port = "flora.ground.v1";
+    config.ground_port = "ptg.ground.v1";
     config.brook_port = "water.brook.v1";
-    config.terrain_port = "flora.terrain.v1";
+    config.terrain_port = "ptg.terrain.v1";
     config.sky_port = "sky.scene.v1";
     // The visible star set of ase-pl-sky: boot() asks the set for this port as well.
     config.stars_port = "sky.stars.v1";
@@ -174,14 +174,14 @@ inline VivariumStartConfig vivarium_config(std::string& bundle) {
     // The level requests of the player (03.8 point 2): boot() asks the set for this port as well.
     config.level_port = "flora.level.v1";
     // The flatten requests of the player at a place (03.8): boot() asks the set for this port as well.
-    config.flatten_port = "flora.flatten.v1";
+    config.flatten_port = "ptg.flatten.v1";
     // The spade of the player at a place (usecase:5939, the verbs cavar and amontoar of the item pa):
     // a lower and a raise request, each on its own port; boot() asks the set for both as well.
-    config.lower_port = "flora.lower.v1";
-    config.raise_port = "flora.raise.v1";
-    config.loosen_port = "flora.loosen.v1";
+    config.lower_port = "ptg.lower.v1";
+    config.raise_port = "ptg.raise.v1";
+    config.loosen_port = "ptg.loosen.v1";
     // The relief of the ground: boot() shapes it on this port before the first patch is laid.
-    config.elevation_port = "flora.elevation.v1";
+    config.elevation_port = "ptg.elevation.v1";
     // The place of the view's camera (03.11 point 7, the level of detail): view() submits on this port.
     config.view_port = "flora.view.v1";
     // The organ templates of ase-render-data (usecase:101011 tessellate the organ templates): all three ports as
@@ -196,7 +196,7 @@ inline VivariumStartConfig vivarium_config(std::string& bundle) {
     config.organ_ports[GODOT_ORGAN_FRUIT] = "flora.organ.fruit.v1";
     config.organ_ports[GODOT_ORGAN_ROOT] = "flora.organ.root.v1";
     // The ground cells beside the terrain samples (03.11 step 2): boot() asks the set for the port.
-    config.ground_cell_port = "flora.ground.cell.v1";
+    config.ground_cell_port = "ptg.ground.cell.v1";
     // The camp ports of ase-pl-ingle (PLAN_ASE_VIVARIUM_PHASE_08_FIRECAMP T.0 to T.7): run_camp_action refuses
     // every camp step while camp_place_port is empty, so the fixture names all six, as the start set does.
     config.camp_place_port = "ingle.camp.v1";

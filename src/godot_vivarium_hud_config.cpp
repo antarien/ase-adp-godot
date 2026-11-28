@@ -154,7 +154,7 @@ bool VivariumView::load_hud(const ::godot::Dictionary& root) {
         }
         // A spade stroke moves the ground by a set amount (applyTerr, m.html 987: elevar and rebaixar move the
         // height by 0.3 under the brush); the amount is the verb's depth_m, required where the verb digs or heaps.
-        // A loosen verb carries the tilth depth its tool turns the same way, the depth_m of flora.loosen.v1 (B0649).
+        // A loosen verb carries the tilth depth its tool turns the same way, the depth_m of ptg.loosen.v1 (B0649).
         if (verb.op == VivariumHud::OP_LOWER || verb.op == VivariumHud::OP_RAISE ||
             verb.op == VivariumHud::OP_LOOSEN) {
             double depth_m = 0.0;

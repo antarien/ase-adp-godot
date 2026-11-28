@@ -34,6 +34,7 @@
 #include <ase/fileio/path.hpp>
 #include <ase/fileio/text_reader.hpp>
 
+#include <cmath>
 #include <cstdlib>
 #include <string>
 
@@ -271,6 +272,50 @@ TEST_CASE("EXT_2 rows 10, 10c, 10d: the line of SINAIS is a pearl chain, the sta
     CHECK(moved - state_r * (1.0 + gap) - (third + dot * (1.0 + gap)) >= piece);  // a piece of line between the gaps
     // with two signs the first state keeps its place
     CHECK(next(dot_y + step, dot, state_r) <= state_y);
+}
+
+TEST_CASE("EXT_2 rows 14, 13d: the fan 21 lg further left, the growth number on the orbit of the water number") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    bool found = false;
+    const double fan_radius = token(theme, "hud-fan-radius", found);
+    REQUIRE(found);  // positive control
+    const double d1 = token(theme, "hud-fan-1-dx", found);
+    REQUIRE(found);
+    const double d2 = token(theme, "hud-fan-2-dx", found);
+    REQUIRE(found);
+    const double d3 = token(theme, "hud-fan-3-dx", found);
+    REQUIRE(found);
+    const double d6 = token(theme, "hud-fan-6-dx", found);
+    REQUIRE(found);
+    // 21 lg = 10.5 u left of the mockup's -46, -70, -94; the distances between the places stay
+    CHECK(d1 == doctest::Approx(-46.0 - 10.5));
+    CHECK(d2 == doctest::Approx(d1));
+    CHECK(d3 - d1 == doctest::Approx(-24.0));
+    CHECK(d6 - d3 == doctest::Approx(-24.0));
+    // the water number ends at the ring's left edge plus its gap (13e, it stays): the nearest hexagon's right corner
+    // stood exactly there (finding of row 13e) and now clears it by the shift
+    const double gap = token(theme, "hud-focus-number-gap", found);
+    REQUIRE(found);
+    const double radius = token(theme, "hud-focus-radius", found);
+    REQUIRE(found);
+    CHECK(-46.0 + fan_radius == doctest::Approx(-(radius + gap)));  // counter-check: before, corner on the number
+    CHECK(d1 + fan_radius == doctest::Approx(-(radius + gap) - 10.5));
+
+    const double share = token(theme, "hud-focus-number-angle-share", found);
+    REQUIRE(found);
+    const double rise = token(theme, "hud-focus-number-rise", found);
+    REQUIRE(found);
+    CHECK(share == doctest::Approx(0.9));
+    CHECK(rise > 0.0);
+    CHECK(rise < 1.0);
+    // on the turn of UiRing (0 at the top, clockwise), 90 % of the right half lies low right: right of and below the
+    // centre
+    const double degrees = 180.0 * share;
+    const double radians = (degrees - 90.0) / 180.0 * 3.14159265358979323846;
+    CHECK(std::cos(radians) > 0.0);
+    CHECK(std::sin(radians) > 0.0);
 }
 
 TEST_CASE("EXT_2 row 11f: ENERGIA reads \"99 %\" like every other share row, in every language") {

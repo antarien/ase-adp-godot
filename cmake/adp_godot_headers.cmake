@@ -126,7 +126,6 @@ target_sources(ase-adp-godot PRIVATE
     include/ase/adp/godot/godot_hud_survival_spoil_ring.hpp
     include/ase/adp/godot/godot_hud_survival_water_mark.hpp
     include/ase/adp/godot/godot_hud_survival_view.hpp  # SurvivalView: the eight survival marks U01 to U08 as one part of VivariumHud (usecase:101440)
-    include/ase/adp/godot/godot_hud_ui_glyph_chain.hpp
     include/ase/adp/godot/godot_hud_ui_item_shadow.hpp
     include/ase/adp/godot/godot_hud_ui_activity_art.hpp  # UiActivityArt (usecase:101440, MIG_ASE_SKILL_RSM B7)
     include/ase/adp/godot/godot_hud_ui_item_sprite.hpp

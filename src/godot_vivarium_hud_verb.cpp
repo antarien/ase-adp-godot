@@ -119,7 +119,7 @@ void VivariumView::send_hud_verb(const VivariumHudRequest& request) {
                            : raise(hole.x, hole.z, static_cast<float>(verb.brush_m), static_cast<float>(verb.depth_m));
         }
     } else if (op == VivariumHud::OP_LOOSEN) {
-        // applyTerr soltar (m.html 980): the stroke goes to the owner on flora.loosen.v1 (B0649), ase-pl-flora files
+        // applyTerr soltar (m.html 980): the stroke goes to the owner on ptg.loosen.v1 (B0649), ase-pl-ptg files
         // it as a cultivation order to ase-terrain. The bridge still loosens the points under the brush while
         // flora.patch.v1 carries no loose soil back (N0456); the crumbs and the patch's share read it from there.
         open_gap(GODOT_HUD_GAP_LOOSE, request.kind);

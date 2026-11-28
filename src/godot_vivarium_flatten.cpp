@@ -135,7 +135,7 @@ bool VivariumView::raise(float x, float z, float radius_m, float height_m) {
 
 bool VivariumView::loosen(float x, float z, float half_m, float depth_m) {
     // The hoe stroke goes to the owner of the ground (B0649): ase-pl-flora files it as a cultivation order, ase-terrain
-    // loosens the topsoil and moves no height. NotFound names a plugin set without flora.loosen.v1 in the log line.
+    // loosens the topsoil and moves no height. NotFound names a plugin set without ptg.loosen.v1 in the log line.
     ::godot::Time* clock = ::godot::Time::get_singleton();
     const uint64_t act_start_usec = clock->get_ticks_usec();
     const HostStatus status = resources_.loosen(x, z, half_m, depth_m);

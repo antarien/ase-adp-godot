@@ -29,8 +29,10 @@
  *
  *              THE NUMBERS. From levels[2] on both shares as whole percent in class d, size
  *              hud_focus_number_size, hud_focus_number_gap outside the ring: the water to the left at
- *              hud_focus_number_dy in DOMAIN_WATER, the growth to the right at hud_focus_number_second_dy in
- *              DOMAIN_LIFE.
+ *              hud_focus_number_dy in DOMAIN_WATER, the growth in DOMAIN_LIFE with its text middle on the orbit of
+ *              the water number's text middle, on the angle the growth arc reaches at hud_focus_number_angle_share
+ *              of the right half (EXT_2 row 13d, Jan 27.11. 17:47, 17:49); a text middle stands
+ *              hud_focus_number_rise font sizes over its baseline.
  *
  *              THE STAGE GLYPH. texts.hud.stage_glyph.<stage> in DOMAIN_LIFE, or texts.hud.stage_glyph_dead in
  *              DOMAIN_ALERT for a dead stand, centred at hud_focus_stage_glyph_size.
@@ -48,7 +50,7 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-11-11
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -134,7 +136,8 @@ private:
     double plain_alpha_ = 0.0;       // hud_focus_plain_ring_alpha
     double number_gap_ = 0.0;        // hud_focus_number_gap
     double number_dy_ = 0.0;         // hud_focus_number_dy
-    double number_second_dy_ = 0.0;  // hud_focus_number_second_dy
+    double number_rise_ = 0.0;       // hud_focus_number_rise: the digits' middle over the baseline, in font sizes
+    double number_angle_share_ = 0.0;// hud_focus_number_angle_share: the growth number's angle, a share of the right half
     double number_size_ = 0.0;       // hud_focus_number_size
     double glyph_size_ = 0.0;        // hud_focus_stage_glyph_size
     double soil_dry_ = 0.0;          // hud_focus_soil_dry_below
