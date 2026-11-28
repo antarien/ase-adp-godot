@@ -162,10 +162,6 @@ private:
     bool draw_weather(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
                       std::string& failed);
 
-    /** The date line. */
-    bool draw_date(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
-                   std::string& failed);
-
     /** The debug switch. */
     void draw_debug(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now) const;
 
@@ -233,6 +229,13 @@ private:
     std::vector<SkyBandWeatherGlyph> weather_; // one per kind of weather
 
     UiGlyphChain chain_;   // the day's phases with the sun or moon
+    UiIcon sun_;           // ICON_SUN: the body at the clock's hour while the sun is up (row 4b of EXT_2)
+    UiIcon moon_;          // ICON_MOON: the body at the clock's hour while the sun is under the horizon
+    double sun_x_ = 0.0;     // hud_band_sun_x: where HORAX 0 stands
+    double sun_step_ = 0.0;  // hud_band_sun_step: the distance of one HORAX
+    double sun_y_ = 0.0;     // hud_band_sun_y
+    double sun_size_ = 0.0;  // hud_band_sun_size
+    ::godot::Color cut_;     // DOMAIN_CUT: the sun's ink
     UiIcon wind_glyph_;    // texts.hud.band_wind_glyph
     UiIcon debug_glyph_;   // texts.hud.band_debug_glyph
     UiTextBlock clock_;    // class d

@@ -43,7 +43,7 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-11-14
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -79,9 +79,12 @@ public:
 
     /**
      * Draws the rail with its knob at `distance` metres under `frame`, held while a finger is on it; false with the
-     * reason in `failed` when the metres cannot be written into their word.
+     * reason in `failed` when the metres cannot be written into their word. The zone's name (figure.zone.zoom) is a
+     * developer text and stands only while `name_shown` (the debug view is on, PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2
+     * R4 and row 17e).
      */
-    bool draw(UiPen& canvas, const ::godot::Transform2D& frame, double distance, bool held, std::string& failed);
+    bool draw(UiPen& canvas, const ::godot::Transform2D& frame, double distance, bool held, bool name_shown,
+              std::string& failed);
 
     /** True when `point` (in the mockup's units) lies where a finger takes the rail. */
     bool hit(const ::godot::Vector2& point) const;

@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -27,11 +27,42 @@
 
 namespace ase::adp::godot {
 
-bool UiArcFade::bind(const UiTheme& theme, std::string& failed) {
-    if (!theme.measure("hud_frame_width", frame_width_) || !(frame_width_ > 0.0)) {
-        failed = "hud_frame_width";
+bool UiArcFade::bind(const UiTheme& theme, uint32_t ring, std::string& failed) {
+    if (!(ring < GODOT_ARC_RINGS)) {
+        failed = "UiArcFade ring";
         return false;
     }
+    const char* const prefixes[GODOT_ARC_RINGS] = {GODOT_ARC_RING_WORD_DAY, GODOT_ARC_RING_WORD_LUN,
+                                                   GODOT_ARC_RING_WORD_YEAR};
+    double cy = 0.0;
+    double radius = 0.0;
+    double rate_x = 0.0;
+    double rate_y = 0.0;
+    double rate_size = 0.0;
+    double rate_clear = 0.0;
+    double step = 0.0;
+    const std::string radius_token = std::string(prefixes[ring]) + "r";
+    const struct {
+        const char* token;
+        double*     out;
+    } measures[] = {
+        {"hud_frame_width", &frame_width_}, {"hud_arc_cx", &cx_},           {"hud_arc_cy", &cy},
+        {radius_token.c_str(), &radius},    {"hud_band_rate_x", &rate_x},   {"hud_band_rate_y", &rate_y},
+        {"hud_band_rate_size", &rate_size}, {"hud_band_rate_clear", &rate_clear},
+        {"hud_arc_end_fade", &end_fade_},   {"hud_arc_end_step", &step},
+    };
+    for (const auto& entry : measures) {
+        if (!theme.measure(entry.token, *entry.out)) {
+            failed = entry.token;
+            return false;
+        }
+    }
+    if (!(frame_width_ > 0.0) || !(radius > 0.0) || !(step > 0.0) || !(end_fade_ > 0.0 && end_fade_ < 1.0)) {
+        failed = "hud_frame_width, " + radius_token + ", hud_arc_end_step or hud_arc_end_fade";
+        return false;
+    }
+    end_ = arc_ring_end(cx_, cy, radius, frame_width_,
+                        arc_rate_keep(rate_x, rate_y, rate_size, rate_clear, frame_width_), step);
     for (uint32_t stop = 0u; stop < GODOT_ARC_FADE_STOPS; ++stop) {
         const std::string place = "hud_arc_fade_" + std::to_string(stop);
         const std::string alpha = place + "_alpha";
@@ -48,7 +79,7 @@ bool UiArcFade::bind(const UiTheme& theme, std::string& failed) {
 }
 
 double UiArcFade::opacity(double x) const {
-    return arc_fade_opacity(stops_, x / frame_width_);
+    return arc_fade_opacity(stops_, x / frame_width_) * arc_end_opacity(end_, cx_, end_fade_, x);
 }
 
 ::godot::Color UiArcFade::faded(const ::godot::Color& color, double opacity) {

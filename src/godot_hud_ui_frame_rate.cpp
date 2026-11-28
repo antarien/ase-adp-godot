@@ -21,6 +21,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_ui_frame_rate.hpp>
+#include <ase/adp/godot/godot_hud_arc_pure.hpp>
 #include <ase/adp/godot/scene/types.hpp>
 
 #include <ase/math/math.hpp>
@@ -80,10 +81,14 @@ bool UiFrameRate::bind(const UiTheme& theme, double frame_budget_ms, std::string
         failed = "hud_band_rate_x";  // the number's place starts beyond the frame's edge
         return false;
     }
-    // a line of twice the type's size, centred on hud_band_rate_y: the outline of no digit is cut
-    gap_ = ::godot::Rect2(static_cast<float>(rate_x), static_cast<float>(rate_y - size_),
-                          static_cast<float>(frame_w - rate_x), static_cast<float>(size_ * 2.0));
-    keep_ = gap_.grow(static_cast<float>(clear));
+    // a line of twice the type's size, centred on hud_band_rate_y: the outline of no digit is cut; the sky arc ends
+    // its rings on the same room, so both take it from the one formula arc_rate_keep
+    const ArcKeep own = arc_rate_keep(rate_x, rate_y, size_, 0.0, frame_w);
+    const ArcKeep kept = arc_rate_keep(rate_x, rate_y, size_, clear, frame_w);
+    gap_ = ::godot::Rect2(static_cast<float>(own.left), static_cast<float>(own.top),
+                          static_cast<float>(own.right - own.left), static_cast<float>(own.bottom - own.top));
+    keep_ = ::godot::Rect2(static_cast<float>(kept.left), static_cast<float>(kept.top),
+                           static_cast<float>(kept.right - kept.left), static_cast<float>(kept.bottom - kept.top));
     if (!rate_.configure(refresh_ms / GODOT_MS_PER_SECOND, frame_budget_ms)) {
         failed = "view.frame_budget_ms";
         return false;

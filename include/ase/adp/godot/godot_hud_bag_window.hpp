@@ -50,7 +50,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-12
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -81,6 +81,7 @@ namespace ase::adp::godot {
 /** What the windows show this frame. */
 struct BagWindowFrame {
     uint32_t level = 0;                                 // the depth of perception
+    bool debug_on = false;                              // the debug view is on: only then the mouth names the asset
     const ContainerDefCarry* pack = nullptr;            // flora.carry.v1: the pack's record, nullptr while none
     const ContainerDefCarry* pouch = nullptr;           // flora.carry.v1: the pouch's record, nullptr while none
     const std::vector<BagThing>* pack_things = nullptr; // the things in the pack, nullptr while none
@@ -187,6 +188,7 @@ private:
     uint32_t level_load_ = 0;     // hud.perception.levels[1]: load shown
     uint32_t level_mouth_ = 0;    // hud.perception.levels[2]: mouth shown
     std::vector<HudRun> pack_title_, pouch_title_, load_, load_pouch_, mouth_;
+    std::vector<HudRun> mouth_asset_;  // " · {asset}": appended to the mouth only in the debug view (EXT_2 R4)
     UiTextBlock title_;           // class tb
     UiTextBlock data_;            // class d
     UiIcon close_;                // texts.hud.window_close

@@ -50,10 +50,10 @@
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
- * @design      DSGN_066
+ * @design      DSGN_067
  * @category    ecs/module
- * @usecase     usecase:100367 - water a patch
- * @actor       Plant Keeper (PLNTKEEPER)
+ * @usecase     usecase:101440 - grow the interface with skills
+ * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0454 (flora.patch.v1), N0449 (sky.weather.v1), N0462, N0461, N0463 (flora.root.v1), N0457,
  *              N0464 (height and slope under the brush), carrier N0448
  * @created     2026-11-10

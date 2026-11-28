@@ -36,7 +36,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-12
- * @modified    2026-11-12
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -73,6 +73,7 @@ struct SelectLabelFrame {
     bool held = false;           // o.c === 'hand': the thing is in the hand
     ::godot::Rect2 box;          // POS[o.key]: its box in frame units
     uint32_t level = 0;          // the depth of perception
+    bool debug_on = false;       // the debug view is on: only then the asset line stands (EXT_2 R4)
     double elapsed = 0.0;        // the seconds since the reading appeared
     bool still = false;          // reduced motion: every animation at its end
 };

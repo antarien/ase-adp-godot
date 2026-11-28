@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-15
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -385,7 +385,7 @@ bool ToolRack::draw_list(UiPen& canvas, const ::godot::Transform2D& frame, const
         }
         if (now.level >= level_facts_) {
             std::vector<HudRun> facts = size_;
-            if (now.level >= level_asset_) {
+            if (now.debug_on && now.level >= level_asset_) {  // an asset name is a developer text (EXT_2 R4)
                 facts.insert(facts.end(), asset_.begin(), asset_.end());
             }
             std::vector<HudPortValue> values;

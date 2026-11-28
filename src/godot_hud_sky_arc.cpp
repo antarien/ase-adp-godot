@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -40,12 +40,11 @@ bool SkyArc::bind(const UiTheme& theme, std::string& failed) {
         }
     }
     flank_.clear();
-    if (!fade_.bind(theme, failed) || !sign_.bind(theme, failed) || !needle_.bind(theme, failed) ||
-        !readout_.bind(theme, sign_, failed)) {
+    if (!sign_.bind(theme, failed) || !needle_.bind(theme, failed) || !readout_.bind(theme, sign_, failed)) {
         return false;
     }
     for (uint32_t ring = 0u; ring < GODOT_ARC_RINGS; ++ring) {
-        if (!rings_[ring].bind(theme, ring, fade_, sign_, failed)) {
+        if (!fades_[ring].bind(theme, ring, failed) || !rings_[ring].bind(theme, ring, fades_[ring], sign_, failed)) {
             return false;
         }
     }

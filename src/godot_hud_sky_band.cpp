@@ -72,12 +72,6 @@ bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
              {"hud_band_wind_text_x", &wind_text_x_},
              {"hud_band_wind_text_y", &wind_text_y_},
              {"hud_band_wind_text_size", &wind_text_size_},
-             {"hud_band_date_x", &date_x_},
-             {"hud_band_date_y", &date_y_},
-             {"hud_band_date_size", &date_size_},
-             {"hud_band_season_x", &season_x_},
-             {"hud_band_season_y", &season_y_},
-             {"hud_band_season_size", &season_size_},
              {"hud_band_hit_x", &hit_x_},
              {"hud_band_hit_y", &hit_y_},
              {"hud_band_hit_w", &hit_w_},
@@ -88,6 +82,10 @@ bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
              {"hud_band_debug_size", &debug_size_},
              {"hud_band_debug_off_alpha", &debug_off_alpha_},
              {"hud_band_debug_hit", &debug_hit_},
+             {"hud_band_sun_x", &sun_x_},
+             {"hud_band_sun_step", &sun_step_},
+             {"hud_band_sun_y", &sun_y_},
+             {"hud_band_sun_size", &sun_size_},
              {"hud_band_decimals", &decimals_},
              {"hud_line_frame", &line_frame_},
              {"hud_line_chip", &line_chip_}}) {
@@ -103,6 +101,7 @@ bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
                                                                        {"OVERLAY_INK_LEVEL", &level_ink_},
                                                                        {"DOMAIN_SKY", &sky_},
                                                                        {"DOMAIN_FLOW", &flow_},
+                                                                       {"DOMAIN_CUT", &cut_},
                                                                        {"DEBUG_INK_ON", &debug_ink_},
                                                                        {"DEBUG_LINE", &debug_edge_},
                                                                        {"DEBUG_BUTTON_ON", &debug_fill_}}) {
@@ -114,46 +113,11 @@ bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
     for (const std::pair<const char*, std::vector<HudRun>*>& slot :
          std::initializer_list<std::pair<const char*, std::vector<HudRun>*>>{{"band_clock", &clock_words_},
                                                                             {"band_temp", &temp_words_},
-                                                                            {"band_wind", &wind_words_},
-                                                                            {"band_date", &date_words_}}) {
+                                                                            {"band_wind", &wind_words_}}) {
         if (!theme.words(slot.first, *slot.second)) {
             failed = std::string("texts.hud.") + slot.first;
             return false;
         }
-    }
-
-    // The phases in the order of GODOT_PERIOD_FIRST .. GODOT_PERIOD_LAST, one word each.
-    std::vector<std::vector<HudRun>> phase_words;
-    if (!bind_phase_words(theme, phase_words, failed)) {
-        return false;
-    }
-    phase_labels_.clear();
-    for (const std::vector<HudRun>& word : phase_words) {
-        std::string label;
-        if (!word_text(word, label, failed)) {
-            failed = "texts.hud.phases: " + failed;
-            return false;
-        }
-        phase_labels_.push_back(label);
-    }
-
-    // The seasons in the order of the year, each word with its own colour.
-    seasons_.clear();
-    for (const std::pair<const char*, const char*>& slot : std::initializer_list<std::pair<const char*, const char*>>{
-             {"seasons.0", "SEASON_GLACIX"},
-             {"seasons.1", "SEASON_SALTATRIX"},
-             {"seasons.2", "SEASON_IGNIX"},
-             {"seasons.3", "SEASON_HALITRIX"}}) {
-        SkyBandSeason season;
-        if (!theme.words(slot.first, season.word)) {
-            failed = std::string("texts.hud.") + slot.first;
-            return false;
-        }
-        if (!theme.color(slot.second, season.color)) {
-            failed = slot.second;
-            return false;
-        }
-        seasons_.push_back(season);
     }
 
     // One day and one night glyph per kind of weather the port names.
@@ -171,7 +135,8 @@ bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
         weather_.push_back(glyph);
     }
     if (!bind_word_icon(theme, "band_wind_glyph", wind_glyph_, failed) ||
-        !bind_word_icon(theme, "band_debug_glyph", debug_glyph_, failed)) {
+        !bind_word_icon(theme, "band_debug_glyph", debug_glyph_, failed) || !sun_.bind(theme, "ICON_SUN", failed) ||
+        !moon_.bind(theme, "ICON_MOON", failed)) {
         return false;
     }
 
@@ -184,8 +149,7 @@ bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
     level_temp_ = levels[1];
     level_wind_ = levels[2];
 
-    return chain_.bind(theme, failed) && clock_.bind_data(theme, failed) && temp_.bind_data(theme, failed) &&
-           wind_.bind_data(theme, failed) && date_.bind_data(theme, failed) && season_.bind_label(theme, failed);
+    return clock_.bind_data(theme, failed) && temp_.bind_data(theme, failed) && wind_.bind_data(theme, failed);
 }
 
 std::string SkyBand::decimal(double value) const {
@@ -239,48 +203,15 @@ bool SkyBand::draw_status(UiPen& canvas, const ::godot::Transform2D& frame, cons
 
 bool SkyBand::draw_day(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
                        std::string& failed) {
-    const ::godot::Vector2 season_at(static_cast<float>(season_x_), static_cast<float>(season_y_));
-    if (now.phase_starts.size() != phase_labels_.size()) {
-        failed = "SkyBand: the clock record must give one start hour per period of GODOT_PERIOD_*";
-        return false;
+    (void)failed;
+    // Row 4b of EXT_2 stays (Jan 27.11. 17:24): the sun, at night the moon, at the clock's hour on the band's
+    // hour axis x(h) = hud_band_sun_x + h * hud_band_sun_step; the chain under it is gone (row 4a).
+    const ::godot::Vector2 body(static_cast<float>(sun_x_ + now.hour * sun_step_), static_cast<float>(sun_y_));
+    if (now.night) {
+        moon_.draw(canvas, frame, body, sun_size_, sky_, 1.0);
+    } else {
+        sun_.draw(canvas, frame, body, sun_size_, cut_, 1.0);
     }
-    phases_.clear();
-    for (size_t index = 0; index < phase_labels_.size(); ++index) {
-        UiGlyphChainPhase phase;
-        phase.label = phase_labels_[index];
-        phase.start = now.phase_starts[index];
-        phase.end = index + 1 < phase_labels_.size() ? now.phase_starts[index + 1] : now.hours_per_day;
-        phases_.push_back(phase);
-    }
-    if (!chain_.set(phases_, now.period - GODOT_PERIOD_FIRST, failed)) {
-        return false;
-    }
-    UiGlyphChainDay day;
-    day.hour = now.hour;
-    day.sunrise = now.sunrise;
-    day.sunset = now.sunset;
-    day.night = now.night;
-    day.elapsed = now.elapsed;
-    day.still = now.still;
-    chain_.draw(canvas, frame, day);
-
-    if (now.season < 0 || static_cast<size_t>(now.season) >= seasons_.size()) {
-        failed = "SkyBand: the season " + hud_whole(now.season) + " has no word in texts.hud.seasons";
-        return false;
-    }
-    const SkyBandSeason& season = seasons_[static_cast<size_t>(now.season)];
-    if (!season_.set(season.word, failed)) {
-        return false;
-    }
-    UiTextPlace text;
-    text.at = season_at;
-    text.size = season_size_;
-    text.anchor = GODOT_TEXT_ANCHOR_END;
-    text.color = season.color;
-    text.opacity = 1.0;
-    text.elapsed = now.elapsed;
-    text.still = now.still;
-    season_.draw(canvas, frame, text);
     return true;
 }
 
@@ -343,28 +274,6 @@ bool SkyBand::draw_weather(UiPen& canvas, const ::godot::Transform2D& frame, con
     return true;
 }
 
-bool SkyBand::draw_date(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
-                        std::string& failed) {
-    std::vector<HudRun> runs = date_words_;
-    if (!fill_words(runs,
-                    {HudPortValue{"vec", hud_whole(now.vec)}, HudPortValue{"lun", hud_whole(now.lun)},
-                     HudPortValue{"tum", hud_whole(now.tum)},HudPortValue{"hour", decimal(now.hour)}},
-                    failed) ||
-        !date_.set(runs, failed)) {
-        return false;
-    }
-    UiTextPlace text;
-    text.at = ::godot::Vector2(static_cast<float>(date_x_), static_cast<float>(date_y_));
-    text.size = date_size_;
-    text.anchor = GODOT_TEXT_ANCHOR_START;
-    text.color = soft_;
-    text.opacity = 1.0;
-    text.elapsed = now.elapsed;
-    text.still = now.still;
-    date_.draw(canvas, frame, text);
-    return true;
-}
-
 void SkyBand::draw_debug(UiPen& canvas, const ::godot::Transform2D& frame,
                          const SkyBandFrame& now) const {
     const ::godot::Vector2 centre(static_cast<float>(debug_x_), static_cast<float>(debug_y_));
@@ -382,7 +291,7 @@ bool SkyBand::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBa
                    std::string& failed) {
     canvas.draw_set_transform_matrix(frame);
     const bool drawn = draw_status(canvas, frame, now, failed) && draw_day(canvas, frame, now, failed) &&
-                       draw_weather(canvas, frame, now, failed) && draw_date(canvas, frame, now, failed);
+                       draw_weather(canvas, frame, now, failed);
     if (drawn) {
         draw_debug(canvas, frame, now);
     }

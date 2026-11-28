@@ -13,7 +13,7 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-11-14
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -158,7 +158,7 @@ double FigureZoom::distance_at(double y) const {
     return face_distance_ + (min_ - face_distance_) * share / face_share_;
 }
 
-bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double distance, bool held,
+bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double distance, bool held, bool name_shown,
                       std::string& failed) {
     const float x = static_cast<float>(x_);
     const ::godot::Vector2 near_end(x, static_cast<float>(top_));
@@ -199,6 +199,10 @@ bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double d
     text.at = ::godot::Vector2(static_cast<float>(x_ - label_dx_), static_cast<float>(knob_y + label_dy_));
     metres_.draw(canvas, frame, text);
 
+    // the zone's name is a developer text (EXT_2 R4, row 17e): only in the debug view
+    if (!name_shown) {
+        return true;
+    }
     text.size = name_size_;
     text.color = name_ink_;
     text.opacity = 1.0;

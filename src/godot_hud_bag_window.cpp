@@ -14,7 +14,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-12
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -121,7 +121,7 @@ bool BagWindow::bind(const UiTheme& theme, std::string& failed) {
     if (!read_word(theme, "items.ranzen.name", pack_title_, failed) ||
         !read_word(theme, "items.bolsa.name", pouch_title_, failed) || !read_word(theme, "load", load_, failed) ||
         !read_word(theme, "load_pouch", load_pouch_, failed) || !read_word(theme, "mouth", mouth_, failed) ||
-        !read_word(theme, "window_close", close_word, failed)) {
+        !read_word(theme, "mouth_asset", mouth_asset_, failed) || !read_word(theme, "window_close", close_word, failed)) {
         return false;
     }
     if (close_word.empty() || close_word[0].icon.empty()) {
@@ -302,7 +302,12 @@ bool BagWindow::draw_pack(UiPen& canvas, const ::godot::Transform2D& frame, cons
         }
     }
     if (now.level >= level_mouth_) {
-        return say(canvas, frame, data_, mouth_,
+        // the opening is the player's; the asset behind it is a developer text (EXT_2 R4): only in the debug view
+        std::vector<HudRun> mouth = mouth_;
+        if (now.debug_on) {
+            mouth.insert(mouth.end(), mouth_asset_.begin(), mouth_asset_.end());
+        }
+        return say(canvas, frame, data_, mouth,
                    {HudPortValue{"cm", hud_shortest(cap.opening_cm)}, HudPortValue{"asset", cap.asset}},
                    line_at(x + s.mouth_dx, foot, s.mouth_size, GODOT_TEXT_ANCHOR_START, ink.spec), failed);
     }

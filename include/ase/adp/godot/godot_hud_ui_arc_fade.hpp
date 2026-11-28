@@ -9,8 +9,13 @@
  *              rings with a gradient over the frame's width; Godot knows no mask on the canvas, so each point of a ring
  *              (a tick, a sign, a word, a piece of track) takes its opacity from its x place: the line through the
  *              stops hud_arc_fade_0 .. hud_arc_fade_5 (a share of hud_frame_width) and their opacities
- *              hud_arc_fade_<n>_alpha. The ends fade out over the clock and the battery and, on the Pixel 8, over the
- *              camera cut-out. The line itself is arc_fade_opacity (godot_hud_arc_pure.hpp).
+ *              hud_arc_fade_<n>_alpha, dimmed on the frame's border. EACH RING ENDS BY ITSELF (EXT_2 row 2a, Jan
+ *              27.11. 17:52 and 18:10): one UiArcFade per ring, bound with its radius, walks its lower arc outward and
+ *              ends it alike on both sides where it would enter the room kept round the frames per second
+ *              (hud_band_rate_*, grown by hud_band_rate_clear = 10 lg) or leave the picture; a ring ended by that room
+ *              fades to 0 over the share hud_arc_end_fade of its reach, a ring that leaves the picture runs to its
+ *              edge as before (the highest ring, the reference). The lines are arc_fade_opacity, arc_ring_end and
+ *              arc_end_opacity (godot_hud_arc_pure.hpp).
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -20,7 +25,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -33,6 +38,7 @@
 
 #include <godot_cpp/variant/color.hpp>
 
+#include <cstdint>
 #include <string>
 
 namespace ase::adp::godot {
@@ -40,11 +46,17 @@ namespace ase::adp::godot {
 /** The fade of the arc's ends. */
 class UiArcFade {
 public:
-    /** Binds the six stops and their opacities and the frame's width; false with the missing token in `failed`. */
-    bool bind(const UiTheme& theme, std::string& failed);
+    /**
+     * Binds the six stops and their opacities, the frame's width and the end of the ring `ring` (GODOT_ARC_SLOT_*)
+     * from its radius, the arc's centre and the frames per second's kept room; false with the missing token.
+     */
+    bool bind(const UiTheme& theme, uint32_t ring, std::string& failed);
 
-    /** The opacity of a point at `x`, in the mockup's units of the frame. */
+    /** The opacity of a point of the ring at `x`, in the mockup's units of the frame. */
     double opacity(double x) const;
+
+    /** Where the ring ends to each side of the centre (read by the debug view and the host test). */
+    const ArcRingEnd& end() const { return end_; }
 
     /** `color` with its alpha multiplied by `opacity`. */
     static ::godot::Color faded(const ::godot::Color& color, double opacity);
@@ -52,6 +64,9 @@ public:
 private:
     ArcFadeStops stops_;       // hud_arc_fade_<n> and hud_arc_fade_<n>_alpha
     double frame_width_ = 0.0;  // hud_frame_width
+    double cx_ = 0.0;           // hud_arc_cx
+    double end_fade_ = 0.0;     // hud_arc_end_fade: the share of the reach over which a kept end fades out
+    ArcRingEnd end_;            // where the ring ends, from arc_ring_end at bind
 };
 
 }  // namespace ase::adp::godot

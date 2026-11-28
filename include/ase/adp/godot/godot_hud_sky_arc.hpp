@@ -31,7 +31,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -79,7 +79,7 @@ public:
     std::vector<std::string> take_flank();
 
 private:
-    UiArcFade fade_;
+    UiArcFade fades_[GODOT_ARC_RINGS];  // one per ring: each ends by itself (EXT_2 row 2a)
     ArcSign sign_;
     ArcRing rings_[GODOT_ARC_RINGS];
     ArcNeedle needle_;

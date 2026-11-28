@@ -27,7 +27,7 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
- * @modified    2026-11-14
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -322,7 +322,8 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
         std::string failed;
         const bool held = controls.zoom_finger != VivariumFigureControls::NO_FINGER ||
                           controls.pinch_finger != VivariumFigureControls::NO_FINGER;
-        if (!controls.zoom.draw(pen, hud_state_.hud_frame_, controls.camera_metres, held, failed)) {
+        if (!controls.zoom.draw(pen, hud_state_.hud_frame_, controls.camera_metres, held, hud_state_.hud_.debug_on(),
+                                failed)) {
             fail_hud(failed);
             return;
         }

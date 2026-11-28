@@ -19,7 +19,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.01.00001 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -166,6 +166,40 @@ TEST_CASE("the ends fade out over the stops of SHA and the middle stands whole")
     CHECK(arc_fade_opacity(stops, 0.95) == 0.0);  // over the battery: nothing
     CHECK(arc_fade_opacity(stops, -1.0) == 0.0);
     CHECK(arc_fade_opacity(stops, 2.0) == 0.0);
+}
+
+TEST_CASE("each ring ends by itself before the frames per second's room or at the picture's edge, row 2a of EXT_2") {
+    // the measures of SHA: centre (180, -268), radii 340 / 320 / 300, frame 360, the number at x 334 on y 12 in size 8
+    // with 5 units (10 lg) clear, walked in 0.25 units
+    const ArcKeep keep = arc_rate_keep(334.0, 12.0, 8.0, 5.0, 360.0);
+    CHECK(keep.left == 329.0);
+    CHECK(keep.top == -1.0);
+    CHECK(keep.right == 365.0);
+    CHECK(keep.bottom == 25.0);
+    const ArcKeep own = arc_rate_keep(334.0, 12.0, 8.0, 0.0, 360.0);
+    CHECK(own.left == 334.0);
+    CHECK(own.bottom - own.top == 16.0);
+
+    const ArcRingEnd year = arc_ring_end(180.0, -268.0, 300.0, 360.0, keep, 0.25);
+    CHECK_FALSE(year.kept);  // the highest ring leaves the picture at its top edge: the reference, unchanged
+    CHECK(year.half == 135.0);
+    const ArcRingEnd lun = arc_ring_end(180.0, -268.0, 320.0, 360.0, keep, 0.25);
+    CHECK(lun.kept);  // the month ring runs out to 10 lg before the number
+    CHECK(lun.half == 149.0);
+    const ArcRingEnd day = arc_ring_end(180.0, -268.0, 340.0, 360.0, keep, 0.25);
+    CHECK(day.kept);  // the day ring meets the room's lower edge
+    CHECK(day.half == 172.5);
+    CHECK(lun.half > year.half);
+    CHECK(day.half > lun.half);
+
+    CHECK(arc_end_opacity(lun, 180.0, 0.1, 180.0) == 1.0);
+    CHECK(arc_end_opacity(lun, 180.0, 0.1, 180.0 + 134.0) == 1.0);
+    CHECK(std::abs(arc_end_opacity(lun, 180.0, 0.1, 180.0 + 141.55) - 0.5) < 1.0e-9);
+    CHECK(std::abs(arc_end_opacity(lun, 180.0, 0.1, 180.0 - 141.55) - 0.5) < 1.0e-9);  // alike on the left
+    CHECK(arc_end_opacity(lun, 180.0, 0.1, 180.0 + 149.0) == 0.0);
+    CHECK(arc_end_opacity(lun, 180.0, 0.1, 400.0) == 0.0);
+    CHECK(arc_end_opacity(year, 180.0, 0.1, 180.0 + 134.9) == 1.0);  // no fade where the picture ends the ring
+    CHECK(arc_ring_end(180.0, -268.0, 320.0, 360.0, keep, 0.0).half == 0.0);  // no step, no walk
 }
 
 TEST_CASE("an event jump finds the code of its word in the codes of the calendar, row REGISTRO of EXT.8") {

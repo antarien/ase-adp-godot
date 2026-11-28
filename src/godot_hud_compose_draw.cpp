@@ -320,6 +320,7 @@ bool VivariumHud::draw_select(UiPen& canvas, const ::godot::Transform2D& frame, 
     label.held = same(chosen->from, GODOT_HUD_PLACE_HAND);
     label.box = box;
     label.level = shown_.level;
+    label.debug_on = debug_on_;
     label.elapsed = wall_ - replay_.since();  // S.sel is no part of lastKey: the leader plays with the frame
     label.still = now.still;
     return select_.draw(canvas, frame, label, failed);

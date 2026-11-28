@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-12
- * @modified    2026-11-12
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -193,8 +193,9 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
         return false;
     }
     yy += hint_step_;
-    if (now.level >= level_asset_) {
-        // D.asset || D.phase04: the seeds have no asset yet and name what phase 04 draws them from.
+    if (now.debug_on && now.level >= level_asset_) {
+        // D.asset || D.phase04: the seeds have no asset yet and name what phase 04 draws them from. An asset name is
+        // a developer text (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 R4): only in the debug view.
         std::string asset;
         std::vector<std::string> verbs;
         std::string tone;

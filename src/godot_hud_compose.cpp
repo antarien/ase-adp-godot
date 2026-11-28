@@ -294,6 +294,7 @@ void VivariumHud::fill(VivariumHudFrame& now) const {
     now.bag_icon.refused = refused;
 
     now.window.level = shown_.level;
+    now.window.debug_on = debug_on_;
     now.window.selected = selected_;
     now.window.dragged = dragged;
     now.window.hot = hot;
@@ -302,6 +303,7 @@ void VivariumHud::fill(VivariumHudFrame& now) const {
     now.world.level = shown_.level;
     now.world.selected = selected_;
     now.rack.level = shown_.level;
+    now.rack.debug_on = debug_on_;
     now.focus.level = shown_.level;
     now.trail.level = shown_.level;
     now.trail.debug_on = debug_on_;

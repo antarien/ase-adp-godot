@@ -50,7 +50,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-15
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -104,6 +104,7 @@ struct ToolRackWorld {
 struct ToolRackFrame {
     const UiAnchor* anchor = nullptr;            // the projection of this frame
     uint32_t level = 0;                          // the depth of perception
+    bool debug_on = false;                       // the debug view is on: only then a tool names its asset (EXT_2 R4)
     const std::vector<RackTool>* tools = nullptr;// the tools at the place, nullptr while none
     ::godot::Vector3 place;                      // the tool place on the ground
     std::string area;                            // {place}: the number of the area the place belongs to

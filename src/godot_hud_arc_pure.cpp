@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -24,6 +24,8 @@
 #include <ase/adp/godot/godot_hud_arc_pure.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
+
+#include <ase/math/math.hpp>
 
 #include <cstddef>
 #include <cstring>
@@ -81,6 +83,58 @@ double arc_fade_opacity(const ArcFadeStops& stops, double place) {
         }
     }
     return stops.alpha[GODOT_ARC_FADE_STOPS - 1u];
+}
+
+ArcKeep arc_rate_keep(double rate_x, double rate_y, double size, double clear, double frame_w) {
+    ArcKeep keep;
+    keep.left = rate_x - clear;
+    keep.top = rate_y - size - clear;
+    keep.right = frame_w + clear;
+    keep.bottom = rate_y + size + clear;
+    return keep;
+}
+
+ArcRingEnd arc_ring_end(double cx, double cy, double radius, double frame_w, const ArcKeep& keep, double step) {
+    ArcRingEnd end;
+    if (!(step > 0.0) || !(radius > 0.0)) {
+        return end;
+    }
+    // the room on the left of the centre that answers the keep on its right: a ring ending alike on both sides
+    // stops at whichever of the two it reaches first
+    const double other_left = cx * 2.0 - keep.right;
+    const double other_right = cx * 2.0 - keep.left;
+    for (double dx = 0.0; dx < radius; dx += step) {
+        const double y = cy + static_cast<double>(ase::math::sqrt(static_cast<float>(radius * radius - dx * dx)));
+        const double right = cx + dx;
+        const double left = cx - dx;
+        if (y < 0.0 || right > frame_w || left < 0.0) {
+            end.half = dx;
+            return end;
+        }
+        const bool row = y >= keep.top && y <= keep.bottom;
+        if (row && ((right >= keep.left && right <= keep.right) || (left >= other_left && left <= other_right))) {
+            end.half = dx;
+            end.kept = true;
+            return end;
+        }
+    }
+    end.half = radius;
+    return end;
+}
+
+double arc_end_opacity(const ArcRingEnd& end, double cx, double fade, double x) {
+    if (!end.kept || !(end.half > 0.0)) {
+        return 1.0;
+    }
+    const double reach = ase::math::abs(x - cx);
+    const double from = end.half * (1.0 - fade);
+    if (reach <= from) {
+        return 1.0;
+    }
+    if (reach >= end.half || !(end.half > from)) {
+        return 0.0;
+    }
+    return (end.half - reach) / (end.half - from);
 }
 
 const char* arc_kind_name(const VivariumEventCodeView& codes, double code) {
