@@ -432,7 +432,8 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
         place += 1.0;
     }
 
-    // GL.pulse(x, pulse_y, pulse_size, i ? --hud : --hud2)
+    // GL.pulse(x, pulse_y, pulse_size, i ? --hud : --hud2): the last pearl, right under the last shown row, no
+    // longer on a fixed y (EXT_2 row 11i, Jan 27.11. 18:35)
     canvas.draw_set_transform_matrix(frame);
     // GL.pulse is one open L() line: round ends and round knees, as every open stroke.
     stroke_glyph(canvas, frame, pulse_, ::godot::Vector2(static_cast<float>(x_), static_cast<float>(pulse_y_)),
