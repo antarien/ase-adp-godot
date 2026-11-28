@@ -2,26 +2,19 @@
  * ASE GODOT ADAPTER - HUD COMPOSE GESTURE
  *
  * @file        godot_hud_compose_gesture.cpp
- * @brief       VivariumHud: the gestures of the hand and the acts they carry out on the view and toward the module
+ * @brief       VivariumHud: the gestures of the hand, from the press to the release, and the timers between them
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.5, see godot_hud_compose.hpp. press, move, release and
  *              tick are the mockup's pointerdown, pointermove, pointerup and its timers: a press on a thing takes it
  *              up for a drag, on a window's grip moves the window, on the can pours while held, on the system ring
  *              counts toward the reset, on the system glyph and on the ground below the tree's foot arms a long
  *              press; a release drops the drag or taps the thing, ends the pour, swipes the tool away, lays the
- *              terrain verb under the brush or carries out the act it came down on (the mockup's doAct, tapItem,
- *              useTool). The view's own state changes here; every act on the world leaves as a VivariumHudRequest.
- *
- *              A TOOL WHOSE ITEM IS NOT IN POSSESSION. useTool finds the item among the frame's things; where it
- *              is missing the toast texts.hud.missing names it (the item's word items.<id>.name) in
- *              GODOT_HUD_COLOUR_REFUSED, as the mockup's toast('FALTA ' + item, 'alert').
+ *              terrain verb under the brush or hands the act it came down on to godot_hud_compose_act.cpp (the
+ *              mockup's doAct, tapItem, useTool). The view's own state changes here; every act on the world leaves as
+ *              a VivariumHudRequest.
  *
  *              THE EMPTY CAN. A press on the can while the held thing holds no water takes nothing up: the toast
  *              texts.hud.toast.pot_empty in COLOUR_WATER, as the mockup's toast('REGADOR VAZIO · ENCHA NO RIACHO',
  *              'water'); press returns false only when that toast could not be posted (`failed`).
- *
- *              THE FIRST VERB COMES WITH THE TOOL. The mockup's equip() sets S.terr = D.verbs[0] whenever an item
- *              with ground verbs comes into the hand, so the terrain reticle always has a verb whose op it draws
- *              (hud_verb_<v>_op); equip_verb does the same on every path that equips, before the mode changes.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)

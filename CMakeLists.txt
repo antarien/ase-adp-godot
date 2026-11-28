@@ -104,6 +104,7 @@ add_library(ase-adp-godot-host STATIC
     src/godot_asset_binding.cpp
     src/godot_asset_showcase.cpp     # the plan of the asset showcase (PLAN_ASE_VIVARIUM_PHASE_04_PIPELINE 04.7)
     src/godot_hud_context_resolver.cpp  # the brain of the HUD: mode, layers, fan, signs, offers, level (usecase:101440 grow the interface with skills, 06.2)
+    src/godot_hud_context_every.cpp     # the state of the debug view "show everything" from the rules (usecase:101440, PHASE_06_HUD_EXT_2 U.0)
     src/godot_hud_frame_rate.cpp        # HudFrameRate: the frames per second of a window and their verdict against the floor (usecase:101440 grow the interface with skills)
     src/godot_hud_debug_rsm.cpp         # the clock, the column order and the ring shares of the RSM table of the debug layer, without a Godot type (usecase:101305 show skill progress)
     src/godot_hud_activity_bars.cpp     # the order, the places, the lit sum and the hit of the activity bars, without a Godot type (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5)
@@ -219,6 +220,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_client_window.hpp
     include/ase/adp/godot/godot_start_hold.hpp
     include/ase/adp/godot/godot_hud_context_resolver.hpp
+    include/ase/adp/godot/godot_hud_context_every.hpp  # context_every without a Godot type, callable by the host tests (usecase:101440, PHASE_06_HUD_EXT_2 U.0)
     include/ase/adp/godot/godot_hud_frame_rate.hpp    # HudFrameRate without a Godot type, callable by the host tests (usecase:101440 grow the interface with skills)
     include/ase/adp/godot/godot_hud_ui_frame_rate.hpp # UiFrameRate: the small number of the frames per second beside the battery (usecase:101440 grow the interface with skills)
     include/ase/adp/godot/godot_hud_context.hpp

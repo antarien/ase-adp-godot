@@ -232,6 +232,9 @@ bool VivariumHud::resolve(VivariumHudFrame& frame, std::string& failed) {
     if (drag_.moved()) {
         state.marks.push_back(MARK_DRAGGING);
     }
+    if (mode_ == MODE_ALL) {
+        context_every(resolver_.spec(), state);  // EXT_2 U.0: every sign, tool and layer of the rules at once
+    }
     if (!resolver_.resolve(state, shown_, failed)) {
         return false;
     }

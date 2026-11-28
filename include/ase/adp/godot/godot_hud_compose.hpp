@@ -155,6 +155,7 @@ public:
     static constexpr const char* MODE_RACK = "rack";           // the tool place's list
     static constexpr const char* MODE_SKY = "sky";             // the calendar sheet
     static constexpr const char* MODE_SYS = "sys";             // the system ring
+    static constexpr const char* MODE_ALL = "all";             // the debug view "show everything" (EXT_2 U.0, context_every)
 
     // The layers of hud.modes.
     static constexpr const char* LAYER_ARC = "arc";              // the sky arc of the top band, layer 3a before the band (EXT.6)
