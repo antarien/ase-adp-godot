@@ -264,7 +264,7 @@ TEST_CASE("EXT_2 rows 10, 10c, 10d: the line of SINAIS is a pearl chain, the sta
     CHECK(dot_y + step >= next(dot_y, dot, dot));
     // the finding of row 10c: three signs reach the first state; the chain moves it below the third sign
     const double third = dot_y + 2.0 * step;
-    CHECK(third + dot + state_r > state_y - 1e-9);   // counter-check: on its fixed place the state touched the sign
+    CHECK(state_y - third < reach * state_r);         // counter-check: its fixed place broke the rule of row 10
     const double moved = next(third, dot, state_r);
     CHECK(moved > state_y);
     CHECK(moved - third >= reach * state_r);          // twice the state's diameter below the sign
