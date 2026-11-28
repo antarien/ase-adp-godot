@@ -44,14 +44,14 @@
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
- * @design      DSGN_024
+ * @design      DSGN_067
  * @category    ecs/module
- * @usecase     usecase:100370 - wilt from drought
- * @actor       Hänge-Birke (Betula pendula)
+ * @usecase     usecase:101440 - grow the interface with skills
+ * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0461 (the state fields of each sign case), N0451 (the place of a thing), N0457 (birch sap),
  *              N0460 (season and light), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.

@@ -28,7 +28,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.01.00001 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -62,6 +62,7 @@ struct SurvivalViewFrame {
     const SurvivalSpoilFrame* food = nullptr;  // REQUIRED on the layer body: the spoil of the bag's food (U07)
     double elapsed = 0.0;                      // the wall seconds since the view appeared: the fades play on them
     bool still = false;                        // every motion held
+    bool all = false;                          // the mode "show everything" (EXT_2 U.0): contextual marks stand too
 };
 
 /** The eight survival marks of the HUD. */

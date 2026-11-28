@@ -24,7 +24,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.23.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -48,6 +48,7 @@ bool VivariumHud::press(const ::godot::Vector2& point, const VivariumHudFrame& n
     press_ = HudPress{};
     press_.down = true;
     press_.at = point;
+    press_.finger = point;
     press_.wall = wall_;
     press_.since = ase::math::max(since, 0.0);
     press_.hit = hit(point, now);
@@ -102,6 +103,7 @@ bool VivariumHud::press(const ::godot::Vector2& point, const VivariumHudFrame& n
 }
 
 bool VivariumHud::move(const ::godot::Vector2& point, VivariumHudFrame& now, std::string& failed) {
+    press_.finger = point;
     if (press_.down && press_.long_after > 0.0 && point.distance_to(press_.at) > press_slop_) {
         press_.long_after = 0.0;
     }

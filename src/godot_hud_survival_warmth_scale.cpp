@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-20
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -26,6 +26,7 @@
 #include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
+#include <ase/math/math.hpp>
 
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/vector2.hpp>
@@ -73,7 +74,9 @@ bool SurvivalWarmthScale::bind(const UiTheme& theme, std::string& failed) {
     }
     if (!read_color(theme, "OVERLAY_INK", ink_, failed) || !read_color(theme, "OVERLAY_INK_FAINT", faint_, failed) ||
         !read_color(theme, "OVERLAY_INK_SOFT", soft_, failed) || !read_color(theme, "DOMAIN_CUT", cut_, failed) ||
-        !read_color(theme, "DOMAIN_LIFE", life_, failed)) {
+        !read_color(theme, "DOMAIN_LIFE", life_, failed) || !read_color(theme, "DOMAIN_SKY", sky_, failed) ||
+        !read_color(theme, "DOMAIN_ALERT", alert_, failed) ||
+        !read_token(theme, "hud_survival_comfort_red", red_, failed)) {
         return false;
     }
     if (!read_token(theme, "hud_survival_rail_row_y", row_y_, failed) ||
@@ -134,15 +137,28 @@ double SurvivalWarmthScale::place_of(double degrees) const {
     return left_ + degrees / span_ * (right_ - left_);
 }
 
-bool SurvivalWarmthScale::set(const SurvivalBodyFrame& body, std::string& failed) {
+bool SurvivalWarmthScale::set(const SurvivalBodyFrame& body, bool all, std::string& failed) {
     if (theme_ == nullptr) {
         failed = "hud.survival_warmth.unbound";
         return false;
     }
-    // if (st.vit.temp): the scale stands while the felt temperature counts for the figure.
-    shown_ = body.temp.counts;
+    // The flag stands only while the felt temperature leaves the comfort band (EXT_2 row 9, Jan 27.11. 17:31);
+    // inside it the heat row CALOR alone shows the warmth. A temperature that does not count is no reading.
     felt_ = body.temp.value;
+    const bool outside = felt_ < comfort_low_ || felt_ > comfort_high_;
+    shown_ = body.temp.counts && (outside || all);
     return true;
+}
+
+::godot::Color SurvivalWarmthScale::tone() const {
+    if (felt_ < comfort_low_) {
+        return sky_;
+    }
+    if (felt_ <= comfort_high_) {
+        return life_;
+    }
+    const double share = red_ > 0.0 ? ase::math::clamp((felt_ - comfort_high_) / red_, 0.0, 1.0) : 1.0;
+    return cut_.lerp(alert_, static_cast<float>(share));
 }
 
 void SurvivalWarmthScale::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) {
@@ -159,7 +175,8 @@ void SurvivalWarmthScale::draw(UiPen& canvas, const ::godot::Transform2D& frame,
     leader.push_back(at(leader_x_, y));
     leader.push_back(at(leader_bend_, scale_y));
     leader.push_back(at(right_, scale_y));
-    svg_polyline_round(canvas, frame, leader, faded(cut_, share * leader_opacity_), line_.width());
+    const ::godot::Color state = tone();  // cold, comfort or heat: the leader and the mark (rows 9 and 9e)
+    svg_polyline_round(canvas, frame, leader, faded(state, share * leader_opacity_), line_.width());
 
     // L([[x0, y-22], [x1, y-22]], {col: --hud3})
     ::godot::PackedVector2Array scale;
@@ -174,13 +191,14 @@ void SurvivalWarmthScale::draw(UiPen& canvas, const ::godot::Transform2D& frame,
     svg_polyline_round(canvas, frame, band, faded(life_, share), band_line_);
 
     // polygon t2x(v),y-25  t2x(v)-2.4,y-29  t2x(v)+2.4,y-29, fill --hud
-    const double marker_x = place_of(felt_);
+    // A felt temperature beyond the scale's ends stands at the end it passed: the shortened scale keeps its mark.
+    const double marker_x = ase::math::clamp(place_of(felt_), left_, right_);
     const double tip_y = scale_y - marker_gap_;
     ::godot::PackedVector2Array marker;
     marker.push_back(at(marker_x, tip_y));
     marker.push_back(at(marker_x - marker_half_, tip_y - marker_h_));
     marker.push_back(at(marker_x + marker_half_, tip_y - marker_h_));
-    canvas.draw_colored_polygon(marker, faded(ink_, share));
+    canvas.draw_colored_polygon(marker, faded(state, share));
 
     // T(t2x(18), y-14, '18', {c: d, z: 5.6, a: middle, col: --hud3}) and the same for 26
     UiTextPlace tick;

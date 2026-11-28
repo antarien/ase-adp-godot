@@ -20,7 +20,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -67,6 +67,9 @@ struct SkyArcFrame {
     double hour = 0.0;                    // the SURA date: HORAX, the whole hour is shown
     double elapsed = 0.0;                 // seconds of the view's clock: the frame time of the flank line
     bool still = false;                   // every motion held
+    bool finger_down = false;             // a finger is down on the view (HudPress::down): over the date it lights the fan
+    double finger_x = 0.0;                // where it stands, in the units of the head frame the arc is drawn in
+    double finger_y = 0.0;
 };
 
 }  // namespace ase::adp::godot

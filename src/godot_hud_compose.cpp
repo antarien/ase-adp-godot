@@ -272,6 +272,7 @@ void VivariumHud::fill(VivariumHudFrame& now) const {
     now.fan.centre = focus_.ring().centre();
     now.band.level = shown_.level;
     now.band.debug_on = debug_on_;
+    now.band.all = mode_ == MODE_ALL;
 
     now.hand.level = shown_.level;
     now.hand.debug_on = debug_on_;

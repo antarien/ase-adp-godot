@@ -21,7 +21,7 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-21
- * @modified    2026-11-21
+ * @modified    2026-11-28
  * @version     00.00.01.00001 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -94,4 +94,102 @@ TEST_CASE("07.1 B0352: the tap square of cam.mode covers no row of the band") {
     CHECK((left >= sky_x + sky_w || top >= sky_y + sky_h));
     // the debug switch's square ends half its side under its centre; the square of cam.mode begins under it
     CHECK(top >= debug_y + debug_hit * 0.5);
+}
+
+TEST_CASE("EXT_2 rows 9, 9b, 9e: the flag CONFORTO is half as long, anchored at its leader, its numbers apart") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    bool found = false;
+    const double left = token(theme, "hud-survival-comfort-left", found);
+    REQUIRE(found);
+    const double right = token(theme, "hud-survival-comfort-right", found);
+    REQUIRE(found);
+    const double span = token(theme, "hud-survival-comfort-span", found);
+    REQUIRE(found);
+    const double leader = token(theme, "hud-survival-comfort-leader-x", found);
+    REQUIRE(found);
+    const double bend = token(theme, "hud-survival-comfort-leader-bend", found);
+    REQUIRE(found);
+    const double low = token(theme, "hud-survival-rail-comfort-low", found);
+    REQUIRE(found);
+    const double high = token(theme, "hud-survival-rail-comfort-high", found);
+    REQUIRE(found);
+    const double tick = token(theme, "hud-survival-comfort-tick-size", found);
+    REQUIRE(found);
+    const double red = token(theme, "hud-survival-comfort-red", found);
+    REQUIRE(found);
+
+    // positive control: a scale of no length would pass the order checks below
+    CHECK(right > left);
+    // the flag ran from 210 to 343 (133 units); halved from the left it runs from 277 to 343 (Jan 27.11. 18:53)
+    CHECK(leader - left == doctest::Approx((343.0 - 210.0) / 2.0).epsilon(0.01));
+    // scaled about the leader's start: the bend and the scale's right end keep their order, now at half distance
+    CHECK(bend == doctest::Approx(leader - (343.0 - 300.0) / 2.0));
+    CHECK(right == doctest::Approx(leader - (343.0 - 286.0) / 2.0));
+    CHECK(left < right);
+    CHECK(right < bend);
+    // the bound numbers 18 and 26 (two digits of the data face, 0.6 of its size each) stand apart on the short scale
+    const double place_low = left + low / span * (right - left);
+    const double place_high = left + high / span * (right - left);
+    CHECK(place_high - place_low >= 2.0 * 0.6 * tick);
+    // the heat turns from orange to red over a positive stretch above the band
+    CHECK(red > 0.0);
+}
+
+TEST_CASE("EXT_2 rows 11, 11c to 11h: the CORPO bars are half as long, their ranges never lie over each other") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    bool found = false;
+    const double left = token(theme, "hud-survival-rail-track-left", found);
+    REQUIRE(found);
+    const double right = token(theme, "hud-survival-rail-track-right", found);
+    REQUIRE(found);
+    const double bar = token(theme, "hud-survival-rail-bar-left", found);
+    REQUIRE(found);
+    // positive control: a track of no length would pass the halving below
+    CHECK(right > left);
+    // the bar reaches half as far left as the track did (Jan 27.11. 18:25)
+    CHECK(right - bar == doctest::Approx((right - left) / 2.0));
+    CHECK(token(theme, "hud-survival-rail-marker-h", found) > 0.0);
+    CHECK(found);
+
+    // every quantity's ranges stand in order: bad under bad_low, comfort good_low..good_high, bad over bad_high
+    for (const char* quantity : {"temp", "hunger", "thirst", "energy", "fatigue", "health"}) {
+        const std::string head = std::string("hud-bridge-survival-") + quantity;
+        const double bad_low = token(theme, head + "-bad-low", found);
+        REQUIRE_MESSAGE(found, head);
+        const double good_low = token(theme, head + "-good-low", found);
+        REQUIRE_MESSAGE(found, head);
+        const double good_high = token(theme, head + "-good-high", found);
+        REQUIRE_MESSAGE(found, head);
+        const double bad_high = token(theme, head + "-bad-high", found);
+        REQUIRE_MESSAGE(found, head);
+        CHECK_MESSAGE(bad_low <= good_low, head);
+        CHECK_MESSAGE(good_low <= good_high, head);
+        CHECK_MESSAGE(good_high <= bad_high, head);
+    }
+    // SAÚDE has no comfort zone, only the red range under the rail's health alert (Jan 27.11. 18:34)
+    CHECK(token(theme, "hud-bridge-survival-health-good-low", found) ==
+          token(theme, "hud-bridge-survival-health-good-high", found));
+    CHECK(token(theme, "hud-bridge-survival-health-bad-low", found) ==
+          token(theme, "hud-survival-rail-health-alert", found));
+}
+
+TEST_CASE("EXT_2 row 11f: ENERGIA reads \"99 %\" like every other share row, in every language") {
+    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    for (const char* language : {"de", "en", "pt-br"}) {
+        const std::string words = ase::fileio::read_text(ase::fileio::path_join(
+            adapter, std::string("../../clients/sha-client-web/sha-web-translations/hud/") + language + ".yaml"));
+        REQUIRE_MESSAGE(!words.empty(), language);
+        // positive control: the share format of the other rows stands in the same file
+        CHECK(words.find("survival.body.percent: \"{value} %\"") != std::string::npos);
+        CHECK(words.find("survival.body.of_full: \"{value} %\"") != std::string::npos);
+        CHECK(words.find("{value} / 100") == std::string::npos);
+    }
+    const std::string theme = theme_text();
+    bool found = false;
+    CHECK(token(theme, "hud-survival-rail-text-gap", found) > 0.0);  // the room kept between number and word
+    CHECK(found);
 }

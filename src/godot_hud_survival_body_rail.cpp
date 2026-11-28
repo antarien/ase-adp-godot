@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-20
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -105,12 +105,23 @@ bool SurvivalBodyRail::bind(const UiTheme& theme, std::string& failed) {
         !read_token(theme, "hud_survival_rail_track_left", track_left_, failed) ||
         !read_token(theme, "hud_survival_rail_track_right", track_right_, failed) ||
         !read_token(theme, "hud_survival_rail_track_dy", track_dy_, failed) ||
+        !read_token(theme, "hud_survival_rail_bar_left", bar_left_, failed) ||
+        !read_token(theme, "hud_survival_comfort_span", comfort_span_, failed) ||
+        !read_token(theme, "hud_survival_rail_marker_gap", marker_gap_, failed) ||
+        !read_token(theme, "hud_survival_rail_marker_h", marker_h_, failed) ||
+        !read_token(theme, "hud_survival_rail_marker_half", marker_half_, failed) ||
+        !read_token(theme, "hud_survival_rail_bar_rise", bar_rise_, failed) ||
+        !read_token(theme, "hud_survival_rail_bar_hold", bar_hold_, failed) ||
+        !read_token(theme, "hud_survival_rail_bar_fade", bar_fade_, failed) ||
+        !read_token(theme, "hud_survival_rail_bar_blink", bar_blink_, failed) ||
+        !read_token(theme, "hud_survival_rail_bar_blink_low", bar_blink_low_, failed) ||
         !read_token(theme, "hud_survival_rail_fill_line", fill_line_, failed) ||
         !read_token(theme, "hud_survival_rail_name_x", name_x_, failed) ||
         !read_token(theme, "hud_survival_rail_name_size", name_size_, failed) ||
         !read_token(theme, "hud_survival_rail_text_dy", text_dy_, failed) ||
         !read_token(theme, "hud_survival_rail_number_x", number_x_, failed) ||
         !read_token(theme, "hud_survival_rail_number_size", number_size_, failed) ||
+        !read_token(theme, "hud_survival_rail_text_gap", text_gap_, failed) ||
         !read_token(theme, "hud_survival_rail_pulse_y", pulse_y_, failed) ||
         !read_token(theme, "hud_survival_rail_pulse_size", pulse_size_, failed) ||
         !read_token(theme, "hud_survival_rail_level_full", level_full_, failed) ||
@@ -172,6 +183,9 @@ bool SurvivalBodyRail::bind_row(Row& row, const char* word, const char* glyph, c
 }
 
 bool SurvivalBodyRail::set_number(Row& row, const std::string& text, std::string& failed) {
+    // The number as shown is the value the player reads: a new text is a change, and its bar lights (EXT_2 row 11).
+    row.changed = row.changed || text != row.text;
+    row.text = text;
     std::vector<HudRun> runs = row.format;
     if (!fill_words(runs, {HudPortValue{"value", text}}, failed)) {
         return false;
@@ -179,19 +193,64 @@ bool SurvivalBodyRail::set_number(Row& row, const std::string& text, std::string
     return row.number.set(runs, failed);
 }
 
-bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, std::string& failed) {
+void SurvivalBodyRail::set_scale(Row& row, const SurvivalBodyValue& value, double scale) const {
+    // Every bar is a scale from 0 at its low end to `scale` at its high end (EXT_2 row 11): the triangle stands at
+    // the value, the comfort zone and the bad ranges at the figure's ranges, all as shares of the bar.
+    const auto share = [scale](double units) { return scale > 0.0 ? ase::math::clamp(units / scale, 0.0, 1.0) : 0.0; };
+    row.fill = share(value.value);
+    row.bad_low = share(value.band.bad_low);
+    row.good_low = share(value.band.good_low);
+    row.good_high = share(value.band.good_high);
+    row.bad_high = share(value.band.bad_high);
+}
+
+double SurvivalBodyRail::bar_cover(const Row& row, double elapsed, bool still) const {
+    if (all_) {
+        return 1.0;
+    }
+    // In a bad range the bar stays; at the scale's very end in a bad range it blinks (Jan 27.11. 18:33).
+    if (row.fill < row.bad_low || row.fill > row.bad_high) {
+        const bool end = row.fill <= 0.0 || row.fill >= 1.0;
+        if (!end || still || !(bar_blink_ > 0.0)) {
+            return 1.0;
+        }
+        const double phase = ase::math::fmod(static_cast<float>(elapsed), static_cast<float>(bar_blink_));
+        return phase < bar_blink_ * GODOT_HALF ? 1.0 : bar_blink_low_;
+    }
+    if (!row.lit) {
+        return 0.0;
+    }
+    const double age = elapsed - row.lit_at;
+    if (still) {
+        return age < bar_rise_ + bar_hold_ ? 1.0 : 0.0;  // held motion: whole, then gone at once
+    }
+    if (age < bar_rise_) {
+        return bar_rise_ > 0.0 ? age / bar_rise_ : 1.0;
+    }
+    if (age < bar_rise_ + bar_hold_) {
+        return 1.0;
+    }
+    if (!(bar_fade_ > 0.0) || age >= bar_rise_ + bar_hold_ + bar_fade_) {
+        return 0.0;
+    }
+    return 1.0 - (age - bar_rise_ - bar_hold_) / bar_fade_;
+}
+
+bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, bool all, std::string& failed) {
     if (theme_ == nullptr) {
         failed = "hud.survival_body.unbound";
         return false;
     }
     shown_ = 0;
+    all_ = all;
     const double full = level_full_;
-    // heat: v.temp.stress > onset ? (v.temp.v < comfort_low ? sky : cut) : life, fill = stress, v.toFixed(1)+'°'
+    // heat: v.temp.stress > onset ? (v.temp.v < comfort_low ? sky : cut) : life, v.toFixed(1)+'°'; its bar is the
+    // scale of CONFORTO, 0 to hud_survival_comfort_span degrees (EXT_2 row 11c, "Wohlfühlbereich wie CONFORTO")
     Row& heat = heat_;
     heat.shown = body.temp.counts;
     if (heat.shown) {
         heat.tone = body.temp_stress > stress_onset_ ? (body.temp.value < comfort_low_ ? sky_ : cut_) : life_;
-        heat.fill = ase::math::clamp(body.temp_stress, 0.0, 1.0);
+        set_scale(heat, body.temp, comfort_span_);
         if (!set_number(heat, hud_decimals(body.temp.value, static_cast<int32_t>(temp_decimals_)), failed)) {
             return false;
         }
@@ -201,7 +260,7 @@ bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, std::string& failed) {
     hunger.shown = body.hunger.counts;
     if (hunger.shown) {
         hunger.tone = ground_;
-        hunger.fill = ase::math::clamp(body.hunger.value / full, 0.0, 1.0);
+        set_scale(hunger, body.hunger, full);
         if (!set_number(hunger, hud_percent(body.hunger.value / full), failed)) {
             return false;
         }
@@ -210,17 +269,17 @@ bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, std::string& failed) {
     thirst.shown = body.thirst.counts;
     if (thirst.shown) {
         thirst.tone = water_;
-        thirst.fill = ase::math::clamp(body.thirst.value / full, 0.0, 1.0);
+        set_scale(thirst, body.thirst, full);
         if (!set_number(thirst, hud_percent(body.thirst.value / full), failed)) {
             return false;
         }
     }
-    // energy: of level_full, Math.round(v)+' / 100'
+    // energy: of level_full, Math.round(v)+' %' (EXT_2 row 11f: "/ 100" is gone)
     Row& energy = energy_;
     energy.shown = body.energy.counts;
     if (energy.shown) {
         energy.tone = time_;
-        energy.fill = ase::math::clamp(body.energy.value / full, 0.0, 1.0);
+        set_scale(energy, body.energy, full);
         if (!set_number(energy, hud_rounded(body.energy.value, 0), failed)) {
             return false;
         }
@@ -230,7 +289,7 @@ bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, std::string& failed) {
     fatigue.shown = body.fatigue.counts;
     if (fatigue.shown) {
         fatigue.tone = sky_;
-        fatigue.fill = ase::math::clamp(body.fatigue.value, 0.0, 1.0);
+        set_scale(fatigue, body.fatigue, 1.0);
         if (!set_number(fatigue, hud_percent(body.fatigue.value), failed)) {
             return false;
         }
@@ -241,7 +300,7 @@ bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, std::string& failed) {
     health.shown = body.health.counts;
     if (health.shown) {
         health.tone = body.health.value * full < health_alert_ ? alert_ : life_;
-        health.fill = ase::math::clamp(body.health.value, 0.0, 1.0);
+        set_scale(health, body.health, 1.0);
         if (!set_number(health, hud_percent(body.health.value), failed)) {
             return false;
         }
@@ -313,17 +372,32 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
         stroke_glyph(canvas, frame, row.stem, centre, glyph_size_, tone, stem_line_, row.joined);
         stroke_glyph(canvas, frame, row.glyph, centre, glyph_size_, tone, glyph_line_, row.joined);
 
-        // L([[left, y+dy], [right, y+dy]], {col: --hud3}) and L([[right - span*fill, y+dy], [right, y+dy]], {w})
-        const float track_y = static_cast<float>(y + track_dy_);
-        ::godot::PackedVector2Array track;
-        track.push_back(::godot::Vector2(static_cast<float>(track_left_), track_y));
-        track.push_back(::godot::Vector2(static_cast<float>(track_right_), track_y));
-        svg_polyline_round(canvas, frame, track, faded(faint_, share), line_.width());
-        ::godot::PackedVector2Array fill;
-        fill.push_back(
-            ::godot::Vector2(static_cast<float>(track_right_ - (track_right_ - track_left_) * row.fill), track_y));
-        fill.push_back(::godot::Vector2(static_cast<float>(track_right_), track_y));
-        svg_polyline_round(canvas, frame, fill, tone, fill_line_);
+        // The bar is a scale of half the track's length (EXT_2 row 11, Jan 27.11. 18:25): the scale in --hud3, the
+        // bad ranges at its ends in the alert tone, the comfort zone in the life tone, never laid over each other
+        // (the bridge orders bad_low <= good_low <= good_high <= bad_high), and the triangle at the value.
+        // The bar appears on a change of its value and fades again; symbol, word and number stay (bar_cover).
+        if (row.changed) {
+            row.lit = true;
+            row.lit_at = elapsed;
+            row.changed = false;
+        }
+        const double bar = share * bar_cover(row, elapsed, still);
+        const double track_y = y + track_dy_;
+        if (bar > 0.0) {
+            stroke_range(canvas, frame, track_y, 0.0, 1.0, faded(faint_, bar), line_.width());
+            stroke_range(canvas, frame, track_y, 0.0, row.bad_low, faded(alert_, bar), fill_line_);
+            stroke_range(canvas, frame, track_y, row.bad_high, 1.0, faded(alert_, bar), fill_line_);
+            stroke_range(canvas, frame, track_y, row.good_low, row.good_high, faded(life_, bar), fill_line_);
+            const float marker_x = static_cast<float>(bar_left_ + (track_right_ - bar_left_) * row.fill);
+            const float tip = static_cast<float>(track_y - marker_gap_);
+            const float half = static_cast<float>(marker_half_);
+            const float top = tip - static_cast<float>(marker_h_);
+            ::godot::PackedVector2Array marker;
+            marker.push_back(::godot::Vector2(marker_x, tip));
+            marker.push_back(::godot::Vector2(marker_x - half, top));
+            marker.push_back(::godot::Vector2(marker_x + half, top));
+            canvas.draw_colored_polygon(marker, faded(ink_, bar));
+        }
 
         // T(name_x, y+dy, word, {z, a: end, col: tone}) and T(number_x, y+dy, value, {c: d, z, col: --hud2})
         UiTextPlace name;
@@ -338,8 +412,13 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
         name.elapsed = elapsed;
         name.still = still;
         row.name.draw(canvas, frame, name);
+        // Number and word never overlap (EXT_2 row 11f, Jan 27.11. 18:21): both are measured on the face, and a
+        // number that would reach into the word stands hud_survival_rail_text_gap left of it instead of at number_x.
+        const double word_left = name_x_ - row.name.width(canvas, frame, name_size_);
+        const double number_w = row.number.width(canvas, frame, number_size_);
+        const double number_at = ase::math::min(number_x_, word_left - text_gap_ - number_w);
         UiTextPlace number;
-        number.at = ::godot::Vector2(static_cast<float>(number_x_), static_cast<float>(y + text_dy_));
+        number.at = ::godot::Vector2(static_cast<float>(number_at), static_cast<float>(y + text_dy_));
         number.size = number_size_;
         number.anchor = GODOT_TEXT_ANCHOR_START;
         number.bare = true;  // s.html T writes class o.c without sh: no outline
@@ -358,6 +437,19 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     // GL.pulse is one open L() line: round ends and round knees, as every open stroke.
     stroke_glyph(canvas, frame, pulse_, ::godot::Vector2(static_cast<float>(x_), static_cast<float>(pulse_y_)),
                  pulse_size_, shown_ > 0 ? ink_ : soft_, glyph_line_, 0.0);
+}
+
+void SurvivalBodyRail::stroke_range(UiPen& canvas, const ::godot::Transform2D& frame, double track_y, double from,
+                                    double to, const ::godot::Color& color, double width) const {
+    // A range of no length is no range: a quantity without a comfort zone or without a bad end draws nothing there.
+    if (to <= from) {
+        return;
+    }
+    const double span = track_right_ - bar_left_;
+    ::godot::PackedVector2Array range;
+    range.push_back(::godot::Vector2(static_cast<float>(bar_left_ + span * from), static_cast<float>(track_y)));
+    range.push_back(::godot::Vector2(static_cast<float>(bar_left_ + span * to), static_cast<float>(track_y)));
+    svg_polyline_round(canvas, frame, range, color, width);
 }
 
 bool SurvivalBodyRail::hit_row(const ::godot::Vector2& point, int32_t& index) const {

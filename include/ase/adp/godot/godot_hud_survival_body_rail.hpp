@@ -62,7 +62,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), N0530 (facets without a hub value), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-21
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -88,15 +88,30 @@
 
 namespace ase::adp::godot {
 
+/**
+ * The ranges of one body quantity for one figure, in the quantity's own unit (EXT_2 rows 11, 11c to 11h): the
+ * comfort zone from good_low to good_high, bad under bad_low and over bad_high. They depend on the figure's skill,
+ * so the bridge writes them per figure and value; good_low equal to good_high is a quantity without a comfort zone
+ * (SAÚDE: 100 % is good, only the red range under bad_low shows).
+ */
+struct SurvivalBodyBand {
+    double bad_low = 0.0;    // under it the value is bad (red at the scale's low end)
+    double good_low = 0.0;   // the comfort zone's low end
+    double good_high = 0.0;  // the comfort zone's high end
+    double bad_high = 0.0;   // over it the value is bad (red at the scale's high end)
+};
+
 /** One body quantity of the figure as the frame carries it. */
 struct SurvivalBodyValue {
-    bool counts = false;  // the quantity counts for the figure: its row shows (s.html 71, VIT r[2] != null)
-    double value = 0.0;   // the quantity as its owner writes it
+    bool counts = false;    // the quantity counts for the figure: its row shows (s.html 71, VIT r[2] != null)
+    double value = 0.0;     // the quantity as its owner writes it
+    SurvivalBodyBand band;  // its ranges for this figure, in the unit of value
 };
 
 /** The body of the figure for the rail, written by the bridge from the owner's port or the SHA defaults. */
 struct SurvivalBodyFrame {
     static constexpr const char* GAP_BODY = "N0530";  // the bridge gap: no survival.body.v1 record of the seat figure
+    static constexpr const char* GAP_BAND = "N0637";  // the bridge gap: no ranges per figure and value in the record
     SurvivalBodyValue temp;    // MTB_EFFECTIVE_TEMP: the felt temperature in degrees
     double temp_stress = 0.0;  // MTB_TEMP_STRESS: 0 to 1, the heat row's fill and its cold or hot tone
     SurvivalBodyValue hunger;  // MTB_HUNGER: 0 to hud_survival_rail_level_full
@@ -116,8 +131,11 @@ public:
     /** Binds every hud_survival_rail_* and hud_survival_glyph_* token, the inks, the words and the primitives. */
     bool bind(const UiTheme& theme, std::string& failed);
 
-    /** The rows of `body` for this frame: tone, fill and number of each quantity that counts; false with the reason. */
-    bool set(const SurvivalBodyFrame& body, std::string& failed);
+    /**
+     * The rows of `body` for this frame: tone, scale and number of each quantity that counts; `all` is the mode
+     * "show everything" (EXT_2 U.0), in which every bar stands; false with the reason.
+     */
+    bool set(const SurvivalBodyFrame& body, bool all, std::string& failed);
 
     /** Draws the rail under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still);
@@ -138,9 +156,31 @@ private:
         std::vector<HudRun> format;          // survival.body.degrees, .percent or .of_full
         ::godot::Color tone;                 // the domain colour set() chose
         double joined = 0.0;                 // hud_survival_glyph_<quantity>_joined: 1 strokes the glyph with round knees
-        double fill = 0.0;                   // 0 to 1, the share of the track
+        double fill = 0.0;                   // 0 to 1, the value's place on the scale from its low end
+        double bad_low = 0.0;                // 0 to 1, the bad range's end at the low end of the scale
+        double good_low = 0.0;               // 0 to 1, the comfort zone's low end
+        double good_high = 0.0;              // 0 to 1, the comfort zone's high end; equal to good_low: no zone
+        double bad_high = 1.0;               // 0 to 1, the bad range's start at the high end of the scale
+        std::string text;                    // the number as last written: a new text is a change of the value
+        double lit_at = 0.0;                 // the elapsed seconds the bar last lit at
+        bool changed = false;                // set() wrote a new number; draw() lights the bar on it
+        bool lit = false;                    // the bar has lit once
         bool shown = false;                  // the quantity counts this frame
     };
+
+    /**
+     * The opacity of the row's bar at `elapsed` (EXT_2 row 11, Jan 27.11. 18:33): in a bad range it stands, and at
+     * the scale's very end it blinks at hud_survival_rail_bar_blink; otherwise it rises on a change of the value,
+     * holds and fades; `still` holds the motion (whole, then gone at once; no blinking); "show everything" stands.
+     */
+    double bar_cover(const Row& row, double elapsed, bool still) const;
+
+    /** Writes the value and the ranges of `value` on a scale of `scale` units into `row` as shares 0 to 1. */
+    void set_scale(Row& row, const SurvivalBodyValue& value, double scale) const;
+
+    /** Strokes the range `from` to `to` (shares) of the bar under the row at `track_y` in `color` at `width`. */
+    void stroke_range(UiPen& canvas, const ::godot::Transform2D& frame, double track_y, double from, double to,
+                      const ::godot::Color& color, double width) const;
 
     /** Binds `row` to the word `word`, the glyph token `glyph` and the number format `format`. */
     bool bind_row(Row& row, const char* word, const char* glyph, const char* format, std::string& failed);
@@ -190,12 +230,24 @@ private:
     double track_left_ = 0.0;        // hud_survival_rail_track_left
     double track_right_ = 0.0;       // hud_survival_rail_track_right
     double track_dy_ = 0.0;          // hud_survival_rail_track_dy
+    double bar_left_ = 0.0;          // hud_survival_rail_bar_left: the bar's low end, half the track (EXT_2 row 11)
+    double comfort_span_ = 0.0;      // hud_survival_comfort_span: the degrees the heat's scale covers, as CONFORTO
+    double marker_gap_ = 0.0;        // hud_survival_rail_marker_gap: the triangle's tip over the bar
+    double marker_h_ = 0.0;          // hud_survival_rail_marker_h
+    double marker_half_ = 0.0;       // hud_survival_rail_marker_half
+    double bar_rise_ = 0.0;          // hud_survival_rail_bar_rise: seconds the bar fades in on a change
+    double bar_hold_ = 0.0;          // hud_survival_rail_bar_hold: seconds it stands
+    double bar_fade_ = 0.0;          // hud_survival_rail_bar_fade: seconds it fades out
+    double bar_blink_ = 0.0;         // hud_survival_rail_bar_blink: seconds of one blink at a bad end
+    double bar_blink_low_ = 0.0;     // hud_survival_rail_bar_blink_low: the opacity of the blink's dark half
+    bool all_ = false;               // the mode "show everything" this frame
     double fill_line_ = 0.0;         // hud_survival_rail_fill_line
     double name_x_ = 0.0;            // hud_survival_rail_name_x
     double name_size_ = 0.0;         // hud_survival_rail_name_size
     double text_dy_ = 0.0;           // hud_survival_rail_text_dy
     double number_x_ = 0.0;          // hud_survival_rail_number_x
     double number_size_ = 0.0;       // hud_survival_rail_number_size
+    double text_gap_ = 0.0;          // hud_survival_rail_text_gap: the least room between number and word
     double pulse_y_ = 0.0;           // hud_survival_rail_pulse_y
     double pulse_size_ = 0.0;        // hud_survival_rail_pulse_size
     double level_full_ = 0.0;        // hud_survival_rail_level_full

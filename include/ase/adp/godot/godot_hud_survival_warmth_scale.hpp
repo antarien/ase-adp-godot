@@ -41,7 +41,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), N0530 (facets without a hub value), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-20
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -70,8 +70,9 @@ public:
     /** Binds every hud_survival_comfort_* token, the rail's row and band tokens, the inks and the words. */
     bool bind(const UiTheme& theme, std::string& failed);
 
-    /** The scale of `body` for this frame: shown while the felt temperature counts; false with the reason. */
-    bool set(const SurvivalBodyFrame& body, std::string& failed);
+    /** The scale of `body` for this frame: shown while the felt temperature counts and lies outside the comfort
+     *  band, or in the mode "show everything" (`all`, EXT_2 U.0); false with the reason (EXT_2 row 9). */
+    bool set(const SurvivalBodyFrame& body, bool all, std::string& failed);
 
     /** Draws the scale under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still);
@@ -79,6 +80,10 @@ public:
 private:
     /** The x of `degrees` on the scale: left + degrees / span * (right - left), the mockup's t2x. */
     double place_of(double degrees) const;
+
+    /** The tone of the felt temperature: DOMAIN_SKY under the comfort band, DOMAIN_LIFE in it, DOMAIN_CUT at its
+     *  high end turning to DOMAIN_ALERT over hud_survival_comfort_red degrees above it (rows 9 and 9e). */
+    ::godot::Color tone() const;
 
     /** Writes `degrees` as a bound number (survival.body.bound) into `block`; false with the reason. */
     bool set_bound(UiTextBlock& block, double degrees, std::string& failed);
@@ -93,8 +98,11 @@ private:
     ::godot::Color ink_;             // OVERLAY_INK: --hud
     ::godot::Color faint_;           // OVERLAY_INK_FAINT: --hud3
     ::godot::Color soft_;            // OVERLAY_INK_SOFT: --hud2
-    ::godot::Color cut_;             // DOMAIN_CUT: the leader
-    ::godot::Color life_;            // DOMAIN_LIFE: the comfort band
+    ::godot::Color cut_;             // DOMAIN_CUT: heat at the comfort band's high end
+    ::godot::Color life_;            // DOMAIN_LIFE: the comfort band, and the tone inside it
+    ::godot::Color sky_;             // DOMAIN_SKY: cold, under the comfort band
+    ::godot::Color alert_;           // DOMAIN_ALERT: heat hud_survival_comfort_red degrees over the band
+    double red_ = 0.0;               // hud_survival_comfort_red
     double row_y_ = 0.0;             // hud_survival_rail_row_y: the heat row the scale hangs over
     double comfort_low_ = 0.0;       // hud_survival_rail_comfort_low
     double comfort_high_ = 0.0;      // hud_survival_rail_comfort_high
@@ -114,7 +122,7 @@ private:
     double label_dy_ = 0.0;          // hud_survival_comfort_label_dy
     double label_size_ = 0.0;        // hud_survival_comfort_label_size
     double felt_ = 0.0;              // MTB_EFFECTIVE_TEMP of this frame
-    bool shown_ = false;             // the felt temperature counts this frame
+    bool shown_ = false;             // the felt temperature counts and leaves the comfort band, or everything shows
 };
 
 }  // namespace ase::adp::godot

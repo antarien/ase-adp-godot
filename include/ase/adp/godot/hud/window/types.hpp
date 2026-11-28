@@ -18,7 +18,7 @@
  * @usecase     usecase:101019 - start the client window
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -41,6 +41,7 @@
 namespace ase::adp::godot {
 
 constexpr const char* GODOT_FEATURE_MOBILE = "mobile";      // Godot feature of a handheld OS: the window is the screen, its safe area applies
+constexpr const char* GODOT_FEATURE_RELEASE = "ase_release"; // custom feature of the release preset only: the debug switch is gone (EXT_2 row 6)
 constexpr const char* GODOT_DISPLAY_HEADLESS = "headless";  // name of the display server that opens no window (usecase:101019 start the client window)
 constexpr uint32_t GODOT_WINDOW_NUMBER_CHARS = 32u;         // text room of one measured value in the window line
 constexpr uint32_t GODOT_WINDOW_DECIMALS = 2u;              // decimals of a surface size or screen scale in the window line

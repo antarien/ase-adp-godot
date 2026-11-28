@@ -21,7 +21,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-12
- * @modified    2026-11-24
+ * @modified    2026-11-28
  * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -39,6 +39,7 @@ namespace ase::adp::godot {
 struct HudPress {
     bool down = false;                 // a finger is down
     ::godot::Vector2 at;               // where it came down
+    ::godot::Vector2 finger;           // where it stands now: over the SURA date it lights the mini fan (EXT_2 row 3a)
     double wall = 0.0;                // when, in the real seconds the long press counts (the mockup's setTimeout)
     double since = 0.0;               // real seconds from the start of the last frame to the press: the next frame's part before it
     VivariumHudHit hit;                // what it came down on

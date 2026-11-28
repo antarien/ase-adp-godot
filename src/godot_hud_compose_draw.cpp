@@ -116,6 +116,7 @@ SurvivalViewFrame VivariumHud::survival(const VivariumHudFrame& now) const {
     view.food = &now.food;
     view.elapsed = wall_ - replay_.since();
     view.still = now.still;
+    view.all = mode_ == MODE_ALL;
     return view;
 }
 
@@ -127,7 +128,11 @@ bool VivariumHud::draw_layer(UiPen& canvas, const ::godot::Transform2D& frame, c
         return true;
     }
     if (layer == LAYER_ARC) {
-        // Layer 3a: the sky arc stands on the top band like the band and in front of it (EXT.6).
+        // Layer 3a: the sky arc stands on the top band like the band and in front of it (EXT.6). The finger is
+        // handed over in the units of the head frame, so the readout tests it against the date where it is drawn.
+        now.arc.finger_down = press_.down;
+        now.arc.finger_x = press_.finger.x;
+        now.arc.finger_y = press_.finger.y - cover_.head;
         return arc_.draw(canvas, head_frame(frame), now.arc, failed);
     }
     if (layer == LAYER_BAND) {

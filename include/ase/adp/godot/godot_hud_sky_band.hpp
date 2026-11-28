@@ -60,7 +60,7 @@
  * @actor       Sky Watch Guide (SKYWATGUI)
  * @register    N0460 (flora.day.v1: light hours, season; flora.phase.v1: phase starts), N0449 (sky.weather.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-22
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -100,6 +100,7 @@ struct SkyBandFrame {
 
     uint32_t level = 0;                  // the perception level (hud.perception.levels)
     bool debug_on = false;               // the debug layer is shown
+    bool all = false;                    // the mode "show everything" (EXT_2 U.0): the weather group stands whole
     double elapsed = 0.0;                // seconds since the band appeared
     bool still = false;                  // every motion held
 };
@@ -124,7 +125,8 @@ public:
     /** The act at `point` (in the mockup's units): GODOT_HUD_ACT_DEBUG, GODOT_HUD_ACT_SKY or nullptr. */
     const char* hit(const ::godot::Vector2& point) const;
 
-    /** The square of the debug switch (in the mockup's units): hud_band_debug_hit round its centre. */
+    /** The square of the debug switch (in the mockup's units): hud_band_debug_hit round its centre; an empty rect
+     *  in the release build, where the switch is neither drawn nor hit (EXT_2 row 6, Jan 27.11. 18:44). */
     ::godot::Rect2 debug_switch() const;
 
     /** The rect a tap opens the sky sheet through (in the mockup's units): hud_band_hit_x, _y, _w, _h, the same
@@ -149,6 +151,8 @@ private:
 
     /** `value` to hud_band_decimals places. */
     std::string decimal(double value) const;
+    /** The cover of the weather group at `now`: rising, whole, fading or 0 after the last change lit it. */
+    double weather_opacity(const SkyBandFrame& now) const;
 
     /** `value` padded to hud_band_clock_digits digits. */
     std::string digits(int64_t value) const;
@@ -169,6 +173,13 @@ private:
     double weather_x_ = 0.0;            // hud_band_weather_x
     double weather_y_ = 0.0;            // hud_band_weather_y
     double weather_size_ = 0.0;         // hud_band_weather_size
+    double weather_rise_ = 0.0;         // hud_band_weather_rise: the group rises over this many seconds
+    double weather_hold_ = 0.0;         // hud_band_weather_hold: then stays whole
+    double weather_fade_ = 0.0;         // hud_band_weather_fade: then fades out
+    std::string weather_seen_;          // the kind of weather the group last showed
+    std::string wind_seen_;             // the wind it last showed, as written
+    bool weather_lit_ = false;          // a change lit the group at least once
+    double weather_lit_at_ = 0.0;       // the band's clock when it was lit last
     double temp_x_ = 0.0;               // hud_band_temp_x
     double temp_y_ = 0.0;               // hud_band_temp_y
     double temp_size_ = 0.0;            // hud_band_temp_size
@@ -188,6 +199,7 @@ private:
     double debug_size_ = 0.0;           // hud_band_debug_size
     double debug_off_alpha_ = 0.0;      // hud_band_debug_off_alpha
     double debug_hit_ = 0.0;            // hud_band_debug_hit
+    bool debug_kept_ = true;            // the build is no release (no feature GODOT_FEATURE_RELEASE): the switch stands
     double decimals_ = 0.0;             // hud_band_decimals
     double line_frame_ = 0.0;           // hud_line_frame
     double line_chip_ = 0.0;            // hud_line_chip

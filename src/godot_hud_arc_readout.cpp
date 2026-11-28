@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -26,6 +26,7 @@
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/port/types.hpp>
+#include <ase/math/math.hpp>
 
 #include <initializer_list>
 #include <utility>
@@ -50,15 +51,38 @@ bool ArcReadout::bind(const UiTheme& theme, const ArcSign& sign, std::string& fa
              {"hud_arc_date_size", &date_size_},
              {"hud_arc_next_y", &next_y_},
              {"hud_arc_next_size", &next_size_},
-             {"hud_arc_next_decimals", &decimals_}}) {
+             {"hud_arc_next_decimals", &decimals_},
+             {"hud_arc_fan_gap", &fan_gap_},
+             {"hud_arc_fan_drop", &fan_drop_},
+             {"hud_arc_fan_column", &fan_column_},
+             {"hud_arc_fan_word_gap", &fan_word_gap_},
+             {"hud_arc_fan_line", &fan_line_},
+             {"hud_arc_fan_hold", &fan_hold_},
+             {"hud_arc_fan_fade", &fan_fade_},
+             {"hud_arc_label_central", &central_}}) {
         if (!theme.measure(slot.first, *slot.second)) {
             failed = slot.first;
             return false;
         }
     }
-    if (!theme.color("OVERLAY_INK", ink_) || !theme.words("arc.next", next_runs_) ||
-        !theme.words("arc.next_days", next_days_runs_)) {
-        failed = "OVERLAY_INK, texts.hud.arc.next, texts.hud.arc.next_days";
+    if (!theme.color("OVERLAY_INK", ink_) || !theme.color("OVERLAY_INK_SOFT", soft_) ||
+        !theme.words("arc.next", next_runs_) || !theme.words("arc.next_days", next_days_runs_)) {
+        failed = "OVERLAY_INK, OVERLAY_INK_SOFT, texts.hud.arc.next, texts.hud.arc.next_days";
+        return false;
+    }
+    const char* const arms[GODOT_ARC_FAN_ARMS] = {"arc.fan.vec", "arc.fan.lun", "arc.fan.tum", "arc.fan.hor"};
+    for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
+        std::vector<HudRun> word;
+        if (!theme.words(arms[arm], word) || !fan_words_[arm].bind_label(theme, failed) ||
+            !fan_words_[arm].set(word, failed)) {
+            failed = failed.empty() ? std::string("texts.hud.") + arms[arm] : failed;
+            return false;
+        }
+    }
+    numbers_.clear();
+    fan_laid_ = false;
+    lit_ = false;
+    if (!measure_.bind_data(theme, failed)) {
         return false;
     }
     period_words_.clear();
@@ -86,12 +110,34 @@ bool ArcReadout::set_date(const SkyArcFrame& now, std::string& failed) {
     if (!word_text(period_words_[static_cast<size_t>(code)], name, failed)) {
         return false;
     }
-    const std::string gap = GODOT_ARC_SURA_PART_GAP;
-    const std::string line = name + GODOT_ARC_SURA_GAP + part(now.year) + gap + part(now.epoch) + gap +
-                             part(now.cycle) + gap + part(now.month) + gap + part(now.month_day) + gap + part(now.hour);
+    // VECTUM.AETRIX.CYCLUM.LUNBREX.TUMBRAE.HORAX of the date record; the fan names the parts GODOT_ARC_FAN_*.
+    const std::string parts[GODOT_ARC_SURA_PARTS] = {part(now.year),  part(now.epoch),     part(now.cycle),
+                                                     part(now.month), part(now.month_day), part(now.hour)};
+    const uint32_t named[GODOT_ARC_FAN_ARMS] = {GODOT_ARC_FAN_VEC, GODOT_ARC_FAN_LUN, GODOT_ARC_FAN_TUM,
+                                                GODOT_ARC_FAN_HOR};
+    std::string before[GODOT_ARC_SURA_PARTS];
+    std::string numbers;
+    for (uint32_t index = 0u; index < GODOT_ARC_SURA_PARTS; ++index) {
+        if (index > 0u) {
+            numbers += GODOT_ARC_SURA_PART_GAP;
+        }
+        before[index] = numbers;
+        numbers += parts[index];
+    }
+    const std::string head = name + GODOT_ARC_SURA_GAP;
+    const std::string line = head + numbers;
     if (line == date_line_) {
         return true;
     }
+    if (numbers != numbers_) {
+        changed_ = !numbers_.empty();  // the first date is no change
+        numbers_ = numbers;
+    }
+    for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
+        fan_before_[arm] = head + before[named[arm]];
+        fan_through_[arm] = fan_before_[arm] + parts[named[arm]];
+    }
+    fan_laid_ = false;
     date_line_ = line;
     return date_.set(line, failed);
 }
@@ -159,7 +205,97 @@ bool ArcReadout::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Sk
         next.color = next_tone_;
         next_.draw(canvas, frame, next);
     }
+    if (!fan_laid_ && !lay_fan(canvas, frame, failed)) {
+        return false;
+    }
+    light_fan(now, flank);
+    const double opacity = fan_opacity(now);
+    if (opacity > 0.0) {
+        draw_fan(canvas, frame, now, opacity);
+    }
     return true;
+}
+
+bool ArcReadout::lay_fan(UiPen& canvas, const ::godot::Transform2D& frame, std::string& failed) {
+    // The middle of each named number: halfway between the width of the line up to it and through it.
+    for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
+        if (!measure_.set(fan_before_[arm], failed)) {
+            return false;
+        }
+        const double start = measure_.width(canvas, frame, date_size_);
+        if (!measure_.set(fan_through_[arm], failed)) {
+            return false;
+        }
+        const double end = measure_.width(canvas, frame, date_size_);
+        fan_mid_[arm] = x_ + (start + end) * 0.5;
+    }
+    date_w_ = date_.width(canvas, frame, date_size_);
+    fan_laid_ = true;
+    return true;
+}
+
+void ArcReadout::light_fan(const SkyArcFrame& now, std::vector<std::string>& flank) {
+    const bool over = now.finger_down && now.finger_x >= x_ && now.finger_x <= x_ + date_w_ &&
+                      now.finger_y >= date_y_ - date_size_ && now.finger_y <= date_y_ + fan_gap_;
+    if (!changed_ && !over) {
+        return;
+    }
+    if (fan_opacity(now) <= 0.0) {
+        flank.push_back(std::string(GODOT_ARC_LINE_FAN) + " by=" + (changed_ ? "change" : "finger") +
+                        " text=" + date_line_);
+    }
+    changed_ = false;
+    lit_ = true;
+    lit_at_ = now.elapsed;
+}
+
+double ArcReadout::fan_opacity(const SkyArcFrame& now) const {
+    if (!lit_) {
+        return 0.0;
+    }
+    const double age = now.elapsed - lit_at_;
+    if (age < fan_hold_) {
+        return 1.0;
+    }
+    if (now.still || !(fan_fade_ > 0.0) || age >= fan_hold_ + fan_fade_) {
+        return 0.0;
+    }
+    return 1.0 - (age - fan_hold_) / fan_fade_;
+}
+
+void ArcReadout::draw_fan(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArcFrame& now, double opacity) {
+    // The leftmost arm runs deepest; the level runs end in one column right of the date and of every knee.
+    const double top = date_y_ + fan_gap_;
+    double column = x_ + date_w_;
+    for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
+        const double depth = static_cast<double>(GODOT_ARC_FAN_ARMS - arm) * fan_drop_;
+        column = ase::math::max(column, fan_mid_[arm] + depth);
+    }
+    column += fan_column_;
+    ::godot::Color line = soft_;
+    line.a = static_cast<float>(line.a * opacity);
+    canvas.draw_set_transform_matrix(frame);
+    for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
+        const double depth = static_cast<double>(GODOT_ARC_FAN_ARMS - arm) * fan_drop_;
+        const ::godot::Vector2 start(static_cast<float>(fan_mid_[arm]), static_cast<float>(top));
+        const ::godot::Vector2 knee(static_cast<float>(fan_mid_[arm] + depth), static_cast<float>(top + depth));
+        const ::godot::Vector2 end(static_cast<float>(column), static_cast<float>(top + depth));
+        canvas.draw_line(start, knee, line, static_cast<float>(fan_line_), true);
+        canvas.draw_line(knee, end, line, static_cast<float>(fan_line_), true);
+    }
+    for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
+        const double depth = static_cast<double>(GODOT_ARC_FAN_ARMS - arm) * fan_drop_;
+        UiTextPlace word;
+        word.at = ::godot::Vector2(static_cast<float>(column + fan_word_gap_),
+                                   static_cast<float>(top + depth + central_ * next_size_));
+        word.size = next_size_;
+        word.anchor = GODOT_TEXT_ANCHOR_START;
+        word.color = ink_;
+        word.opacity = opacity;
+        word.elapsed = now.elapsed;
+        word.still = now.still;
+        fan_words_[arm].draw(canvas, frame, word);
+    }
 }
 
 }  // namespace ase::adp::godot

@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.01.00001 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -60,7 +60,7 @@ bool SurvivalView::draw_body(UiPen& canvas, const ::godot::Transform2D& frame, c
     // the air after the rest, as render() lays air(st) right after rest(st), and the spoil ring of the bag's food
     // after the air, as render() lays food(st) right after air(st), and the water mark after the food, as
     // render() lays water(st) last; it reads the same sign poison of the body the rail SINAIS draws.
-    if (!body_.set(*now.body, failed) || !warmth_.set(*now.body, failed) || !fire_.set(*now.fire, failed) ||
+    if (!body_.set(*now.body, now.all, failed) || !warmth_.set(*now.body, now.all, failed) || !fire_.set(*now.fire, failed) ||
         !rest_.set(*now.rest, failed) || !air_.set(*now.air, failed) || !food_.set(*now.food, failed) ||
         !water_.set(*now.body, failed)) {
         return false;

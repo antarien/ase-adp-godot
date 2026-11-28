@@ -13,7 +13,7 @@
  * @actor       Sky Watch Guide (SKYWATGUI)
  * @register    N0460 (flora.day.v1: light hours, season; flora.phase.v1: phase starts), N0449 (sky.weather.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-22
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -30,8 +30,10 @@
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/touch/types.hpp>
 #include <ase/adp/godot/hud/weather/types.hpp>
+#include <ase/adp/godot/hud/window/types.hpp>
 #include <ase/adp/godot/port/types.hpp>
 
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
@@ -62,6 +64,9 @@ bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
              {"hud_band_weather_x", &weather_x_},
              {"hud_band_weather_y", &weather_y_},
              {"hud_band_weather_size", &weather_size_},
+             {"hud_band_weather_rise", &weather_rise_},
+             {"hud_band_weather_hold", &weather_hold_},
+             {"hud_band_weather_fade", &weather_fade_},
              {"hud_band_temp_x", &temp_x_},
              {"hud_band_temp_y", &temp_y_},
              {"hud_band_temp_size", &temp_size_},
@@ -148,12 +153,36 @@ bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
     level_temp_ = levels[1];
     level_wind_ = levels[2];
 
+    // The debug switch is missing only in the release build; every other build keeps it, the test group's Play
+    // Store deployments too (EXT_2 row 6, Jan 27.11. 18:44). The release preset alone names the custom feature.
+    debug_kept_ = !::godot::OS::get_singleton()->has_feature(GODOT_FEATURE_RELEASE);
+
     return clock_.bind_data(theme, failed) && temp_.bind_data(theme, failed) && wind_.bind_data(theme, failed);
 }
 
 std::string SkyBand::decimal(double value) const {
     const int decimals = static_cast<int>(decimals_);
     return hud_decimals(value, decimals);
+}
+
+double SkyBand::weather_opacity(const SkyBandFrame& now) const {
+    if (!weather_lit_) {
+        return 0.0;
+    }
+    const double age = now.elapsed - weather_lit_at_;
+    if (now.still) {
+        return age < weather_rise_ + weather_hold_ ? 1.0 : 0.0;  // held motion: whole, then gone at once
+    }
+    if (age < weather_rise_) {
+        return weather_rise_ > 0.0 ? age / weather_rise_ : 1.0;
+    }
+    if (age < weather_rise_ + weather_hold_) {
+        return 1.0;
+    }
+    if (!(weather_fade_ > 0.0) || age >= weather_rise_ + weather_hold_ + weather_fade_) {
+        return 0.0;
+    }
+    return 1.0 - (age - weather_rise_ - weather_hold_) / weather_fade_;
 }
 
 std::string SkyBand::digits(int64_t value) const {
@@ -234,9 +263,23 @@ bool SkyBand::draw_weather(UiPen& canvas, const ::godot::Transform2D& frame, con
         failed = std::string("texts.hud.weather_glyph.") + now.weather_kind;
         return false;
     }
+
+    // The group is lit by a change of the kind or of the wind as written, the first weather the band learns
+    // included; it stays at its place and size and shows only while lit (rows 5a to 5c, Jan 27.11. 18:47).
+    const std::string wind_shown = decimal(now.wind);
+    if (weather_seen_ != now.weather_kind || wind_seen_ != wind_shown) {
+        weather_seen_ = now.weather_kind;
+        wind_seen_ = wind_shown;
+        weather_lit_ = true;
+        weather_lit_at_ = now.elapsed;
+    }
+    const double cover = now.all ? 1.0 : weather_opacity(now);
+    if (!(cover > 0.0)) {
+        return true;
+    }
     (now.night ? glyph->night : glyph->day)
         .draw(canvas, frame, ::godot::Vector2(static_cast<float>(weather_x_), static_cast<float>(weather_y_)),
-              weather_size_, sky_, 1.0);
+              weather_size_, sky_, cover);
 
     if (now.level >= level_temp_) {
         std::vector<HudRun> runs = temp_words_;
@@ -248,16 +291,16 @@ bool SkyBand::draw_weather(UiPen& canvas, const ::godot::Transform2D& frame, con
         text.size = temp_size_;
         text.anchor = GODOT_TEXT_ANCHOR_START;
         text.color = temp_.ink();
-        text.opacity = 1.0;
+        text.opacity = cover;
         text.elapsed = now.elapsed;
         text.still = now.still;
         temp_.draw(canvas, frame, text);
     }
     if (now.level >= level_wind_) {
         wind_glyph_.draw(canvas, frame, ::godot::Vector2(static_cast<float>(wind_x_), static_cast<float>(wind_y_)),
-                         wind_size_, flow_, 1.0);
+                         wind_size_, flow_, cover);
         std::vector<HudRun> runs = wind_words_;
-        if (!fill_words(runs, {HudPortValue{"wind", decimal(now.wind)}}, failed) || !wind_.set(runs, failed)) {
+        if (!fill_words(runs, {HudPortValue{"wind", wind_shown}}, failed) || !wind_.set(runs, failed)) {
             return false;
         }
         UiTextPlace text;
@@ -265,7 +308,7 @@ bool SkyBand::draw_weather(UiPen& canvas, const ::godot::Transform2D& frame, con
         text.size = wind_text_size_;
         text.anchor = GODOT_TEXT_ANCHOR_START;
         text.color = flow_;
-        text.opacity = 1.0;
+        text.opacity = cover;
         text.elapsed = now.elapsed;
         text.still = now.still;
         wind_.draw(canvas, frame, text);
@@ -291,7 +334,7 @@ bool SkyBand::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBa
     canvas.draw_set_transform_matrix(frame);
     const bool drawn = draw_status(canvas, frame, now, failed) && draw_day(canvas, frame, now, failed) &&
                        draw_weather(canvas, frame, now, failed);
-    if (drawn) {
+    if (drawn && debug_kept_) {
         draw_debug(canvas, frame, now);
     }
     canvas.draw_set_transform_matrix(::godot::Transform2D());
@@ -299,6 +342,9 @@ bool SkyBand::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBa
 }
 
 ::godot::Rect2 SkyBand::debug_switch() const {
+    if (!debug_kept_) {
+        return ::godot::Rect2();
+    }
     const float half = static_cast<float>(debug_hit_ / 2.0);
     return ::godot::Rect2(static_cast<float>(debug_x_) - half, static_cast<float>(debug_y_) - half,
                           static_cast<float>(debug_hit_), static_cast<float>(debug_hit_));

@@ -19,7 +19,20 @@
  *              (the code evnt_none, the frame holds no kind) the line stays empty. Turning hours into days is the
  *              clock logic of ase-calendar; the adapter only picks the line by the owner's day count.
  *
- *              THE FLANK. `debug arc next kind= body= in_h= in_d=` is written on every change of the shown line.
+ *              THE MINI FAN (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 row 3a) names four numbers of the date: VEC under
+ *              VECTUM, LUN under LUNBREX, TUM under TUMBRAE and HOR under HORAX (texts.hud.arc.fan.*), the parts the
+ *              frame's year, month, month_day and hour carry from ase-calendar's date record. Each arm starts
+ *              hud_arc_fan_gap under the middle of its number, runs down to the right at 45 degrees, the leftmost
+ *              deepest and each one hud_arc_fan_drop deeper than the arm right of it, so no arm crosses another;
+ *              then level to a common end hud_arc_fan_column right of the date and of the deepest knee, where its
+ *              word stands hud_arc_fan_word_gap after it, in the class t and the size of the next line (row 3b, the
+ *              smallest face). Lines in OVERLAY_INK_SOFT at hud_arc_fan_line, words in OVERLAY_INK. The fan lights up
+ *              when a number of the date changes and while a finger stands over the date, stays lit hud_arc_fan_hold
+ *              seconds after, then fades out over hud_arc_fan_fade; in the still mode it goes out at once. The middle
+ *              of each number is measured on the face once per changed date line.
+ *
+ *              THE FLANK. `debug arc next kind= body= in_h= in_d=` is written on every change of the shown line,
+ *              `debug arc fan by=` each time the unlit fan lights up.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -29,7 +42,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -65,6 +78,10 @@ public:
 private:
     bool set_date(const SkyArcFrame& now, std::string& failed);
     bool set_next(const SkyArcFrame& now, std::string& line, std::string& failed);
+    bool lay_fan(UiPen& canvas, const ::godot::Transform2D& frame, std::string& failed);
+    void light_fan(const SkyArcFrame& now, std::vector<std::string>& flank);
+    double fan_opacity(const SkyArcFrame& now) const;
+    void draw_fan(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArcFrame& now, double opacity);
 
     const UiTheme* theme_ = nullptr;
     const ArcSign* sign_ = nullptr;
@@ -83,6 +100,26 @@ private:
     std::string next_line_;     // the next line as set
     ::godot::Color next_tone_;  // the tone of the shown event's kind
     ::godot::Color ink_;        // OVERLAY_INK
+    ::godot::Color soft_;       // OVERLAY_INK_SOFT: the arms of the fan
+    double fan_gap_ = 0.0;      // hud_arc_fan_gap
+    double fan_drop_ = 0.0;     // hud_arc_fan_drop
+    double fan_column_ = 0.0;   // hud_arc_fan_column
+    double fan_word_gap_ = 0.0; // hud_arc_fan_word_gap
+    double fan_line_ = 0.0;     // hud_arc_fan_line
+    double fan_hold_ = 0.0;     // hud_arc_fan_hold
+    double fan_fade_ = 0.0;     // hud_arc_fan_fade
+    double central_ = 0.0;      // hud_arc_label_central: a word's baseline under the level it is set at
+    std::string numbers_;       // the SURA number as set: a change of it lights the fan, a change of the period word does not
+    std::string fan_before_[GODOT_ARC_FAN_ARMS];   // the date line up to each named number
+    std::string fan_through_[GODOT_ARC_FAN_ARMS];  // the date line through each named number
+    double fan_mid_[GODOT_ARC_FAN_ARMS] = {};      // the x of each named number's middle, measured on the face
+    double date_w_ = 0.0;       // the width of the date line, measured with the middles
+    bool fan_laid_ = false;     // the middles stand for the date line as set
+    UiTextBlock measure_;       // class d: measures the parts of the date line
+    UiTextBlock fan_words_[GODOT_ARC_FAN_ARMS];    // VEC, LUN, TUM, HOR in class t
+    bool changed_ = false;      // a number of the date changed since the fan was last lit
+    bool lit_ = false;          // the fan was lit at least once
+    double lit_at_ = 0.0;       // the view's clock when it was lit last
 };
 
 }  // namespace ase::adp::godot
