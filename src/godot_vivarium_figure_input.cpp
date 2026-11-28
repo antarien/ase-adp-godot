@@ -47,6 +47,7 @@
 #include <ase/adp/godot/godot_figure_hand.hpp>
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/hud/drag/types.hpp>
+#include <ase/adp/godot/hud/touch/types.hpp>
 
 #include <godot_cpp/classes/global_constants.hpp>
 #include <godot_cpp/classes/input.hpp>
@@ -238,6 +239,14 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
             const bool world = over.act == nullptr || over.act == VivariumHud::ACT_GROUND ||
                                over.act == VivariumHud::ACT_TREE || over.act == VivariumHud::ACT_TRUNK ||
                                (over.from != nullptr && std::string(over.from) == GODOT_HUD_PLACE_GROUND && !racked);
+            // EXT_2 REST CARD: a press this function took never reached hud_input, where the rest pictogram toggles
+            // its flag; the tap that ends it on the pictogram toggles it here, a press the HUD saw never twice.
+            if (taken && figure_state_.figure_view_shown_ && over.act != nullptr &&
+                std::string(over.act) == GODOT_HUD_ACT_REST_CARD) {
+                hud_state_.hud_rest_open_ = !hud_state_.hud_rest_open_;
+                note(::godot::String("hud rest card open=") + (hud_state_.hud_rest_open_ ? "1" : "0") + " by figure tap");
+                return true;
+            }
             if (!world) {
                 return taken;
             }

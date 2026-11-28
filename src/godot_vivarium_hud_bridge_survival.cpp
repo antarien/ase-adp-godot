@@ -305,6 +305,15 @@ void VivariumView::bridge_rest(SurvivalRestFrame& rest) {
         close_gap(SurvivalRestFrame::GAP_REST, act_sleep);
         rest.sleeping = seat->sleeping != 0.0;
     }
+    // THE MARK STANDS AT THE FIGURE (EXT_2 rest card, Jan 27.11. 19:46): the head of the seat's figure, its place as
+    // the body port reports it and its height as the scene measured its node (draw_figure_hud keeps both each frame),
+    // projected through the HUD's anchor in every frame; a figure not yet built or out of the camera leaves no mark.
+    // The flag opens on a tap on the pictogram (GODOT_HUD_ACT_REST_CARD, toggled in the view's input).
+    const VivariumFigureControls& controls = figure_state_.figure_controls_;
+    rest.placed = controls.led_known && controls.led_height > 0.0 &&
+                  hud_state_.hud_anchor_.place(controls.led_at + ::godot::Vector3(0.0f, static_cast<float>(controls.led_height), 0.0f),
+                                               rest.figure);
+    rest.opened = hud_state_.hud_rest_open_;
 }
 
 }  // namespace ase::adp::godot

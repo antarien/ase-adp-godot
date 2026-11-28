@@ -88,6 +88,9 @@ public:
     bool draw_body(UiPen& canvas, const ::godot::Transform2D& frame, const SurvivalViewFrame& now,
                    std::string& failed);
 
+    /** True when `point` meets the rest pictogram the layer body drew last (EXT_2 rest card: a tap opens its flag). */
+    bool hit_rest(const ::godot::Vector2& point) const;
+
 private:
     SurvivalBodyRail body_;     // the body rail CORPO at the right edge (U01, mockup VIVARIUM_PHASE_08 S1)
     SurvivalWarmthScale warmth_;// the scale CONFORTO over the rail's heat row (U03, mockup VIVARIUM_PHASE_08 S3)

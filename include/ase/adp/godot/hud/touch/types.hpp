@@ -50,7 +50,8 @@ constexpr const char* GODOT_HUD_CONTAINER_BELT_FIRST = "belt0";       // the lef
 constexpr const char* GODOT_HUD_CONTAINER_BELT_SECOND = "belt1";      // the right holster on the belt
 constexpr const char* GODOT_HUD_ACT_NOOP = "noop";                    // an empty holster: takes the touch, does nothing
 constexpr const char* GODOT_HUD_ACT_REST = "rest";                    // the scrim of the tool rack's list: back to the mode rest
-constexpr const char* GODOT_HUD_ACT_SKY = "sky";                      // the sky band: opens the calendar sheet
+constexpr const char* GODOT_HUD_ACT_REST_CARD = "restCard";           // the rest pictogram over the figure: the view opens its flag (EXT_2)
+constexpr const char* GODOT_HUD_ACT_SKY = "sky";                     // the sky band: opens the calendar sheet
 constexpr const char* GODOT_HUD_ACT_DEBUG = "dbg";                    // the sky band's debug switch: shows or hides the debug layer
 constexpr const char* GODOT_HUD_ITEM_ART_PACK = "ranzen";             // item_art.json: the drawing of the leather pack (BagIcon)
 

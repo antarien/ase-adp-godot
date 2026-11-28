@@ -126,7 +126,9 @@ bool SurvivalRestCard::bind(const UiTheme& theme, std::string& failed) {
         !read_token(theme, "hud_survival_rest_snore_near_size", snore_near_size_, failed) ||
         !read_token(theme, "hud_survival_rest_snore_far_dx", snore_far_dx_, failed) ||
         !read_token(theme, "hud_survival_rest_snore_far_dy", snore_far_dy_, failed) ||
-        !read_token(theme, "hud_survival_rest_snore_far_size", snore_far_size_, failed)) {
+        !read_token(theme, "hud_survival_rest_snore_far_size", snore_far_size_, failed) ||
+        !read_token(theme, "hud_survival_rest_pin_dy", pin_dy_, failed) ||
+        !read_token(theme, "hud_survival_rest_hit", hit_radius_, failed)) {
         return false;
     }
     if (!read_glyph(theme, "hud_survival_rest_glyph_sit", sit_glyph_, failed) ||
@@ -151,7 +153,19 @@ bool SurvivalRestCard::set(const SurvivalRestFrame& rest, std::string& failed) {
     // if (!st.pose) return '': the card stands while the figure rests.
     shown_ = rest.shown;
     sleeping_ = rest.sleeping;
+    // EXT_2 rest card (Jan 27.11. 19:46): the mark stands at the projected figure, and the flag only after a tap.
+    placed_ = rest.placed;
+    figure_ = rest.figure;
+    opened_ = rest.opened;
     return true;
+}
+
+bool SurvivalRestCard::hit(const ::godot::Vector2& point) const {
+    if (theme_ == nullptr || !shown_ || !placed_) {
+        return false;
+    }
+    const ::godot::Vector2 pin = figure_ + at(0.0, pin_dy_);
+    return static_cast<double>(point.distance_to(pin)) <= hit_radius_;
 }
 
 void SurvivalRestCard::stroke_glyph(UiPen& canvas, const ::godot::Transform2D& frame,
@@ -204,18 +218,37 @@ void SurvivalRestCard::draw_snore(UiPen& canvas, const ::godot::Transform2D& fra
 }
 
 void SurvivalRestCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) {
-    if (theme_ == nullptr || !shown_) {
+    if (theme_ == nullptr || !shown_ || !placed_) {
         return;
     }
     const double share = fade_.progress(elapsed, 0.0, still);
-    const double bx = column_x_;
-    const double ey = elbow_y_;
+    // AT REST ONLY THE PICTOGRAM (EXT_2 rest card, Jan 27.11. 19:46): the glyph sit or sleep, with its two letters
+    // while the figure sleeps, stands pin_dy over the projected head of the seat's figure and moves with it.
+    const ::godot::Vector2 pin = figure_ + at(0.0, pin_dy_);
+    const double k = pose_size_;
     canvas.draw_set_transform_matrix(frame);
+    stroke_glyph(canvas, frame, sleeping_ ? sleep_glyph_ : sit_glyph_, pin, k, faded(sky_, share), pose_line_);
+    if (sleeping_) {
+        draw_snore(canvas, frame, pin + at(k * snore_near_dx_, k * snore_near_dy_), k * snore_near_size_, sky_,
+                   elapsed, still);
+        draw_snore(canvas, frame, pin + at(k * snore_far_dx_, k * snore_far_dy_), k * snore_far_size_, sky_,
+                   elapsed, still);
+    }
+    if (!opened_) {
+        return;
+    }
+    // A TAP OPENS THE FLAG: the mockup's anchor (anchor_x, anchor_y) is the place of its figure, so every point of
+    // the flag keeps its distance to that anchor and the whole flag hangs on the pictogram; content, order and sizes
+    // stay those of the mockup's rest(st).
+    const double shift_x = static_cast<double>(pin.x) - anchor_x_;
+    const double shift_y = static_cast<double>(pin.y) - anchor_y_;
+    const double bx = column_x_ + shift_x;
+    const double ey = elbow_y_ + shift_y;
 
     // L([[ax, ay], [ex, ey], [bx, ey]], {col: DOM.sky})
     ::godot::PackedVector2Array leader;
-    leader.push_back(at(anchor_x_, anchor_y_));
-    leader.push_back(at(elbow_x_, ey));
+    leader.push_back(pin);
+    leader.push_back(at(elbow_x_ + shift_x, ey));
     leader.push_back(at(bx, ey));
     svg_polyline_round(canvas, frame, leader, faded(sky_, share), line_.width());
 
@@ -236,7 +269,6 @@ void SurvivalRestCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     // GL[st.pose](bx+8, ey+16, 8, DOM.sky): sleep carries T(x+k*.2, y-k*.3, 'z', k*.9) and T(x+k*.7, y-k*.85, 'z', k*.7)
     const double px = bx + pose_dx_;
     const double py = ey + pose_dy_;
-    const double k = pose_size_;
     stroke_glyph(canvas, frame, sleeping_ ? sleep_glyph_ : sit_glyph_, at(px, py), k, faded(sky_, share), pose_line_);
     if (sleeping_) {
         draw_snore(canvas, frame, at(px + k * snore_near_dx_, py + k * snore_near_dy_), k * snore_near_size_, sky_,

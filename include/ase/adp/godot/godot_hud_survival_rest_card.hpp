@@ -65,6 +65,9 @@ struct SurvivalRestFrame {
     static constexpr const char* GAP_REST = "N0530";  // the bridge gap: is_resting and sleeping (N0555) only on a record of survival.rest.v1
     bool shown = false;     // st.pose: the figure rests (MTB_IS_RESTING), the card shows
     bool sleeping = false;  // st.pose === 'sleep': DORMINDO with the glyph sleep, SENTADO with sit otherwise
+    bool placed = false;    // the head of the seat's figure was projected this frame (EXT_2 rest card): without it no mark
+    ::godot::Vector2 figure;  // that projected head in mockup units: the pictogram stands over it, the flag hangs on it
+    bool opened = false;    // a tap on the pictogram opened the flag; at rest only the pictogram shows
 };
 
 /** The rest card at the figure on its leader line. */
@@ -78,6 +81,9 @@ public:
 
     /** Draws the card under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still);
+
+    /** True when `point` (mockup units) lies within hud_survival_rest_hit of the pictogram drawn this frame. */
+    bool hit(const ::godot::Vector2& point) const;
 
 private:
     /**
@@ -140,8 +146,13 @@ private:
     double snore_far_dx_ = 0.0;             // hud_survival_rest_snore_far_dx
     double snore_far_dy_ = 0.0;             // hud_survival_rest_snore_far_dy
     double snore_far_size_ = 0.0;           // hud_survival_rest_snore_far_size
+    double pin_dy_ = 0.0;                   // hud_survival_rest_pin_dy: the pictogram's centre above the projected head
+    double hit_radius_ = 0.0;               // hud_survival_rest_hit: a finger this near the pictogram opens the flag
     bool sleeping_ = false;                 // st.pose === 'sleep' of this frame
     bool shown_ = false;                    // st.pose of this frame
+    bool placed_ = false;                   // the figure's head was projected this frame
+    bool opened_ = false;                   // the flag is open this frame
+    ::godot::Vector2 figure_;               // the projected head of this frame, mockup units
 };
 
 }  // namespace ase::adp::godot

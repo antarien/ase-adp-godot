@@ -30,6 +30,7 @@
 
 #include <ase/adp/godot/godot_hud_compose.hpp>
 #include <ase/adp/godot/hud/drag/types.hpp>
+#include <ase/adp/godot/hud/touch/types.hpp>
 #include <ase/adp/godot/hud/hand/types.hpp>
 #include <ase/adp/godot/hud/touch/types.hpp>
 #include <ase/adp/godot/rsm/types.hpp>
@@ -214,6 +215,12 @@ VivariumHudHit VivariumHud::hit(const ::godot::Vector2& point, const VivariumHud
 
 VivariumHudHit VivariumHud::hit_world(const ::godot::Vector2& point, const VivariumHudFrame& now) const {
     VivariumHudHit out;
+    // EXT_2 REST CARD: the pictogram over the resting figure stands in the world on the layer body; a tap on it is
+    // its own act, which the view answers by opening or closing the flag (VivariumView::hud_input, figure_input).
+    if (shows(LAYER_BODY) && survival_.hit_rest(point)) {
+        out.act = GODOT_HUD_ACT_REST_CARD;
+        return out;
+    }
     if (lays(HITS_WORLD)) {
         const std::string key = world_.hit(point);
         if (!key.empty()) {

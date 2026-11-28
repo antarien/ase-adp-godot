@@ -88,4 +88,8 @@ bool SurvivalView::draw_body(UiPen& canvas, const ::godot::Transform2D& frame, c
     return true;
 }
 
+bool SurvivalView::hit_rest(const ::godot::Vector2& point) const {
+    return rest_.hit(point);
+}
+
 }  // namespace ase::adp::godot
