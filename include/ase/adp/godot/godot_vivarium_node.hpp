@@ -318,6 +318,7 @@ private:
     void bridge_body(SurvivalBodyFrame& body);  // the figure's body for the rail CORPO of hud_bridge_survival_* of SHA while no host port reports its MTB_* (N0530), its gap logged
     void bridge_fire(SurvivalFireFrame& fire);  // the camp fire for the card FOGUEIRA from ingle.fire.v1, hud_bridge_survival_fire_* of SHA while no cell stands (B0657, B0662), its gap logged
     void bridge_air(SurvivalAirFrame& air);  // the owner's grade of the air for the air mark from ingle.fire.v1 breath_state, hud_bridge_survival_air_toxic of SHA while no graded record stands (N0530), its gap logged
+    void bridge_water(SurvivalWaterFrame& water);  // the water marks along every brook with water, every hud_survival_water_spacing_m metres, projected this frame; the grade of the water stays a logged gap (N0639)
     void bridge_food(SurvivalSpoilFrame& food);  // the spoil of the bag's food for the spoil ring of hud_bridge_survival_food_* of SHA while no port carries it (N0530), its gap logged
     void bridge_rest(SurvivalRestFrame& rest);  // the figure's rest for the rest card of hud_bridge_survival_rest_* of SHA while no record of survival.rest.v1 carries is_resting and sleeping (N0530, N0555), its gap logged
     [[nodiscard]] bool hud_live() const;  // the HUD takes the canvas and the touches: configured, initialised, no error panel

@@ -61,6 +61,7 @@ struct SurvivalViewFrame {
     const SurvivalRestFrame* rest = nullptr;   // REQUIRED on the layer body: the figure's rest (U05)
     const SurvivalAirFrame* air = nullptr;     // REQUIRED on the layer body: the rating of the air (U06)
     const SurvivalSpoilFrame* food = nullptr;  // REQUIRED on the layer body: the spoil of the bag's food (U07)
+    const SurvivalWaterFrame* water = nullptr; // REQUIRED on the layer body: the water marks' places (U08, EXT_2 13f)
     double elapsed = 0.0;                      // the wall seconds since the view appeared: the fades play on them
     bool still = false;                        // every motion held
     bool all = false;                          // the mode "show everything" (EXT_2 U.0): contextual marks stand too
@@ -95,7 +96,7 @@ private:
     SurvivalRestCard rest_;     // the card of the resting figure on its leader from the figure (U05, mockup VIVARIUM_PHASE_08 S5)
     SurvivalAirMark air_;       // the mark AR TÓXICO in the sky band under the wind (U06, mockup VIVARIUM_PHASE_08 S6)
     SurvivalSpoilRing food_;    // the ring ESTRAGO around the food of the bag (U07, mockup VIVARIUM_PHASE_08 S7)
-    SurvivalWaterMark water_;   // the drop at the bag, ÁGUA TURVA while poisoned (U08, mockup VIVARIUM_PHASE_08 S8)
+    SurvivalWaterMark water_;   // the drops at the brook, ÁGUA TURVA while poisoned (U08, mockup VIVARIUM_PHASE_08 S8, EXT_2 13f)
 };
 
 }  // namespace ase::adp::godot

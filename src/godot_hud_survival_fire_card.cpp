@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, B0657, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-20
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -236,6 +236,11 @@ bool SurvivalFireCard::set(const SurvivalFireFrame& fire, std::string& failed) {
     }
     // if (!st.fire) return '': the card stands while a camp fire stands by the figure.
     shown_ = fire.shown;
+    // EXT_2 row 16: the card stands only where its fire was projected this frame.
+    placed_ = fire.placed;
+    // EXT_2 row 16: and only after a tap on the fire; otherwise nothing of the card is visible.
+    opened_ = fire.opened;
+    fire_ = fire.fire;
     if (!shown_) {
         return true;
     }
@@ -325,18 +330,24 @@ void SurvivalFireCard::draw_stage(UiPen& canvas, const ::godot::Transform2D& fra
 }
 
 void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) {
-    if (theme_ == nullptr || !shown_) {
+    if (theme_ == nullptr || !shown_ || !placed_ || !opened_) {
         return;
     }
+    // THE CARD HANGS ON THE FIRE IN THE WORLD (EXT_2 rows 16, 16a, Jan 27.11. 19:26): the mockup's anchor
+    // (anchor_x, anchor_y) is the place of its camp fire, so every point of the card keeps its distance to that
+    // anchor and the whole card moves with the projected fire; the leader still runs from the fire to the card in
+    // the direction it is built, content, order and sizes unchanged.
+    const double shift_x = static_cast<double>(fire_.x) - anchor_x_;
+    const double shift_y = static_cast<double>(fire_.y) - anchor_y_;
     const double share = fade_.progress(elapsed, 0.0, still);
-    const double bx = column_x_;
-    const double ey = elbow_y_;
+    const double bx = column_x_ + shift_x;
+    const double ey = elbow_y_ + shift_y;
     canvas.draw_set_transform_matrix(frame);
 
     // L([[ax, ay], [ex, ey], [bx, ey]], {col: DOM.cut})
     ::godot::PackedVector2Array leader;
-    leader.push_back(at(anchor_x_, anchor_y_));
-    leader.push_back(at(elbow_x_, ey));
+    leader.push_back(fire_);
+    leader.push_back(at(elbow_x_ + shift_x, ey));
     leader.push_back(at(bx, ey));
     svg_polyline_round(canvas, frame, leader, faded(cut_, share), line_.width());
 

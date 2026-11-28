@@ -116,4 +116,11 @@ bool lay_tools(::godot::Node3D* scene, const ::godot::Vector3& rack, const ::god
  */
 bool rack_struck(::godot::Node3D* scene, const ::godot::Camera3D* camera, const ::godot::Vector2& at);
 
+/**
+ * THE TAP ON THE FIRE IN THE WORLD (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 row 16, Jan 27.11. 19:26): true when the
+ * ray of `camera` through the viewport point `at` meets a body or a flame follow_camp drew below `camp`, the root
+ * of the camp's nodes, by the same bounds test as the rack; false while no camp is drawn or no camera draws.
+ */
+bool camp_struck(::godot::Node3D* camp, const ::godot::Camera3D* camera, const ::godot::Vector2& at);
+
 }  // namespace ase::adp::godot

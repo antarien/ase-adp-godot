@@ -44,6 +44,7 @@
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_figure_hand.hpp>
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/hud/drag/types.hpp>
 
@@ -53,6 +54,7 @@
 #include <godot_cpp/classes/input_event_mouse_motion.hpp>
 #include <godot_cpp/classes/input_event_screen_drag.hpp>
 #include <godot_cpp/classes/input_event_screen_touch.hpp>
+#include <godot_cpp/classes/viewport.hpp>
 
 #include <cstdint>
 #include <initializer_list>
@@ -261,6 +263,17 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
         if (controls.focus_open) {
             controls.focus_open = false;  // a tap beside the figure closes its focus and stays the HUD's
             controls.focus.close();
+        }
+        // EXT_2 ROW 16, THE TAP ON THE FIRE IN THE PLAYER CAMERA: a press this function took (the stick, the orbit,
+        // the arc) never reached VivariumView::hud_input, where camp_struck toggles the card FOGUEIRA for every press
+        // the HUD leaves to the world. The tap that ends such a press over the world asks the same ray here, so the
+        // fire opens and closes its card in both views; a press the HUD saw (taken false, and every press of the
+        // fixed view) was toggled there already and is never toggled twice.
+        if (taken && figure_state_.figure_view_shown_ &&
+            camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at)) {
+            hud_state_.hud_fire_open_ = !hud_state_.hud_fire_open_;
+            note(::godot::String("hud fire card open=") + (hud_state_.hud_fire_open_ ? "1" : "0") + " by figure tap");
+            return true;
         }
         return taken;
     }

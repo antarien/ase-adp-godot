@@ -10,7 +10,9 @@
  *              fading in with the view (class fade), about the column bx = hud_survival_fire_column_x and the
  *              baseline ey = hud_survival_fire_elbow_y:
  *
- *                leader   a polyline from (anchor_x, anchor_y) over (elbow_x, ey) to (bx, ey) in DOMAIN_CUT
+ *                leader   a polyline from the projected fire over (elbow_x, ey) to (bx, ey) in DOMAIN_CUT; every point
+ *                         of the card is moved by the fire's place less (anchor_x, anchor_y), the mockup's fire, so
+ *                         the card hangs on the fire in the world and moves with it (EXT_2 rows 16, 16a)
  *                title    survival.fire.title with {stage} = survival.fire.stage.<n> at (bx, ey + title_dy), size
  *                         title_size, in DOMAIN_CUT
  *                stages   the five glyphs ignite, flame, charcoal, ember, ash at (bx + stage_dx + i * stage_step,
@@ -42,7 +44,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), B0657 (camp state port), B0662 (smoke grade), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-21
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -84,6 +86,9 @@ struct SurvivalFireFrame {
     double ash_kg = 0.0;   // what the fire leaves: HUB_ENT_ASH_REQ_ASH (ingle.left.v1 ash_kg), kg of ash since the cell was laid; the ash heap inks with it
     bool burning = false;  // the cell burns at a rate: ingle.left.v1 carries burn_left; the burn time shows only then
     double burn_left = 0.0;  // how long the fire lasts: HUB_FIRE_CELL_BURN_LEFT (ingle.left.v1 burn_left), seconds at the burn rate of this tick
+    bool placed = false;     // the fire's fuel body (HUB_FIRE_CELL_BODY on ingle.body.v1) was projected this frame (EXT_2 row 16)
+    ::godot::Vector2 fire;   // that projected place in mockup units: the card hangs on it and moves with it
+    bool opened = false;     // EXT_2 row 16: a tap on the fire opened the card; without it nothing of the card shows
     static constexpr const char* GAP_LEFT = "E0257";   // the bridge gap while the host offers no ingle.left.v1 (IngleHostLeftExptSystem lays ash_kg and burn_left)
 };
 
@@ -156,8 +161,8 @@ private:
     ::godot::Color ground_;             // DOMAIN_GROUND: the fuel's fill
     ::godot::Color flow_;               // DOMAIN_FLOW: the air
     ::godot::Color alert_;              // DOMAIN_ALERT: the smoke of toxic air
-    double anchor_x_ = 0.0;             // hud_survival_fire_anchor_x
-    double anchor_y_ = 0.0;             // hud_survival_fire_anchor_y
+    double anchor_x_ = 0.0;             // hud_survival_fire_anchor_x: the mockup's fire, the origin of the card's offsets
+    double anchor_y_ = 0.0;             // hud_survival_fire_anchor_y: likewise
     double elbow_x_ = 0.0;              // hud_survival_fire_elbow_x
     double elbow_y_ = 0.0;              // hud_survival_fire_elbow_y: the baseline ey
     double column_x_ = 0.0;             // hud_survival_fire_column_x: bx
@@ -214,6 +219,9 @@ private:
     double ash_kg_value_ = 0.0;         // HUB_ENT_ASH_REQ_ASH of this frame, kg
     bool burning_ = false;              // the cell burns at a rate in this frame: the burn time shows
     bool shown_ = false;                // st.fire of this frame
+    bool placed_ = false;               // the fire was projected this frame: without a place no card
+    bool opened_ = false;               // a tap on the fire opened the card this frame: without it no card
+    ::godot::Vector2 fire_;             // the projected fire of this frame, mockup units: the leader's start
 };
 
 }  // namespace ase::adp::godot

@@ -59,6 +59,7 @@
 #include <ase/adp/godot/godot_hud_survival_rest_card.hpp>
 #include <ase/adp/godot/godot_hud_survival_air_mark.hpp>
 #include <ase/adp/godot/godot_hud_survival_spoil_ring.hpp>
+#include <ase/adp/godot/godot_hud_survival_water_mark.hpp>
 #include <ase/adp/godot/godot_hud_skill_rings_draw.hpp>
 #include <ase/adp/godot/godot_hud_tap_hole.hpp>
 #include <ase/adp/godot/godot_hud_tree_shade.hpp>
@@ -122,6 +123,7 @@ struct VivariumHudFrame {
     SurvivalRestFrame rest;                   // the figure's rest for the card SENTADO or DORMINDO (U05), written by the rest bridge
     SurvivalAirFrame air;                     // the owner's rating of the air for the mark AR TÓXICO (U06), written by the air bridge
     SurvivalSpoilFrame food;                  // the spoil of the bag's food for the ring ESTRAGO (U07), written by the food bridge
+    SurvivalWaterFrame water;                 // the water marks' places at the brook (U08, EXT_2 13f), written by the water bridge
     CalendarSheetFrame sheet;
     ToolRackWorld rack_world;
     ToolRackFrame rack;

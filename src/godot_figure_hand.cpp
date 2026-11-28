@@ -368,6 +368,15 @@ bool rack_struck(::godot::Node3D* scene, const ::godot::Camera3D* camera, const 
                           camera->project_ray_normal(at));
 }
 
+bool camp_struck(::godot::Node3D* camp, const ::godot::Camera3D* camera, const ::godot::Vector2& at) {
+    if (camp == nullptr || camera == nullptr || !camp->is_inside_tree()) {
+        return false;
+    }
+    // the root carries no mesh of its own: the walk below it meets the bodies and the flames it holds
+    return ray_meets_part(camp, camp->get_global_transform(), camera->project_ray_origin(at),
+                          camera->project_ray_normal(at));
+}
+
 uint32_t hand_kind(uint32_t figure, const std::vector<VivariumFigureGearView>& gear, const char* slot) {
     const uint32_t slot_id = ase::kernel::KernelEmbeddedHost::name_id(slot);
     for (const VivariumFigureGearView& piece : gear) {

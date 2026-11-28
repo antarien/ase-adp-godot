@@ -2,10 +2,13 @@
  * ASE GODOT ADAPTER - VIVARIUM VIEW HUD SURVIVAL BRIDGE
  *
  * @file        godot_vivarium_hud_bridge_survival.cpp
- * @brief       VivariumView - the body, the camp fire, the air and the rest the survival HUD draws from its frame
+ * @brief       VivariumView - the body, the rest and the food the survival HUD draws from its frame, and the loading of
+ *              every mockup value of the survival bridges
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD 06.5 and the survival rows U01 to U08: the rail CORPO, the states on
- *              the rail SINAIS, the card FOGUEIRA, the air mark and the rest card draw from their frame and never ask
- *              whether a port delivered. The readers take the owners' records: survival.body.v1 of ase-pl-survival
+ *              the rail SINAIS, the rest card and the spoil ring draw from their frame and never ask whether a port
+ *              delivered. The bridges whose marks stand at a place of the world - the card FOGUEIRA on its fire, the
+ *              air mark, the water marks at the brook - live in godot_vivarium_hud_bridge_camp.cpp (EXT_2 U.7); their
+ *              mockup values are loaded here with the rest (load_hud_bridge_survival). The readers take the owners' records: survival.body.v1 of ase-pl-survival
  *              (GodotHostResourceManager::read_survival_bodies) and ingle.fire.v1 of ase-pl-ingle
  *              (GodotHostResourceManager::read_survival_fires). Where a record or a key is missing, the bridge
  *              writes the value of the accepted mockup (hud_bridge_survival_* of SHA, read through UiTheme) and logs
@@ -88,19 +91,6 @@ bool read_band(const UiTheme& theme, const std::string& quantity, double unit, S
     return true;
 }
 
-/**
- * Whether the owner grades the air of `cell` worse than normal, into `toxic`; false while the record lacks one of
- * the two grades. Both are ase-atmosphere's: ATM_GAS_BTH_STATE and the grade it names normal air with
- * (ATM_CONST_BREATHABILITY_NORMAL), so the comparison takes no threshold of the adapter.
- */
-bool graded_toxic(const VivariumSurvivalFireView& cell, bool& toxic) {
-    if (std::isnan(cell.breath_state) || std::isnan(cell.breath_normal)) {
-        return false;
-    }
-    toxic = cell.breath_state > cell.breath_normal;
-    return true;
-}
-
 }  // namespace
 
 bool VivariumView::load_hud_bridge_survival(const UiTheme& theme) {
@@ -141,6 +131,11 @@ bool VivariumView::load_hud_bridge_survival(const UiTheme& theme) {
         !read_state(theme, "hud_bridge_survival_emaciated", hud_state_.hud_bridge_body_.emaciated, failed) ||
         !read_state(theme, "hud_bridge_survival_well_rested", hud_state_.hud_bridge_body_.well_rested, failed)) {
         return fail_config(failed.c_str());
+    }
+    // EXT_2 row 13f (Jan 27.11. 19:11): the metres between two water marks along a brook.
+    if (!theme.measure("hud_survival_water_spacing_m", hud_state_.hud_water_spacing_m_) ||
+        !(hud_state_.hud_water_spacing_m_ > 0.0)) {
+        return fail_config("hud_survival_water_spacing_m: above 0");
     }
 
     // hud_bridge_survival_fire_* of SHA (B0657): the mockup's camp fire for the card FOGUEIRA (U04); shown and toxic
@@ -237,150 +232,6 @@ void VivariumView::bridge_body(SurvivalBodyFrame& body) {
     body.bleeding = mark(seat->bleeding);
     body.emaciated = mark(seat->emaciated);
     body.well_rested = mark(seat->well_rested);
-}
-
-void VivariumView::bridge_fire(SurvivalFireFrame& fire) {
-    // THE EDGE OF THE BRIDGE FOR B0657: ingle.fire.v1 of ase-pl-ingle (IngleHostFireExptSystem, Production) lays one
-    // record per fire cell of ase-fire, its object the entity of the HUB_FIRE_CELL row, its keys the marks FLAM, CHAR,
-    // EMBR and ASH, the fuel left and laid, the heat, the fuel body and the air of ase-atmosphere with its grade
-    // ATM_GAS_BTH_STATE (GodotHostResourceManager::read_survival_fires). The card shows the fire of the camp: the
-    // cell that burns (a flame, a bed of charcoal or an ember, not yet ash) laid with the most fuel, and only while no
-    // cell burns the cell laid with the most fuel, the log of the camp. A camp is kindled at one of its sticks
-    // (FireHubActSyncSystem lays the spark on the one fuel body the keeper acts on), so the log with the most fuel is
-    // a resting one while its neighbour flames, and a card that read it showed a camp unlit beside its own flame
-    // (run camp_figure_1124t: FireCmbsSystem ignited 1 cell at 13:12:25 while the card stood on burning=0). Its
-    // marks name the stage and its fuel the share LENHA. Without the port or a cell the card stands on the mockup's
-    // camp fire (hud_bridge_survival_fire_*, load_hud_bridge_survival) and the gap stays logged, its line naming
-    // every key of the record in the record's order.
-    const char* act =
-        "ingle.fire.v1(flame,charcoal,ember,ash,fuel,fuel_laid,heat,body,oxygen,toxicity,breath_state)";
-    // A mark the record lacks is a mark not set.
-    const auto mark = [](double value) { return !std::isnan(value) && value != 0.0; };
-    const auto lit = [&mark](const VivariumSurvivalFireView& view) {
-        return !mark(view.ash) && (mark(view.flame) || mark(view.charcoal) || mark(view.ember));
-    };
-    const VivariumSurvivalFireView* cell = nullptr;
-    for (const VivariumSurvivalFireView& candidate : resources_.get_survival_fires()) {
-        const bool first = cell == nullptr;
-        const bool kindled_over_resting = !first && lit(candidate) && !lit(*cell);
-        const bool heavier_alike = !first && lit(candidate) == lit(*cell) && candidate.fuel_laid > cell->fuel_laid;
-        if (first || kindled_over_resting || heavier_alike) {
-            cell = &candidate;
-        }
-    }
-    if (cell == nullptr) {
-        open_gap(SurvivalFireFrame::GAP_FIRE, act);
-        fire = hud_state_.hud_bridge_fire_;
-        return;
-    }
-    close_gap(SurvivalFireFrame::GAP_FIRE, act);
-    // ase-fire keeps a cell in one stage at a time; the latest mark the cell carries names it.
-    fire.shown = true;
-    fire.stage = mark(cell->ash)        ? SurvivalFireFrame::STAGE_LAST
-                 : mark(cell->ember)    ? SurvivalFireFrame::STAGE_EMBER
-                 : mark(cell->charcoal) ? SurvivalFireFrame::STAGE_CHARCOAL
-                 : mark(cell->flame)    ? SurvivalFireFrame::STAGE_FLAME
-                                        : SurvivalFireFrame::STAGE_IGNITE;
-    // THE FUEL OF THE CARD (N0536): the remaining fuel is state of the burning body, kept by ase-fire on its fire
-    // cell (HUB_FIRE_CELL_FUEL and HUB_FIRE_CELL_FUEL_LAID, one row per fuel body, PLAN_ASE_VIVARIUM_PHASE_08_FIRECAMP
-    // "Wärme am Ort des gelandeten Brennstoffs" point 1) and laid per cell on ingle.fire.v1. What the fire does to the
-    // place is its heat, which ase-fire writes into the ase-gis raster cell by cell; the card reads the body, not a cell.
-    const bool weighed = !std::isnan(cell->fuel) && !std::isnan(cell->fuel_laid) && cell->fuel_laid > 0.0;
-    fire.fuel = weighed ? cell->fuel / cell->fuel_laid : 0.0;
-    // WHAT THE FIRE LEAVES AND HOW LONG IT LASTS (E0257): ingle.left.v1 of ase-pl-ingle (IngleHostLeftExptSystem)
-    // lays the kg of ash ase-fire files for the cell (HUB_ENT_ASH_REQ_ASH) and the seconds its fuel lasts at the burn
-    // rate of this tick (HUB_FIRE_CELL_BURN_LEFT), joined onto the cell by GodotHostResourceManager::read_survival_left.
-    // While the host offers the port, a missing ash_kg is a cell ase-fire has booked no ash for yet, and a missing
-    // burn_left a cell that heats or is ash; without the port both stand on the mockup's fire and the gap stays logged.
-    const char* left = "ingle.left.v1(ash_kg,burn_left)";
-    if (resources_.survival_left_offered()) {
-        close_gap(SurvivalFireFrame::GAP_LEFT, left);
-        fire.ash_kg = std::isnan(cell->ash_kg) ? 0.0 : cell->ash_kg;
-        fire.burning = !std::isnan(cell->burn_left);
-        fire.burn_left = fire.burning ? cell->burn_left : 0.0;
-    } else {
-        open_gap(SurvivalFireFrame::GAP_LEFT, left);
-        fire.ash_kg = hud_state_.hud_bridge_fire_.ash_kg;
-        fire.burning = hud_state_.hud_bridge_fire_.burning;
-        fire.burn_left = hud_state_.hud_bridge_fire_.burn_left;
-    }
-    // THE SMOKE OF THE CARD (B0662): the owner's grade breath_state over the grade it gives normal air. While the
-    // record lacks one of the two, the smoke stands on the mockup's air and the gap stays logged with both keys.
-    // THE AIR STREAM: the oxygen of the air the fire draws, ATM_OXYGEN_FACTOR as ase-atmosphere publishes it and
-    // IngleHostFireExptSystem lays it with each fire cell; the card fades its air stream with it. The plugin leaves
-    // the key out while the owner has not published it, like both breath keys, so the three share one gap.
-    const char* graded = "ingle.fire.v1(breath_state,breath_normal,oxygen)";
-    const bool breathed = !std::isnan(cell->oxygen);
-    fire.oxygen = breathed ? cell->oxygen : hud_state_.hud_bridge_fire_.oxygen;
-    bool toxic = false;
-    if (!graded_toxic(*cell, toxic)) {
-        open_gap(SurvivalFireFrame::GAP_MARKS, graded);
-        fire.toxic = hud_state_.hud_bridge_fire_.toxic;
-        return;
-    }
-    if (!breathed) {
-        open_gap(SurvivalFireFrame::GAP_MARKS, graded);
-        fire.toxic = toxic;
-        return;
-    }
-    close_gap(SurvivalFireFrame::GAP_MARKS, graded);
-    fire.toxic = toxic;
-}
-
-void VivariumView::bridge_air(SurvivalAirFrame& air) {
-    // THE EDGE OF THE BRIDGE FOR N0532: the air the seat's figure breathes at its own place. ase-atmosphere grades the
-    // air (ATM_GAS_BTH_STATE), GisLyrAtmoBthRstSystem of ase-gis lays it into the breathability layer GIS_CAT_ATMO_BTH
-    // as its share of the way from normal air to no air, GisRstrEnrcSystem samples the cell under the figure as
-    // GIS_LOCAL_BREATH, and survival.body.v1 lays it as breath (SurvivalHostBodyExptSystem,
-    // GodotHostResourceManager::read_survival_bodies). The share is 0 at normal or better air, so the mark shows
-    // poison exactly while the share stands above 0: the boundary is the writer's zero, never a threshold of the
-    // adapter. Without the record of the seat's figure or its key (no breath raster in the figure's chunk) the mark
-    // stands on the mockup's state poison (hud_bridge_survival_air_toxic, load_hud_bridge_survival) under its gap.
-    const char* act = "survival.body.v1(breath from GIS_LOCAL_BREATH)";
-    const VivariumSurvivalBodyView* seat = nullptr;
-    if (figure_state_.figure_controls_.led_known) {
-        for (const VivariumSurvivalBodyView& candidate : resources_.get_survival_bodies()) {
-            if (candidate.object_id == figure_state_.figure_controls_.led) {
-                seat = &candidate;
-                break;
-            }
-        }
-    }
-    if (seat == nullptr || std::isnan(seat->breath)) {
-        open_gap(SurvivalAirFrame::GAP_AIR, act);
-        air = hud_state_.hud_bridge_air_;
-    } else {
-        close_gap(SurvivalAirFrame::GAP_AIR, act);
-        air.toxic = seat->breath > 0.0;
-    }
-    // THE EDGE OF THE BRIDGE FOR D2500: the soot in the air of the seat's own cell, the facet Rauch of
-    // PLAN_ASE_VIVARIUM_PHASE_08_FIRECAMP. ase-fire lays the soot of every fire cell on the raster cell of its fuel
-    // body (FireSmokCellCalcSystem), ase-gis sums it per cell under each figure as GIS_LOCAL_SOOT
-    // (GisLyrNthrSmokCellSystem), survival.smoke.v1 lays it as soot (SurvivalHostSmokExptSystem,
-    // GodotHostResourceManager::read_survival_smokes). The plume stands while the value stands above 0, the writer's
-    // zero. Without the port, the record of the seat's figure or its key the frame carries 0 soot under its gap, so
-    // the mark stays on the grade of the air alone; the mockup draws no soot of its own.
-    const char* smoked = "survival.smoke.v1(soot from GIS_LOCAL_SOOT)";
-    const VivariumSurvivalSmokeView* cell = nullptr;
-    if (resources_.survival_smoke_offered() && figure_state_.figure_controls_.led_known) {
-        for (const VivariumSurvivalSmokeView& candidate : resources_.get_survival_smokes()) {
-            if (candidate.object_id == figure_state_.figure_controls_.led) {
-                cell = &candidate;
-                break;
-            }
-        }
-    }
-    // The smell rides on the same record (PER_SMELL_SMOKE, B3): beside the fire the figure stands in the next raster
-    // cell, so its soot is 0 while its nose catches the smoke the wind carried (ARCH_ASE_ECO_GIS "Scent: Particles
-    // the Wind Carries"). A record without the key leaves the smell at 0; the gap stays the soot's alone.
-    air.smell = (cell == nullptr || std::isnan(cell->smell)) ? 0.0 : cell->smell;
-    if (cell == nullptr || std::isnan(cell->soot)) {
-        open_gap(SurvivalAirFrame::GAP_SOOT, smoked);
-        air.soot = 0.0;
-        return;
-    }
-    close_gap(SurvivalAirFrame::GAP_SOOT, smoked);
-    air.soot = cell->soot;
 }
 
 void VivariumView::bridge_food(SurvivalSpoilFrame& food) {

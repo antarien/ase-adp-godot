@@ -114,6 +114,7 @@ SurvivalViewFrame VivariumHud::survival(const VivariumHudFrame& now) const {
     view.rest = &now.rest;
     view.air = &now.air;
     view.food = &now.food;
+    view.water = &now.water;
     view.elapsed = wall_ - replay_.since();
     view.still = now.still;
     view.all = mode_ == MODE_ALL;

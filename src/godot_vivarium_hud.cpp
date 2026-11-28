@@ -303,6 +303,10 @@ bool VivariumView::fill_hud(std::string& failed) {
     // The spoil of the bag's food for the ring ESTRAGO from survival.food.v1; without the port the bridge writes the
     // mockup's food of the bag under its gap (N0530, bridge_food).
     bridge_food(hud_state_.hud_now_.food);
+    // The water marks for the drops at the brook (EXT_2 row 13f): every brook of the stream port with water carries
+    // one about every hud_survival_water_spacing_m metres along its bed, projected in every frame like the tree's
+    // shade; the grade of the water has no owner yet (N0639, bridge_water).
+    bridge_water(hud_state_.hud_now_.water);
     // The activity bars (usecase:101305, MIG_ASE_SKILL_RSM B5): every time slice of the seat's figure as the skill port
     // laid it (avatar.skill.bar.v1), copied as it stands; while the seat's figure is not known no bar shows, since a
     // bar of another figure would read as the own. The order, the place and the lit action belong to ActivityBars;

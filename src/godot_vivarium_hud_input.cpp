@@ -120,6 +120,14 @@ void VivariumView::hud_input(const ::godot::Ref<::godot::InputEvent>& local) {
         hud_state_.hud_now_.rack_world.struck =
             hud_state_.hud_now_.rack_world.bodied && rack_struck(scene_state_.scene_, node_->get_viewport()->get_camera_3d(), at);
         const VivariumHudHit hit = hud_state_.hud_.hit(point, hud_state_.hud_now_);
+        // EXT_2 ROW 16: the card FOGUEIRA shows only after a tap on the fire in the world. A press the HUD answers
+        // with nothing of its own (no element, or only the ground) and whose camera ray meets a camp body or flame
+        // opens the card, the next such press closes it; any element of the HUD over the fire keeps the touch.
+        const bool on_world = hit.act == nullptr || std::string(hit.act) == VivariumHud::ACT_GROUND;
+        if (on_world && camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at)) {
+            hud_state_.hud_fire_open_ = !hud_state_.hud_fire_open_;
+            note(::godot::String("hud fire card open=") + (hud_state_.hud_fire_open_ ? "1" : "0"));
+        }
         const std::string tap = "hud tap act=" + std::string(hit.act != nullptr ? hit.act : "none") +
                                 (hit.index != UINT32_MAX ? " index=" + std::to_string(hit.index) : std::string()) +
                                 " mode=" + hud_state_.hud_.mode() + " x=" + std::to_string(static_cast<int64_t>(at.x)) +

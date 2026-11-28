@@ -61,8 +61,8 @@ bool SurvivalView::draw_states(UiPen& canvas, const ::godot::Transform2D& frame,
 bool SurvivalView::draw_body(UiPen& canvas, const ::godot::Transform2D& frame, const SurvivalViewFrame& now,
                              std::string& failed) {
     if (now.body == nullptr || now.fire == nullptr || now.rest == nullptr || now.air == nullptr ||
-        now.food == nullptr) {
-        failed = "SurvivalViewFrame: body, fire, rest, air and food";
+        now.food == nullptr || now.water == nullptr) {
+        failed = "SurvivalViewFrame: body, fire, rest, air, food and water";
         return false;
     }
     // The body rail on the same wall clock as the rail of signs: its rows fade in after the view appeared.
@@ -71,10 +71,11 @@ bool SurvivalView::draw_body(UiPen& canvas, const ::godot::Transform2D& frame, c
     // the resting figure after the fire, as render() lays rest(st) right after fireCard(st), and the mark of
     // the air after the rest, as render() lays air(st) right after rest(st), and the spoil ring of the bag's food
     // after the air, as render() lays food(st) right after air(st), and the water mark after the food, as
-    // render() lays water(st) last; it reads the same sign poison of the body the rail SINAIS draws.
+    // render() lays water(st) last; it reads the same sign poison of the body the rail SINAIS draws, and stands at
+    // the brook's places the water bridge projected this frame (EXT_2 row 13f).
     if (!body_.set(*now.body, now.all, failed) || !warmth_.set(*now.body, now.all, failed) || !fire_.set(*now.fire, failed) ||
         !rest_.set(*now.rest, failed) || !air_.set(*now.air, failed) || !food_.set(*now.food, failed) ||
-        !water_.set(*now.body, failed)) {
+        !water_.set(*now.body, *now.water, failed)) {
         return false;
     }
     body_.draw(canvas, frame, now.elapsed, now.still);
