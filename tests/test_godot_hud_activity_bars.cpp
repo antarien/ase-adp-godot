@@ -19,7 +19,7 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.02.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -280,6 +280,18 @@ TEST_CASE("activity band: the switch turns the band and holds it against the tim
     band_frame(state, 64.0, 6u, 2u);
     CHECK(state.shows == GODOT_RSM_BAND_BARS);   // a change after 10 s of quiet: a new skilling begins
     CHECK_FALSE(state.pinned);
+}
+
+TEST_CASE("activity band: the switch yields to a verb chip over it, never to one beside it") {
+    // the switch 44 x 14 at 158,536 (hud_band_switch_*) and the top verb chip of the arc, 25 x 25 round x 180
+    const ActivityRect toggle{158.0, 536.0, 44.0, 14.0};
+    CHECK(activity_switch_covered(toggle, {ActivityRect{167.5, 528.0, 25.0, 25.0}}));     // amontoar over it
+    CHECK_FALSE(activity_switch_covered(toggle, {}));                                     // no chip: the switch stands
+    CHECK_FALSE(activity_switch_covered(toggle, {ActivityRect{110.0, 560.0, 25.0, 25.0}}));  // a chip beside it
+    CHECK_FALSE(activity_switch_covered(toggle, {ActivityRect{202.0, 536.0, 25.0, 14.0}}));  // touching edge only
+    CHECK_FALSE(activity_switch_covered(toggle, {ActivityRect{170.0, 540.0, 0.0, 0.0}}));    // an empty rect
+    CHECK(activity_switch_covered(toggle, {ActivityRect{110.0, 560.0, 25.0, 25.0}, ActivityRect{190.0, 545.0, 25.0, 25.0}}));
+    CHECK_FALSE(activity_switch_covered(ActivityRect{}, {ActivityRect{167.5, 528.0, 25.0, 25.0}}));  // no switch drawn
 }
 
 }  // namespace ase::adp::godot
