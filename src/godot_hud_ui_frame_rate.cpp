@@ -12,7 +12,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
- * @modified    2026-11-24
+ * @modified    2026-11-28
  * @version     00.00.01.00001 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.

@@ -13,7 +13,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0450 (flora.trail.v1: the past events with date, domain, words and case), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-12
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -191,7 +191,9 @@ bool TrailView::draw_row(UiPen& canvas, const ::godot::Transform2D& frame, const
     put(row.title, canvas, frame, now, text_x_, y + event_dy_, event_size_, event.alert ? tone : ink_,
         GODOT_TEXT_ANCHOR_START, delay);
     put(row.line, canvas, frame, now, text_x_, y + detail_dy_, detail_size_, soft_, GODOT_TEXT_ANCHOR_START, delay);
-    if (now.level >= level_case_) {
+    // The case line names the use case behind the event: a developer text, shown only while debug is on
+    // (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 row 122, R4), from the perception level that reaches it.
+    if (now.debug_on && now.level >= level_case_) {
         put(row.cased, canvas, frame, now, text_x_, y + case_dy_, case_size_, faint_, GODOT_TEXT_ANCHOR_START,
             delay);
     }

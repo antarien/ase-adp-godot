@@ -50,7 +50,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0450 (flora.trail.v1: the past events with date, domain, words and case), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-12
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -99,6 +99,7 @@ struct TrailViewFrame {
     uint32_t from = 0;                  // the first TUMBREX of the span
     uint32_t to = 0;                    // the last TUMBREX of the span
     uint32_t level = 0;                 // the perception level (hud.perception.levels)
+    bool debug_on = false;              // the debug view is on: only then a row shows its case line (EXT_2 row 122)
     double elapsed = 0.0;               // seconds since the mode arrive opened
     bool still = false;                 // every motion held
     HudCover cover;                     // the surface the dim reaches, set by the HUD

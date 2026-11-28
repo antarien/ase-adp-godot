@@ -57,7 +57,7 @@
  * @register    N0454 (flora.patch.v1), N0449 (sky.weather.v1), N0462, N0461, N0463 (flora.root.v1), N0457,
  *              N0464 (height and slope under the brush), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.23.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -104,6 +104,7 @@ struct HandThing {
 /** The hand slot this frame. */
 struct HandSlotFrame {
     uint32_t level = 0;                // the depth of perception
+    bool debug_on = false;             // the debug view is on: only then the hand shows its case line (EXT_2 R4)
     std::string mode;                  // the mode the view is in (hud.modes, GODOT_HUD_MODE_*)
     const HandThing* thing = nullptr;  // the thing in the hand, nullptr while the hand is free
     bool dragged = false;              // the thing in the hand is lifted by a drag: the hand draws empty

@@ -17,7 +17,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.23.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -274,6 +274,7 @@ void VivariumHud::fill(VivariumHudFrame& now) const {
     now.band.debug_on = debug_on_;
 
     now.hand.level = shown_.level;
+    now.hand.debug_on = debug_on_;
     now.hand.mode = mode_;
     now.hand.verb = verb_;
     now.hand.brush_on = brushing_;
@@ -303,6 +304,7 @@ void VivariumHud::fill(VivariumHudFrame& now) const {
     now.rack.level = shown_.level;
     now.focus.level = shown_.level;
     now.trail.level = shown_.level;
+    now.trail.debug_on = debug_on_;
     now.sheet.year.level = shown_.level;
     now.sheet.forecast.level = shown_.level;
 

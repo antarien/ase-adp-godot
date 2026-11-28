@@ -13,7 +13,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-13
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -311,7 +311,8 @@ bool HandSlot::with_thing(UiPen& canvas, const ::godot::Transform2D& frame, cons
         return false;
     }
     cost_.hint_usec = since(mark);
-    if (now.level >= level_detail_ && !lines.case_words.empty() &&
+    // The case line is a developer text (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 R4): only while debug is on.
+    if (now.debug_on && now.level >= level_detail_ && !lines.case_words.empty() &&
         !say(canvas, frame, case_text_, lines.case_words, title_x_, case_y_, case_size_, GODOT_TEXT_ANCHOR_START,
              faint_, failed)) {
         return false;
