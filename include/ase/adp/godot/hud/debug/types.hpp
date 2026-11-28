@@ -44,7 +44,8 @@ constexpr uint32_t GODOT_HUD_DEBUG_TAB_TEMPO = 0u;                    // the tim
 constexpr uint32_t GODOT_HUD_DEBUG_TAB_SALTO = 1u;                    // the jumps: debug.jumps, flora.seek.v1 and flora.date.v1
 constexpr uint32_t GODOT_HUD_DEBUG_TAB_DATA = 2u;                     // the free date entry: debug.date, flora.date.v1
 constexpr uint32_t GODOT_HUD_DEBUG_TAB_RELEVO = 3u;                   // the relief: debug.reliefs, flora.elevation.v1
-constexpr uint32_t GODOT_HUD_DEBUG_TABS = 4u;                         // tabs of the drawer
+constexpr uint32_t GODOT_HUD_DEBUG_TAB_TUDO = 4u;                     // show everything: the mode hud.modes.all, the drawer folded (EXT_2 U.0)
+constexpr uint32_t GODOT_HUD_DEBUG_TABS = 5u;                         // tabs of the drawer
 constexpr uint32_t GODOT_HUD_DEBUG_NONE = UINT32_MAX;                 // a hit on no chip of that kind
 
 }  // namespace ase::adp::godot

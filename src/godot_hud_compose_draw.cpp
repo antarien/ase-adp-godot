@@ -44,6 +44,7 @@ bool VivariumHud::draw(UiPen& canvas, const ::godot::Transform2D& frame, Vivariu
     // of the main thread's CPU per frame (mean 28470 us, max 97116 us in goal-3's run of 2026-11-13). Each step below
     // writes its CPU time into shares_, so the line names the step that carries the cost.
     shares_.clear();
+    drawn_.clear();
     uint64_t cpu_step = thread_cpu_usec();
     const auto share = [this, &cpu_step](const std::string& step) { share_step(step.c_str(), cpu_step); };
     // The mockup's order: the things in the world, the weather over them, the shade over the scene, the layers; the
@@ -79,8 +80,18 @@ bool VivariumHud::draw(UiPen& canvas, const ::godot::Transform2D& frame, Vivariu
     }
     share(HudDrawStep::SHADE);
     for (const std::string& layer : shown_.layers) {
+        // While debug is on the pen tallies what each layer draws (EXT_2 U.0): the overlap verdict of T02 judges the
+        // drawn rectangles, never the touch targets (godot_vivarium_hud_place.cpp writes them as `debug drawn`).
+        if (debug_on_) {
+            canvas.tally_open();
+        }
+        HudDrawnLayer drawn{layer, ::godot::Rect2(), {}};
         if (!draw_layer(canvas, frame, layer, now, failed)) {
+            canvas.tally_close(drawn.whole, drawn.marks);  // a failed layer leaves no tally open on the pen
             return false;
+        }
+        if (debug_on_ && canvas.tally_close(drawn.whole, drawn.marks)) {
+            drawn_.push_back(std::move(drawn));
         }
         share(layer);
     }

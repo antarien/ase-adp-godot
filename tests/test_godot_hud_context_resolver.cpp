@@ -28,6 +28,7 @@
 
 #include "test_godot_hud_context_support.hpp"
 
+#include <ase/adp/godot/godot_hud_context_every.hpp>
 #include <ase/adp/godot/godot_hud_spine_pure.hpp>
 #include <ase/fileio/path.hpp>
 #include <ase/fileio/text_reader.hpp>
@@ -44,8 +45,32 @@ TEST_CASE("hud context resolver: the rules of the start configuration are accept
     ContextResolver resolver;
     std::string failed;
     CHECK(resolver.set_spec(vivarium_spec(), failed));
-    CHECK(resolver.spec().modes.size() == 14u);
+    CHECK(resolver.spec().modes.size() == 15u);  // the fourteen modes of the play loop and all (EXT_2 U.0)
     CHECK(resolver.spec().signs.size() == 12u);
+}
+
+TEST_CASE("hud context resolver: show everything lays every sign with its offer, every fan tool and no hit area") {
+    const ContextResolver resolver = ready_resolver();
+    HudGameState state = state_in("all");
+    context_every(resolver.spec(), state);
+    const size_t marks = state.marks.size();
+    const size_t items = state.possessed.size();
+    context_every(resolver.spec(), state);  // a second fill adds nothing twice
+    CHECK(state.marks.size() == marks);
+    CHECK(state.possessed.size() == items);
+    HudShown shown;
+    std::string failed;
+    REQUIRE(resolver.resolve(state, shown, failed));
+    CHECK(resolver.spec().modes[shown.mode].name == "all");
+    CHECK(shown.hits.empty());
+    CHECK(shown.signs.size() == resolver.spec().signs.size());
+    CHECK(shown.fan.size() == resolver.spec().fan.size());
+    for (const HudSignShown& sign : shown.signs) {
+        const HudSignSpec& rule = resolver.spec().signs[sign.sign];
+        CAPTURE(rule.name);
+        CHECK((rule.offer.empty() || sign.offer != UINT32_MAX));
+        CHECK((rule.offer.empty() || sign.offer_got));
+    }
 }
 
 TEST_CASE("hud context resolver: a rule that names nothing is refused with its key") {

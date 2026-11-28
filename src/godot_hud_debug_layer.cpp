@@ -139,7 +139,8 @@ bool DebugLayer::bind(const UiTheme& theme, std::string& failed) {
              {GODOT_HUD_DEBUG_TAB_TEMPO, "tempo"},
              {GODOT_HUD_DEBUG_TAB_SALTO, "salto"},
              {GODOT_HUD_DEBUG_TAB_DATA, "data"},
-             {GODOT_HUD_DEBUG_TAB_RELEVO, "relevo"}}) {
+             {GODOT_HUD_DEBUG_TAB_RELEVO, "relevo"},
+             {GODOT_HUD_DEBUG_TAB_TUDO, "tudo"}}) {
         if (!plain_word(theme, std::string("debug_tabs.") + tab.second, tabs_[tab.first], failed) ||
             !plain_word(theme, std::string("debug_notes.") + tab.second, notes_[tab.first], failed)) {
             return false;

@@ -12,7 +12,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-13
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -263,6 +263,14 @@ void UiTextBlock::draw(UiPen& canvas, const ::godot::Transform2D& frame, const U
     // the viewport would raster it again.
     // A bare text (m.html 756, the stack count) carries no sh: its fill alone.
     const int64_t stroke = place.bare ? 0 : outline(pixel);
+    // The line's drawn rectangle for the debug view's tally (EXT_2 U.0, T02), in the raster pixels the canvas now
+    // carries: the advance on the baseline, the face's ascent above and descent below, grown by the outline.
+    const float rise = static_cast<float>(face_->get_ascent(static_cast<int32_t>(raster)));
+    const float fall = static_cast<float>(face_->get_descent(static_cast<int32_t>(raster)));
+    if (advance_ > 0.0) {  // an empty line draws nothing, and a mark of no width would still cut a neighbour
+        canvas.mark(
+            ::godot::Rect2(0.0f, -rise, static_cast<float>(advance_), rise + fall).grow(static_cast<float>(stroke)));
+    }
     if (stroke > 0) {
         for (const UiTextGlyph& glyph : glyphs_) {
             server->font_draw_glyph_outline(glyph.font, item, glyph.raster, stroke, glyph.pos, glyph.index, shadow,
@@ -277,10 +285,12 @@ void UiTextBlock::draw(UiPen& canvas, const ::godot::Transform2D& frame, const U
     const float middle = ase::math::round(static_cast<float>((icon_face_->get_ascent(static_cast<int32_t>(raster)) -
                                                               icon_face_->get_descent(static_cast<int32_t>(raster))) *
                                                              GODOT_HALF));
+    canvas.hush(true);  // the icons stand inside the line's own mark
     for (const UiTextIcon& icon : icons_) {
         icon.icon.draw(canvas, ::godot::Vector2(static_cast<float>(icon.x), -middle), static_cast<double>(raster),
                        place.color, opacity);
     }
+    canvas.hush(false);
     canvas.draw_set_transform_matrix(frame);
 }
 

@@ -21,11 +21,11 @@ ASE GODOT ADAPTER BUILD CONFIGURATION
 
 @module      ase-adp-godot
 @layer       adapter (3rd-party isolation, consumed by L5 clients)
-@actor       Unit Lifecycle Conductor (UNITLIFCON)
-@usecase     usecase:100653 - publish the module catalog
-@design      DSGN_021
+@actor       Vivarium Steward (VIVARIUSTE)
+@usecase     usecase:101019 - start the client window
+@design      DSGN_016
 @created     2026-10-05
-@modified    2026-11-24
+@modified    2026-11-28
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -344,7 +344,8 @@ add_library(ase-adp-godot SHARED
     src/godot_hud_compose.cpp           # VivariumHud: binds every block, resolves the mode, fills the frame (usecase:101440, 06.5)
     src/godot_hud_compose_draw.cpp      # VivariumHud: the veil, the world's things, the layers of the mode, the toast (usecase:101440, 06.5)
     src/godot_hud_compose_hit.cpp       # VivariumHud: what a touch hits, topmost layer down to the ground (usecase:101440, 06.5)
-    src/godot_hud_compose_gesture.cpp   # VivariumHud: press, move, release, tick and the mockup's acts (usecase:101440, 06.5)
+    src/godot_hud_compose_gesture.cpp   # VivariumHud: press, move, release and tick (usecase:101440, 06.5)
+    src/godot_hud_compose_act.cpp       # VivariumHud: the mockup's acts, tools and items a tap carries out (usecase:101440, 06.5)
     src/godot_hud_compose_place.cpp     # VivariumHudPlaces: where a tap lands, the places the place lines name (usecase:101440, 06.5)
     src/godot_hud_replay.cpp            # HudReplay: the mockup's lastKey, when fades and drawings play again (usecase:101440, 06.5)
     src/godot_hud_ui_icon.cpp          # UiIcon: an ICON_* of ui_icons.json in the Nerd Font, centred as the mockup's G (usecase:101440, 06.3)
@@ -354,6 +355,7 @@ add_library(ase-adp-godot SHARED
     src/godot_hud_ui_frame_rate.cpp     # UiFrameRate: the small number of the frames per second right of the battery, alert under the floor (usecase:101440 grow the interface with skills)
     src/godot_hud_ui_pen.cpp            # UiPen: every HUD shape laid in mockup units, rendered anew at the screen's pixels (usecase:101440, 06.3)
     src/godot_hud_ui_pen_cover.cpp      # pen_core, pen_feather: the core and feather by which every HUD stroke covers its width (usecase:101440, B0678)
+    src/godot_hud_ui_pen_tally.cpp      # UiPen: the rectangle each layer drew, gathered for the debug view's overlap verdict (usecase:101440, EXT_2 U.0)
     src/godot_hud_ui_stroke.cpp         # ui_stroke: a polyline with round joins and caps as one antialiased mesh in screen pixels (usecase:101440, B0678)
     src/godot_hud_ui_ring.cpp           # UiRing: ring, arc from start to end angle, stepped arc, pulse (usecase:101440, 06.3)
     src/godot_hud_ui_leader_line.cpp    # UiLeaderLine: polyline from anchor over knee to row, growing or dashed (usecase:101440, 06.3)

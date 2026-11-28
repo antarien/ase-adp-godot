@@ -27,6 +27,7 @@
 
 #include <ase/adp/godot/godot_hud_compose.hpp>
 #include <ase/adp/godot/godot_config_read.hpp>
+#include <ase/adp/godot/godot_hud_context_every.hpp>
 #include <ase/adp/godot/hud/drag/types.hpp>
 #include <ase/adp/godot/hud/touch/types.hpp>
 

@@ -64,7 +64,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-23
- * @modified    2026-11-23
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -85,6 +85,7 @@
 #include <godot_cpp/variant/vector2.hpp>
 
 #include <cstdint>
+#include <vector>
 
 namespace ase::adp::godot {
 
@@ -150,7 +151,40 @@ public:
      */
     ::godot::Transform2D screen() const;
 
+    /**
+     * THE DRAWN RECTANGLE (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 U.0, test case T02). Between tally_open and
+     * tally_close the pen gathers the screen rectangle every shape it draws covers; every text, line or icon is in
+     * addition a mark of its own, whether the pen draws it (draw_string) or a block draws it past the pen on
+     * get_canvas_item and reports it with mark(). tally_close hands the whole rectangle and each mark in the canvas's
+     * units, the space `debug place` lines are written in, and ends the gathering. Outside an open tally nothing is
+     * gathered, so a frame without the debug view pays one test per shape (godot_hud_ui_pen_tally.cpp).
+     */
+    void tally_open();
+    bool tally_close(::godot::Rect2& whole, std::vector<::godot::Rect2>& marks);
+
+    /** One text or icon drawn past the pen, its rectangle in the units of the transform set last: a mark and part of the whole. */
+    void mark(const ::godot::Rect2& drawn);
+
+    /** Points drawn past the pen in the units of the transform set last (a stroke's mesh): part of the whole, no mark. */
+    void cover(const ::godot::PackedVector2Array& points);
+
+    /**
+     * While on, mark() grows the whole but lays no mark of its own: a text line that marked itself draws its inline
+     * icons inside that mark, and a second mark there would read as one element cutting another.
+     */
+    void hush(bool on) { hushed_ = on; }
+
 private:
+    /** Screen points the pen draws itself, grown by `pad` (half a stroke's width), into the whole of an open tally. */
+    void gather(const ::godot::PackedVector2Array& screen_points, float pad);
+
+    /** One screen rectangle into the whole of an open tally. */
+    void gather(const ::godot::Rect2& screen_rect);
+
+    /** The rectangle of a line draw_string lays, in the shapes' units at `font_size`, as a mark of an open tally. */
+    void mark_line(const ::godot::Ref<::godot::Font>& font, const ::godot::Vector2& at, const ::godot::String& text,
+                   ::godot::HorizontalAlignment alignment, float width, int32_t font_size);
+
     /** The canvas back at the inverse of screen() before a shape the pen moves into screen pixels itself. */
     void plain();
 
@@ -179,6 +213,11 @@ private:
     bool upright_ = true;    // the transform does not turn
     bool handed_ = false;    // the canvas carries matrix_ (get_canvas_item) or a turn, not the inverse of screen()
     ::godot::Color tint_ = ::godot::Color(1.0f, 1.0f, 1.0f, 1.0f);  // the brightness of the group drawn now, white outside one
+    bool tallying_ = false;                 // a tally is open (tally_open), shapes and marks are gathered
+    bool tallied_ = false;                  // the open tally holds at least one rectangle
+    bool hushed_ = false;                   // mark() lays no mark of its own (hush): the icons inside a marked line
+    ::godot::Rect2 tally_;                  // the whole of the open tally, in screen pixels
+    std::vector<::godot::Rect2> marks_;     // the texts and icons of the open tally, in screen pixels
 };
 
 }  // namespace ase::adp::godot

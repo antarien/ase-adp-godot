@@ -26,7 +26,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    P0692, P0695
  * @created     2026-11-20
- * @modified    2026-11-20
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -34,8 +34,11 @@
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <godot_cpp/variant/rect2.hpp>
+
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace ase::adp::godot {
 
@@ -43,6 +46,16 @@ namespace ase::adp::godot {
 struct HudDrawShare {
     std::string step;
     uint64_t    cpu_usec = 0;
+};
+
+/**
+ * What one layer drew in the last frame of the debug view, in the canvas's units (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2
+ * U.0, T02): the rectangle all its shapes cover and the rectangle of each text or icon (UiPen::tally_close).
+ */
+struct HudDrawnLayer {
+    std::string                layer;
+    ::godot::Rect2             whole;
+    std::vector<::godot::Rect2> marks;
 };
 
 /** The names of the steps of VivariumHud::draw that are no layer of HudShown::layers. */

@@ -61,6 +61,9 @@ inline HudContextSpec vivarium_spec() {
         {"rack", {}, {"ground_rows", "band", "rack", "inventory"}},
         {"sky", {}, {"ground_rows", "band", "sky"}},
         {"sys", {}, {"ground_rows", "band", "system"}},
+        {"all", {},
+         {"tap_pulse", "ground_rows", "root_cut", "band", "rail", "body", "markers", "sign_open", "focus",
+          "prune_marks", "reticle", "inventory"}},
     };
     spec.over = {{"debug", {"debug_on"}}, {"drag", {"dragging"}}};
     spec.hides = {{"inventory", {"debug_on", "drawer_open"}}};

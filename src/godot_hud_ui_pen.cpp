@@ -12,7 +12,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-11
- * @modified    2026-11-23
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -116,6 +116,7 @@ void UiPen::plain() {
     return canvas_.get_screen_transform();
 }
 
+
 ::godot::PackedVector2Array UiPen::moved(const ::godot::PackedVector2Array& points) const {
     // Every set() and every index of a packed array is a call over the GDExtension border; one pointer each way
     // reads and writes the whole run in place (P0690, as godot_hud_ui_item_shadow.cpp writes its bytes).
@@ -209,6 +210,7 @@ void UiPen::draw_line(const ::godot::Vector2& from, const ::godot::Vector2& to, 
     ends.push_back(device_.xform(from));
     ends.push_back(device_.xform(to));
     ends = trimmed(ends, drawn);
+    gather(ends, drawn * 0.5f);
     canvas_.draw_line(ends[0], ends[1], tinted(color), drawn, true);
 }
 
@@ -217,8 +219,11 @@ void UiPen::draw_dashed_line(const ::godot::Vector2& from, const ::godot::Vector
     (void)antialiased;
     plain();
     // Godot lays the dashes itself: each takes the core, its ends keep their feather.
-    canvas_.draw_dashed_line(device_.xform(from), device_.xform(to), tinted(color), pen_core(pixels(width)),
-                             dash * scale_, aligned, true);
+    ::godot::PackedVector2Array ends;
+    ends.push_back(device_.xform(from));
+    ends.push_back(device_.xform(to));
+    gather(ends, pen_core(pixels(width)) * 0.5f);
+    canvas_.draw_dashed_line(ends[0], ends[1], tinted(color), pen_core(pixels(width)), dash * scale_, aligned, true);
 }
 
 void UiPen::draw_polyline(const ::godot::PackedVector2Array& points, const ::godot::Color& color, float width,
@@ -226,7 +231,9 @@ void UiPen::draw_polyline(const ::godot::PackedVector2Array& points, const ::god
     (void)antialiased;
     plain();
     const float drawn = pen_core(pixels(width));
-    canvas_.draw_polyline(trimmed(moved(points), drawn), tinted(color), drawn, true);
+    const ::godot::PackedVector2Array run = trimmed(moved(points), drawn);
+    gather(run, drawn * 0.5f);
+    canvas_.draw_polyline(run, tinted(color), drawn, true);
 }
 
 void UiPen::draw_polyline_colors(const ::godot::PackedVector2Array& points, const ::godot::PackedColorArray& colors,
@@ -243,7 +250,9 @@ void UiPen::draw_polyline_colors(const ::godot::PackedVector2Array& points, cons
     for (int64_t index = 0; index < colors.size(); ++index) {
         to[index] = tinted(from[index]);
     }
-    canvas_.draw_polyline_colors(trimmed(moved(points), drawn), shades, drawn, true);
+    const ::godot::PackedVector2Array run = trimmed(moved(points), drawn);
+    gather(run, drawn * 0.5f);
+    canvas_.draw_polyline_colors(run, shades, drawn, true);
 }
 
 void UiPen::draw_multiline(const ::godot::PackedVector2Array& pairs, const ::godot::Color& color, float width,
@@ -276,12 +285,14 @@ void UiPen::draw_multiline(const ::godot::PackedVector2Array& pairs, const ::god
             to[index + 1] = end;
         }
     }
+    gather(ends, drawn * 0.5f);
     canvas_.draw_multiline(ends, tinted(color), drawn, true);
 }
 
 void UiPen::draw_polygon(const ::godot::PackedVector2Array& points, const ::godot::PackedColorArray& colors) {
     plain();
     const ::godot::PackedVector2Array drawn = moved(points);
+    gather(drawn, 0.0f);
     ::godot::PackedColorArray shades;
     const int64_t count = colors.size();
     shades.resize(count);
@@ -312,6 +323,8 @@ void UiPen::draw_circle(const ::godot::Vector2& centre, float radius, const ::go
     if (uniform_) {
         const ::godot::Vector2 middle = device_.xform(centre);
         const float nominal = radius * scale_;
+        gather(::godot::Rect2(middle - ::godot::Vector2(nominal, nominal), ::godot::Vector2(nominal, nominal) * 2.0f)
+                   .grow(filled ? 0.0f : pen_core(pixels(width)) * 0.5f));
         if (!filled) {
             canvas_.draw_circle(middle, nominal, shade, false, pen_core(pixels(width)), true);
             return;
@@ -334,6 +347,7 @@ void UiPen::draw_circle(const ::godot::Vector2& centre, float radius, const ::go
     }
     // An oval: the circle's points one by one through the transform.
     ::godot::PackedVector2Array points = round(centre, radius, 0.0f, ase::math::TWO_PI, 0, true);
+    gather(points, filled ? 0.0f : pen_core(pixels(width)) * 0.5f);
     if (filled) {
         if (shade.a < 1.0f) {
             ::godot::PackedColorArray colors;
@@ -353,8 +367,10 @@ void UiPen::draw_arc(const ::godot::Vector2& centre, float radius, float start_a
     (void)antialiased;
     plain();
     const float drawn = pen_core(pixels(width));
-    canvas_.draw_polyline(trimmed(round(centre, radius, start_angle, end_angle, point_count, false), drawn),
-                          tinted(color), drawn, true);
+    const ::godot::PackedVector2Array run =
+        trimmed(round(centre, radius, start_angle, end_angle, point_count, false), drawn);
+    gather(run, drawn * 0.5f);
+    canvas_.draw_polyline(run, tinted(color), drawn, true);
 }
 
 void UiPen::draw_rect(const ::godot::Rect2& rect, const ::godot::Color& color, bool filled, float width,
@@ -365,6 +381,7 @@ void UiPen::draw_rect(const ::godot::Rect2& rect, const ::godot::Color& color, b
         const ::godot::Vector2 corner = device_.xform(rect.position);
         const ::godot::Vector2 far = device_.xform(rect.position + rect.size);
         const ::godot::Rect2 drawn(corner, far - corner);
+        gather(drawn.abs().grow(filled ? 0.0f : pen_core(pixels(width)) * 0.5f));
         canvas_.draw_rect(drawn.abs(), tinted(color), filled, filled ? -1.0f : pen_core(pixels(width)), !filled);
         return;
     }
@@ -386,6 +403,7 @@ void UiPen::draw_texture_rect_region(const ::godot::Ref<::godot::Texture2D>& tex
     plain();
     const ::godot::Vector2 corner = device_.xform(rect.position);
     const ::godot::Vector2 far = device_.xform(rect.position + rect.size);
+    gather(::godot::Rect2(corner, far - corner).abs());
     canvas_.draw_texture_rect_region(texture, ::godot::Rect2(corner, far - corner).abs(), source,
                                      tinted(::godot::Color(1.0f, 1.0f, 1.0f, 1.0f)));
 }
@@ -394,6 +412,7 @@ void UiPen::draw_string(const ::godot::Ref<::godot::Font>& font, const ::godot::
                         const ::godot::String& text, ::godot::HorizontalAlignment alignment, float width,
                         int32_t font_size, const ::godot::Color& color) {
     const int32_t size = static_cast<int32_t>(ase::math::round(static_cast<float>(font_size) * scale_));
+    mark_line(font, at, text, alignment, width, font_size);
     if (uniform_ && !upright_ && scale_ > 0.0f) {
         // A turned line: the canvas takes only the turn into screen pixels, its axes cut to length 1, and the font
         // rasters at the screen's pixels; the point is carried into those pixels so the turned frame lands where

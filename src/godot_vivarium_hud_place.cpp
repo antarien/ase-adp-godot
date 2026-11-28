@@ -25,7 +25,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.40.00040 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -122,6 +122,19 @@ std::string place_line(const char* part, uint32_t index, const std::string& key,
     line += " x=" + std::to_string(static_cast<int64_t>(from.x)) + " y=" + std::to_string(static_cast<int64_t>(from.y)) +
             " w=" + std::to_string(static_cast<int64_t>(to.x - from.x)) +
             " h=" + std::to_string(static_cast<int64_t>(to.y - from.y));
+    return line;
+}
+
+/** One drawn line: the layer, the index of a text or icon where it is one, the rect already in logical pixels. */
+std::string drawn_line(const std::string& layer, uint32_t index, const ::godot::Rect2& rect) {
+    std::string line = "debug drawn layer=" + layer;
+    if (index != UINT32_MAX) {
+        line += " index=" + std::to_string(index);
+    }
+    line += " x=" + std::to_string(static_cast<int64_t>(rect.position.x)) +
+            " y=" + std::to_string(static_cast<int64_t>(rect.position.y)) +
+            " w=" + std::to_string(static_cast<int64_t>(rect.size.x)) +
+            " h=" + std::to_string(static_cast<int64_t>(rect.size.y));
     return line;
 }
 
@@ -381,8 +394,25 @@ void VivariumView::note_hud_places() {
         const char* part = place_part(chip.act, index);
         lines.push_back(place_line(part, index, none, hud_state_.hud_frame_, chip.rect));
     }
+    // In the mode all (EXT_2 U.0, T02) every layer's drawn rectangle and each of its texts and icons, already in the
+    // canvas's units (UiPen::tally_close): `debug drawn layer=<layer> x= y= w= h=`, a mark with `index=<n>`. The
+    // acceptance judges the pairs of R6 on these, never on the touch targets above.
+    // They close with their own `debug drawn end count=M`, so the count of the place set stays the count of its lines.
+    std::vector<std::string> drawn_lines;
+    if (hud_state_.hud_.mode() == "all") {
+        for (const HudDrawnLayer& drawn : hud_state_.hud_.drawn()) {
+            drawn_lines.push_back(drawn_line(drawn.layer, UINT32_MAX, drawn.whole));
+            for (size_t mark = 0; mark < drawn.marks.size(); ++mark) {
+                drawn_lines.push_back(drawn_line(drawn.layer, static_cast<uint32_t>(mark), drawn.marks[mark]));
+            }
+        }
+    }
     std::string joined;
     for (const std::string& line : lines) {
+        joined += line;
+        joined += '\n';
+    }
+    for (const std::string& line : drawn_lines) {
         joined += line;
         joined += '\n';
     }
@@ -398,6 +428,12 @@ void VivariumView::note_hud_places() {
         note(::godot::String::utf8(line.c_str()));
     }
     note(::godot::String::utf8(("debug place end count=" + std::to_string(lines.size())).c_str()));
+    if (!drawn_lines.empty()) {
+        for (const std::string& line : drawn_lines) {
+            note(::godot::String::utf8(line.c_str()));
+        }
+        note(::godot::String::utf8(("debug drawn end count=" + std::to_string(drawn_lines.size())).c_str()));
+    }
 }
 
 }  // namespace ase::adp::godot

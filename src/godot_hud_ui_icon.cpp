@@ -12,7 +12,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-11
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -77,10 +77,15 @@ void UiIcon::draw(UiPen& canvas, const ::godot::Vector2& centre, double size, co
     // The pen start on a whole pixel of the space drawn in, so the glyph's raster meets the screen pixels. The font
     // draws on the pen's canvas item under the transform the pen holds, at its size with oversampling 1: the pen's
     // own draw_string would multiply the size by the transform's scale and raster it a second time.
+    const ::godot::Vector2 start(ase::math::round(centre.x - width * GODOT_HALF + offset_css_.x * share),
+                                 ase::math::round(baseline + offset_css_.y * share));
+    // The glyph's drawn rectangle for the debug view's tally (EXT_2 U.0, T02): its advance from the pen start, the
+    // face's ascent above the baseline and descent below, in the units of the transform the pen holds.
+    const float rise = static_cast<float>(ascent_share_ * static_cast<double>(font_size));
+    const float fall = static_cast<float>(descent_share_ * static_cast<double>(font_size));
+    canvas.mark(::godot::Rect2(start.x, start.y - rise, width, rise + fall));
     const ::godot::RID item = canvas.get_canvas_item();
-    font_->draw_string(item,
-                       ::godot::Vector2(ase::math::round(centre.x - width * GODOT_HALF + offset_css_.x * share),
-                                        ase::math::round(baseline + offset_css_.y * share)),
+    font_->draw_string(item, start,
                        glyph_, ::godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size, canvas.tinted(drawn),
                        ::godot::TextServer::JUSTIFICATION_KASHIDA | ::godot::TextServer::JUSTIFICATION_WORD_BOUND,
                        ::godot::TextServer::DIRECTION_AUTO, ::godot::TextServer::ORIENTATION_HORIZONTAL,

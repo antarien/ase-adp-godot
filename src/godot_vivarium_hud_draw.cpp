@@ -19,7 +19,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-20
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -157,7 +157,16 @@ void VivariumView::draw_hud() {
         fail_hud(failed);
         return;
     }
+    // The figure's controls draw after the HUD on the same pen; while debug is on their rectangles join the layers'
+    // as `figure`, since cam.zoom stands in two pairs of the overlap list R6 (EXT_2 U.0, T02).
+    if (hud_state_.hud_.debug_on()) {
+        pen.tally_open();
+    }
     draw_figure_hud(pen);  // the phone's stick and cam.mode over the HUD (07.9)
+    HudDrawnLayer figure_drawn{"figure", ::godot::Rect2(), {}};
+    if (hud_state_.hud_.debug_on() && pen.tally_close(figure_drawn.whole, figure_drawn.marks)) {
+        hud_state_.hud_.note_drawn(std::move(figure_drawn));
+    }
     const uint64_t cpu_drawn = thread_cpu_usec();
     // THE EDGE OF THE CARRY BRIDGE FOR THE CONTAINERS (N0451): BagWindow::take took this frame's container records
     // from VivariumCarryBridge in every mode. A container left without one (ContainerDef::backend_open) is a fault of

@@ -15,7 +15,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    B0678
  * @created     2026-11-21
- * @modified    2026-11-23
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -106,6 +106,7 @@ void ui_stroke(UiPen& canvas, const ::godot::Transform2D& frame, const ::godot::
 
     // The mesh lies in screen pixels: the canvas under the inverse of screen(), then the caller's frame again.
     canvas.draw_set_transform_matrix(screen.affine_inverse());
+    canvas.cover(mesh_array);  // the mesh's reach joins the debug view's tally of this layer (EXT_2 U.0, T02)
     const ::godot::RID item = canvas.get_canvas_item();
     ::godot::RenderingServer::get_singleton()->canvas_item_add_triangle_array(item, index_array, mesh_array,
                                                                               color_array);

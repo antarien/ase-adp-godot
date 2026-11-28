@@ -72,7 +72,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-25
+ * @modified    2026-11-28
  * @version     00.00.24.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -126,6 +126,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ase::adp::godot {
@@ -302,6 +303,8 @@ public:
     const SkillRings& rings() const { return rings_; }  // the shares the skill rings show, read by the place lines and the probe (B5)
     const HudShown& shown() const { return shown_; }
     const std::vector<HudDrawShare>& shares() const { return shares_; }  // the steps of the last draw with their CPU time (P0692)
+    const std::vector<HudDrawnLayer>& drawn() const { return drawn_; }  // what each layer drew while debug is on (EXT_2 U.0, T02)
+    void note_drawn(HudDrawnLayer layer) { drawn_.push_back(std::move(layer)); }  // a drawer after draw() (the figure's controls)
     const std::string& mode() const { return mode_; }
     const std::string& selected() const { return selected_; }
     bool debug_on() const { return debug_on_; }
@@ -442,6 +445,7 @@ private:
     DragLayer drag_;
     Toast toast_;
     std::vector<HudDrawShare> shares_;  // the steps of the last draw, cleared at its start, the capacity kept
+    std::vector<HudDrawnLayer> drawn_;  // the rectangles each layer drew while debug is on, cleared at the draw's start
 
     std::string rail_label_;            // texts.hud.signs_rail
     HudCover cover_;                    // the frame's cover as resolve() last took it: the places answer by it
