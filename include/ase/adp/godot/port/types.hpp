@@ -191,7 +191,6 @@ constexpr uint32_t GODOT_SWAY_TEXELS = 2u;                    // texels of one i
 constexpr uint32_t GODOT_SWAY_TEXEL_VALUES = 4u;              // values of one texel of the sway data texture (RGBA)
 constexpr uint32_t GODOT_SWAY_VALUES = GODOT_SWAY_TEXELS * GODOT_SWAY_TEXEL_VALUES;  // values of one instance: the seven of its record and one spare
 constexpr uint32_t GODOT_SWAY_ROW_INSTANCES = 1024u;          // instances in one row of the sway data texture: the row count stays far below every texture limit
-constexpr const char* GODOT_KEY_BELOW = "below";              // bark record: object id of the vertex at the same place on the ring below, InvalidEntityId on a foot ring
 constexpr uint32_t GODOT_BARK_CUSTOM_VALUES = 4u;            // values of one custom array of a bark vertex (RGBA float): CUSTOM0 = bark share and the three tilings, CUSTOM1 = sway slot, sway share, ring radius and order
 constexpr uint32_t GODOT_LINK_NONE = UINT32_MAX;              // bark record: a link that names no vertex (InvalidEntityId of the engine)
 
