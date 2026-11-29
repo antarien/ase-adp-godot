@@ -105,6 +105,19 @@ struct VivariumFigureBumpView {
 };
 
 /**
+ * Whether ase-physics holds one figure on its ground as the last snapshot of the stand port showed it
+ * (usecase:101588 move player figure over ground): ase-pl-avatar files one record per figure every Production run
+ * (AvatarHostStndExptSystem) from the mark HUB_PHYS_STAND_GRND of its stand row. The start screen holds on the
+ * step physics until every figure of the body port stands (godot_start_hold.hpp), so no figure starts the
+ * simulation over ground the physics has not answered.
+ */
+struct VivariumFigureStandView {
+    uint32_t object_id = 0;   // the figure, the object id of its body record
+    bool     ground = false;  // true while ase-physics holds the figure on its ground (AVTR_HOST_KEY_GROUND 1)
+    double   fall = 0.0;      // vertical speed of the body in m/s, upward positive (AVTR_HOST_KEY_FALL)
+};
+
+/**
  * The meaning of the coded values of the body record as the last snapshot of the code port showed it (07.4 and
  * 07.6, usecase:101611 animate character motion): the gait points the clips blend at, the soul codes and the
  * camera codes, all as ase-pl-avatar defines them (AvatarHostCodeExptSystem). read_figures reads the port anew

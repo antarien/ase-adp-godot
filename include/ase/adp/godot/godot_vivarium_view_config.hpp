@@ -136,6 +136,7 @@ struct VivariumTexts {
     ::godot::String hold_scene;      // scene parts not all built
     ::godot::String hold_sky_clock;  // sky and game clock not known
     ::godot::String hold_figure;     // the figure file still loading
+    ::godot::String hold_physics;    // a figure not yet on ground ase-physics answered
     ::godot::String hold_jump;       // the frame jumped
     ::godot::String hold_render;     // pipelines compiling or the quiet frames not yet counted
 };

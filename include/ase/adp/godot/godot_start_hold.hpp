@@ -42,10 +42,12 @@ constexpr uint8_t GODOT_HOLD_GROUND = 2;     // the terrain port or the ground c
 constexpr uint8_t GODOT_HOLD_SCENE = 3;      // a part of the scene does not stand yet (terrain, streams, templates, organs, focus)
 constexpr uint8_t GODOT_HOLD_SKY_CLOCK = 4;  // the sky port or the clock port carried no record yet
 constexpr uint8_t GODOT_HOLD_FIGURE = 5;     // the figure file still loads in the WorkerThreadPool
-constexpr uint8_t GODOT_HOLD_JUMP = 6;       // a jump waits for ase-time's verdict on its request number
-constexpr uint8_t GODOT_HOLD_RENDER = 7;     // every part stands; the quiet frames are rendered
-constexpr uint8_t GODOT_HOLD_STEPS = 8;      // number of steps, the length of every table indexed by a step
-constexpr double GODOT_INIT_GROUND_STEP = 1.0;  // the ground step of the bar, beside the GODOT_INIT_STEPS of host/types.hpp
+constexpr uint8_t GODOT_HOLD_PHYSICS = 6;    // a figure of the body port does not stand on ground ase-physics answered yet
+constexpr uint8_t GODOT_HOLD_JUMP = 7;       // a jump waits for ase-time's verdict on its request number
+constexpr uint8_t GODOT_HOLD_RENDER = 8;     // every part stands; the quiet frames are rendered
+constexpr uint8_t GODOT_HOLD_STEPS = 9;      // number of steps, the length of every table indexed by a step
+constexpr double GODOT_INIT_GROUND_STEP = 1.0;   // the ground step of the bar, beside the GODOT_INIT_STEPS of host/types.hpp
+constexpr double GODOT_INIT_PHYSICS_STEP = 1.0;  // the physics step of the bar, beside the GODOT_INIT_STEPS of host/types.hpp
 
 /**
  * What the view knows of its initialisation in one frame, each true once its step no longer holds.
@@ -57,6 +59,7 @@ struct StartHoldReading {
     bool scene_built = false;        // all GODOT_INIT_SCENE_PARTS parts of the scene stand
     bool sky_and_clock = false;      // the sky port and the clock port both carried their records
     bool figure_loading = false;     // the figure file still loads (this one holds while true)
+    bool figures_standing = false;   // every figure of the body port stands on ground ase-physics answered (HUB_PHYS_STAND_GRND)
     bool jumping = false;            // a jump is running (this one holds while true)
 };
 
@@ -67,8 +70,9 @@ struct StartHoldReading {
 [[nodiscard]] uint8_t start_hold_step(const StartHoldReading& reading);
 
 /**
- * The name of a step as the log writes it after held_by= and prev=: "patches", "brooks", "ground", "scene",
- * "sky_clock", "figure", "jump", "render"; "render" for a value at or above GODOT_HOLD_STEPS.
+ * The name of a step as the log writes it after held_by= and prev=, and as the time list of the start screen names
+ * it: "patches", "brooks", "ground", "scene", "sky_clock", "figure", "physics", "jump", "render"; "render" for a
+ * value at or above GODOT_HOLD_STEPS.
  */
 [[nodiscard]] const char* start_hold_name(uint8_t step);
 

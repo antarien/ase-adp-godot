@@ -778,6 +778,16 @@ public:
      * record has never bumped. Empty without figures.
      */
     [[nodiscard]] const std::vector<VivariumFigureBumpView>& get_figure_bumps() const;
+    /**
+     * Whether ase-physics holds each figure on its ground as the stand port showed it, read with every snapshot
+     * (usecase:101588): the plugin closes the set every Production run, one record per figure. Empty without figures.
+     */
+    [[nodiscard]] const std::vector<VivariumFigureStandView>& get_figure_stands() const;
+    /**
+     * true once every figure of the body port has a stand record with ground 1, and on a host that offers no figure
+     * ports; false while the figure of this seat has no body record yet. The step physics of the start screen.
+     */
+    [[nodiscard]] bool figures_standing() const;
     /** true when the running host offers every figure port of the start configuration. */
     [[nodiscard]] bool figure_offered() const;
 
@@ -962,6 +972,7 @@ private:
     std::vector<VivariumFigureGearView>              figure_gear_;    // the pieces of the gear port, last read
     VivariumFigureCodeView                           figure_code_;    // the codes of the code port, last read
     std::vector<VivariumFigureBumpView>              figure_bumps_;   // the bumps of the boundary port, last read
+    std::vector<VivariumFigureStandView>             figure_stands_;  // the stands of the stand port, last read
     const char*                                     failure_step_;
     ase::kernel::HostStatus                          failure_status_;
     double                                           elapsed_in_s_ = 0.0;

@@ -1,0 +1,120 @@
+/**
+ * ASE GODOT ADAPTER - VIVARIUM VIEW HUD FLAG
+ *
+ * @file        godot_vivarium_hud_flag.cpp
+ * @brief       VivariumView - the one open flag of the HUD: opened by a tap on its pictogram, closed beside, by a swipe or untouched
+ * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 Anhang A R1 point 2: at rest the HUD shows its pictograms alone, and a
+ *              flag with words and numbers opens only on a tap on its pictogram. Five pictograms carry a flag: the
+ *              rows of the rail CORPO, the rest pictogram over the figure, the fire in the world, the air glyph in
+ *              the sky band and the water drops at the brook. At most one flag is open; a tap on another pictogram
+ *              opens its flag and closes the old one, a second tap on the same pictogram closes it. Every open flag
+ *              closes on a tap beside it in the world, on a swipe down longer than hud_gesture_put_away_swipe from
+ *              the press (the HUD's own swipe down, a value of SHA read in the bridge of the body) and after
+ *              hud_flag_hold_s untouched, the last measured in godot_vivarium_hud_bridge_survival.cpp every frame.
+ *
+ *              WHY A FILE OF ITS OWN: the flag is one responsibility beside the touch routing of
+ *              godot_vivarium_hud_input.cpp - it opens and closes five flags from two views and changes with the
+ *              rules of Anhang A, not with the routing of a touch. hud_input and figure_input call it.
+ *
+ *              Every change writes one line "hud flag ..." with the state of the five flags and the way it came, so
+ *              the window acceptance reads which flag is up.
+ *
+ * @module      ase-adp-godot
+ * @layer       5 (Adapter)
+ * @design      DSGN_067
+ * @category    ecs/module
+ * @usecase     usecase:101440 - grow the interface with skills
+ * @actor       Interface Growth Director (INTEGRODIR)
+ * @register    F1308 (words only in the flag)
+ * @created     2026-11-29
+ * @modified    2026-11-29
+ * @version     00.00.01.00001 [init]
+ *
+ * Copyright (c) Jan Ohlmann. All rights reserved.
+ * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
+ * SPDX-License-Identifier: LicenseRef-ASE-LIC
+ */
+
+#include <ase/adp/godot/godot_vivarium_node.hpp>
+#include <ase/adp/godot/hud/touch/types.hpp>
+
+#include <godot_cpp/classes/viewport.hpp>
+
+#include <string>
+
+namespace ase::adp::godot {
+
+namespace {
+
+/** True when the hit `act` names the act `name`. */
+bool acted(const char* act, const char* name) {
+    return act != nullptr && std::string(act) == name;
+}
+
+/** "1" for an open flag, "0" for a closed one, the form of the "hud flag" lines. */
+const char* bit(bool open) {
+    return open ? "1" : "0";
+}
+
+}  // namespace
+
+bool VivariumView::hud_flagged() const {
+    return hud_state_.hud_rest_open_ || hud_state_.hud_body_open_ || hud_state_.hud_fire_open_ ||
+           hud_state_.hud_air_open_ || hud_state_.hud_water_open_;
+}
+
+void VivariumView::hud_flag_toggle(bool rest, bool body, bool air, bool water, bool fire) {
+    // A tap on a pictogram opens its flag unless it stands open already; every other flag closes with it, and the
+    // flag that opens starts the clock that closes it untouched.
+    const bool now_rest = rest && !hud_state_.hud_rest_open_;
+    const bool now_body = body && !hud_state_.hud_body_open_;
+    const bool now_air = air && !hud_state_.hud_air_open_;
+    const bool now_water = water && !hud_state_.hud_water_open_;
+    const bool now_fire = fire && !hud_state_.hud_fire_open_;
+    hud_state_.hud_rest_open_ = now_rest;
+    hud_state_.hud_body_open_ = now_body;
+    hud_state_.hud_air_open_ = now_air;
+    hud_state_.hud_water_open_ = now_water;
+    hud_state_.hud_fire_open_ = now_fire;
+    hud_state_.hud_flag_since_ = hud_state_.hud_clock_;
+    note(::godot::String("hud flag open rest=") + bit(now_rest) + " body=" + bit(now_body) + " air=" + bit(now_air) +
+         " water=" + bit(now_water) + " fire=" + bit(now_fire));
+}
+
+void VivariumView::hud_flags_close(const char* why) {
+    hud_state_.hud_rest_open_ = false;
+    hud_state_.hud_body_open_ = false;
+    hud_state_.hud_air_open_ = false;
+    hud_state_.hud_water_open_ = false;
+    hud_state_.hud_fire_open_ = false;
+    note(::godot::String("hud flag closed ") + why);
+}
+
+void VivariumView::hud_flag_press(const VivariumHudHit& hit, const ::godot::Vector2& at, const ::godot::Vector2& point) {
+    // The press keeps its point in mockup units: the swipe down of its release is measured from it.
+    hud_state_.hud_press_point_ = point;
+    // EXT_2 ROW 16: a press the HUD answers with nothing of its own (no element, or only the ground) and whose camera
+    // ray meets a camp body or flame is a tap on the fire; any element of the HUD over the fire keeps the touch.
+    const bool on_world = hit.act == nullptr || std::string(hit.act) == VivariumHud::ACT_GROUND;
+    const bool on_rest = acted(hit.act, GODOT_HUD_ACT_REST_CARD);
+    const bool on_body = acted(hit.act, GODOT_HUD_ACT_BODY_ROW);
+    const bool on_air = acted(hit.act, GODOT_HUD_ACT_AIR_MARK);
+    const bool on_water = acted(hit.act, GODOT_HUD_ACT_WATER_MARK);
+    const bool on_fire = on_world && camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at);
+    if (on_rest || on_body || on_air || on_water || on_fire) {
+        hud_flag_toggle(on_rest, on_body, on_air, on_water, on_fire);
+        return;
+    }
+    if (on_world && hud_flagged()) {
+        hud_flags_close("by a tap beside");
+    }
+}
+
+void VivariumView::hud_flag_release(const ::godot::Vector2& point) {
+    // Screen y grows downwards: a release lower than its press by more than the swipe of SHA is a swipe down.
+    if (hud_flagged() && point.y - hud_state_.hud_press_point_.y > hud_state_.hud_flag_swipe_) {
+        hud_flags_close("by a swipe down");
+    }
+}
+
+}  // namespace ase::adp::godot

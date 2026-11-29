@@ -39,6 +39,7 @@
 #include <ase/adp/godot/godot_config_read.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
+#include <ase/adp/godot/godot_start_hold.hpp>
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_vivarium_start_choice.hpp>
 #include <ase/adp/godot/godot_vivarium_start_mode.hpp>
@@ -361,6 +362,41 @@ void VivariumView::draw_start_screen(const ::godot::Rect2& visible) {
         node_->draw_string(font, ::godot::Vector2(places.position.x, percent_y), percent,
                            ::godot::HORIZONTAL_ALIGNMENT_CENTER, places.size.x, GODOT_FONT_BODY,
                            ::godot::Color::hex(GODOT_COLOR_TEXT_DIM));
+
+        // THE TIME LIST (operator 2026-11-29): under the percent line every step of the bar by its log name with
+        // the milliseconds it held the screen in this boot, so the screen itself shows where the loading spends
+        // its time. A step behind the one that holds stands with its closed time, the holding one counts on with
+        // the wall clock and stands in the text colour, a step not reached yet stands dim without a time. Two
+        // columns over the width of the bar, the steps in the order of the bar row by row.
+        const ::godot::Time* list_wall = ::godot::Time::get_singleton();
+        const uint64_t list_now_ms = list_wall == nullptr ? start_hold_.hold_since_ms : list_wall->get_ticks_msec();
+        const float row_height = font->get_height(GODOT_FONT_SMALL);
+        const float column_width = bar_width * 0.5f;
+        const uint32_t rows = (static_cast<uint32_t>(GODOT_HOLD_STEPS) + 1u) / 2u;
+        const float list_top = percent_y + font->get_descent(GODOT_FONT_BODY) + GODOT_PROGRESS_GAP * 0.5f +
+                               font->get_ascent(GODOT_FONT_SMALL);
+        for (uint8_t s = 0u; s < GODOT_HOLD_STEPS; ++s) {
+            const bool holding = s == start_hold_.step;
+            uint64_t held = start_hold_.held_ms[s];
+            if (holding && list_now_ms >= start_hold_.hold_since_ms) {
+                held += list_now_ms - start_hold_.hold_since_ms;
+            }
+            const bool reached = holding || held > 0u;
+            ::godot::String line = ::godot::String(start_hold_name(s));
+            if (reached) {
+                line += "  " + ::godot::String::num_uint64(held) + " ms";
+            }
+            const uint32_t column = static_cast<uint32_t>(s) / rows;
+            const uint32_t row = static_cast<uint32_t>(s) % rows;
+            const ::godot::Vector2 at(track.position.x + column_width * static_cast<float>(column),
+                                      list_top + row_height * static_cast<float>(row));
+            ::godot::Color colour = ::godot::Color::hex(holding ? GODOT_COLOR_TEXT : GODOT_COLOR_TEXT_DIM);
+            if (!reached) {
+                colour.a = GODOT_SPINNER_DIM;
+            }
+            node_->draw_string(font, at, line, ::godot::HORIZONTAL_ALIGNMENT_CENTER, column_width, GODOT_FONT_SMALL,
+                               colour);
+        }
     }
 
     // the versions, bottom right in the margin of the build line: the game above, the adapter under it

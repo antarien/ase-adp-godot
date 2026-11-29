@@ -181,11 +181,50 @@ TEST_CASE("EXT_2 Anhang A R1: at rest CORPO draws its pictograms alone and CONFO
     CHECK(bridge.find("theme.measure(\"hud_flag_hold_s\", hud_state_.hud_flag_hold_s_)") != std::string::npos);
     CHECK(bridge.find("hud_state_.hud_clock_ - hud_state_.hud_flag_since_ >= hud_state_.hud_flag_hold_s_") !=
           std::string::npos);
-    // R1 point 2: at most one flag is open, a new one closes the old, a tap beside closes the rail's flag
-    CHECK(input.find("hud_state_.hud_rest_open_ = rest;") != std::string::npos);
-    CHECK(input.find("hud_state_.hud_body_open_ = body;") != std::string::npos);
-    CHECK(input.find("hud_state_.hud_fire_open_ = fire;") != std::string::npos);
-    CHECK(input.find("} else if (hud_state_.hud_body_open_) {") != std::string::npos);
+    // R1 point 2: at most one flag is open, a new one closes the old; every flag closes on a tap beside, on a swipe
+    // down longer than SHA's swipe from the press, and untouched after the hold - in both views
+    const std::string flag = tree_text("src/godot_vivarium_hud_flag.cpp");
+    const std::string figure = tree_text("src/godot_vivarium_figure_input.cpp");
+    REQUIRE(!flag.empty());
+    REQUIRE(!figure.empty());
+    CHECK(input.find("hud_flag_press(hit, at, point);") != std::string::npos);
+    CHECK(input.find("hud_flag_release(point);") != std::string::npos);
+    CHECK(flag.find("hud_state_.hud_rest_open_ = now_rest;") != std::string::npos);
+    CHECK(flag.find("hud_state_.hud_body_open_ = now_body;") != std::string::npos);
+    CHECK(flag.find("hud_state_.hud_air_open_ = now_air;") != std::string::npos);
+    CHECK(flag.find("hud_state_.hud_water_open_ = now_water;") != std::string::npos);
+    CHECK(flag.find("hud_state_.hud_fire_open_ = now_fire;") != std::string::npos);
+    CHECK(flag.find("hud_flags_close(\"by a tap beside\");") != std::string::npos);
+    CHECK(flag.find("point.y - hud_state_.hud_press_point_.y > hud_state_.hud_flag_swipe_") != std::string::npos);
+    CHECK(flag.find("hud_flags_close(\"by a swipe down\");") != std::string::npos);
+    CHECK(figure.find("hud_flag_toggle(on_rest, on_body, on_air, on_water, false);") != std::string::npos);
+    CHECK(figure.find("hud_flag_toggle(false, false, false, false, true);") != std::string::npos);
+    CHECK(figure.find("hud_flags_close(\"by a tap beside in the figure view\");") != std::string::npos);
+    // the swipe is SHA's own swipe down, the hold closes all five flags
+    const double swipe = token(theme, "hud-gesture-put-away-swipe", found);
+    REQUIRE(found);
+    CHECK(swipe > 0.0);
+    CHECK(bridge.find("theme.measure(\"hud_gesture_put_away_swipe\", hud_state_.hud_flag_swipe_)") != std::string::npos);
+    CHECK(bridge.find("hud_state_.hud_air_open_ = false;") != std::string::npos);
+    CHECK(bridge.find("hud_state_.hud_water_open_ = false;") != std::string::npos);
+
+    // R1 point 1: AR TÓXICO and ÁGUA TURVA stand only in the flag a tap on the air glyph or a water drop opens
+    const std::string air = tree_text("src/godot_hud_survival_air_mark.cpp");
+    const std::string water = tree_text("src/godot_hud_survival_water_mark.cpp");
+    const std::string camp = tree_text("src/godot_vivarium_hud_bridge_camp.cpp");
+    REQUIRE(!air.empty());
+    REQUIRE(!water.empty());
+    REQUIRE(!camp.empty());
+    CHECK(hit.find("out.act = GODOT_HUD_ACT_AIR_MARK;") != std::string::npos);
+    CHECK(hit.find("out.act = GODOT_HUD_ACT_WATER_MARK;") != std::string::npos);
+    CHECK(air.find("if (!toxic_ || !opened_) {") != std::string::npos);
+    CHECK(water.find("if (!opened_) {") != std::string::npos);
+    CHECK(camp.find("air.opened = hud_state_.hud_air_open_;") != std::string::npos);
+    CHECK(camp.find("water.opened = hud_state_.hud_water_open_;") != std::string::npos);
+    const std::string survival = tree_text("src/godot_hud_survival_view.cpp");
+    REQUIRE(!survival.empty());
+    CHECK(survival.find("air.opened = air.opened || now.all;") != std::string::npos);
+    CHECK(survival.find("water.opened = water.opened || now.all;") != std::string::npos);
 
     // R1 point 1, "Ringe ohne Text": the spoil ring stands at rest, its word ESTRAGO only with the bag's flag
     const std::string spoil = tree_text("src/godot_hud_survival_spoil_ring.cpp");

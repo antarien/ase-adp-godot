@@ -373,6 +373,8 @@ constexpr const char* kFigureKeyNormalZ = "normal_z";  // boundary record: north
 constexpr const char* kFigureKeyTouchX = "touch_x";    // boundary record: touched point, world metres east (AVTR_HOST_KEY_TOUCH_X)
 constexpr const char* kFigureKeyTouchZ = "touch_z";    // boundary record: touched point, world metres north (AVTR_HOST_KEY_TOUCH_Z)
 constexpr const char* kFigureKeyBumps = "bumps";       // boundary record: bumps of the body since it walks (AVTR_HOST_KEY_BUMPS)
+constexpr const char* kFigureKeyGround = "ground";     // stand record: 1 while ase-physics holds the figure on its ground, else 0 (AVTR_HOST_KEY_GROUND)
+constexpr const char* kFigureKeyFall = "fall";         // stand record: vertical speed of the body in m/s (AVTR_HOST_KEY_FALL)
 constexpr double kFigureIdMax = 4294967295.0;       // the largest id a uint32_t holds
 
 /**
@@ -475,6 +477,19 @@ bool figure_bump_of(const KernelHostRecord& record, VivariumFigureBumpView& out)
         return false;
     }
     return figure_id_of(record_value(record, kFigureKeyBumps), out.bumps);
+}
+
+/** One stand record as a stand view; false for a record whose ground is neither 0 nor 1 or whose fall is not finite. */
+bool figure_stand_of(const KernelHostRecord& record, VivariumFigureStandView& out) {
+    out = VivariumFigureStandView{};
+    out.object_id = record.object_id;
+    const double ground = record_value(record, kFigureKeyGround);
+    out.fall = record_value(record, kFigureKeyFall);
+    if ((ground != 0.0 && ground != 1.0) || !std::isfinite(out.fall)) {
+        return false;
+    }
+    out.ground = ground == 1.0;
+    return true;
 }
 
 /**
@@ -2705,6 +2720,7 @@ HostStatus GodotHostResourceManager::fail(const char* step, HostStatus status) {
     figure_gear_.clear();
     figure_code_ = VivariumFigureCodeView{};
     figure_bumps_.clear();
+    figure_stands_.clear();
     if (!host_) {
         return status;  // no host, no logger: the node shows and prints the failure itself
     }
@@ -5364,6 +5380,7 @@ HostStatus GodotHostResourceManager::read_figures() {
     figure_gear_.clear();
     figure_code_ = VivariumFigureCodeView{};
     figure_bumps_.clear();
+    figure_stands_.clear();
     if (!figure_offered()) {
         return ase::kernel::HostStatusOk;
     }
@@ -5429,6 +5446,23 @@ HostStatus GodotHostResourceManager::read_figures() {
                                  "bump without normal, touched point or count, or with a value not finite");
         }
         figure_bumps_.push_back(bump);
+    }
+    // whether ase-physics holds each figure on its ground (usecase:101588): the plugin closes the stand set every
+    // Production run after the skill ports (AvatarHostStndExptSystem), one record per figure of the pass; the start
+    // screen holds on the step physics until every figure of the body port has one with ground 1
+    status = snapshot_all(*host_, config_.figure_stand_port, organ_records_, written);
+    if (status != ase::kernel::HostStatusOk) {
+        return status;
+    }
+    figure_stands_.reserve(written);
+    for (uint32_t i = 0u; i < written; ++i) {
+        VivariumFigureStandView stand;
+        if (!figure_stand_of(organ_records_[i], stand)) {
+            figure_stands_.clear();
+            return refuse_record(*host_, config_.figure_stand_port, organ_records_[i].object_id,
+                                 "stand with a ground neither 0 nor 1, or with a fall not finite");
+        }
+        figure_stands_.push_back(stand);
     }
     // what gait, soul and camera of the body record mean (usecase:101611): the plugin files one code record every
     // Production run (AvatarHostCodeExptSystem), so standing figures without it are a broken plugin, never a view
@@ -6312,6 +6346,31 @@ const std::vector<VivariumFigureBumpView>& GodotHostResourceManager::get_figure_
     return figure_bumps_;
 }
 
+const std::vector<VivariumFigureStandView>& GodotHostResourceManager::get_figure_stands() const {
+    return figure_stands_;
+}
+
+bool GodotHostResourceManager::figures_standing() const {
+    // a host without the figure ports draws no figure, and no figure can fall through its ground
+    if (!figure_offered()) {
+        return true;
+    }
+    // the figure of this seat is asked for at boot: until its body record stands, nothing stands
+    if (figures_.empty()) {
+        return false;
+    }
+    for (const VivariumFigureView& figure : figures_) {
+        bool stands = false;
+        for (const VivariumFigureStandView& stand : figure_stands_) {
+            stands = stands || (stand.object_id == figure.object_id && stand.ground);
+        }
+        if (!stands) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool GodotHostResourceManager::figure_offered() const {
     // every figure port of the configuration, or none: a half offered plugin is no figure
     return host_ && !config_.figure_body_port.empty() && host_->has_port(config_.figure_body_port.c_str()) &&
@@ -6324,7 +6383,8 @@ bool GodotHostResourceManager::figure_offered() const {
            host_->has_port(config_.figure_drain_port.c_str()) && host_->has_port(config_.figure_gear_port.c_str()) &&
            host_->has_port(config_.figure_rig_port.c_str()) && host_->has_port(config_.figure_turn_port.c_str()) &&
            host_->has_port(config_.figure_code_port.c_str()) && host_->has_port(config_.figure_area_port.c_str()) &&
-           host_->has_port(config_.figure_boundary_port.c_str());
+           host_->has_port(config_.figure_boundary_port.c_str()) &&
+           host_->has_port(config_.figure_stand_port.c_str());
 }
 
 // LOG LINES
@@ -6538,6 +6598,7 @@ void GodotHostResourceManager::clear_all() {
     figure_gear_.clear();       // and what the figures carry
     figure_code_ = VivariumFigureCodeView{};  // and what their codes mean
     figure_bumps_.clear();      // and the bumps against the chunk edge
+    figure_stands_.clear();     // and whether the physics holds them on their ground
     bundle_ = VivariumBundleInfo{};
     manifests_.clear();
 }

@@ -48,6 +48,12 @@ uint8_t start_hold_step(const StartHoldReading& reading) {
     if (reading.figure_loading) {
         return GODOT_HOLD_FIGURE;
     }
+    // the physics after the figure: ase-physics holds a walking body at its height while no quad under it is
+    // answered, and a wrong answer would put it on a wrong ground, so the simulation starts only once every figure
+    // carries HUB_PHYS_STAND_GRND - no player and no AI/PC starts over ground the physics has not met
+    if (!reading.figures_standing) {
+        return GODOT_HOLD_PHYSICS;
+    }
     if (reading.jumping) {
         return GODOT_HOLD_JUMP;
     }
@@ -56,8 +62,8 @@ uint8_t start_hold_step(const StartHoldReading& reading) {
 
 const char* start_hold_name(uint8_t step) {
     // one name per step, in the order of the GODOT_HOLD_* values
-    static const char* const names[GODOT_HOLD_STEPS] = {"patches", "brooks", "ground", "scene",
-                                                        "sky_clock", "figure", "jump", "render"};
+    static const char* const names[GODOT_HOLD_STEPS] = {"patches", "brooks", "ground",  "scene", "sky_clock",
+                                                        "figure",  "physics", "jump", "render"};
     return names[step < GODOT_HOLD_STEPS ? step : GODOT_HOLD_RENDER];
 }
 

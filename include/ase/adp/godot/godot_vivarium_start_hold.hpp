@@ -31,19 +31,30 @@
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_start_hold.hpp>
+
 #include <godot_cpp/variant/string.hpp>
 
 #include <cstdint>
 
 namespace ase::adp::godot {
 
-/** The start screen's watch between two frames (follow_initialisation). */
+/**
+ * The start screen's watch between two frames (follow_initialisation).
+ *
+ * THE TIME OF EVERY STEP STANDS UNDER THE BAR (operator 2026-11-29): held_ms keeps, per GODOT_HOLD_* step, the
+ * wall-clock milliseconds that step held the screen so far in this boot; a step that holds twice, as render and the
+ * pipelines alternate, adds both spans. draw_start_screen lists every step with its time under the percent line, so
+ * a run shows on the screen itself where the loading spends its time.
+ */
 struct VivariumStartHold {
     uint32_t        render_frames = 0;  // frames rendered in a row under the start screen with the world complete and no new pipeline
     uint64_t        pipelines = 0;      // pipeline compilations of the rendering server counted in the previous frame
     ::godot::String hold;               // the step that held the start screen in the previous frame, empty before the first (B0357)
     ::godot::String hold_word;          // its word from texts.hold_*, drawn after the percent line of the bar
     uint64_t        hold_since_ms = 0;  // wall-clock milliseconds (Time::get_ticks_msec) at which that step began to hold
+    uint8_t         step = GODOT_HOLD_STEPS;          // the GODOT_HOLD_* value of hold; GODOT_HOLD_STEPS before the first frame
+    uint64_t        held_ms[GODOT_HOLD_STEPS] = {};   // milliseconds each step held the screen in this boot, closed spans only
 };
 
 }  // namespace ase::adp::godot

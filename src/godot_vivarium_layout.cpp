@@ -259,6 +259,7 @@ bool VivariumView::load_texts(const ::godot::Dictionary& root) {
         {"hold_scene", &texts_.hold_scene},
         {"hold_sky_clock", &texts_.hold_sky_clock},
         {"hold_figure", &texts_.hold_figure},
+        {"hold_physics", &texts_.hold_physics},
         {"hold_jump", &texts_.hold_jump},
         {"hold_render", &texts_.hold_render},
     };

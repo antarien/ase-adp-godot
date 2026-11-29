@@ -331,6 +331,12 @@ private:
     void draw_hud();                      // the HUD over the scene; a failure raises the error panel
     void note_hud_places();               // the places a tap reaches the debug layer through, logged on each change (`debug place ...`)
     void hud_input(const ::godot::Ref<::godot::InputEvent>& local);  // a touch, a drag or a release through the HUD
+    // EXT_2 Anhang A R1 point 2, the one open flag of the HUD (godot_vivarium_hud_flag.cpp)
+    bool hud_flagged() const;                                                   // any of the five flags stands open
+    void hud_flag_toggle(bool rest, bool body, bool air, bool water, bool fire);  // a tap on a pictogram: its flag, the others close
+    void hud_flags_close(const char* why);                                      // every flag closes, the line names why
+    void hud_flag_press(const VivariumHudHit& hit, const ::godot::Vector2& at, const ::godot::Vector2& point);  // a press the HUD took
+    void hud_flag_release(const ::godot::Vector2& point);                       // its release: a swipe down closes the flag
     void tick_hud(double elapsed_s);      // the HUD's clock runs on: long presses, holds and the requests they fire
     void send_hud(const std::vector<VivariumHudRequest>& requests);  // each request of the HUD through its port, or its gap named
     void send_hud_verb(const VivariumHudRequest& request);  // a ground verb under the brush through the port of its operation

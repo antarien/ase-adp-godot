@@ -246,18 +246,15 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
             const bool world = worldly(over);
             // EXT_2 REST CARD: a press this function took never reached hud_input, where the rest pictogram toggles
             // its flag; the tap that ends it on the pictogram toggles it here, a press the HUD saw never twice.
-            // EXT_2 ANHANG A R1 POINT 2: the rows of the rail CORPO likewise, and at most one flag is open.
-            if (taken && figure_state_.figure_view_shown_ && over.act != nullptr &&
-                (std::string(over.act) == GODOT_HUD_ACT_REST_CARD || std::string(over.act) == GODOT_HUD_ACT_BODY_ROW)) {
-                const bool on_rest = std::string(over.act) == GODOT_HUD_ACT_REST_CARD;
-                const bool rest = on_rest && !hud_state_.hud_rest_open_;
-                const bool body = !on_rest && !hud_state_.hud_body_open_;
-                hud_state_.hud_rest_open_ = rest;
-                hud_state_.hud_body_open_ = body;
-                hud_state_.hud_fire_open_ = false;
-                hud_state_.hud_flag_since_ = hud_state_.hud_clock_;
-                note(::godot::String("hud flag open rest=") + (rest ? "1" : "0") + " body=" + (body ? "1" : "0") +
-                     " fire=0 by figure tap");
+            // EXT_2 ANHANG A R1 POINT 2: the rows of the rail CORPO, the air mark and the water marks likewise, and at
+            // most one flag is open (VivariumView::hud_flag_toggle).
+            const std::string act = over.act != nullptr ? over.act : "";
+            const bool on_rest = act == GODOT_HUD_ACT_REST_CARD;
+            const bool on_body = act == GODOT_HUD_ACT_BODY_ROW;
+            const bool on_air = act == GODOT_HUD_ACT_AIR_MARK;
+            const bool on_water = act == GODOT_HUD_ACT_WATER_MARK;
+            if (taken && figure_state_.figure_view_shown_ && (on_rest || on_body || on_air || on_water)) {
+                hud_flag_toggle(on_rest, on_body, on_air, on_water, false);
                 return true;
             }
             if (!world) {
@@ -294,13 +291,12 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
         if (taken && figure_state_.figure_view_shown_ &&
             camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at)) {
             // R1 point 2: the fire's flag that opens closes the others
-            hud_state_.hud_fire_open_ = !hud_state_.hud_fire_open_;
-            hud_state_.hud_rest_open_ = hud_state_.hud_rest_open_ && !hud_state_.hud_fire_open_;
-            hud_state_.hud_body_open_ = hud_state_.hud_body_open_ && !hud_state_.hud_fire_open_;
-            hud_state_.hud_flag_since_ = hud_state_.hud_clock_;
-            note(::godot::String("hud flag open rest=0 body=0 fire=") + (hud_state_.hud_fire_open_ ? "1" : "0") +
-                 " by figure tap");
+            hud_flag_toggle(false, false, false, false, true);
             return true;
+        }
+        // R1 point 2: a tap of the figure view that ends beside every pictogram over the world closes the open flag
+        if (taken && figure_state_.figure_view_shown_ && hud_flagged()) {
+            hud_flags_close("by a tap beside in the figure view");
         }
         return taken;
     }

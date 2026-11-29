@@ -196,6 +196,11 @@ bool VivariumView::load_figure_config(const ::godot::Dictionary& root) {
         return fail_config("ports.figure_boundary");
     }
     start_.figure_boundary_port = utf8_of(text);
+    // whether ase-physics holds each figure on its ground: the step physics of the start screen
+    if (!read_text(ports, "figure_stand", text)) {
+        return fail_config("ports.figure_stand");
+    }
+    start_.figure_stand_port = utf8_of(text);
 
     ::godot::Dictionary operations;
     if (!read_section(root, "operations", operations)) {

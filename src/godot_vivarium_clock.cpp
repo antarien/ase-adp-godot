@@ -145,9 +145,11 @@ double VivariumView::initialisation_progress() const {
                                      : ase::math::min(frames, 1.0);
     // the ground step: the view holds the ground the engine laid under the figure (godot_start_hold.hpp)
     const double ground = resources_.get_terrain().empty() || resources_.get_ground_cells().empty() ? 0.0 : 1.0;
+    // the physics step: every figure stands on ground ase-physics answered (figures_standing)
+    const double physics = resources_.figures_standing() ? 1.0 : 0.0;
     const double sum = (patches_announced_ ? 1.0 : 0.0) + ase::math::min(brooks, 1.0) + ground + parts +
-                       sky_and_clock + figure + last;
-    return sum / (GODOT_INIT_STEPS + GODOT_INIT_GROUND_STEP);
+                       sky_and_clock + figure + physics + last;
+    return sum / (GODOT_INIT_STEPS + GODOT_INIT_GROUND_STEP + GODOT_INIT_PHYSICS_STEP);
 }
 
 void VivariumView::follow_initialisation() {
@@ -199,14 +201,15 @@ void VivariumView::follow_initialisation() {
     reading.scene_built = scene_built;
     reading.sky_and_clock = sky_and_clock;
     reading.figure_loading = figure_loading;
+    reading.figures_standing = resources_.figures_standing();
     reading.jumping = jumping;
     const uint8_t step = start_hold_step(reading);
     const char* hold = start_hold_name(step);
     // the bar names the same step in the keeper's words: the word of texts.hold_*, one per step in the order of
     // the GODOT_HOLD_* values
     const ::godot::String* const words[GODOT_HOLD_STEPS] = {
-        &texts_.hold_patches,   &texts_.hold_brooks, &texts_.hold_ground, &texts_.hold_scene,
-        &texts_.hold_sky_clock, &texts_.hold_figure, &texts_.hold_jump,   &texts_.hold_render};
+        &texts_.hold_patches,   &texts_.hold_brooks, &texts_.hold_ground,  &texts_.hold_scene, &texts_.hold_sky_clock,
+        &texts_.hold_figure,    &texts_.hold_physics, &texts_.hold_jump,   &texts_.hold_render};
     start_hold_.hold_word = *words[step];
     // THE LINE CARRIES THE DURATION OF THE STEP BEFORE (B0357): prev= names the step that held until this
     // frame and held_ms= its wall-clock time since it began, so a run compares figure against the other steps
@@ -218,7 +221,12 @@ void VivariumView::follow_initialisation() {
             start_hold_.hold.is_empty() ? ::godot::String()
                                         : " prev=" + start_hold_.hold + " held_ms=" +
                                               ::godot::String::num_uint64(now_ms - start_hold_.hold_since_ms);
+        // the step that held until this frame books its span into the time list under the bar
+        if (start_hold_.step < GODOT_HOLD_STEPS) {
+            start_hold_.held_ms[start_hold_.step] += now_ms - start_hold_.hold_since_ms;
+        }
         start_hold_.hold = ::godot::String(hold);
+        start_hold_.step = step;
         start_hold_.hold_since_ms = now_ms;
         note("start_screen held_by=" + start_hold_.hold + before + " brooks=" +
              ::godot::String::num_uint64(resources_.get_streams().size()) + "/" +
@@ -237,6 +245,15 @@ void VivariumView::follow_initialisation() {
         return;
     }
     initialised_ = true;
+    // the last step closes its span, so the time list of this boot stands whole in the log line below
+    if (start_hold_.step < GODOT_HOLD_STEPS) {
+        start_hold_.held_ms[start_hold_.step] += now_ms - start_hold_.hold_since_ms;
+    }
+    ::godot::String steps_ms;
+    for (uint8_t s = 0u; s < GODOT_HOLD_STEPS; ++s) {
+        steps_ms += ::godot::String(" ") + start_hold_name(s) + "_ms=" + ::godot::String::num_uint64(start_hold_.held_ms[s]);
+    }
+    note("start_screen steps" + steps_ms);
     // the figure file compiled its pipelines behind the screen (warm_figure); its warming instance leaves now
     end_figure_warmth(scene_state_.scene_);
     note("start_screen lifted prev=" + start_hold_.hold + " held_ms=" +

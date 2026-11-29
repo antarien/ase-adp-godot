@@ -329,6 +329,7 @@ add_library(ase-adp-godot SHARED
     src/godot_vivarium_hud_carry_spoil.cpp  # VivariumCarryBridge: the spoil ase-entropy lays on each carried piece of food (usecase:101440, EXT_2 19g)
     src/godot_vivarium_hud_verb.cpp         # VivariumView::send_hud_verb: a terrain verb through its port, the planting hole of the spade (usecase:100388, B0292)
     src/godot_vivarium_hud_input.cpp   # VivariumView: the touches through the HUD, its clock and its requests over the ports (usecase:101440, 06.5)
+    src/godot_vivarium_hud_flag.cpp    # VivariumView: the one open flag, opened by its pictogram, closed beside, by a swipe or untouched (usecase:101440, EXT_2 Anhang A R1)
     src/godot_vivarium_hud_place.cpp    # VivariumView: the places a tap reaches the HUD through, logged on change (usecase:101440, 06.5/06.11)
     src/godot_vivarium_hud_place_brook.cpp  # brook_place: the pixel of the brook's bed a tap lands in, for the place lines (usecase:101440, 06.11)
     src/godot_vivarium_return.cpp       # VivariumView: background, foreground and the return to the garden, the HUD opens on the trail (usecase:100390, 03.6/06.4 A08)

@@ -121,44 +121,9 @@ void VivariumView::hud_input(const ::godot::Ref<::godot::InputEvent>& local) {
         hud_state_.hud_now_.rack_world.struck =
             hud_state_.hud_now_.rack_world.bodied && rack_struck(scene_state_.scene_, node_->get_viewport()->get_camera_3d(), at);
         const VivariumHudHit hit = hud_state_.hud_.hit(point, hud_state_.hud_now_);
-        // EXT_2 ROW 16: the card FOGUEIRA shows only after a tap on the fire in the world. A press the HUD answers
-        // with nothing of its own (no element, or only the ground) and whose camera ray meets a camp body or flame
-        // opens the card, the next such press closes it; any element of the HUD over the fire keeps the touch.
-        // EXT_2 REST CARD: a press on the rest pictogram over the figure opens its flag, the next one closes it.
-        // EXT_2 ANHANG A R1 POINT 2: at most one flag is open, a new one closes the old, and every flag (rail CORPO,
-        // rest card, fire card, air mark, water marks) closes on a tap beside it in the world; every flag that opens
-        // starts the clock that closes it untouched. The press keeps its point: a swipe down from it closes the flag.
-        hud_state_.hud_press_point_ = point;
-        const bool on_rest = hit.act != nullptr && std::string(hit.act) == GODOT_HUD_ACT_REST_CARD;
-        const bool on_body = hit.act != nullptr && std::string(hit.act) == GODOT_HUD_ACT_BODY_ROW;
-        const bool on_air = hit.act != nullptr && std::string(hit.act) == GODOT_HUD_ACT_AIR_MARK;
-        const bool on_water = hit.act != nullptr && std::string(hit.act) == GODOT_HUD_ACT_WATER_MARK;
-        const bool on_world = hit.act == nullptr || std::string(hit.act) == VivariumHud::ACT_GROUND;
-        const bool on_fire = on_world && camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at);
-        const bool flagged = hud_state_.hud_rest_open_ || hud_state_.hud_body_open_ || hud_state_.hud_fire_open_ ||
-                             hud_state_.hud_air_open_ || hud_state_.hud_water_open_;
-        if (on_rest || on_body || on_air || on_water || on_fire) {
-            const bool rest = on_rest && !hud_state_.hud_rest_open_;
-            const bool body = on_body && !hud_state_.hud_body_open_;
-            const bool air = on_air && !hud_state_.hud_air_open_;
-            const bool water = on_water && !hud_state_.hud_water_open_;
-            const bool fire = on_fire && !hud_state_.hud_fire_open_;
-            hud_state_.hud_rest_open_ = rest;
-            hud_state_.hud_body_open_ = body;
-            hud_state_.hud_air_open_ = air;
-            hud_state_.hud_water_open_ = water;
-            hud_state_.hud_fire_open_ = fire;
-            hud_state_.hud_flag_since_ = hud_state_.hud_clock_;
-            note(::godot::String("hud flag open rest=") + (rest ? "1" : "0") + " body=" + (body ? "1" : "0") +
-                 " air=" + (air ? "1" : "0") + " water=" + (water ? "1" : "0") + " fire=" + (fire ? "1" : "0"));
-        } else if (on_world && flagged) {
-            hud_state_.hud_rest_open_ = false;
-            hud_state_.hud_body_open_ = false;
-            hud_state_.hud_air_open_ = false;
-            hud_state_.hud_water_open_ = false;
-            hud_state_.hud_fire_open_ = false;
-            note(::godot::String("hud flag closed by a tap beside"));
-        }
+        // EXT_2 ROW 16, REST CARD, ANHANG A R1 POINT 2: the flags of the fire, the rest pictogram, the rail CORPO,
+        // the air mark and the water marks open, toggle and close on a tap beside (godot_vivarium_hud_flag.cpp).
+        hud_flag_press(hit, at, point);
         const std::string tap = "hud tap act=" + std::string(hit.act != nullptr ? hit.act : "none") +
                                 (hit.index != UINT32_MAX ? " index=" + std::to_string(hit.index) : std::string()) +
                                 " mode=" + hud_state_.hud_.mode() + " x=" + std::to_string(static_cast<int64_t>(at.x)) +
@@ -190,6 +155,7 @@ void VivariumView::hud_input(const ::godot::Ref<::godot::InputEvent>& local) {
             bridge_stow(hud_state_.hud_now_.drag);
         }
         hud_state_.hud_down_ = false;
+        hud_flag_release(point);  // ANHANG A R1 POINT 2: a swipe down from the press closes the open flag
         if (!hud_state_.hud_.release(point, hud_state_.hud_now_, hud_state_.hud_clock_, requests, failed)) {
             fail_hud(failed);
             return;

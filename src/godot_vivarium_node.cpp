@@ -200,6 +200,10 @@ void VivariumView::boot_host(bool new_seeds) {
     start_hold_.hold = ::godot::String();  // the first frame of the new boot names its hold again (B0357)
     start_hold_.hold_word = ::godot::String();
     start_hold_.hold_since_ms = 0u;
+    start_hold_.step = GODOT_HOLD_STEPS;  // the time list under the bar starts empty with every boot
+    for (uint64_t& held : start_hold_.held_ms) {
+        held = 0u;
+    }
     garden_return_ = GardenReturn{};
     // sow a new seed (03.1 point 2, V7): the first boot sows the seeds of the start configuration, every
     // Reiniciar a new seed per patch (godot_new_seed.hpp) - a new birch of the same species in another shape.

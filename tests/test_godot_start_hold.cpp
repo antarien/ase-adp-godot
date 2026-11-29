@@ -42,6 +42,7 @@ StartHoldReading all_done() {
     reading.ground_laid = true;
     reading.scene_built = true;
     reading.sky_and_clock = true;
+    reading.figures_standing = true;
     return reading;
 }
 
@@ -56,6 +57,8 @@ TEST_CASE("B0357: each step holds the screen in the order of the bar") {
     StartHoldReading reading = all_done();
     reading.jumping = true;
     CHECK(start_hold_step(reading) == GODOT_HOLD_JUMP);
+    reading.figures_standing = false;
+    CHECK(start_hold_step(reading) == GODOT_HOLD_PHYSICS);  // a figure over unanswered ground holds before the jump
     reading.figure_loading = true;
     CHECK(start_hold_step(reading) == GODOT_HOLD_FIGURE);  // the figure file holds before the jump
     reading.sky_and_clock = false;
@@ -78,6 +81,16 @@ TEST_CASE("B0357: the figure file alone holds a screen whose every other step st
     CHECK(start_hold_step(reading) == GODOT_HOLD_RENDER);
 }
 
+TEST_CASE("Phase 11: a figure the physics does not hold on its ground holds a screen whose every other step stands") {
+    // RED when: the screen lifts while a figure stands over ground ase-physics has not answered - a player or an
+    // AI/PC would start the simulation over a height nobody measured.
+    StartHoldReading reading = all_done();
+    reading.figures_standing = false;
+    CHECK(start_hold_step(reading) == GODOT_HOLD_PHYSICS);
+    reading.figures_standing = true;
+    CHECK(start_hold_step(reading) == GODOT_HOLD_RENDER);
+}
+
 TEST_CASE("B0357: the log names every step with the word of held_by=") {
     CHECK(std::string(start_hold_name(GODOT_HOLD_PATCHES)) == "patches");
     CHECK(std::string(start_hold_name(GODOT_HOLD_BROOKS)) == "brooks");
@@ -85,6 +98,7 @@ TEST_CASE("B0357: the log names every step with the word of held_by=") {
     CHECK(std::string(start_hold_name(GODOT_HOLD_SCENE)) == "scene");
     CHECK(std::string(start_hold_name(GODOT_HOLD_SKY_CLOCK)) == "sky_clock");
     CHECK(std::string(start_hold_name(GODOT_HOLD_FIGURE)) == "figure");
+    CHECK(std::string(start_hold_name(GODOT_HOLD_PHYSICS)) == "physics");
     CHECK(std::string(start_hold_name(GODOT_HOLD_JUMP)) == "jump");
     CHECK(std::string(start_hold_name(GODOT_HOLD_RENDER)) == "render");
     // a value beyond the steps names the last one, never an address past the table
