@@ -23,7 +23,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
  * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @version     00.00.02.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -152,7 +152,8 @@ TEST_CASE("EXT_2 row 272 (R4): the switch reaches every frame, every developer l
         {"src/godot_hud_hand_slot.cpp", "if (now.debug_on && now.level >= level_detail_ && !lines.case_words"},
         {"src/godot_hud_calendar_sheet.cpp", "if (now.debug_on) {\n        UiTextPlace line = text;"},
         {"src/godot_hud_bag_window.cpp", "if (now.debug_on) {\n            mouth.insert(mouth.end(), mouth_asset_"},
-        {"src/godot_hud_select_label.cpp", "if (now.debug_on && now.level >= level_asset_) {"},
+        {"src/godot_hud_select_label.cpp", "const bool with_asset = now.debug_on && now.level >= level_asset_;"},
+        {"src/godot_hud_select_label.cpp", "if (with_asset) {\n        std::string asset;"},
         {"src/godot_hud_tool_rack.cpp", "if (now.debug_on && now.level >= level_asset_) {"},
         {"src/godot_hud_ui_spine.cpp", "if (debug && !row.source.empty()) {"},
         {"src/godot_hud_focus_cluster.cpp", "now.still, now.debug, now.rail);"},
