@@ -313,16 +313,18 @@ TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a ta
     // the bar keeps the mockup's height below the projected fire, turned to the side with more room (R2.5); the
     // leader starts at the fire, bends at 45° (R2.1) and its bar runs over the widest member of the card (R2.2, R2.4)
     CHECK(holds(card, "const double dir = flag_.side(fx);"));
-    CHECK(holds(card, "const double ex = flag_.bend(fx, fy, ey, dir);"));
     CHECK(holds(card, "const double elbow_y = fy + elbow_y_ - anchor_y_;"));
     CHECK(holds(card, "const double run = flag_.run(widest(canvas, frame));"));
-    CHECK(holds(card, "const double ey = elbow_y + flag_.lift(elbow_y + title_dy_ - title_size_, elbow_y + depth());"));
+    CHECK(holds(card, "place(fx, fy, dir, run, elbow_y, ey, column);"));
+    // SurvivalFireCard::place lifts the bar into the region, bends at 45° and fits it, then keeps it off the stick
+    const std::string measure = tree_text("src/godot_hud_survival_fire_card_measure.cpp");
+    REQUIRE_MESSAGE(!measure.empty(), "src/godot_hud_survival_fire_card_measure.cpp");
+    CHECK(holds(measure, "ey = elbow_y + flag_.lift(elbow_y + title_dy_ - title_size_, elbow_y + depth());"));
+    CHECK(holds(measure, "column = flag_.fit(flag_.bend(fx, fy, ey, dir), dir, run);"));
     CHECK(holds(card, "const ::godot::PackedVector2Array leader = flag_.leader(fire_, ey, dir, column + dir * run);"));
     CHECK(!holds(card, "column_x_"));
     CHECK(!holds(card, "elbow_x_"));
     CHECK(!holds(card, "anchor_x_"));
-    const std::string measure = tree_text("src/godot_hud_survival_fire_card_measure.cpp");
-    REQUIRE_MESSAGE(!measure.empty(), "src/godot_hud_survival_fire_card_measure.cpp");
     // every line of the card is one group: the widest member sets the run of all (R2.4)
     CHECK(holds(measure, "double wide = title_.width(canvas, frame, title_size_);"));
     CHECK(holds(measure, "return ::ase::math::max(wide, ash_kg_dx_ + ash_kg_.width(canvas, frame, row_word_size_));"));
@@ -387,4 +389,73 @@ TEST_CASE("N0646: a fire record without oxygen or breath grade draws no air stre
     REQUIRE(!survival.empty());
     CHECK(holds(survival, "hud_state_.hud_bridge_fire_.graded = true;"));
     CHECK(holds(survival, "hud_state_.hud_bridge_fire_.aired = true;"));
+}
+
+TEST_CASE("EXT_2 row 15: the fire flag never ends on the resting stick, it moves beside, above or below it") {
+    using ase::adp::godot::flag_keep_clear;
+    // keep: the stick at rest (90, 451.1), radius 46, grown by hud-figure-flag-keep 8 (16 lg); region [24, 336] x
+    // [168, 548] (hud-flag-room-*)
+    const double kl = 36.0;
+    const double kt = 397.1;
+    const double kr = 144.0;
+    const double kb = 505.1;
+    const auto off_keep = [&](double column, double dir, double run, double top, double bottom) {
+        const double start = dir > 0.0 ? column : column - run;
+        return start + run <= kl + 1e-9 || start >= kr - 1e-9 || bottom <= kt + 1e-9 || top >= kb - 1e-9;
+    };
+    const auto inside = [](double column, double dir, double run, double top, double bottom) {
+        const double start = dir > 0.0 ? column : column - run;
+        return start >= 24.0 - 1e-9 && start + run <= 336.0 + 1e-9 && top >= 168.0 - 1e-9 && bottom <= 548.0 + 1e-9;
+    };
+    double column = 0.0;
+    double dy = 0.0;
+
+    // a card clear of the stick stays where it is
+    column = 200.0;
+    flag_keep_clear(1.0, 100.0, 400.0, 480.0, kl, kt, kr, kb, 24.0, 168.0, 336.0, 548.0, column, dy);
+    CHECK(column == doctest::Approx(200.0));
+    CHECK(dy == doctest::Approx(0.0));
+    column = 50.0;  // above the stick
+    flag_keep_clear(1.0, 100.0, 300.0, 390.0, kl, kt, kr, kb, 24.0, 168.0, 336.0, 548.0, column, dy);
+    CHECK(column == doctest::Approx(50.0));
+    CHECK(dy == doctest::Approx(0.0));
+
+    // a fire right of the stick but left of the middle opens to the right over the stick: the card moves past it,
+    // never back onto it at the region's edge
+    column = 120.0;
+    flag_keep_clear(1.0, 150.0, 420.0, 500.0, kl, kt, kr, kb, 24.0, 168.0, 336.0, 548.0, column, dy);
+    CHECK(column == doctest::Approx(144.0));
+    CHECK(dy == doctest::Approx(0.0));
+    CHECK(off_keep(column, 1.0, 150.0, 420.0, 500.0));
+    CHECK(inside(column, 1.0, 150.0, 420.0, 500.0));
+    // a fire near the left edge, its card fitted to 24, inside the stick's place: past it as well
+    column = 24.0;
+    flag_keep_clear(1.0, 100.0, 420.0, 500.0, kl, kt, kr, kb, 24.0, 168.0, 336.0, 548.0, column, dy);
+    CHECK(column == doctest::Approx(144.0));
+    CHECK(off_keep(column, 1.0, 100.0, 420.0, 500.0));
+    // a card opening to the left that ends on the stick: its bar starts at the stick's right edge
+    column = 160.0;
+    flag_keep_clear(-1.0, 100.0, 420.0, 500.0, kl, kt, kr, kb, 24.0, 168.0, 336.0, 548.0, column, dy);
+    CHECK(column == doctest::Approx(244.0));
+    CHECK(off_keep(column, -1.0, 100.0, 420.0, 500.0));
+    CHECK(inside(column, -1.0, 100.0, 420.0, 500.0));
+
+    // the nearer side wins when both hold the bar (keep at [200, 300] here)
+    column = 180.0;
+    flag_keep_clear(1.0, 60.0, 420.0, 500.0, 200.0, kt, 300.0, kb, 24.0, 168.0, 336.0, 548.0, column, dy);
+    CHECK(column == doctest::Approx(140.0));
+    CHECK(dy == doctest::Approx(0.0));
+
+    // a card too wide for either side moves up, the shorter way that stays inside the region
+    column = 24.0;
+    flag_keep_clear(1.0, 200.0, 420.0, 500.0, kl, kt, kr, kb, 24.0, 168.0, 336.0, 548.0, column, dy);
+    CHECK(column == doctest::Approx(24.0));
+    CHECK(dy == doctest::Approx(kt - 500.0));
+    CHECK(off_keep(column, 1.0, 200.0, 420.0 + dy, 500.0 + dy));
+    CHECK(inside(column, 1.0, 200.0, 420.0 + dy, 500.0 + dy));
+    // and down when the way up leaves the region
+    column = 24.0;
+    flag_keep_clear(1.0, 200.0, 300.0, 440.0, kl, kt, kr, kb, 24.0, 290.0, 336.0, 660.0, column, dy);
+    CHECK(dy == doctest::Approx(kb - 300.0));
+    CHECK(off_keep(column, 1.0, 200.0, 300.0 + dy, 440.0 + dy));
 }

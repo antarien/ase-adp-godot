@@ -62,17 +62,26 @@ double flag_side(double x, double left, double right);
 double flag_fit(double column, double dir, double run, double left, double right);
 
 /**
- * The place of a flag that must not cover the place keep [keep_left, keep_right] x [keep_top, keep_bottom] (EXT_2
- * row 15: the fire flag keeps 16 lg off the resting stick, keep already grown by that distance). The bar runs `run`
- * from `column` towards `dir`, the flag spans `top` to `bottom`. A flag that does not overlap keep stays where it is
- * (`column` unchanged, `dy` 0). An overlapping flag moves sideways to the nearer of the two free places beside keep
- * that lie inside the region [room_left, room_right] (its bar ending at keep_left, or starting at keep_right); when
- * neither side holds the bar, it moves up or down, the shorter way that stays inside [room_top, room_bottom], and
- * `dy` says how far. Only a region too small for every one of the four keeps the flag where it stood.
+ * True when the segment from (`x0`, `y0`) to (`x1`, `y1`) runs through the inside of the rectangle [left, right] x
+ * [top, bottom]; a segment that only touches its edge or a corner does not (Liang-Barsky clipping).
  */
-void flag_keep_clear(double dir, double run, double top, double bottom, double keep_left, double keep_top,
+bool flag_segment_meets(double x0, double y0, double x1, double y1, double left, double top, double right,
+                        double bottom);
+
+/**
+ * The place of a whole flag that must not cover the place keep [keep_left, keep_right] x [keep_top, keep_bottom]
+ * (EXT_2 row 15: the fire flag keeps 16 lg off the resting stick, keep already grown by that distance). The flag is
+ * what UiFlag draws (R2.1): the leader from its anchor (`ax`, `ay`) at 45° to the bend at the bar's height `ey`, the
+ * bar from the bend to the far end of `run`, and the card from `ey + top_dy` to `ey + depth` over the bar, its
+ * column fitted into the region at the bend. The flag stands as it is when no part of it meets keep; else it takes,
+ * in this order, the other side at the same height, then above or below keep (the shorter way first, either side)
+ * inside the region [room_left, room_right] x [room_top, room_bottom], the first place where no part meets keep.
+ * When the anchor itself lies in keep, its leader starts there whatever the place, and the first place whose bar and
+ * card miss keep is taken. `dir`, `ey` and `column` come back as placed; nothing fits, they keep the flag as given.
+ */
+void flag_keep_clear(double ax, double ay, double run, double top_dy, double depth, double keep_left, double keep_top,
                      double keep_right, double keep_bottom, double room_left, double room_top, double room_right,
-                     double room_bottom, double& column, double& dy);
+                     double room_bottom, double& dir, double& ey, double& column);
 
 /**
  * How far a flag reaching from `top` down to `bottom` moves down (positive) or up (negative) so it never reaches

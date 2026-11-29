@@ -55,31 +55,65 @@ double flag_fit(double column, double dir, double run, double left, double right
     return ase::math::min(ase::math::max(column, left + run), right);
 }
 
-void flag_keep_clear(double dir, double run, double top, double bottom, double keep_left, double keep_top,
+bool flag_segment_meets(double x0, double y0, double x1, double y1, double left, double top, double right,
+                        double bottom) {
+    const double dx = x1 - x0;
+    const double dy = y1 - y0;
+    const double p[4] = {-dx, dx, -dy, dy};
+    const double q[4] = {x0 - left, right - x0, y0 - top, bottom - y0};
+    double enter = 0.0;
+    double leave = 1.0;
+    for (int side = 0; side < 4; ++side) {
+        if (p[side] == 0.0) {
+            if (q[side] <= 0.0) {
+                return false;  // parallel to this edge and on or outside it
+            }
+            continue;
+        }
+        const double at = q[side] / p[side];
+        if (p[side] < 0.0) {
+            enter = ase::math::max(enter, at);
+        } else {
+            leave = ase::math::min(leave, at);
+        }
+    }
+    return enter < leave;
+}
+
+void flag_keep_clear(double ax, double ay, double run, double top_dy, double depth, double keep_left, double keep_top,
                      double keep_right, double keep_bottom, double room_left, double room_top, double room_right,
-                     double room_bottom, double& column, double& dy) {
-    dy = 0.0;
-    const double start = dir > 0.0 ? column : column - run;  // the bar's left end, whichever side it opens to
-    const double end = start + run;
-    if (keep_right <= keep_left || keep_bottom <= keep_top || end <= keep_left || start >= keep_right ||
-        bottom <= keep_top || top >= keep_bottom) {
-        return;  // the flag stands beside, above or below keep, or keep has no area
+                     double room_bottom, double& dir, double& ey, double& column) {
+    if (keep_right <= keep_left || keep_bottom <= keep_top) {
+        return;  // keep has no area
     }
-    const double before = keep_left - run;  // the bar's left end when it ends at keep's left edge
-    const double after = keep_right;        // the bar's left end when it starts at keep's right edge
-    const bool before_fits = before >= room_left;
-    const bool after_fits = after + run <= room_right;
-    if (before_fits || after_fits) {
-        const double place = !after_fits || (before_fits && start - before <= after - start) ? before : after;
-        column = dir > 0.0 ? place : place + run;
-        return;
-    }
-    const double up = keep_top - bottom;    // negative: the flag's bottom on keep's top edge
-    const double down = keep_bottom - top;  // positive: the flag's top on keep's bottom edge
-    const bool up_fits = top + up >= room_top;
-    const bool down_fits = bottom + down <= room_bottom;
-    if (up_fits || down_fits) {
-        dy = !down_fits || (up_fits && -up <= down) ? up : down;
+    // whether the flag at height `at` towards `side` meets keep: its card, its bar and (with `leader`) its slant
+    const auto meets = [&](double at, double side, bool leader) {
+        const double bend = flag_bend(ax, ay, at, side);
+        const double from = flag_fit(bend, side, run, room_left, room_right);
+        const double end = from + side * run;
+        const double low = ase::math::min(from, end);
+        const double high = ase::math::max(from, end);
+        const bool card = high > keep_left && low < keep_right && at + depth > keep_top && at + top_dy < keep_bottom;
+        return card || flag_segment_meets(bend, at, end, at, keep_left, keep_top, keep_right, keep_bottom) ||
+               (leader && flag_segment_meets(ax, ay, bend, at, keep_left, keep_top, keep_right, keep_bottom));
+    };
+    const double up = keep_top - depth;      // the bar's height that puts the card's foot on keep's top edge
+    const double down = keep_bottom - top_dy;  // the bar's height that puts the card's head on keep's foot
+    const bool up_first = ey - up <= down - ey;
+    const double heights[3] = {ey, up_first ? up : down, up_first ? down : up};
+    const bool anchor_in = ax > keep_left && ax < keep_right && ay > keep_top && ay < keep_bottom;
+    for (const double at : heights) {
+        if (at + top_dy < room_top || at + depth > room_bottom) {
+            continue;  // this height leaves the region
+        }
+        for (const double side : {dir, -dir}) {
+            if (!meets(at, side, !anchor_in)) {
+                dir = side;
+                ey = at;
+                column = flag_fit(flag_bend(ax, ay, at, side), side, run, room_left, room_right);
+                return;
+            }
+        }
     }
 }
 
