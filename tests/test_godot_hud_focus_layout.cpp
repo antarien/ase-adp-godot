@@ -157,7 +157,9 @@ TEST_CASE("29.11. (Jan): every text of the card keeps 5 lg of ink from every lin
     const double data_fall = 0.217;
     const double display_rise = 0.908;  // BarlowCondensed-Medium, class t: labels, words, the forecast
     const double display_fall = 0.109;
-    const double gap = 2.5;             // 5 lg, 1 u = 2 lg
+    // 5 lg (1 u = 2 lg) plus the half screen pixel a text's baseline snaps by: 0.5 x 1280 / 1080 lg at the 1080 rows of
+    // the 9:16 window, 0.296 u (UiTextBlock lays its pen start on a whole screen pixel)
+    const double gap = 2.5 + 0.5 * 1280.0 / 1080.0 * 0.5;
 
     bool found = false;
     const double label = token(theme, "hud-focus-row-label-size", found);
@@ -193,8 +195,10 @@ TEST_CASE("29.11. (Jan): every text of the card keeps 5 lg of ink from every lin
     CHECK(line_top - text_foot >= gap);
     CHECK(source_top - line_foot >= gap);
     CHECK(step - value * data_rise > source_foot);  // the next row's ink starts below this row's source
-    // counter-check: the built stand (pips at 5, source 5 at 10) laid the source's ink onto the pips' foot
+    // counter-check: the built stand (pips at 5, source 5 at 10) laid the source's ink onto the pips' foot, and the
+    // bar at 4 kept 5 lg only before the snap
     CHECK(10.0 - 5.0 * data_rise - (5.0 + pip_h) < gap);
+    CHECK(4.0 - text_foot < gap);
 
     // the forecast: the label stands over the level line, the value under it; the line is hud-line wide
     const double line = token(theme, "hud-line", found);

@@ -15,6 +15,16 @@
  *                of sand, grass and dirt the ground mix port ptg.ground.mix.v1 named (mix_ground) and 1 in alpha; grass
  *                is the cover, dirt the bare soil, sand and rock their own colours, rock what the three leave to one.
  *                Alpha 0 - no mix record named the sample - keeps the cover as it was.
+ *              - THE LOOSENED SOIL PAINTS (PLAN_ASE_VIVARIUM_PHASE_06_HUD row N08): the global ground_loose carries the
+ *                looseness raster (terrain.loose.v1, one share 0..1 per point) GroundCrumbs::paint hands over, over the
+ *                world rectangle ground_loose_rect. The raster is read with linear filtering at a place moved by value
+ *                noise of ground_loose_grain.y metres, so its cells never show as squares; a second noise of
+ *                ground_loose_grain.x metres lifts and lowers the share, so a weathered chunk breaks into organic
+ *                patches instead of one flat spot; the patch fades in over ground_loose_shape.y above the floor
+ *                ground_loose_shape.x and takes the crumbly soil colour ground_loose_soil (grain of
+ *                ground_loose_grain.z metres) by ground_loose_shape.z plus ground_loose_shape.w times the share. It is
+ *                a layer of this material, so the lights, the soil water, the season and the snow fall on it as on
+ *                every other ground. Alpha 0 of ground_loose_soil - no raster stands - leaves the ground as it was.
  *              - THE GRID SHOWS THE SHAPE: thin lines along x and z at the distance of two height samples (the edges of
  *                the terrain cells), a stronger one every GODOT_GROUND_GRID_MAJOR cells, and contour lines every
  *                GODOT_GROUND_CONTOUR_M of height, so slopes, the levelled disc and the banks of the bed read as relief.
@@ -41,7 +51,7 @@
  * @usecase    usecase:100387 - view the plant
  * @actor      Plant Keeper (PLNTKEEPER)
  * @created     2026-11-11
- * @modified    2026-11-12
+ * @modified    2026-11-29
  * @version     00.00.01.00002
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -88,6 +98,13 @@ global uniform vec3 ground_rows;
 // takes it in ground_season_color, the bare soil and the banks take ground_snow.rgb by ground_snow.a; the bed of the
 // brook stays under its water. Alpha 0 when it does not snow.
 global uniform vec4 ground_snow;
+// THE LOOSENED SOIL PAINTS (row N08): GroundCrumbs::paint sets these whenever the looseness raster or its measures
+// change; ground_loose_soil.a 0 (the default) paints nothing.
+global uniform sampler2D ground_loose;
+global uniform vec4 ground_loose_rect;
+global uniform vec4 ground_loose_soil;
+global uniform vec4 ground_loose_shape;
+global uniform vec3 ground_loose_grain;
 instance uniform float soil_rel = -1.0;
 varying vec3 world_pos;
 varying vec3 world_normal;
@@ -126,6 +143,21 @@ void fragment() {
     vec3 color = mix(cover, soil, smoothstep(slope_bank * 0.5, slope_bank, slope));
     color = mix(color, bank, smoothstep(slope_steep * 0.7, slope_steep, slope));
     color = mix(color, soil, COLOR.r);
+    float loosened = 0.0;
+    if (ground_loose_soil.a > 0.5 && ground_loose_rect.z > 0.0 && ground_loose_rect.w > 0.0) {
+        vec2 warp = vec2(grain_at(world_pos.xz / ground_loose_grain.y + 17.0),
+                         grain_at(world_pos.xz / ground_loose_grain.y + 51.0)) - 0.5;
+        vec2 at = (world_pos.xz + warp * ground_loose_grain.y - ground_loose_rect.xy) / ground_loose_rect.zw;
+        vec2 rim = smoothstep(vec2(0.0), vec2(0.02), at) * (1.0 - smoothstep(vec2(0.98), vec2(1.0), at));
+        float share = texture(ground_loose, clamp(at, 0.0, 1.0)).r * rim.x * rim.y;
+        float patches = grain_at(world_pos.xz / ground_loose_grain.x) * 0.7 + grain_at(world_pos.xz / ground_loose_grain.x * 2.3 + 5.0) * 0.3;
+        float lifted = share * mix(0.4, 1.6, patches);
+        float shown = smoothstep(ground_loose_shape.x, ground_loose_shape.x + ground_loose_shape.y, lifted);
+        loosened = clamp(ground_loose_shape.z + ground_loose_shape.w * share, 0.0, 1.0) * shown;
+        float crumbs = grain_at(world_pos.xz / ground_loose_grain.z) * 0.6 + grain_at(world_pos.xz / ground_loose_grain.z * 2.7 + 9.0) * 0.4;
+        vec3 loose = mix(ground_loose_soil.rgb, ground_snow.rgb, ground_snow.a) * mix(0.7, 1.3, crumbs);
+        color = mix(color, loose, loosened);
+    }
     color = mix(color, bed, COLOR.g);
     if (soil_rel >= 0.0) {
         color *= mix(1.0, wet_shade, clamp(soil_rel, 0.0, 1.0));
@@ -141,7 +173,7 @@ void fragment() {
     float depth = pow(row, 1.0 / max(ground_rows.z, 0.00001));
     float horizon = clamp(ground_horizon_share * (1.0 - depth), 0.0, 1.0);
     ALBEDO = mix(color, grid_color.rgb, lines) * (ground_depth.x + ground_depth.y * depth) * (1.0 - horizon);
-    ROUGHNESS = ground_roughness;
+    ROUGHNESS = mix(ground_roughness, 1.0, loosened);
     vec3 dither = fract(vec3(dot(vec2(171.0, 231.0), FRAGCOORD.xy)) / vec3(103.0, 71.0, 97.0)) - 0.5;
     EMISSION = (dither * frame_step + ground_horizon_color.rgb * horizon) / max(scene_lift, 1.0);
 }
