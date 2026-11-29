@@ -181,6 +181,24 @@ void VivariumView::bridge_signs(HudGameState& game, SignMarkerFrame& signs, cons
             signs.taken.push_back(arc);
         }
     }
+    // the context parts: what the mode shows besides the static ones, then the figure's own while they stand — its
+    // focus with the comb soul.mode while open, and the rim warning at the head bar's end while the rim holds it
+    VivariumHudPlaces::context_places(hud_state_.hud_, signs.taken);
+    if (controls.led_known && controls.focus_open) {
+        ::godot::Rect2 reach;
+        if (controls.focus.reach_place(reach)) {
+            signs.taken.push_back(reach);
+        }
+        ::godot::Rect2 comb;
+        if (controls.focus.comb_place(comb)) {
+            signs.taken.push_back(comb);
+        }
+    }
+    if ((figure_state_.figure_edge_shown_ || figure_state_.figure_bound_shown_) && controls.edge_word_width > 0.0) {
+        const float wide = static_cast<float>(controls.edge_word_width);
+        const float tall = static_cast<float>(controls.edge_size);
+        signs.taken.push_back(::godot::Rect2(controls.edge_at.x - wide, controls.edge_at.y - tall, wide, tall));
+    }
 
     const bool dead = patch != nullptr && patch->dead;
     // The stage marks of the patch record against ase-plant's stage codes (usecase:101635, D2455): a stand stands

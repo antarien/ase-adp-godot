@@ -95,6 +95,7 @@ struct VivariumFigureControls {
     UiTextBlock      stick_word;                 // figure.stick_rest: under the resting ring
     ::godot::Vector2 edge_at;                    // hud_figure_edge_x/_y: the right end of the rim warning's baseline
     double           edge_size = 0.0;            // hud_figure_edge_size: its font size, mockup units
+    double           edge_word_width = 0.0;      // the rim warning's advance as last drawn, mockup units (0: not drawn)
     ::godot::Color   edge_ink;                   // FIGURE_AREA_EDGE: the warning that the figure stands on the rim
     UiTextBlock      edge_word;                  // figure.edge: RAND DES AREALS in the head bar, while the rim holds it
     int64_t          stick_finger = NO_FINGER;   // the finger on the stick

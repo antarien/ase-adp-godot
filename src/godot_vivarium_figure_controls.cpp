@@ -262,6 +262,7 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
         rim.opacity = 1.0;
         rim.still = hud_state_.hud_still_;
         controls.edge_word.draw(pen, hud_state_.hud_frame_, rim);
+        controls.edge_word_width = controls.edge_word.width(pen, hud_state_.hud_frame_, controls.edge_size);
     }
 
     // THE FIGURE OF THIS FRAME: its place as the body port reported it, its height as the scene measured its node

@@ -103,4 +103,11 @@ void SurvivalView::state_places(std::vector<::godot::Rect2>& out) const {
     states_.places(out);
 }
 
+void SurvivalView::warmth_places(std::vector<::godot::Rect2>& out) const {
+    ::godot::Rect2 card;
+    if (warmth_.place(card)) {
+        out.push_back(card);
+    }
+}
+
 }  // namespace ase::adp::godot

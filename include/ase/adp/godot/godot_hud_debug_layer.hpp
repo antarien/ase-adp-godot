@@ -199,6 +199,9 @@ public:
      *  misses every chip stops there (the mockup's drawer rect carries no act), and draw() paints the same rect. */
     bool drawer_place(const DebugLayerFrame& now, ::godot::Rect2& out) const;
 
+    /** The handle the closed drawer shows (in mockup units), the rect draw() rounds and hit() asks. */
+    const ::godot::Rect2& handle() const { return handle_; }
+
 private:
     /** The open drawer's tabs and body for `now`, in `out` (godot_hud_debug_layer_lay.cpp); false with the reason. */
     bool lay(const VivariumDebug& debug, const DebugLayerFrame& now, DebugLayerBody& out, std::string& failed) const;

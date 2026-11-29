@@ -392,6 +392,28 @@ void BagWindow::close_places(::godot::Rect2& pack, bool& pack_drawn, ::godot::Re
     pouch_drawn = pouch_drawn_;
 }
 
+void BagWindow::body_places(std::vector<::godot::Rect2>& out) const {
+    const auto boxes = [&out](const std::vector<UiSvgOutline>& outlines) {
+        for (const UiSvgOutline& outline : outlines) {
+            if (outline.points.is_empty()) {
+                continue;
+            }
+            ::godot::Rect2 box(outline.points[0], ::godot::Vector2());
+            for (const ::godot::Vector2& point : outline.points) {
+                box = box.expand(point);
+            }
+            out.push_back(box);
+        }
+    };
+    if (pack_drawn_) {
+        boxes(pack_flap_);
+        boxes(pack_body_);
+    }
+    if (pouch_drawn_) {
+        boxes(pouch_body_);
+    }
+}
+
 void BagWindow::grip_places(::godot::Rect2& pack, bool& pack_drawn, ::godot::Rect2& pouch, bool& pouch_drawn) const {
     const BagWindowPouchSize& s = look_.pouch;
     pouch = ::godot::Rect2(pouch_at_ + at(s.grip_dx, s.grip_dy), at(s.w - s.grip_shrink_w, s.grip_h));

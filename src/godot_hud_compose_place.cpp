@@ -364,6 +364,19 @@ void VivariumHudPlaces::static_places(const VivariumHud& hud, std::vector<::godo
             out.push_back(holster.second);
         }
     }
+    // the debug layer while the debug view shows it: the handle of the closed drawer, the body of the open one
+    if (hud.shows(VivariumHud::LAYER_DEBUG)) {
+        DebugLayerFrame drawer;
+        drawer.open = hud.drawer_open_;
+        drawer.tab = hud.debug_tab_;
+        drawer.reach = hud.cover_;
+        ::godot::Rect2 body;
+        out.push_back(hud.debug_.drawer_place(drawer, body) ? body : hud.debug_.handle());
+    }
+    // the body card CONFORTO over the heat row while it shows
+    if (hud.shows(VivariumHud::LAYER_BODY)) {
+        hud.survival_.warmth_places(out);
+    }
     // the band switch in the gap of the dividers over the hand, while there is a bar to turn to
     ::godot::Rect2 band_switch;
     bool switch_hidden = true;
@@ -377,6 +390,74 @@ void VivariumHudPlaces::static_places(const VivariumHud& hud, std::vector<::godo
     for (const ActivityBarPlace& bar : bars) {
         out.push_back(::godot::Rect2(static_cast<float>(bar.x), static_cast<float>(bar.y), static_cast<float>(bar.w),
                                      static_cast<float>(bar.h)));
+    }
+}
+
+void VivariumHudPlaces::context_places(const VivariumHud& hud, std::vector<::godot::Rect2>& out) {
+    // the fan's chips and the focus ring while the focus shows
+    std::vector<ActionFanPlace> fan;
+    fan_places(hud, fan);
+    for (const ActionFanPlace& chip : fan) {
+        out.push_back(chip.rect);
+    }
+    ::godot::Rect2 ring;
+    bool hidden = true;
+    focus_place(hud, ring, hidden);
+    if (!hidden) {
+        out.push_back(ring);
+    }
+    // the cut marks of the mode prune and the rows of the tool place of the mode rack
+    std::vector<PruneMarkPlace> cuts;
+    std::vector<RackToolPlace> rows;
+    mode_places(hud, cuts, rows);
+    for (const PruneMarkPlace& cut : cuts) {
+        out.push_back(cut.rect);
+    }
+    for (const RackToolPlace& row : rows) {
+        out.push_back(row.hit);
+    }
+    // the events of the trail while the mode arrive shows it
+    std::vector<SignMarkerPlace> events;
+    event_places(hud, events);
+    for (const SignMarkerPlace& event : events) {
+        out.push_back(event.rect);
+    }
+    // the ring of the mode sys and its close target
+    ::godot::Rect2 foot;
+    bool foot_hidden = true;
+    ::godot::Rect2 hold;
+    bool hold_hidden = true;
+    ::godot::Rect2 close;
+    system_places(hud, foot, foot_hidden, hold, hold_hidden, close);
+    if (!hold_hidden) {
+        out.push_back(hold);
+        out.push_back(close);
+    }
+    // the open windows: their outlines, their crosses and their grips
+    if (hud.shows(VivariumHud::LAYER_INVENTORY)) {
+        hud.window_.body_places(out);
+        std::vector<BagThingPlace> pack;
+        std::vector<BagThingPlace> pouch;
+        ::godot::Rect2 pack_close;
+        ::godot::Rect2 pouch_close;
+        bool pack_hidden = true;
+        bool pouch_hidden = true;
+        window_places(hud, pack, pouch, pack_close, pack_hidden, pouch_close, pouch_hidden);
+        if (!pack_hidden) {
+            out.push_back(pack_close);
+        }
+        if (!pouch_hidden) {
+            out.push_back(pouch_close);
+        }
+        ::godot::Rect2 pack_grip;
+        ::godot::Rect2 pouch_grip;
+        grip_places(hud, pack_grip, pack_hidden, pouch_grip, pouch_hidden);
+        if (!pack_hidden) {
+            out.push_back(pack_grip);
+        }
+        if (!pouch_hidden) {
+            out.push_back(pouch_grip);
+        }
     }
 }
 

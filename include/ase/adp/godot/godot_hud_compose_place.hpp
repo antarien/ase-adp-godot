@@ -133,6 +133,14 @@ struct VivariumHudPlaces {
      */
     static void static_places(const VivariumHud& hud, std::vector<::godot::Rect2>& out);
 
+    /**
+     * Appends the context parts the mode shows this frame, each as the rect its block draws or hit-tests: the fan's
+     * chips and the focus ring, the cut marks and the tool place's rows, the trail's events, the ring of the mode sys
+     * with its close target, and the open windows with their crosses and grips. A weather sign stands only on free
+     * area, so none of them lies under it either (EXT_2 rule "Kontextabhängiges nur auf freier Fläche").
+     */
+    static void context_places(const VivariumHud& hud, std::vector<::godot::Rect2>& out);
+
 private:
     /** The part of a world place (mockup units) a tap reaches: on the surface, above the open drawer and beside the
      *  fan's chips, the focus ring and the signs' markers, which hit() asks before the world; empty when none is. */

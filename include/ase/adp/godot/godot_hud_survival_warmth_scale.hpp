@@ -57,6 +57,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 
 #include <string>
@@ -76,6 +77,10 @@ public:
 
     /** Draws the scale under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still);
+
+    /** The box of the card while it shows, mockup units: from the word over the scale down to the heat row, from the
+     *  scale's left end to the leader's foot at the rail; false while hidden. */
+    bool place(::godot::Rect2& out) const;
 
 private:
     /** The x of `degrees` on the scale: left + degrees / span * (right - left), the mockup's t2x. */

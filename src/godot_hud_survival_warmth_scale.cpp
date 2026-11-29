@@ -29,6 +29,7 @@
 #include <ase/math/math.hpp>
 
 #include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
 namespace ase::adp::godot {
@@ -227,6 +228,22 @@ void SurvivalWarmthScale::draw(UiPen& canvas, const ::godot::Transform2D& frame,
     word.elapsed = elapsed;
     word.still = still;
     label_.draw(canvas, frame, word);
+}
+
+bool SurvivalWarmthScale::place(::godot::Rect2& out) const {
+    if (theme_ == nullptr || !shown_) {
+        return false;
+    }
+    // from the word's cap over the scale down to the bounds under it and the leader's foot on the heat row; from the
+    // scale's left end to the leader's foot at the rail
+    const double scale_y = row_y_ - rise_;
+    const double top = scale_y - label_dy_ - label_size_;
+    const double bottom = ase::math::max(row_y_, scale_y + tick_dy_);
+    const double left = ase::math::min(left_, leader_x_);
+    const double right = ase::math::max(right_, leader_x_);
+    out = ::godot::Rect2(static_cast<float>(left), static_cast<float>(top), static_cast<float>(right - left),
+                         static_cast<float>(bottom - top));
+    return true;
 }
 
 }  // namespace ase::adp::godot

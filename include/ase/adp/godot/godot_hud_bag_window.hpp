@@ -162,6 +162,10 @@ public:
      */
     void grip_places(::godot::Rect2& pack, bool& pack_drawn, ::godot::Rect2& pouch, bool& pouch_drawn) const;
 
+    /** Appends the box of every window outline as last drawn (the pack's flap and body, the pouch's body): the parts
+     *  a world sign never covers while a window stands open (EXT_2 row 511). */
+    void body_places(std::vector<::godot::Rect2>& out) const;
+
     /** Where each thing was last drawn, the pack's then the pouch's (the mockup's POS). */
     const std::vector<BagThingPlace>& pack_places() const { return pack_places_; }
     const std::vector<BagThingPlace>& pouch_places() const { return pouch_places_; }
