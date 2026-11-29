@@ -73,6 +73,9 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-activitybars-test The activity bars (MIG_ASE_SKILL_RSM B5, usecase:101305): the youngest slice left, at
                               most twenty, a slice without a number left out, the height clamped, the lit sum, the
                               strip and the bar a touch chooses. Pure computation.
+  ase-adp-godot-jumpeclipse-test The landing of an eclipse jump (D2256, usecase:101120): standing on its eclipse,
+                              searching on to ase-ephemeris' next prediction up to debug.eclipse_hops, the end as
+                              no_eclipse, solar or lunar prediction by the range. Pure computation.
   ase-adp-godot-stand-test   Soil water and condition of a patch for its materials (03.2). Pure.
   ase-adp-godot-binding-test  bind_assets against a test manifest, stand-in colours (03.2). Pure.
   ase-adp-godot-ground-test   build_ground, mark_ground (levelled disc, brook bed) and the uniforms of
@@ -181,7 +184,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure camera cap l
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground figlayout figswitch figzoom bagstate prunemarks debuggate waterfire flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground figlayout figswitch figzoom bagstate prunemarks debuggate waterfire flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -280,6 +283,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_activity_art.cpp)  # usecase:101440 grow the interface with skills, MIG_ASE_SKILL_RSM B7: the thirteen activity symbols
     elseif(_adp_godot_pure_test STREQUAL "activitybars")
         set(_adp_godot_pure_source test_godot_hud_activity_bars.cpp)  # usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5: the order, the places and the hit of the activity bars
+    elseif(_adp_godot_pure_test STREQUAL "jumpeclipse")
+        set(_adp_godot_pure_source test_godot_jump_eclipse.cpp)  # usecase:101120 clock the growth cycle, D2256: an eclipse jump stands, searches on to the next prediction or ends as no_eclipse
     else()
         set(_adp_godot_pure_source test_godot_asset_showcase.cpp)
     endif()

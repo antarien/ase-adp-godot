@@ -61,8 +61,8 @@
  * @usecase     usecase:100390 - return to the garden
  * @actor       Growth Clock Controller (GROWCLOCON), Plant Keeper (PLNTKEEPER)
  * @created     2026-11-07
- * @modified    2026-11-19
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-29
+ * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -71,6 +71,7 @@
 
 #include <ase/adp/godot/arc/types.hpp>
 #include <ase/adp/godot/godot_hud_arc_pure.hpp>
+#include <ase/adp/godot/godot_vivarium_jump_eclipse_pure.hpp>
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/hud/log/types.hpp>
@@ -361,23 +362,20 @@ void VivariumView::follow_debug() {
         // THE LANDING OF AN ECLIPSE JUMP: the eclipse record ase-ephemeris shows at its predicted maximum.
         const VivariumSkyView& sky = resources_.get_sky();
         const VivariumEclipseView& eclipse = sky.eclipse[0];
-        const bool standing = sky.known && sky.eclipses > 0u &&
-                              eclipse.kind >= static_cast<double>(jump.eclipse_low) &&
-                              eclipse.kind <= static_cast<double>(jump.eclipse_high);
         // THE SEARCH ON (D2256): a kind without an eclipse inside ase-ephemeris' horizon carries the end of the
         // horizon, and a reader that jumps by it searches on from there (CAUSA_ASE_EPHEMERIS,
         // EphemerisEclNextSystem). Without the eclipse standing, the jump takes ase-ephemeris' prediction made at
         // the new time and writes the clock there once more, up to debug.eclipse_hops times; the times stay
-        // ase-ephemeris' and the view computes no orbit. Every landing without the eclipse is noted, so a
-        // prediction that misses its own eclipse stays visible as ase-ephemeris' finding.
-        const bool solar = jump.eclipse_high <= GODOT_ECLIPSE_SOLAR_MAX;
-        double predicted_h = GODOT_HOUR_NONE;
-        if (sky.known && sky.eclipse_nexts > 0u) {
-            predicted_h = solar ? sky.eclipse_next[0].next_solar : sky.eclipse_next[0].next_lunar;
-        }
+        // ase-ephemeris' and the view computes no orbit (eclipse_jump_step, godot_vivarium_jump_eclipse_pure.cpp,
+        // host test ase-adp-godot-jumpeclipse-test). Every landing without the eclipse is noted, so a prediction
+        // that misses its own eclipse stays visible as ase-ephemeris' finding.
+        const EclipseJumpStep step =
+            eclipse_jump_step(sky, jump.eclipse_low, jump.eclipse_high, jump.hops, debug_.eclipse_hops);
+        const bool standing = step.standing;
+        const double predicted_h = step.predicted_h;
         const ::godot::String kinds_word = "eclipse=" + ::godot::String::num_uint64(jump.eclipse_low) + ".." +
                                            ::godot::String::num_uint64(jump.eclipse_high);
-        if (!standing && jump.hops < debug_.eclipse_hops && predicted_h > 0.0) {
+        if (step.search_on) {
             VivariumJump next;
             next.running = true;
             next.button = jump.button;
