@@ -148,9 +148,24 @@ void activity_band_step(const ActivityBandInput& in, double hold_seconds, Activi
     const bool quiet = in.wall - state.changed >= hold_seconds;  // the bars stood still for the hold before this frame
     state.seen = true;
     state.sign = in.sign;
+    if (in.inventory_empty) {
+        // EXT_2 row 19: the row of the inventory stands only with content or something to take; without, the bars
+        state.shows = GODOT_RSM_BAND_BARS;
+        state.pinned = false;
+        state.changed = changed ? in.wall : state.changed;
+        return;
+    }
     if (in.count == 0u) {
         state.shows = GODOT_RSM_BAND_SLOTS;  // no bar: nothing to show but the slots, the switch has nothing to turn to
         state.pinned = false;
+        return;
+    }
+    if (in.time_under && !in.needs_slots) {
+        // EXT_2 row 19: a skill in its time under condition shows the bars and hides the slots; the inventory in use
+        // still takes the band, since a dragged thing needs a slot to land in
+        state.shows = GODOT_RSM_BAND_BARS;
+        state.pinned = false;
+        state.changed = changed ? in.wall : state.changed;
         return;
     }
     if (in.toggled) {

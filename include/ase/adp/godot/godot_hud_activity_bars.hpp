@@ -24,7 +24,11 @@
  *              inventory in use (the pack open, a thing dragged) turns it to the slots at once. The switch turns it to
  *              the other content and pins it there: the timer then turns it no more, the inventory in use still turns
  *              pinned bars to the slots, and a change after a quiet hold turns pinned slots to the bars again, since a
- *              new skilling begins. Without a bar the band shows the slots.
+ *              new skilling begins. Without a bar the band shows the slots. THE ROW OF THE INVENTORY ONLY WITH CONTENT
+ *              (EXT_2 row 19, Jan 27.11. 19:38): while nothing lies in hand, belt, pack or pouch and nothing on the
+ *              ground can be taken, the band shows the bars and the slots are hidden, with a bar or without; while a
+ *              learning entry runs its time under condition (TUC, the skill rings), the bars stand and the slots are
+ *              hidden, unless the inventory is in use. The timer of the bars stays as it is.
  *
  *              NO GODOT TYPE, so the host tests drive it with any set of slices. ActivityBars
  *              (godot_hud_activity_bars_draw.hpp) draws it.
@@ -114,6 +118,8 @@ struct ActivityBandInput {
     size_t count = 0u;          // the bars of this frame, after activity_bars_order
     bool needs_slots = false;   // the pack stands open or a thing is dragged: the inventory is in use
     bool toggled = false;       // the switch was tapped since the last frame
+    bool inventory_empty = false;  // nothing in hand, belt, pack or pouch, nothing to take: the slots stay hidden
+    bool time_under = false;    // a learning entry runs its time under condition: the bars stand (EXT_2 row 19)
 };
 
 /** The sign of the bars `ordered`: their ids and quantities, never their age, which grows every frame. */

@@ -183,7 +183,8 @@ bool ActivityBars::bind(const UiTheme& theme, const ::godot::Dictionary& root, s
     return true;
 }
 
-void ActivityBars::step(const std::vector<ActivityBar>& bars, double wall, bool needs_slots) {
+void ActivityBars::step(const std::vector<ActivityBar>& bars, double wall, bool needs_slots, bool inventory_empty,
+                        bool time_under) {
     activity_bars_order(bars, GODOT_RSM_BARS_MAX, ordered_);
     ActivityBandInput in;
     in.wall = wall;
@@ -191,6 +192,8 @@ void ActivityBars::step(const std::vector<ActivityBar>& bars, double wall, bool 
     in.count = ordered_.size();
     in.needs_slots = needs_slots;
     in.toggled = toggled_;
+    in.inventory_empty = inventory_empty;
+    in.time_under = time_under;
     activity_band_step(in, GODOT_RSM_BAND_HOLD_SECONDS, band_);
     toggled_ = false;
 }

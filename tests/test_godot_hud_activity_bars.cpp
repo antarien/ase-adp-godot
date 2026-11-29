@@ -11,7 +11,9 @@
  *              row widened by the pad, and a touch chooses the column under it, beyond the ends the first or the last.
  *              The unit knows no action code: the domain of a code is data (hud.bars of vivarium_start.json), so the
  *              codes of one case here are numbers no BDI_CONST_ACTION_* carries, on purpose, and the unit answers alike
- *              (as the arc test numbers the calendar's codes in an order of their own).
+ *              (as the arc test numbers the calendar's codes in an order of their own). PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2
+ *              row 19: the row of the inventory stands only with content or something to take, and a time under
+ *              condition keeps the bars up (activity_band_step, ActivityBandInput inventory_empty and time_under).
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -19,7 +21,7 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.02.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -292,6 +294,55 @@ TEST_CASE("activity band: the switch yields to a verb chip over it, never to one
     CHECK_FALSE(activity_switch_covered(toggle, {ActivityRect{170.0, 540.0, 0.0, 0.0}}));    // an empty rect
     CHECK(activity_switch_covered(toggle, {ActivityRect{110.0, 560.0, 25.0, 25.0}, ActivityRect{190.0, 545.0, 25.0, 25.0}}));
     CHECK_FALSE(activity_switch_covered(ActivityRect{}, {ActivityRect{167.5, 528.0, 25.0, 25.0}}));  // no switch drawn
+}
+
+TEST_CASE("EXT_2 row 19: the row of the inventory stands only with content; a time under condition keeps the bars") {
+    const auto frame = [](ActivityBandState& state, double wall, uint64_t sign, size_t count, bool needs_slots,
+                          bool toggled, bool inventory_empty, bool time_under) {
+        ActivityBandInput in;
+        in.wall = wall;
+        in.sign = sign;
+        in.count = count;
+        in.needs_slots = needs_slots;
+        in.toggled = toggled;
+        in.inventory_empty = inventory_empty;
+        in.time_under = time_under;
+        activity_band_step(in, GODOT_RSM_BAND_HOLD_SECONDS, state);
+    };
+    // nothing carried, nothing to take: the bars, with a bar and without, and the switch turns them no more
+    ActivityBandState empty;
+    frame(empty, 0.0, 1u, 0u, false, false, true, false);
+    CHECK(empty.shows == GODOT_RSM_BAND_BARS);
+    frame(empty, 20.0, 1u, 2u, false, true, true, false);
+    CHECK(empty.shows == GODOT_RSM_BAND_BARS);
+    CHECK_FALSE(empty.pinned);
+    // counter-check: the same frames with something in the inventory keep the rule of 2026-11-25, the slots first
+    ActivityBandState holding;
+    frame(holding, 0.0, 1u, 0u, false, false, false, false);
+    CHECK(holding.shows == GODOT_RSM_BAND_SLOTS);
+    // a thing comes into reach after the bars stood quiet: the slots return as the timer says
+    frame(empty, 40.0, 1u, 2u, false, false, false, false);
+    CHECK(empty.shows == GODOT_RSM_BAND_SLOTS);
+
+    // a time under condition: the bars stand past the hold of 10 s and the switch turns them no more
+    ActivityBandState under;
+    frame(under, 0.0, 1u, 2u, false, false, false, true);
+    CHECK(under.shows == GODOT_RSM_BAND_BARS);
+    frame(under, 30.0, 1u, 2u, false, true, false, true);
+    CHECK(under.shows == GODOT_RSM_BAND_BARS);
+    // the inventory in use still takes the band, a dragged thing needs a slot to land in
+    frame(under, 31.0, 1u, 2u, true, false, false, true);
+    CHECK(under.shows == GODOT_RSM_BAND_SLOTS);
+    // without a bar there is nothing to keep up
+    ActivityBandState bare;
+    frame(bare, 0.0, 1u, 0u, false, false, false, true);
+    CHECK(bare.shows == GODOT_RSM_BAND_SLOTS);
+    // counter-check: without the time under condition the same quiet bars give the band back to the slots
+    ActivityBandState quiet;
+    frame(quiet, 0.0, 1u, 2u, false, false, false, false);
+    frame(quiet, 0.5, 2u, 2u, false, false, false, false);
+    frame(quiet, 30.0, 2u, 2u, false, false, false, false);
+    CHECK(quiet.shows == GODOT_RSM_BAND_SLOTS);
 }
 
 }  // namespace ase::adp::godot

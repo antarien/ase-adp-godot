@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-20
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -59,10 +59,14 @@ bool SurvivalSpoilRing::bind(const UiTheme& theme, std::string& failed) {
         failed = "DOMAIN_GROUND";
         return false;
     }
+    if (!theme.color("DOMAIN_ALERT", alert_)) {
+        failed = "DOMAIN_ALERT";
+        return false;
+    }
     if (!read_token(theme, "hud_survival_food_centre_x", centre_x_, failed) ||
         !read_token(theme, "hud_survival_food_centre_y", centre_y_, failed) ||
         !read_token(theme, "hud_survival_food_radius", radius_, failed) ||
-        !read_token(theme, "hud_survival_food_line", line_, failed) ||
+        !read_token(theme, "hud_focus_arc_width", line_, failed) ||
         !read_token(theme, "hud_survival_food_word_x", word_x_, failed) ||
         !read_token(theme, "hud_survival_food_word_y", word_y_, failed) ||
         !read_token(theme, "hud_survival_food_word_size", word_size_, failed)) {
@@ -104,12 +108,13 @@ void SurvivalSpoilRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, d
     canvas.draw_set_transform_matrix(frame);
 
     // a = st.food * 2π; M cx (cy - r) A r r 0 large 1 x y: from the top, clockwise, over the spoiled share of a
-    // turn, stroke DOM.ground at stroke-width 1.4, no fill, the group's fade on the stroke.
+    // turn, no fill, the group's fade on the stroke; red and as thick as the FocusRing's arcs (EXT_2 row 19b,
+    // Jan 27.11. 18:08), where the mockup stroked DOM.ground at 1.4.
     UiArcStyle style;
     style.opacity = share;
     style.round_cap = false;
     style.drawn = 1.0;
-    ring_.arc(canvas, at(centre_x_, centre_y_), radius_, 0.0, spoil_ * GODOT_RING_TURN_DEG, ground_, line_, style);
+    ring_.arc(canvas, at(centre_x_, centre_y_), radius_, 0.0, spoil_ * GODOT_RING_TURN_DEG, alert_, line_, style);
     // the ring keeps the square of its whole turn, grown by half its stroke: the arc grows within it with the spoil
     drawn_.push_back(::godot::Rect2(at(centre_x_ - radius_, centre_y_ - radius_), at(radius_ + radius_, radius_ + radius_))
                          .grow(static_cast<float>(line_ * GODOT_HALF)));

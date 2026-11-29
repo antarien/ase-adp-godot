@@ -27,7 +27,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-28
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.01.00001 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -134,6 +134,10 @@ bool VivariumHud::act(const VivariumHudHit& hit, const ::godot::Vector2& point, 
         }
         set_mode(MODE_SIGN);
         open_sign_ = spec.signs[hit.index].name;
+        // EXT_2 row 142, R1.2: the sign's reading is the one open flag; the pack closes, the pouch with it
+        if (window_.pack_open()) {
+            window_.toggle_pack();
+        }
     } else if (same(a, ACT_TREE)) {
         set_mode(MODE_FOCUS);
     } else if (same(a, GODOT_HUD_ACT_REST) || same(a, ACT_FOCUS)) {
@@ -165,6 +169,10 @@ bool VivariumHud::act(const VivariumHudHit& hit, const ::godot::Vector2& point, 
         // The mockup's case 'bag': the pack opens or closes, the pouch with it, and the choice is dropped (S.sel=null).
         pack_.tap(window_);
         selected_.clear();
+        // EXT_2 row 142, R1.2: the opened window is the one open flag, a sign's open reading closes with it
+        if (window_.pack_open() && mode_ == MODE_SIGN) {
+            set_mode(GODOT_HUD_MODE_REST);
+        }
     } else if (same(a, GODOT_HUD_ACT_POUCH_CLOSE)) {
         window_.close_pouch();
     } else if (same(a, ACT_TRUNK)) {

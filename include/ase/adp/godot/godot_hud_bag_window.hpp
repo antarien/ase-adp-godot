@@ -50,7 +50,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -109,6 +109,10 @@ struct BagWindowDrop {
 /** The leather pack and the linen pouch opened. */
 class BagWindow {
 public:
+    // The view mark of hud.modes.hides while the pack or the pouch stands open: every other flag closes, only the
+    // pictograms stay (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 row 142, rule R1.6).
+    static constexpr const char* MARK_OPEN = "bag_open";
+
     /** Binds measures, colours, words, the cross and both containers; false with the missing name in `failed`. */
     bool bind(const UiTheme& theme, std::string& failed);
 

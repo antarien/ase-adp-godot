@@ -91,8 +91,11 @@ public:
     bool bind(const UiTheme& theme, const ::godot::Dictionary& root, std::string& failed);
 
     /** Turns the band for this frame (activity_band_step): the bars of `bars` at the wall seconds `wall`, the
-     *  inventory in use where `needs_slots`, and the switch where toggle() was called since the last step. */
-    void step(const std::vector<ActivityBar>& bars, double wall, bool needs_slots);
+     *  inventory in use where `needs_slots`, the inventory without content and without anything to take where
+     *  `inventory_empty`, a skill in its time under condition where `time_under` (EXT_2 row 19), and the switch where
+     *  toggle() was called since the last step. */
+    void step(const std::vector<ActivityBar>& bars, double wall, bool needs_slots, bool inventory_empty,
+              bool time_under);
 
     /** The switch was tapped: the next step() turns the band to the other content and holds it there. */
     void toggle();

@@ -22,7 +22,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-25
+ * @modified    2026-11-29
  * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -66,7 +66,7 @@ inline HudContextSpec vivarium_spec() {
           "prune_marks", "reticle", "inventory"}},
     };
     spec.over = {{"debug", {"debug_on"}}, {"drag", {"dragging"}}};
-    spec.hides = {{"inventory", {"debug_on", "drawer_open"}}};
+    spec.hides = {{"inventory", {"debug_on", "drawer_open"}}, {"body", {"bag_open"}}, {"sign_open", {"bag_open"}}};
     spec.start = "arrive";
     spec.sign_lost = "rest";
     spec.tool_lost = "focus";

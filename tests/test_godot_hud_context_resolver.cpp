@@ -18,7 +18,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-25
+ * @modified    2026-11-29
  * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -198,6 +198,30 @@ TEST_CASE("hud context resolver: debug draws over every mode, the open drawer hi
     CHECK(shown.layers == Names{"ground_rows", "band", "sky", "drag"});
 }
 
+// EXT_2 row 142 (Jan 27.11. 19:46): while a bag window stands open every other flag closes, only the pictograms stay.
+TEST_CASE("hud context resolver: an open bag window closes the body's flags and a sign's open reading") {
+    const ContextResolver resolver = ready_resolver();
+    HudShown shown;
+    std::string failed;
+
+    HudGameState state = state_in("rest");
+    REQUIRE(resolver.resolve(state, shown, failed));
+    CHECK(shown.layers == Names{"ground_rows", "band", "rail", "body", "markers", "inventory"});
+    state.marks = {"bag_open"};
+    REQUIRE(resolver.resolve(state, shown, failed));
+    CHECK(shown.layers == Names{"ground_rows", "band", "rail", "markers", "inventory"});
+
+    state = state_in("sign");
+    state.marks = {"bag_open"};
+    REQUIRE(resolver.resolve(state, shown, failed));
+    CHECK(shown.layers == Names{"ground_rows", "band", "rail", "markers", "inventory"});
+
+    state = state_in("focus");
+    state.marks = {"bag_open", "debug_on"};
+    REQUIRE(resolver.resolve(state, shown, failed));
+    CHECK(shown.layers == Names{"ground_rows", "band", "rail", "focus", "inventory", "debug"});
+}
+
 // B0937 and the operator order of 2026-11-25: the body of the player with its survival bars stays on screen while a
 // plant is looked at, and the rail is drawn before the card. The rail stands in rest, sign and focus; where the card's
 // values end beside it is pinned by the case after this one.
@@ -237,8 +261,8 @@ TEST_CASE("hud context resolver: the plant card draws with the body rail before 
             CHECK(rank(shown, "body") < rank(shown, "focus"));
         }
     }
-    CHECK(rails == 3u);  // rest, sign and focus
-    CHECK(cards == 1u);  // focus
+    CHECK(rails == 4u);  // rest, sign, focus and all, the debug view that shows everything (EXT_2 U.0)
+    CHECK(cards == 2u);  // focus and all
 }
 
 namespace {

@@ -450,6 +450,7 @@ bool VivariumView::fill_hud(std::string& failed) {
     hud_state_.hud_now_.skill.known = !hud_state_.hud_now_.debug.rsm.empty();
     hud_state_.hud_now_.skill.dcd = shares.dcd;
     hud_state_.hud_now_.skill.acd = shares.acd;
+    hud_state_.hud_now_.skill.tuc = shares.tuc;  // a running time under condition keeps the bars up (EXT_2 row 19)
     return true;
 }
 

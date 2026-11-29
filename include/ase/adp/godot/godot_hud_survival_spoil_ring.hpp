@@ -10,13 +10,15 @@
  *              with the view (class fade):
  *
  *                arc      radius radius about (centre_x, centre_y), from the top clockwise over the share spoil of
- *                         a turn, stroked at line in DOMAIN_GROUND: the ring closes as the food spoils
- *                word     survival.food.spoil at (word_x, word_y), size word_size, anchored middle, in DOMAIN_GROUND
+ *                         a turn, stroked in DOMAIN_ALERT at hud_focus_arc_width, as thick as the arcs water and
+ *                         growth of the FocusRing (EXT_2 row 19b): the ring closes as the food spoils
+ *                word     survival.food.spoil at (word_x, word_y), size word_size, anchored middle, in DOMAIN_GROUND;
+ *                         its y stands 28 above the centre, 6 units higher than the mockup's 22 (EXT_2 row 19b)
  *
- *              Every name above stands for hud_survival_food_<name>. The spoil of food is the owner's: organic
- *              decomposition belongs to ase-entropy (PLAN_ASE_ENTROPY, EntropyDcyRotTag), which carries the decay of
- *              litter, deadwood and the seed bank today and none of food. The ring draws what the frame says; it never
- *              asks a port (the bridge writes the frame, gap N0530 under the carrier N0448).
+ *              Every name above but hud_focus_arc_width stands for hud_survival_food_<name>. The spoil of food is
+ *              the owner's: organic decomposition belongs to ase-entropy (PLAN_ASE_ENTROPY, EntropyDcyRotTag), which
+ *              carries the decay of litter, deadwood and the seed bank today and none of food. The ring draws what the
+ *              frame says; it never asks a port (the bridge writes the frame, gap N0530 under the carrier N0448).
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -26,7 +28,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), N0530 (survival facets without a value), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-20
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -77,11 +79,12 @@ private:
     UiMotion fade_;              // hud_anim_fade: the group's fade-in
     UiRing ring_;                // the arc drawer of the HUD's rings
     UiTextBlock word_;           // survival.food.spoil
-    ::godot::Color ground_;      // DOMAIN_GROUND: arc and word
+    ::godot::Color ground_;      // DOMAIN_GROUND: the word
+    ::godot::Color alert_;       // DOMAIN_ALERT: the arc of the spoil (EXT_2 row 19b)
     double centre_x_ = 0.0;      // hud_survival_food_centre_x: cx
     double centre_y_ = 0.0;      // hud_survival_food_centre_y: cy
     double radius_ = 0.0;        // hud_survival_food_radius: r
-    double line_ = 0.0;          // hud_survival_food_line: stroke-width
+    double line_ = 0.0;          // hud_focus_arc_width: stroke-width, the FocusRing's arcs (EXT_2 row 19b)
     double word_x_ = 0.0;        // hud_survival_food_word_x
     double word_y_ = 0.0;        // hud_survival_food_word_y
     double word_size_ = 0.0;     // hud_survival_food_word_size

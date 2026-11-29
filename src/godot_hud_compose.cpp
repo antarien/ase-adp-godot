@@ -17,7 +17,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.23.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -233,6 +233,11 @@ bool VivariumHud::resolve(VivariumHudFrame& frame, std::string& failed) {
     if (drag_.moved()) {
         state.marks.push_back(MARK_DRAGGING);
     }
+    // EXT_2 row 142: while a bag window stands open every other flag closes, only the pictograms stay; which layers
+    // are flags is data (hud.modes.hides of vivarium_start.json), this mark only says the window is open.
+    if (window_.pack_open() || window_.pouch_open()) {
+        state.marks.push_back(BagWindow::MARK_OPEN);
+    }
     if (mode_ == MODE_ALL) {
         context_every(resolver_.spec(), state);  // EXT_2 U.0: every sign, tool and layer of the rules at once
     }
@@ -254,7 +259,16 @@ bool VivariumHud::resolve(VivariumHudFrame& frame, std::string& failed) {
     // THE BOTTOM BAND (operator order 2026-11-25): a change of the bars turns it to them, GODOT_RSM_BAND_HOLD_SECONDS
     // of quiet or the inventory in use (the pack open, a thing dragged) turn it back to the slots, the switch turns
     // it by hand. The wall clock counts, as the long presses do: the hold is a promise in real seconds.
-    bars_.step(frame.bars.bars, wall_, window_.pack_open() || !drag_.dragged().empty());
+    // EXT_2 row 19: the row of the inventory stands only while something lies in hand, belt, pack or pouch or a thing
+    // on the ground can be taken (flora.carry.v1 through the carry bridge); a skill in its time under condition (the
+    // TUC share of the learning entries the skill rings read) keeps the bars up.
+    const bool holds = frame.hand.thing != nullptr || frame.belt.first != nullptr || frame.belt.second != nullptr ||
+                       (frame.window.pack_things != nullptr && !frame.window.pack_things->empty()) ||
+                       (frame.window.pouch_things != nullptr && !frame.window.pouch_things->empty());
+    const bool takeable = frame.world.things != nullptr && !frame.world.things->empty();
+    const bool time_under = frame.skill.known && frame.skill.tuc > 0.0;
+    bars_.step(frame.bars.bars, wall_, window_.pack_open() || !drag_.dragged().empty(), !holds && !takeable,
+               time_under);
     fill(frame);
     return set_rail(failed);
 }

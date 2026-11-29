@@ -67,6 +67,7 @@ struct SkillRingsFrame {
     bool known = false;  // the port named at least one learning entry of the seat's figure this frame
     double dcd = 0.0;    // DebugRsmShares::dcd: the largest share of the grace left, 0 to 1
     double acd = 0.0;    // DebugRsmShares::acd: the largest share of the fluctuation, 0 to 1
+    double tuc = 0.0;    // DebugRsmShares::tuc: the largest share of the time under condition, 0 to 1 (EXT_2 row 19)
 };
 
 /** The two skill rings of the game HUD. */
