@@ -34,7 +34,7 @@
 TEST_CASE("EXT_2 row 15: no part of the fire flag, leader, bend, bar or card, lies on the resting stick") {
     using ase::adp::godot::flag_keep_clear;
     using ase::adp::godot::flag_segment_meets;
-    // keep: the stick at rest (90, 451.1), radius 46, grown by hud-figure-flag-keep 8 (16 lg); region [24, 336] x
+    // keep: the stick at rest (90, 451.1), radius 46, grown by hud-figure-flag-keep 8 (16 lg); region [28, 336] x
     // [168, 548] (hud-flag-room-*); the card reaches 10 above its bar and 60 below it
     const double kl = 36.0;
     const double kt = 397.1;
@@ -71,7 +71,7 @@ TEST_CASE("EXT_2 row 15: no part of the fire flag, leader, bend, bar or card, li
     const auto place = [&](double ax, double ay, double& dir, double& ey, double run, double l, double t, double r,
                            double b, double room_top, double room_bottom) {
         double column = 0.0;
-        flag_keep_clear(ax, ay, run, top_dy, depth, l, t, r, b, 24.0, room_top, 336.0, room_bottom, dir, ey, column);
+        flag_keep_clear(ax, ay, run, top_dy, depth, l, t, r, b, 28.0, room_top, 336.0, room_bottom, dir, ey, column);
         return column;
     };
 
@@ -125,17 +125,32 @@ TEST_CASE("EXT_2 row 15: no part of the fire flag, leader, bend, bar or card, li
     CHECK(ey == doctest::Approx(kt - depth));
     CHECK(clear_of(kl, kt, kr, kb, 90.0, 450.0, dir, ey, column, 150.0, false));
 
+    // a fire just beneath the stick: every 45° slant upwards crosses it and no card fits below the fire (the region
+    // ends 43 below the stick's place, the card needs 70); bar and card stand clear, and the slant takes the shortest
+    // way through the stick's place of the places tried
+    dir = 1.0;
+    ey = 488.0;
+    column = place(90.0, 530.0, dir, ey, 150.0, kl, kt, kr, kb, 168.0, 548.0);
+    CHECK(clear_of(kl, kt, kr, kb, 90.0, 530.0, dir, ey, column, 150.0, false));
+    CHECK(ase::adp::godot::flag_segment_inside(90.0, 530.0, 90.0 + dir * ase::math::abs(ey - 530.0), ey, kl, kt, kr,
+                                               kb) > 0.0);
+    CHECK(ase::adp::godot::flag_segment_inside(0.0, 450.0, 200.0, 450.0, kl, kt, kr, kb) ==
+          doctest::Approx((kr - kl) * (kr - kl)));
+
     // every fire over the whole picture, its flag from the side with more room and lifted into the region: no flag
-    // ends on the stick; the leader only where the fire itself lies behind the stick
+    // ends on the stick; the leader is excused only where every 45° slant crosses the stick's place: a fire inside
+    // it, or beneath it closer to its foot than to either side (the region leaves no card below such a fire)
     int placed = 0;
     for (double ax = 0.0; ax <= 360.0; ax += 6.0) {
         for (double ay = 170.0; ay <= 600.0; ay += 6.0) {
             const double run = 150.0;
-            dir = ase::adp::godot::flag_side(ax, 24.0, 336.0);
+            dir = ase::adp::godot::flag_side(ax, 28.0, 336.0);
             ey = ay + 20.0;
             ey += ase::adp::godot::flag_lift(ey + top_dy, ey + depth, 168.0, 548.0);
             column = place(ax, ay, dir, ey, run, kl, kt, kr, kb, 168.0, 548.0);
-            const bool behind = ax > kl && ax < kr && ay > kt && ay < kb;
+            const bool inside = ax > kl && ax < kr && ay > kt && ay < kb;
+            const bool beneath = ay >= kb && ay - kb < ase::math::min(kr - ax, ax - kl);
+            const bool behind = inside || beneath;
             CHECK_MESSAGE(clear_of(kl, kt, kr, kb, ax, ay, dir, ey, column, run, !behind), "fire ", ax, " ", ay);
             ++placed;
         }

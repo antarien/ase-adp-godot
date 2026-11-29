@@ -77,7 +77,8 @@ double flag_segment_inside(double x0, double y0, double x1, double y1, double le
             leave = ase::math::min(leave, at);
         }
     }
-    return enter < leave ? (leave - enter) * ase::math::sqrt(dx * dx + dy * dy) : 0.0;
+    const double share = leave - enter;  // the share of the segment inside; its square times the squared length
+    return enter < leave ? share * share * (dx * dx + dy * dy) : 0.0;
 }
 
 bool flag_segment_meets(double x0, double y0, double x1, double y1, double left, double top, double right,

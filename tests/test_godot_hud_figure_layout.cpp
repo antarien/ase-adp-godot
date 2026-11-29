@@ -327,36 +327,8 @@ TEST_CASE("EXT_2 rows 11g and 11h: CANSAÇO is bad at both ends, SAÚDE shows on
     CHECK(alert < full);  // counter-check: an alert at full would paint the whole bar red
 }
 
-TEST_CASE("EXT_2 row 9e: the leader of CONFORTO is blue in the cold, green in comfort, orange turning red in heat") {
-    const std::string theme = theme_text();
-    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
-
-    bool found = false;
-    const double low = token(theme, "hud-bridge-survival-temp-good-low", found);
-    REQUIRE(found);  // positive control
-    const double high = token(theme, "hud-bridge-survival-temp-good-high", found);
-    REQUIRE(found);
-    // no fixed comfort zone stands beside the figure's band
-    token(theme, "hud-survival-rail-comfort-low", found);
-    CHECK(!found);
-    token(theme, "hud-survival-rail-comfort-high", found);
-    CHECK(!found);
-    const double red = token(theme, "hud-survival-comfort-red", found);
-    REQUIRE(found);
-    // Jan 27.11. 17:31, SurvivalWarmthScale::tone: under low DOMAIN_SKY, from low to high DOMAIN_LIFE, over high
-    // DOMAIN_CUT lerped to DOMAIN_ALERT by (felt - high) / red; three zones need an open comfort band and a ramp
-    CHECK(low < high);
-    CHECK(red > 0.0);
-    // the ramp's share at the band's high end is 0 (orange) and at high + red is 1 (red), never past it
-    const auto share = [&](double felt) {
-        const double s = (felt - high) / red;
-        return s < 0.0 ? 0.0 : (s > 1.0 ? 1.0 : s);
-    };
-    CHECK(share(high) == doctest::Approx(0.0));
-    CHECK(share(high + red) == doctest::Approx(1.0));
-    CHECK(share(high + 2.0 * red) == doctest::Approx(1.0));
-    CHECK(share(high + 0.5 * red) == doctest::Approx(0.5));
-}
+// The colours of CONFORTO, the leader by state (row 9e) and the three zones of its scale (rows 9 and 9b), are pinned in
+// test_godot_hud_warmth_scale.cpp.
 
 TEST_CASE("EXT_2 row 127: the weather signs stand at what they name in the world, no fixed screen place") {
     const std::string theme = theme_text();
@@ -440,10 +412,42 @@ TEST_CASE("EXT_2 row 15: the resting words fade after 3 s, a cross rests on the 
     // a tap on a pictogram counts before the stick: a press over a HUD block in the left half never takes the stick
     CHECK(holds(input, "hud_live() && !worldly(hud_state_.hud_.hit(point, hud_state_.hud_now_))) {"));
     CHECK(holds(input, "const bool world = worldly(over);"));
-    // the card is placed off the stick (the arithmetic of flag_keep_clear is held in test_godot_hud_water_fire.cpp)
+    // the card is placed off the stick (the arithmetic of flag_keep_clear is held in test_godot_hud_flag_keep.cpp)
     CHECK(holds(text("src/godot_hud_survival_fire_card.cpp"), "place(fx, fy, run, elbow_y, dir, ey, column);"));
     const std::string measure = text("src/godot_hud_survival_fire_card_measure.cpp");
     CHECK(holds(measure, "keep_clear(run, dir, ey, column);"));
     CHECK(holds(measure, "flag_.clear(keep_, fire_, run, title_dy_ - title_size_, depth(), dir, ey, column);"));
     CHECK(holds(text("src/godot_vivarium_hud.cpp"), ".grow(static_cast<float>(held.flag_keep))"));
+}
+
+TEST_CASE("EXT_2 row 130 (item f): the glyph of a body state on SINAIS stands inside the zone rail of 56 lg") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const std::string start = ase::fileio::read_text(
+        ase::fileio::path_join(adapter, "../../clients/avt-client-android/config/vivarium_start.json"));
+    REQUIRE_MESSAGE(!start.empty(), "clients/avt-client-android/config/vivarium_start.json");
+
+    bool found = false;
+    const double glyph_x = token(theme, "hud-rail-state-glyph-x", found);
+    REQUIRE(found);
+    const double glyph_size = token(theme, "hud-rail-state-glyph-size", found);
+    REQUIRE(found);
+    const double rail_x = token(theme, "hud-rail-x", found);
+    REQUIRE(found);
+    const double pulse = token(theme, "hud-rail-state-pulse-radius", found);
+    REQUIRE(found);
+    const double room_left = token(theme, "hud-flag-room-left", found);
+    REQUIRE(found);
+
+    // the zone rail reaches 56 lg (28 u), the world and its terrain begin where it ends
+    CHECK(start.find("\"rail\": [0, 336, 56, 612]") != std::string::npos);
+    CHECK(start.find("\"world\": [56, 336, 664, 760]") != std::string::npos);
+    CHECK(start.find("\"world_terrain\": [56, 336, 664, 672]") != std::string::npos);
+    // SurvivalRailStates::places spans the glyph from glyph_x - size to glyph_x + size: inside the zone, clear of the
+    // dot's pulse ring on the rail's column
+    CHECK(glyph_x + glyph_size <= 28.0);
+    CHECK(glyph_x - glyph_size > rail_x + pulse);
+    // no flag of the world reaches over the zone rail
+    CHECK(room_left * 2.0 == doctest::Approx(56.0));
 }

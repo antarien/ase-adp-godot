@@ -22,6 +22,9 @@
  *                         x0 + t / hud_survival_comfort_span * (x1 - x0)
  *                band     the figure's comfort zone from good_low to good_high of its felt-temperature band
  *                         (SurvivalBodyValue::band, written per figure by the bridge) in degrees on the scale, in DOMAIN_LIFE at hud_survival_comfort_band_line
+ *                zones    at the same line, the cold from 0 to good_low in DOMAIN_SKY and the heat from good_high to
+ *                         the span, DOMAIN_CUT lerped to DOMAIN_ALERT, red from good_high + hud_survival_comfort_red
+ *                         on (EXT_2 rows 9 and 9b); the band is drawn over both
  *                marker   a triangle filled in OVERLAY_INK (--hud), its tip hud_survival_comfort_marker_gap over the
  *                         scale at the felt temperature, hud_survival_comfort_marker_h high and
  *                         2 * hud_survival_comfort_marker_half wide at its base
@@ -44,8 +47,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), N0530 (facets without a hub value), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-29
+ * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

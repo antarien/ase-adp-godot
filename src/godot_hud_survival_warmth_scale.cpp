@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-29
+ * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -28,6 +28,7 @@
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/math/math.hpp>
 
+#include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/vector2.hpp>
@@ -64,6 +65,16 @@ bool read_color(const UiTheme& theme, const char* name, ::godot::Color& out, std
 /** The point (x, y) in mockup units. */
 ::godot::Vector2 at(double x, double y) {
     return ::godot::Vector2(static_cast<float>(x), static_cast<float>(y));
+}
+
+/**
+ * The heat's colour at `degrees` over the comfort band's high end `high`: DOMAIN_CUT (orange) at `high`, lerped to
+ * DOMAIN_ALERT (red) by (degrees - high) / red and red from high + red on; without a ramp the heat is red at once.
+ */
+::godot::Color heat_tone(const ::godot::Color& cut, const ::godot::Color& alert, double degrees, double high,
+                         double red) {
+    const double share = red > 0.0 ? ase::math::clamp((degrees - high) / red, 0.0, 1.0) : 1.0;
+    return cut.lerp(alert, static_cast<float>(share));
 }
 
 }  // namespace
@@ -165,8 +176,7 @@ bool SurvivalWarmthScale::set(const SurvivalBodyFrame& body, bool all, std::stri
     if (felt_ <= comfort_high_) {
         return life_;
     }
-    const double share = red_ > 0.0 ? ase::math::clamp((felt_ - comfort_high_) / red_, 0.0, 1.0) : 1.0;
-    return cut_.lerp(alert_, static_cast<float>(share));
+    return heat_tone(cut_, alert_, felt_, comfort_high_, red_);
 }
 
 void SurvivalWarmthScale::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) {
@@ -213,6 +223,35 @@ void SurvivalWarmthScale::draw(UiPen& canvas, const ::godot::Transform2D& frame,
     scale.push_back(at(x0, scale_y));
     scale.push_back(at(x1, scale_y));
     svg_polyline_round(canvas, frame, scale, faded(faint_, share), line_.width());
+
+    // THE THREE ZONES OF THE SCALE (EXT_2 rows 9 and 9b, Jan 27.11. 17:31): the cold under the comfort band in
+    // DOMAIN_SKY, the band in DOMAIN_LIFE (below, drawn last, its round ends over the joints) and the heat over it from
+    // DOMAIN_CUT to DOMAIN_ALERT, red from hud_survival_comfort_red degrees over the band's high end on. Each zone
+    // takes the band's line; the part of a zone outside the scale's 0 to span is not drawn.
+    const double cold_end = ase::math::clamp(comfort_low_, 0.0, span_);
+    if (cold_end > 0.0) {
+        ::godot::PackedVector2Array cold;
+        cold.push_back(at(x0, scale_y));
+        cold.push_back(at(place_of(cold_end, x0, x1), scale_y));
+        svg_polyline_round(canvas, frame, cold, faded(sky_, share), band_line_);
+    }
+    const double heat_start = ase::math::clamp(comfort_high_, 0.0, span_);
+    if (heat_start < span_) {
+        // the stations of the ramp: the zone's start, where it turns red (when on the scale) and the scale's end
+        ::godot::PackedVector2Array heat;
+        ::godot::PackedColorArray heat_colors;
+        const auto station = [&](double degrees) {
+            heat.push_back(at(place_of(degrees, x0, x1), scale_y));
+            heat_colors.push_back(faded(heat_tone(cut_, alert_, degrees, comfort_high_, red_), share));
+        };
+        station(heat_start);
+        const double reddened = comfort_high_ + ase::math::max(red_, 0.0);
+        if (reddened > heat_start && reddened < span_) {
+            station(reddened);
+        }
+        station(span_);
+        canvas.draw_polyline_colors(heat, heat_colors, static_cast<float>(band_line_));
+    }
 
     // L([[t2x(18), y-22], [t2x(26), y-22]], {col: DOM.life, w: 2})
     ::godot::PackedVector2Array band;

@@ -62,8 +62,9 @@ double flag_side(double x, double left, double right);
 double flag_fit(double column, double dir, double run, double left, double right);
 
 /**
- * The length of the part of the segment from (`x0`, `y0`) to (`x1`, `y1`) that runs inside the rectangle [left,
- * right] x [top, bottom] (Liang-Barsky clipping); 0 for a segment that misses it or only touches its edge or a corner.
+ * The square of the length of the part of the segment from (`x0`, `y0`) to (`x1`, `y1`) that runs inside the
+ * rectangle [left, right] x [top, bottom] (Liang-Barsky clipping; the square orders lengths alike and needs no root);
+ * 0 for a segment that misses it or only touches its edge or a corner.
  */
 double flag_segment_inside(double x0, double y0, double x1, double y1, double left, double top, double right,
                            double bottom);

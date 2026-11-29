@@ -87,6 +87,9 @@ The same form as plugins/ase-pl-vegetation/tests.
                               theme.css (EXT_2 rows 4a, 7, 8a, 17 to 17e). Pure computation.
   ase-adp-godot-bagstate-test The spoil ring ESTRAGO of the bag: red arc as thick as the FocusRing's arcs, the
                               word 12 lg higher, read from SHA's theme.css (EXT_2 row 19b). Pure computation.
+  ase-adp-godot-warmth-test   The colours of the flag CONFORTO: its leader by the state of the felt temperature
+                              and its scale's cold, comfort and heat zones, read from SHA's theme.css and the
+                              drawer's source (EXT_2 rows 9, 9b and 9e). Pure computation.
   ase-adp-godot-prunemarks-test The cut mark a tap takes: the nearer of two overlapping marks wins, the hit
                               radius read from SHA's theme.css (EXT_2 row 135). Pure computation.
   ase-adp-godot-debuggate-test Every developer text hangs on the debug switch: the frame rate, the trail's case
@@ -178,7 +181,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure camera cap l
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground figlayout figswitch figzoom bagstate prunemarks debuggate waterfire flagkeep focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground figlayout figswitch figzoom bagstate prunemarks debuggate waterfire flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -231,6 +234,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_water_fire.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rows 13f, 133, 16, 16a
     elseif(_adp_godot_pure_test STREQUAL "flagkeep")
         set(_adp_godot_pure_source test_godot_hud_flag_keep.cpp)  # usecase:101440 grow the interface with skills, EXT_2 row 15: the whole fire flag off the resting stick
+    elseif(_adp_godot_pure_test STREQUAL "warmth")
+        set(_adp_godot_pure_source test_godot_hud_warmth_scale.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rows 9, 9b and 9e: the colours of CONFORTO
     elseif(_adp_godot_pure_test STREQUAL "focuslayout")
         set(_adp_godot_pure_source test_godot_hud_focus_layout.cpp)  # usecase:100387 view the plant
     elseif(_adp_godot_pure_test STREQUAL "skyweather")
@@ -293,7 +298,10 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
        OR _adp_godot_pure_test STREQUAL "figswitch" OR _adp_godot_pure_test STREQUAL "focuslayout"
        OR _adp_godot_pure_test STREQUAL "window" OR _adp_godot_pure_test STREQUAL "figzoom"
        OR _adp_godot_pure_test STREQUAL "bagstate" OR _adp_godot_pure_test STREQUAL "prunemarks"
-       OR _adp_godot_pure_test STREQUAL "debuggate" OR _adp_godot_pure_test STREQUAL "waterfire")
+       OR _adp_godot_pure_test STREQUAL "debuggate" OR _adp_godot_pure_test STREQUAL "waterfire"
+       OR _adp_godot_pure_test STREQUAL "warmth")
+        # the warmth test reads SHA's theme.css and godot_hud_survival_warmth_scale.cpp: the leader of CONFORTO by
+        # state and the cold, comfort and heat zones of its scale (usecase:101440, EXT_2 rows 9, 9b and 9e)
         # the debuggate test reads the drawers' sources: every developer text hangs on the debug switch
         # (usecase:101440, EXT_2 rows 1c, 122 and 272)
         # the waterfire test reads the bridge, the water mark, the fire card and SHA's theme.css: the marks and the
