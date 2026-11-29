@@ -220,12 +220,6 @@ bool VivariumView::load_host_config(const ::godot::Dictionary& root) {
         return fail_config("ports.atlas");
     }
     start_.atlas_port = utf8_of(text);
-    // The bark tube of every axis (register B0295 point 4, usecase:101613 show the plant bark tubes): ase-render-data
-    // built it with frames carried by parallel transport, the view draws its vertices and computes no geometry.
-    if (!read_text(ports, "bark", text)) {
-        return fail_config("ports.bark");
-    }
-    start_.bark_port = utf8_of(text);
     // The knots, the feet and the cut faces of the bark tubes (PLAN_ASE_VIVARIUM_TREEGEN T.6, register N0543):
     // ase-pl-flora files one knot per internode, one foot per axis and one face per cut, page by page; the view lays
     // the tubes through them and computes no frame and no radius.

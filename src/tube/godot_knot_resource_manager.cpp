@@ -13,8 +13,8 @@
  * @usecase     usecase:101613 - show the plant bark tubes
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-21
- * @modified    2026-11-21
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-29
+ * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -199,6 +199,12 @@ const std::vector<VivariumScarView>& GodotKnotResourceManager::get_scars() const
 
 uint64_t GodotKnotResourceManager::get_generation() const {
     return generation_;
+}
+
+void GodotKnotResourceManager::drop_refused() {
+    knots_.clear();
+    feet_.clear();
+    scars_.clear();
 }
 
 void GodotKnotResourceManager::clear_all() {

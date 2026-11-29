@@ -27,8 +27,8 @@
  * @usecase     usecase:101613 - show the plant bark tubes
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-21
- * @modified    2026-11-21
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-29
+ * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -169,6 +169,11 @@ public:
     [[nodiscard]] const std::vector<VivariumScarView>& get_scars() const;
     /** Grows by one every time a new set was taken or the set was dropped; the view lays the tubes anew then. */
     [[nodiscard]] uint64_t get_generation() const;
+    /**
+     * A read refused for a record it could not read whole: the held set is dropped while the read stays owed, so the
+     * next whole read differs from the empty set and is taken as a new one (B0677, as the bark vertex reader did).
+     */
+    void drop_refused();
 
     /** BULK CLEANUP - drop both sets and every count of the reads; the generation grows, so the view drops its tubes. */
     void clear_all();

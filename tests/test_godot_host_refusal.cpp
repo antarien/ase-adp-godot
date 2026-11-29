@@ -177,7 +177,7 @@ TEST_CASE("a missing bundle and an incomplete configuration are named by their s
     // An unnamed port is refused before a host exists, never at the port step of a host that loaded
     // the whole set for nothing: an organ port, the ground, the sky, the seeds, the tiling, the sway, the templates,
     // the level port and its operation, the elevation port and its operation, the date port, the stars port,
-    // the forecast port, the two spade ports and their operations, the bark port, the stem port, the condition port,
+    // the forecast port, the two spade ports and their operations, the knot port, the stem port, the condition port,
     // the stage port (usecase:101635, D2455), the bend port, the tint port, the atlas port (TREEGEN T.6), the
     // soil port (usecase:101340) and the template tangent port (TREEGEN T.6).
     std::vector<VivariumStartConfig> unnamed(32u, vivarium_config(bundle));
@@ -204,7 +204,7 @@ TEST_CASE("a missing bundle and an incomplete configuration are named by their s
     unnamed[20].raise_port.clear();
     unnamed[21].op_lower.clear();
     unnamed[22].op_raise.clear();
-    unnamed[23].bark_port.clear();
+    unnamed[23].knot_port.clear();
     unnamed[24].stem_port.clear();
     unnamed[25].cond_port.clear();
     unnamed[26].stage_port.clear();
@@ -238,7 +238,7 @@ TEST_CASE("a missing bundle and an incomplete configuration are named by their s
     unoffered[14].forecast_port = "flora.forecast.v9";
     unoffered[15].lower_port = "ptg.lower.v9";
     unoffered[16].raise_port = "ptg.raise.v9";
-    unoffered[17].bark_port = "flora.mesh.bark.v9";
+    unoffered[17].knot_port = "flora.mesh.knot.v9";
     unoffered[18].stem_port = "flora.stem.v9";
     unoffered[19].cond_port = "flora.cond.v9";
     unoffered[20].stage_port = "flora.stage.v9";

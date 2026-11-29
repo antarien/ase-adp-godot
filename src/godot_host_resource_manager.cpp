@@ -937,53 +937,6 @@ bool same_ground(const std::vector<VivariumTerrainView>& samples, const std::vec
 }
 
 /**
- * Whether two reads of the bark port carry the same tubes, vertex for vertex in port order: only a set that
- * differs moves bark_generation, so the view lays the tubes anew once per new set and not once per read.
- */
-bool same_bark(const std::vector<VivariumBarkVertexView>& read, const std::vector<VivariumBarkVertexView>& held) {
-    if (read.size() != held.size()) {
-        return false;
-    }
-    for (std::size_t i = 0u; i < read.size(); ++i) {
-        const VivariumBarkVertexView& a = read[i];
-        const VivariumBarkVertexView& b = held[i];
-        if (a.object_id != b.object_id || a.body != b.body || a.x != b.x || a.y != b.y || a.z != b.z ||
-            a.nx != b.nx || a.ny != b.ny || a.nz != b.nz || a.u != b.u || a.v != b.v || a.next != b.next ||
-            a.below != b.below || a.organ != b.organ) {
-            return false;
-        }
-    }
-    return true;
-}
-
-/**
- * Whether the vertices name exactly the internodes the segment port showed: every vertex an internode of the
- * set, every internode of the set on at least one ring. ase-render-data gives every internode its tip ring, so
- * a set that names other internodes is an old set the host still holds while the new one is filed page by page.
- */
-bool names_the_internodes(const std::vector<VivariumBarkVertexView>& vertices,
-                          const std::vector<VivariumOrganView>& internodes) {
-    std::unordered_map<uint32_t, bool> ringed;
-    ringed.reserve(internodes.size());
-    for (const VivariumOrganView& internode : internodes) {
-        ringed.emplace(internode.object_id, false);
-    }
-    for (const VivariumBarkVertexView& vertex : vertices) {
-        const auto found = ringed.find(vertex.organ);
-        if (found == ringed.end()) {
-            return false;
-        }
-        found->second = true;
-    }
-    for (const auto& entry : ringed) {
-        if (!entry.second) {
-            return false;
-        }
-    }
-    return true;
-}
-
-/**
  * One template corner record as a view (usecase:101011 tessellate the organ templates). false for a record that
  * misses a key, names no known template code or no whole index, or carries a place, normal or texture
  * coordinate that is no finite number: the corner port writes all ten keys of every corner (ase-pl-flora,
@@ -1580,7 +1533,6 @@ bool ports_named(const VivariumStartConfig& config) {
                  !config.tile_port.empty() && !config.lineage_port.empty() &&
                  !config.sway_port.empty() && !config.bend_port.empty() &&
                  !config.tint_port.empty() && !config.atlas_port.empty() &&
-                 !config.bark_port.empty() &&
                  !config.knot_port.empty() && !config.foot_port.empty() && !config.scar_port.empty() &&
                  !config.stream_port.empty() &&
                  !config.level_port.empty() &&
@@ -2570,7 +2522,6 @@ HostStatus GodotHostResourceManager::boot(const VivariumStartConfig& config) {
                    host_->has_port(config_.lineage_port.c_str()) &&
                    host_->has_port(config_.sway_port.c_str()) && host_->has_port(config_.bend_port.c_str()) &&
                    host_->has_port(config_.tint_port.c_str()) && host_->has_port(config_.atlas_port.c_str()) &&
-                   host_->has_port(config_.bark_port.c_str()) &&
                    host_->has_port(config_.knot_port.c_str()) && host_->has_port(config_.foot_port.c_str()) &&
                    host_->has_port(config_.scar_port.c_str()) &&
                    host_->has_port(config_.stream_port.c_str()) &&
@@ -2688,9 +2639,6 @@ HostStatus GodotHostResourceManager::fail(const char* step, HostStatus status) {
         instances_[c].clear();
     }
     organ_generation_ += 1u;
-    bark_.clear();
-    bark_owed_ = false;
-    bark_generation_ += 1u;
     knots_->clear_all();
     terrain_.clear();
     ground_cells_.clear();
@@ -3602,10 +3550,6 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     if (organs != ase::kernel::HostStatusOk) {
         return organs;
     }
-    const HostStatus bark = read_bark();
-    if (bark != ase::kernel::HostStatusOk) {
-        return bark;
-    }
     const HostStatus knots = read_knots();
     if (knots != ase::kernel::HostStatusOk) {
         return knots;
@@ -3951,70 +3895,13 @@ HostStatus GodotHostResourceManager::read_organs() {
     return ase::kernel::HostStatusOk;
 }
 
-HostStatus GodotHostResourceManager::read_bark() {
-    // THE BARK SET COMES PAGE BY PAGE (register B0295 point 4). ase-render-data rebuilds the tubes of a body that
-    // ticked in GODOT_ORGAN_SCHEDULE; ase-pl-flora files the changed set at GODOT_BARK_VERTS_PER_PASS vertices per
-    // GODOT_BARK_SCHEDULE pass, and the host keeps the old set until the pass that files the last page. A read
-    // after a new run therefore may still see the old set: the port is read with every snapshot until the new
-    // set is in - a read that differs from the held set, or a read that names exactly the internodes the segment
-    // port showed once the passes since the run covered the organ reads and every page of that set. A run that
-    // changed no tube files nothing, and its first read already ends the reads.
-    uint64_t runs = 0u;
-    const HostStatus counted = host_->schedule_runs(GODOT_ORGAN_SCHEDULE, &runs);
-    if (counted != ase::kernel::HostStatusOk) {
-        return counted;
-    }
-    uint64_t passes = 0u;
-    const HostStatus passed = host_->schedule_runs(GODOT_BARK_SCHEDULE, &passes);
-    if (passed != ase::kernel::HostStatusOk) {
-        return passed;
-    }
-    if (runs != bark_runs_ || bark_generation_ == 0u) {
-        bark_runs_ = runs;
-        bark_passes_ = passes;
-        bark_owed_ = true;
-    }
-    if (!bark_owed_) {
-        return ase::kernel::HostStatusOk;
-    }
-    uint32_t written = 0u;
-    const HostStatus status = snapshot_all(*host_, config_.bark_port, organ_records_, written);
-    if (status != ase::kernel::HostStatusOk) {
-        return status;
-    }
-    std::vector<VivariumBarkVertexView> vertices;
-    vertices.reserve(written);
-    for (uint32_t i = 0u; i < written; ++i) {
-        VivariumBarkVertexView view;
-        if (!bark_vertex_view_of(organ_records_[i], view)) {
-            bark_.clear();
-            return refuse_record(*host_, config_.bark_port, organ_records_[i].object_id,
-                                 "bark vertex incomplete or out of range");
-        }
-        vertices.push_back(view);
-    }
-    const uint64_t pages = (static_cast<uint64_t>(written) + GODOT_BARK_VERTS_PER_PASS - 1u) / GODOT_BARK_VERTS_PER_PASS;
-    const bool covered = passes - bark_passes_ > GODOT_ORGAN_READS_PER_RUN + pages;
-    const bool changed = !same_bark(vertices, bark_);
-    if (changed) {
-        bark_ = std::move(vertices);
-        bark_generation_ += 1u;
-        bark_owed_ = false;
-        return ase::kernel::HostStatusOk;
-    }
-    if (covered && names_the_internodes(bark_, organs_[GODOT_ORGAN_SEGMENT])) {
-        bark_owed_ = false;
-    }
-    return ase::kernel::HostStatusOk;
-}
-
 HostStatus GodotHostResourceManager::read_knots() {
-    // THE KNOTS COME PAGE BY PAGE, LIKE THE BARK (N0543). ase-render-data carries the knots of a body that ticked
+    // THE KNOTS COME PAGE BY PAGE (N0543, PLAN_ASE_VIVARIUM_TREEGEN T.6: knot rows instead of vertex rows). ase-render-data carries the knots of a body that ticked
     // in GODOT_ORGAN_SCHEDULE; ase-pl-flora files the tip knots, the foot knots and the cut faces at
     // GODOT_KNOT_ROWS_PER_PASS rows per GODOT_KNOT_SCHEDULE pass, all three ports in the same pass. Whether a read is
     // owed and when the owed reads end is the knot store's account (GodotKnotResourceManager::due, store_read); this
     // reader takes the three snapshots and refuses a set with a record it cannot read whole. The organ buffer is
-    // reused: the three reads run one after the other in the same snapshot, after the organs and the bark.
+    // reused: the three reads run one after the other in the same snapshot, after the organs.
     uint64_t runs = 0u;
     const HostStatus counted = host_->schedule_runs(GODOT_ORGAN_SCHEDULE, &runs);
     if (counted != ase::kernel::HostStatusOk) {
@@ -4038,6 +3925,7 @@ HostStatus GodotHostResourceManager::read_knots() {
     for (uint32_t i = 0u; i < written; ++i) {
         VivariumKnotView view;
         if (!knot_view_of(organ_records_[i], view)) {
+            knots_->drop_refused();
             return refuse_record(*host_, config_.knot_port, organ_records_[i].object_id,
                                  "tip knot incomplete or out of range");
         }
@@ -4052,6 +3940,7 @@ HostStatus GodotHostResourceManager::read_knots() {
     for (uint32_t i = 0u; i < written; ++i) {
         VivariumFootView view;
         if (!foot_view_of(organ_records_[i], view)) {
+            knots_->drop_refused();
             return refuse_record(*host_, config_.foot_port, organ_records_[i].object_id,
                                  "foot knot incomplete or out of range");
         }
@@ -4066,6 +3955,7 @@ HostStatus GodotHostResourceManager::read_knots() {
     for (uint32_t i = 0u; i < written; ++i) {
         VivariumScarView view;
         if (!scar_view_of(organ_records_[i], view)) {
+            knots_->drop_refused();
             return refuse_record(*host_, config_.scar_port, organ_records_[i].object_id,
                                  "cut face incomplete or out of range");
         }
@@ -6130,14 +6020,6 @@ uint64_t GodotHostResourceManager::organ_generation() const {
     return organ_generation_;
 }
 
-const std::vector<VivariumBarkVertexView>& GodotHostResourceManager::get_bark() const {
-    return bark_;
-}
-
-uint64_t GodotHostResourceManager::bark_generation() const {
-    return bark_generation_;
-}
-
 const GodotKnotResourceManager& GodotHostResourceManager::knots() const {
     return *knots_;
 }
@@ -6547,12 +6429,7 @@ void GodotHostResourceManager::clear_all() {
     organ_runs_ = 0u;
     organ_reads_due_ = 0u;
     organ_generation_ += 1u;  // the view drops the geometry of the old host
-    bark_.clear();
-    bark_runs_ = 0u;
-    bark_passes_ = 0u;
-    bark_owed_ = false;
-    bark_generation_ += 1u;   // and its bark tubes
-    knots_->clear_all();      // and the knots, feet and cut faces of those tubes
+    knots_->clear_all();      // and the knots, feet and cut faces of its bark tubes
     terrain_.clear();
     ground_cells_.clear();
     terrain_runs_ = 0u;

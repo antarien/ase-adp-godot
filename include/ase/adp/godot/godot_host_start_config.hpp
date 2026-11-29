@@ -179,7 +179,6 @@ struct VivariumStartConfig {
     std::string bend_port;           // host port of the bend of every leaf card (ase-pl-flora: flora.bend.v1, TREEGEN T.6)
     std::string tint_port;           // host port of the colour offset of every leaf card (ase-pl-flora: flora.tint.v1, TREEGEN T.6)
     std::string atlas_port;          // host port of the atlas cell of every leaf card (ase-pl-flora: flora.atlas.v1, TREEGEN T.6)
-    std::string bark_port;           // host port of the vertices of the bark tube of every axis (ase-pl-flora: flora.mesh.bark.v1)
     std::string knot_port;           // host port of the knots where a branch leaves its axis (ase-pl-flora: flora.mesh.knot.v1, N0543)
     std::string foot_port;           // host port of the foot flare of every stem at the ground (ase-pl-flora: flora.mesh.foot.v1, N0543)
     std::string scar_port;           // host port of the scars a cut branch leaves on its axis (ase-pl-flora: flora.mesh.scar.v1, N0543)

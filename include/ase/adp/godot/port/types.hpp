@@ -200,8 +200,6 @@ constexpr uint32_t GODOT_SWAY_ROW_INSTANCES = 1024u;          // instances in on
 constexpr const char* GODOT_KEY_NEXT = "next";                // bark record: object id of the next vertex on the same knot ring, InvalidEntityId after the closing one
 constexpr const char* GODOT_KEY_BELOW = "below";              // bark record: object id of the vertex at the same place on the ring below, InvalidEntityId on a foot ring
 constexpr const char* GODOT_KEY_ORGAN = "organ";              // bark record: object id of the internode whose knot ring the vertex belongs to (a segment record)
-constexpr uint32_t GODOT_BARK_VERTS_PER_PASS = 4096u;         // bark vertices ase-pl-flora files per pass (FLORA_HOST_BARK_VERTS_PER_PASS): a new set takes one pass per page before the host swaps it in
-constexpr const char* GODOT_BARK_SCHEDULE = "Production";     // schedule in which ase-pl-flora files the bark pages, one pass per tick
 constexpr uint32_t GODOT_BARK_CUSTOM_VALUES = 4u;            // values of one custom array of a bark vertex (RGBA float): CUSTOM0 = bark share and the three tilings, CUSTOM1 = sway slot, sway share, ring radius and order
 constexpr uint32_t GODOT_LINK_NONE = UINT32_MAX;              // bark record: a link that names no vertex (InvalidEntityId of the engine)
 

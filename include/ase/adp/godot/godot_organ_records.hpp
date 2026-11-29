@@ -68,9 +68,6 @@ bool leaf_atlas_of(const ase::kernel::KernelHostRecord& record, VivariumOrganVie
 /** One instance record as a view; false for a record that misses one of the twelve rows. */
 bool instance_view_of(const ase::kernel::KernelHostRecord& record, VivariumInstanceView& out);
 
-/** One bark record as the view of one tube vertex; false for a gap, a value that is no finite number, or a link that is no object id. */
-bool bark_vertex_view_of(const ase::kernel::KernelHostRecord& record, VivariumBarkVertexView& out);
-
 /** One knot record as the view of the tip knot of one internode; false for a gap, a value that is no finite number, a negative radius or a link that is no object id. */
 bool knot_view_of(const ase::kernel::KernelHostRecord& record, VivariumKnotView& out);
 

@@ -155,8 +155,6 @@ inline VivariumStartConfig vivarium_config(std::string& bundle) {
     config.tint_port = "flora.tint.v1";
     // The atlas cell of every leaf card (TREEGEN T.6): boot() asks the set for this port as well.
     config.atlas_port = "flora.atlas.v1";
-    // The bark tube of every axis (usecase:101613): boot() asks the set for this port as well.
-    config.bark_port = "flora.mesh.bark.v1";
     // The knot, foot and scar records of the bark tubes (usecase:101613, N0543); boot() asks the set for
     // these ports as well and refuses a configuration without them (ports_named).
     config.knot_port = "flora.mesh.knot.v1";

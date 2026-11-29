@@ -25,8 +25,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
- * @modified    2026-11-27
- * @version     00.00.01.00001 [seed]
+ * @modified    2026-11-29
+ * @version     00.00.02.00002 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -77,7 +77,6 @@
  */
 
 #include <ase/adp/godot/godot_cycle_measure.hpp>
-#include <ase/adp/godot/godot_host_bark_view.hpp>
 #include <ase/adp/godot/godot_host_bundle_info.hpp>
 #include <ase/adp/godot/godot_host_arc_view.hpp>
 #include <ase/adp/godot/godot_host_clock_view.hpp>
@@ -593,16 +592,6 @@ public:
     [[nodiscard]] const std::vector<VivariumInstanceView>& get_instances(uint32_t organ_class) const;
     /** Grows by one every time the organ views were read anew; the view rebuilds its geometry then. */
     [[nodiscard]] uint64_t organ_generation() const;
-    /**
-     * The vertices of the bark tubes of every plant as the bark port showed them (register B0295 point 4).
-     * ase-pl-flora lays a new set page by page, one page per GODOT_BARK_SCHEDULE pass, and the host keeps the
-     * old set until the last page is filed; so after a GODOT_ORGAN_SCHEDULE run the port is read with every
-     * snapshot until the new set is in: until a read differs from the held set, or names exactly the held
-     * internodes once the passes since the run covered the organ reads and every page of the set.
-     */
-    [[nodiscard]] const std::vector<VivariumBarkVertexView>& get_bark() const;
-    /** Grows by one every time a read of the bark port differed from the held set; the view lays the tubes anew then. */
-    [[nodiscard]] uint64_t bark_generation() const;
     /** The knots and feet of the bark tubes as the knot and foot ports showed them, read after the organs (N0543). */
     [[nodiscard]] const GodotKnotResourceManager& knots() const;
     /**
@@ -867,7 +856,6 @@ private:
     ase::kernel::HostStatus load_set(ase::kernel::KernelEmbeddedHost& host);
     ase::kernel::HostStatus read_snapshot();
     ase::kernel::HostStatus read_organs();
-    ase::kernel::HostStatus read_bark();
     ase::kernel::HostStatus read_knots();
     ase::kernel::HostStatus read_terrain();
     ase::kernel::HostStatus read_streams();
@@ -933,11 +921,6 @@ private:
     uint64_t                                         organ_generation_ = 0;
     uint64_t                                         organ_runs_ = 0;  // GODOT_ORGAN_SCHEDULE runs at the last organ read
     uint32_t                                         organ_reads_due_ = 0;  // reads still owed for the last new run
-    std::vector<VivariumBarkVertexView>              bark_;     // the vertices of the bark tubes, last set read
-    uint64_t                                         bark_generation_ = 0;
-    uint64_t                                         bark_runs_ = 0;    // GODOT_ORGAN_SCHEDULE runs at the last new run the bark read followed
-    uint64_t                                         bark_passes_ = 0;  // GODOT_BARK_SCHEDULE passes at that run
-    bool                                             bark_owed_ = false;  // a run's new set is not read yet
     std::unique_ptr<GodotKnotResourceManager>        knots_;    // the knots and feet of the bark tubes, last set read (N0543)
     std::vector<VivariumTerrainView>                 terrain_;  // the samples of the ground, last read
     std::vector<VivariumGroundCellView>              ground_cells_;  // the cells of the ground, read with the samples
