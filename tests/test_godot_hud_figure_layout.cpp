@@ -294,6 +294,38 @@ TEST_CASE("EXT_2 row 131: at rest only the pictogram stands above the projected 
     CHECK(hit >= glyph);
 }
 
+TEST_CASE("EXT_2 rows 11g and 11h: CANSAÇO is bad at both ends, SAÚDE shows only its red range at the low end") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    bool found = false;
+    // row 11g (Jan 27.11. 18:33): fatigue is a share 0..1 with a bad range at both ends, sleepless and overtired
+    const double fatigue_bad_low = token(theme, "hud-bridge-survival-fatigue-bad-low", found);
+    REQUIRE(found);  // positive control
+    const double fatigue_bad_high = token(theme, "hud-bridge-survival-fatigue-bad-high", found);
+    REQUIRE(found);
+    const double fatigue_good_low = token(theme, "hud-bridge-survival-fatigue-good-low", found);
+    REQUIRE(found);
+    const double fatigue_good_high = token(theme, "hud-bridge-survival-fatigue-good-high", found);
+    REQUIRE(found);
+    CHECK(fatigue_bad_low > 0.0);
+    CHECK(fatigue_bad_high < 1.0);
+    CHECK(fatigue_good_low < fatigue_good_high);  // a comfort zone of length, unlike SAÚDE below
+
+    // row 11h (Jan 27.11. 18:34): no comfort zone and no bad high end, so SurvivalBodyRail::stroke_range draws a
+    // range of no length nowhere; the red range runs from 0 to the rail's health alert, where the pictogram turns
+    // to the alert tone (SurvivalBodyRail::set)
+    const double full = token(theme, "hud-survival-rail-level-full", found);
+    REQUIRE(found);
+    const double alert = token(theme, "hud-survival-rail-health-alert", found);
+    REQUIRE(found);
+    CHECK(token(theme, "hud-bridge-survival-health-good-low", found) == doctest::Approx(full));
+    CHECK(token(theme, "hud-bridge-survival-health-good-high", found) == doctest::Approx(full));
+    CHECK(token(theme, "hud-bridge-survival-health-bad-high", found) == doctest::Approx(full));
+    CHECK(alert > 0.0);
+    CHECK(alert < full);  // counter-check: an alert at full would paint the whole bar red
+}
+
 TEST_CASE("EXT_2 row 9e: the leader of CONFORTO is blue in the cold, green in comfort, orange turning red in heat") {
     const std::string theme = theme_text();
     REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
