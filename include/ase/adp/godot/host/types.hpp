@@ -172,6 +172,12 @@ constexpr const char* GODOT_PSS_KEY = "Pss:";                         // its lin
 constexpr uint32_t GODOT_MEASURE_ORDERS = 16u;                       // orders counted one by one
 
 /**
+ * The census of the registry at the end of a measurement run (B1076, godot_cycle_measure.hpp): the line `measure pools`
+ * names this many storages, the ones with the largest growth since the begin.
+ */
+constexpr uint32_t GODOT_MEASURE_POOLS_TOP = 25u;                    // storages named on the line `measure pools`
+
+/**
  * The frames after one ground act (lower, raise, flatten): the view watches the _process intervals of this
  * many frames after the act and writes one line with the longest of them against the budget of a frame that
  * carries a changed ground (P0689: the terrain travels as a delta, no frame of a stab takes longer).

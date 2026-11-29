@@ -219,6 +219,12 @@ void VivariumView::report_measurement() {
         if (!resources_.measure_cycle_note(measurement.cycles, "measure ", line)) {
             note("measure " + text_of(line));
         }
+        // THE CENSUS OF THE REGISTRY (B1076): the storages that grew between measure begin and here name the kind of
+        // entity that fills the entity space. The host's own thread reads the registry; this thread only asks.
+        std::string pools_line;
+        if (!resources_.measure_pools_note(measurement.cycles, "measure ", pools_line)) {
+            note("measure " + text_of(pools_line));
+        }
     }
     // ONE BLOCK, written when the recording is complete: nothing was logged per frame.
     note("measure host_usec frames=" + ::godot::String::num_uint64(measurement.host_usec.size()) + " " +

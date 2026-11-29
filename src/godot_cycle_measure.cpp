@@ -33,11 +33,63 @@
 #include <ase/fileio/text_reader.hpp>
 #include <ase/utils/strops.hpp>
 
+#include <algorithm>
 #include <cmath>
+#include <memory>
+#include <unordered_map>
 
 namespace ase::adp::godot {
 
 namespace {
+
+// The census of every component storage: type name and entities held, in the order the registry walks them. A
+// storage the rows cannot hold (more than the facade offers) is counted in `total` and missing from the rows.
+bool pool_census(const ase::kernel::KernelEmbeddedHost& host, std::vector<std::string>& names,
+                 std::vector<uint64_t>& sizes, uint32_t& total) {
+    const uint32_t rows = ase::kernel::KernelEmbeddedHost::HostStorageCensusMax;
+    const std::unique_ptr<char[][ase::kernel::HostNameBytes]> text =
+        std::make_unique<char[][ase::kernel::HostNameBytes]>(rows);
+    std::vector<uint64_t> counts(rows, 0u);
+    uint32_t filled = 0u;
+    names.clear();
+    sizes.clear();
+    if (host.storage_census(rows, text.get(), counts.data(), &filled, &total) != ase::kernel::HostStatusOk) {
+        return false;
+    }
+    for (uint32_t row = 0u; row < filled; ++row) {
+        names.emplace_back(text[row]);
+        sizes.push_back(counts[row]);
+    }
+    return true;
+}
+
+// One storage that holds more entities at the end of the run than at its begin.
+struct PoolGrowth {
+    std::string name;
+    uint64_t    begin = 0u;
+    uint64_t    end = 0u;
+};
+
+// The storages that grew since the begin, the largest growth first; a storage the begin did not know holds 0 there.
+std::vector<PoolGrowth> pool_growth(const CycleMeasure& measure, const std::vector<std::string>& names,
+                                    const std::vector<uint64_t>& sizes) {
+    std::unordered_map<std::string, uint64_t> before;
+    for (std::size_t row = 0u; row < measure.pool_names.size(); ++row) {
+        before[measure.pool_names[row]] = measure.pool_sizes[row];
+    }
+    std::vector<PoolGrowth> grown;
+    for (std::size_t row = 0u; row < names.size(); ++row) {
+        const auto found = before.find(names[row]);
+        const uint64_t was = found == before.end() ? 0u : found->second;
+        if (sizes[row] > was) {
+            grown.push_back(PoolGrowth{names[row], was, sizes[row]});
+        }
+    }
+    std::sort(grown.begin(), grown.end(), [](const PoolGrowth& a, const PoolGrowth& b) {
+        return (a.end - a.begin) > (b.end - b.begin);
+    });
+    return grown;
+}
 
 // Every record a port holds now; false when the host refused the snapshot.
 bool port_records(ase::kernel::KernelEmbeddedHost& host, const std::string& port,
@@ -110,6 +162,13 @@ bool cycle_measure_begin(CycleMeasure& measure, const ase::kernel::KernelEmbedde
     measure.seen_born.assign(pairs, 0u);
     measure.seen_gone.assign(pairs, 0u);
     measure.cycle = 0u;
+    // THE CENSUS AT THE BEGIN (B1076): every storage and the live entities; a refusal leaves pools_read false and the
+    // line `measure pools` says so, the cursors of the cycle line stay unaffected.
+    uint32_t pools_total = 0u;
+    uint64_t ceiling = 0u;
+    measure.pools_read = pool_census(host, measure.pool_names, measure.pool_sizes, pools_total) &&
+                         host.entity_count(&measure.alive_begin, &measure.slots_begin, &ceiling) ==
+                             ase::kernel::HostStatusOk;
     for (std::size_t u = 0u; u < measure.units.size(); ++u) {
         for (std::size_t s = 0u; s < measure.schedules.size(); ++s) {
             const std::size_t at = u * measure.schedules.size() + s;
@@ -258,6 +317,37 @@ bool cycle_measure_line(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& 
         }
     } else {
         line += " storages refused";
+    }
+    return true;
+}
+
+bool cycle_measure_pools(const CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& host, std::string& line) {
+    line = "pools";
+    std::vector<std::string> names;
+    std::vector<uint64_t> sizes;
+    uint32_t total = 0u;
+    uint64_t alive = 0u;
+    uint64_t slots = 0u;
+    uint64_t ceiling = 0u;
+    if (!measure.pools_read) {
+        line += " refused=begin";
+        return false;
+    }
+    if (!pool_census(host, names, sizes, total) ||
+        host.entity_count(&alive, &slots, &ceiling) != ase::kernel::HostStatusOk) {
+        line += " refused=census";
+        return false;
+    }
+    line += " alive_begin=" + std::to_string(measure.alive_begin) + " alive_end=" + std::to_string(alive) +
+            " slots_begin=" + std::to_string(measure.slots_begin) + " slots_end=" + std::to_string(slots) +
+            " ceiling=" + std::to_string(ceiling) + " storages_begin=" + std::to_string(measure.pool_names.size()) +
+            " storages_end=" + std::to_string(total);
+    std::vector<PoolGrowth> grown = pool_growth(measure, names, sizes);
+    line += " grown=" + std::to_string(grown.size()) + " top";
+    const std::size_t named = grown.size() < GODOT_MEASURE_POOLS_TOP ? grown.size() : GODOT_MEASURE_POOLS_TOP;
+    for (std::size_t row = 0u; row < named; ++row) {
+        line += " " + grown[row].name + "=" + std::to_string(grown[row].end - grown[row].begin) + "/" +
+                std::to_string(grown[row].begin) + "/" + std::to_string(grown[row].end);
     }
     return true;
 }

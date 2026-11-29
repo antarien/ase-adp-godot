@@ -2460,6 +2460,7 @@ struct GodotHostRequest {
 struct GodotHostMeasureJob {
     const CycleMeasure* key = nullptr;  // the caller's struct names the cursors the thread holds for it
     bool                begin = false;  // begin: set the cursors; otherwise: write the line of the cycle
+    bool                pools = false;  // not begin: write the census line of the run instead of the line of the cycle (B1076)
     CycleMeasure        measure;        // begin: the laid lists of units, schedules and organ ports
     std::string         prefix;         // cycle: written before the line
 };
@@ -2687,7 +2688,11 @@ void GodotHostResourceManager::run_measures(GodotHostWorker& hand, std::vector<G
             continue;  // its begin was refused and said so: the cycle never started
         }
         std::string line;
-        (void)cycle_measure_line(found->second, *host_, line);
+        if (job.pools) {
+            (void)cycle_measure_pools(found->second, *host_, line);
+        } else {
+            (void)cycle_measure_line(found->second, *host_, line);
+        }
         (void)host_->note(GODOT_LOG_SOURCE, (job.prefix + line).c_str());
     }
 }
@@ -6980,6 +6985,28 @@ bool GodotHostResourceManager::measure_cycle_note(CycleMeasure& measure, const s
     if (host_ == nullptr) {
         return false;
     }
+    return note((prefix + line).c_str()) == ase::kernel::HostStatusOk;
+}
+
+bool GodotHostResourceManager::measure_pools_note(CycleMeasure& measure, const std::string& prefix,
+                                                  std::string& line) {
+    if (worker_) {
+        GodotHostMeasureJob job;
+        job.key = &measure;
+        job.pools = true;
+        job.prefix = prefix;
+        {
+            const std::lock_guard<std::mutex> lock(worker_->mutex);
+            worker_->measures.push_back(std::move(job));
+        }
+        worker_->wake.notify_one();
+        return true;
+    }
+    if (host_ == nullptr) {
+        line = "pools refused=no_host";
+        return false;
+    }
+    (void)cycle_measure_pools(measure, *host_, line);
     return note((prefix + line).c_str()) == ase::kernel::HostStatusOk;
 }
 

@@ -976,6 +976,13 @@ public:
      * by its thread; false when no host stands, and `line` then holds the refusal for the caller to print.
      */
     bool measure_cycle_note(CycleMeasure& measure, const std::string& prefix, std::string& line);
+    /**
+     * The census line of the run (B1076, cycle_measure_pools) written to the host's log as `prefix` + line: the storages
+     * that grew since measure_begin() took the census, and the live entities at both points. The census reads the
+     * registry, so it runs where the registry lives: with a thread of its own the request is queued to it, like
+     * measure_cycle_note, and never read from the caller's thread. Same answer as measure_cycle_note.
+     */
+    bool measure_pools_note(CycleMeasure& measure, const std::string& prefix, std::string& line);
 
     /** Readable name of a HostStatus for the error panel and the log. */
     [[nodiscard]] static const char* status_name(ase::kernel::HostStatus status);

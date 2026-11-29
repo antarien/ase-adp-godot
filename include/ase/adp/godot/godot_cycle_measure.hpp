@@ -57,6 +57,11 @@ struct CycleMeasure {
     std::vector<uint64_t>    seen_born;    // cursor of the live entities the unit's systems added per (unit, schedule), same layout
     std::vector<uint64_t>    seen_gone;    // cursor of the live entities the unit's systems removed per (unit, schedule), same layout
     uint64_t                 cycle = 0;    // lines written so far
+    std::vector<std::string> pool_names;   // census at the begin (B1076): the type name of every component storage
+    std::vector<uint64_t>    pool_sizes;   // census at the begin: the entities each of those storages held, same order
+    uint64_t                 alive_begin = 0;  // census at the begin: the live entities of the registry
+    uint64_t                 slots_begin = 0;  // census at the begin: the laid-out slots of the entity storage
+    bool                     pools_read = false; // the census at the begin was readable
 };
 
 /**
@@ -96,6 +101,21 @@ bool cycle_measure_begin(CycleMeasure& measure, const ase::kernel::KernelEmbedde
  * "refused=<what>" and the cursors stand where they stood.
  */
 bool cycle_measure_line(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& host, std::string& line);
+
+/**
+ * THE CENSUS OF THE REGISTRY AT THE END OF A RUN (B1076): the line that names the kind of entity that grows. The
+ * begin of the measure (cycle_measure_begin) took the census of every component storage; this takes it again and
+ * writes the 25 storages with the largest growth, end minus begin, largest first:
+ *
+ *   pools alive_begin=<n> alive_end=<n> slots_begin=<n> slots_end=<n> ceiling=<n> storages_begin=<n> storages_end=<n>
+ *   grown=<n> top <type>=<growth>/<begin>/<end>...
+ *
+ * <type> is the name of the storage's type as the registry prints it, a storage that did not exist at the begin holds
+ * 0 there. grown counts the storages that grew; only the 25 largest growths are named. Must run on the thread that owns
+ * the registry. Answers false when the host refused a read or the begin held no census - the line then ends with
+ * "refused=<what>".
+ */
+bool cycle_measure_pools(const CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& host, std::string& line);
 
 /**
  * The proportional set size of this process in KiB (/proc/self/smaps_rollup, its "Pss:" line).
