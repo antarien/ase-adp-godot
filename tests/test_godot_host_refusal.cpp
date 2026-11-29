@@ -21,9 +21,9 @@
  * @layer       5 (Adapter)
  * @category    process/validation/check
  * @usecase     usecase:100364 - host the engine embedded
- * @actor       Entity Component System (ECS)
+ * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-18
- * @modified    2026-11-24
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -342,9 +342,15 @@ TEST_CASE("the self-test runs the table on its one test host and counts exactly 
     table += "\n[[case]]\n\n[[case.do]]\ncheck = \"start\"\n"
              "expect = { place = 0, key = \"capacity_mm\", op = \"eq\", value = 99.0 }\n";
 
+    // The one test host of the self-test writes its lines to the log file of this target, as every host of
+    // test_godot_host_support.hpp does: a failed check is read against what the modules logged in that run
+    VivariumStartConfig config = vivarium_config(bundle);
+    (void)ase::utils::fs::remove(ASE_ADP_GODOT_TEST_LOG);
+    config.log_file = ASE_ADP_GODOT_TEST_LOG;
+
     GodotHostResourceManager resources;
     std::vector<std::string> report;
-    const VivariumSelfTestResult result = resources.self_test(vivarium_config(bundle), table, report);
+    const VivariumSelfTestResult result = resources.self_test(config, table, report);
     // Every scenario ran to its end - a failed comparison ends none - and exactly the two planted
     // errors were counted: one wrong value hides no other check.
     CHECK(result.cases == scenarios_of(real) + 1u);
