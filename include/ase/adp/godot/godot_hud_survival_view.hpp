@@ -104,6 +104,10 @@ public:
      *  covers. */
     void fire_places(std::vector<::godot::Rect2>& out) const;
 
+    /** Appends the boxes of the rest card at the projected figure, the air mark, the spoil ring and the water marks at
+     *  the brook as last drawn, context parts a world sign never covers. */
+    void mark_places(std::vector<::godot::Rect2>& out) const;
+
 private:
     SurvivalBodyRail body_;     // the body rail CORPO at the right edge (U01, mockup VIVARIUM_PHASE_08 S1)
     SurvivalWarmthScale warmth_;// the scale CONFORTO over the rail's heat row (U03, mockup VIVARIUM_PHASE_08 S3)

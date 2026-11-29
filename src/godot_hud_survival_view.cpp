@@ -115,4 +115,11 @@ void SurvivalView::fire_places(std::vector<::godot::Rect2>& out) const {
     fire_.places(out);
 }
 
+void SurvivalView::mark_places(std::vector<::godot::Rect2>& out) const {
+    rest_.places(out);
+    air_.places(out);
+    food_.places(out);
+    water_.places(out);
+}
+
 }  // namespace ase::adp::godot

@@ -43,6 +43,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 
 #include <string>
@@ -71,8 +72,12 @@ public:
     /** Draws the mark under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still);
 
+    /** Appends the boxes of the glyph and the word as last drawn, a context part a world sign never covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
 private:
     const UiTheme* theme_ = nullptr;
+    std::vector<::godot::Rect2> drawn_; // the boxes of the mark as last drawn
     UiMotion fade_;                     // hud_anim_fade: the group's fade-in
     UiTextBlock word_;                  // survival.air.toxic
     std::vector<UiSvgOutline> glyph_;   // hud_survival_fire_glyph_smoke: GL.smoke

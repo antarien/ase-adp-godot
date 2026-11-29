@@ -52,6 +52,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -85,6 +86,10 @@ public:
     /** True when `point` (mockup units) lies within hud_survival_rest_hit of the pictogram drawn this frame. */
     bool hit(const ::godot::Vector2& point) const;
 
+    /** Appends the boxes of the pictogram and, while open, of the flag as last drawn, a context part a world sign
+     *  never covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
 private:
     /**
      * Strokes `outlines` scaled by `size` about `centre` in `color` at `width`, laid in the units of `frame`: the
@@ -105,6 +110,7 @@ private:
                     const ::godot::Color& color, double elapsed, bool still);
 
     const UiTheme* theme_ = nullptr;
+    std::vector<::godot::Rect2> drawn_;     // the boxes of the card as last drawn
     UiLeaderLine line_;                     // the leader; the line width hud_line
     UiMotion fade_;                         // hud_anim_fade: the group's fade-in
     UiTextBlock sit_;                       // survival.rest.sit

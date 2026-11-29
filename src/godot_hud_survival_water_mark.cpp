@@ -25,6 +25,7 @@
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -188,9 +189,15 @@ bool SurvivalWaterMark::set(const SurvivalBodyFrame& body, const SurvivalWaterFr
 }
 
 void SurvivalWaterMark::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) {
+    drawn_.clear();
     if (theme_ == nullptr) {
         return;
     }
+    // every drop keeps the square of its size about its place, grown by half its stroke
+    const auto square = [&](const ::godot::Vector2& centre, double size) {
+        drawn_.push_back(::godot::Rect2(centre - at(size, size), at(size + size, size + size))
+                             .grow(static_cast<float>(drop_line_ * GODOT_HALF)));
+    };
     canvas.draw_set_transform_matrix(frame);
     const double share = fade_.progress(elapsed, 0.0, still);
     const ::godot::Color ink = faded(alert_, share);
@@ -208,12 +215,14 @@ void SurvivalWaterMark::draw(UiPen& canvas, const ::godot::Transform2D& frame, d
             canvas.draw_set_transform_matrix(frame);
             fill_share(canvas, drop_, centre, drop_size_, place.known, calm);
             stroke_placed(canvas, frame, drop_, centre, drop_size_, place.known > 0.0 ? calm : faint_, drop_line_);
+            square(centre, drop_size_);
             continue;
         }
 
         // <g class="fade">GL.poison(x, y, 5, DOM.alert) T(x + 10, y - 4, 'ÁGUA TURVA', {z: 6.4, col: DOM.alert})</g>
         stroke_placed(canvas, frame, drop_, centre, poison_size_, ink, drop_line_);
         stroke_placed(canvas, frame, cross_, centre, poison_size_, ink, cross_line_);
+        square(centre, poison_size_);
 
         UiTextPlace word;
         word.at = centre + at(word_dx_, word_dy_);
@@ -227,6 +236,19 @@ void SurvivalWaterMark::draw(UiPen& canvas, const ::godot::Transform2D& frame, d
         word.still = still;
         word_.draw(canvas, frame, word);
         canvas.draw_set_transform_matrix(frame);
+        // the word keeps its box as drawn: its run from the anchor over the cap height above the baseline
+        const double wide = word_.width(canvas, frame, word.size);
+        drawn_.push_back(::godot::Rect2(static_cast<float>(word.at.x - wide * word.anchor),
+                                        static_cast<float>(word.at.y - word.size), static_cast<float>(wide),
+                                        static_cast<float>(word.size)));
+    }
+}
+
+void SurvivalWaterMark::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& part : drawn_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
     }
 }
 

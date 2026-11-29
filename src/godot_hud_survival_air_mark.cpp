@@ -25,6 +25,7 @@
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -128,6 +129,7 @@ bool SurvivalAirMark::set(const SurvivalAirFrame& air, std::string& failed) {
 }
 
 void SurvivalAirMark::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) {
+    drawn_.clear();
     if (theme_ == nullptr || !(toxic_ || smoky_)) {
         return;
     }
@@ -147,6 +149,10 @@ void SurvivalAirMark::draw(UiPen& canvas, const ::godot::Transform2D& frame, dou
         }
         svg_stroke_round(canvas, frame, placed, ink, glyph_line_);
     }
+    // the glyph keeps the square of its size about its centre, grown by half its stroke
+    drawn_.push_back(::godot::Rect2(centre - at(glyph_size_, glyph_size_), at(glyph_size_ + glyph_size_,
+                                                                              glyph_size_ + glyph_size_))
+                         .grow(static_cast<float>(glyph_line_ * GODOT_HALF)));
 
     // T(286, 67, 'AR TÓXICO', {z: 6.4, col: DOM.alert}): only while the owner grades the air worse than normal
     if (!toxic_) {
@@ -165,6 +171,19 @@ void SurvivalAirMark::draw(UiPen& canvas, const ::godot::Transform2D& frame, dou
     word.still = still;
     word_.draw(canvas, frame, word);
     canvas.draw_set_transform_matrix(frame);
+    // the word keeps its box as drawn: its run from the anchor over the cap height above the baseline
+    const double wide = word_.width(canvas, frame, word.size);
+    drawn_.push_back(::godot::Rect2(static_cast<float>(word.at.x - wide * word.anchor),
+                                    static_cast<float>(word.at.y - word.size), static_cast<float>(wide),
+                                    static_cast<float>(word.size)));
+}
+
+void SurvivalAirMark::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& part : drawn_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
+    }
 }
 
 }  // namespace ase::adp::godot

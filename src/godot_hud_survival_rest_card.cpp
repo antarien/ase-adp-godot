@@ -25,6 +25,7 @@
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 
@@ -215,12 +216,38 @@ void SurvivalRestCard::draw_snore(UiPen& canvas, const ::godot::Transform2D& fra
     letter.still = still;
     snore_.draw(canvas, frame, letter);
     canvas.draw_set_transform_matrix(frame);
+    // the letter keeps its box as drawn: its run from the anchor over the cap height above the baseline
+    const double wide = snore_.width(canvas, frame, letter.size);
+    drawn_.push_back(::godot::Rect2(static_cast<float>(letter.at.x - wide * letter.anchor),
+                                    static_cast<float>(letter.at.y - letter.size), static_cast<float>(wide),
+                                    static_cast<float>(letter.size)));
 }
 
 void SurvivalRestCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) {
+    drawn_.clear();
     if (theme_ == nullptr || !shown_ || !placed_) {
         return;
     }
+    // every word keeps its box as drawn: its run from the anchor over the cap height above the baseline
+    const auto keep = [&](UiTextBlock& block, const UiTextPlace& place) {
+        const double wide = block.width(canvas, frame, place.size);
+        drawn_.push_back(::godot::Rect2(static_cast<float>(place.at.x - wide * place.anchor),
+                                        static_cast<float>(place.at.y - place.size), static_cast<float>(wide),
+                                        static_cast<float>(place.size)));
+    };
+    // every glyph keeps the square of its size about its centre, grown by half its stroke
+    const auto square = [&](const ::godot::Vector2& centre, double size, double width) {
+        drawn_.push_back(::godot::Rect2(centre - at(size, size), at(size + size, size + size))
+                             .grow(static_cast<float>(width * GODOT_HALF)));
+    };
+    // every stroked polyline keeps the box over its points, grown by half its stroke
+    const auto reach = [&](const ::godot::PackedVector2Array& points, double width) {
+        ::godot::Rect2 box(points[0], ::godot::Vector2());
+        for (const ::godot::Vector2& point : points) {
+            box = box.expand(point);
+        }
+        drawn_.push_back(box.grow(static_cast<float>(width * GODOT_HALF)));
+    };
     const double share = fade_.progress(elapsed, 0.0, still);
     // AT REST ONLY THE PICTOGRAM (EXT_2 rest card, Jan 27.11. 19:46): the glyph sit or sleep, with its two letters
     // while the figure sleeps, stands pin_dy over the projected head of the seat's figure and moves with it.
@@ -228,6 +255,7 @@ void SurvivalRestCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     const double k = pose_size_;
     canvas.draw_set_transform_matrix(frame);
     stroke_glyph(canvas, frame, sleeping_ ? sleep_glyph_ : sit_glyph_, pin, k, faded(sky_, share), pose_line_);
+    square(pin, k, pose_line_);
     if (sleeping_) {
         draw_snore(canvas, frame, pin + at(k * snore_near_dx_, k * snore_near_dy_), k * snore_near_size_, sky_,
                    elapsed, still);
@@ -251,6 +279,7 @@ void SurvivalRestCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     leader.push_back(at(elbow_x_ + shift_x, ey));
     leader.push_back(at(bx, ey));
     svg_polyline_round(canvas, frame, leader, faded(sky_, share), line_.width());
+    reach(leader, line_.width());
 
     // T(bx, ey-8, st.pose === 'sleep' ? 'DORMINDO' : 'SENTADO', {z: 10, col: DOM.sky})
     UiTextPlace title;
@@ -265,11 +294,13 @@ void SurvivalRestCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     title.still = still;
     (sleeping_ ? sleep_ : sit_).draw(canvas, frame, title);
     canvas.draw_set_transform_matrix(frame);
+    keep(sleeping_ ? sleep_ : sit_, title);
 
     // GL[st.pose](bx+8, ey+16, 8, DOM.sky): sleep carries T(x+k*.2, y-k*.3, 'z', k*.9) and T(x+k*.7, y-k*.85, 'z', k*.7)
     const double px = bx + pose_dx_;
     const double py = ey + pose_dy_;
     stroke_glyph(canvas, frame, sleeping_ ? sleep_glyph_ : sit_glyph_, at(px, py), k, faded(sky_, share), pose_line_);
+    square(at(px, py), k, pose_line_);
     if (sleeping_) {
         draw_snore(canvas, frame, at(px + k * snore_near_dx_, py + k * snore_near_dy_), k * snore_near_size_, sky_,
                    elapsed, still);
@@ -281,6 +312,13 @@ void SurvivalRestCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     const double ax = bx + arrow_dx_;
     draw_arrow(canvas, frame, ax, ey + fatigue_tail_dy_, ey + fatigue_tip_dy_, faded(sky_, share));
     draw_arrow(canvas, frame, ax, ey + warmth_tail_dy_, ey + warmth_tip_dy_, faded(cut_, share));
+    // both arrows keep the box from the highest tip to the lowest tail, as wide as their heads
+    ::godot::PackedVector2Array arrows;
+    arrows.push_back(at(ax - head_dx_, ey + fatigue_tip_dy_));
+    arrows.push_back(at(ax + head_dx_, ey + fatigue_tail_dy_));
+    arrows.push_back(at(ax - head_dx_, ey + warmth_tip_dy_));
+    arrows.push_back(at(ax + head_dx_, ey + warmth_tail_dy_));
+    reach(arrows, arrow_line_);
 
     // T(bx+38, ey+15, 'CANSAÇO', {z: 6.4, col: --hud2}), T(bx+38, ey+31, 'CALOR', {z: 6.4, col: --hud2})
     UiTextPlace word;
@@ -294,8 +332,18 @@ void SurvivalRestCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     word.still = still;
     word.at = at(bx + word_dx_, ey + fatigue_word_dy_);
     fatigue_.draw(canvas, frame, word);
+    keep(fatigue_, word);
     word.at = at(bx + word_dx_, ey + warmth_word_dy_);
     warmth_.draw(canvas, frame, word);
+    keep(warmth_, word);
+}
+
+void SurvivalRestCard::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& part : drawn_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
+    }
 }
 
 }  // namespace ase::adp::godot

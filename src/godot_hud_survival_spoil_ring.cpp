@@ -24,6 +24,7 @@
 #include <ase/adp/godot/godot_hud_survival_spoil_ring.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -95,6 +96,7 @@ bool SurvivalSpoilRing::set(const SurvivalSpoilFrame& food, std::string& failed)
 }
 
 void SurvivalSpoilRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) {
+    drawn_.clear();
     if (theme_ == nullptr || !shown_) {
         return;
     }
@@ -108,6 +110,9 @@ void SurvivalSpoilRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, d
     style.round_cap = false;
     style.drawn = 1.0;
     ring_.arc(canvas, at(centre_x_, centre_y_), radius_, 0.0, spoil_ * GODOT_RING_TURN_DEG, ground_, line_, style);
+    // the ring keeps the square of its whole turn, grown by half its stroke: the arc grows within it with the spoil
+    drawn_.push_back(::godot::Rect2(at(centre_x_ - radius_, centre_y_ - radius_), at(radius_ + radius_, radius_ + radius_))
+                         .grow(static_cast<float>(line_ * GODOT_HALF)));
 
     // T(cx, cy - 22, 'ESTRAGO', {z: 6, a: 'middle', col: DOM.ground})
     UiTextPlace word;
@@ -122,6 +127,19 @@ void SurvivalSpoilRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, d
     word.still = still;
     word_.draw(canvas, frame, word);
     canvas.draw_set_transform_matrix(frame);
+    // the word keeps its box as drawn: its run about the anchor over the cap height above the baseline
+    const double wide = word_.width(canvas, frame, word.size);
+    drawn_.push_back(::godot::Rect2(static_cast<float>(word.at.x - wide * word.anchor),
+                                    static_cast<float>(word.at.y - word.size), static_cast<float>(wide),
+                                    static_cast<float>(word.size)));
+}
+
+void SurvivalSpoilRing::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& part : drawn_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
+    }
 }
 
 }  // namespace ase::adp::godot

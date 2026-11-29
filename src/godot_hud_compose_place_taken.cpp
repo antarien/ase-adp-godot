@@ -194,6 +194,11 @@ void VivariumHudPlaces::context_places(const VivariumHud& hud, std::vector<::god
     }
     // the card of the camp fire at the projected fire while a tap opened it
     hud.survival_.fire_places(out);
+    // the rest card at the projected figure, the mark of the air, the spoil ring of the bag's food and the water marks
+    // at the brook, while the layer body draws them
+    if (hud.shows(VivariumHud::LAYER_BODY)) {
+        hud.survival_.mark_places(out);
+    }
     // the calendar sheet over its dimmed ground while the mode sky shows it
     if (hud.shows(VivariumHud::LAYER_SKY) && hud.sheet_.ground().has_area()) {
         out.push_back(hud.sheet_.ground());

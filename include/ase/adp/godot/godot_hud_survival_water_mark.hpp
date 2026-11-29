@@ -61,6 +61,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -95,8 +96,12 @@ public:
     /** Draws every mark under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still);
 
+    /** Appends the boxes of every drop and word as last drawn at the brook, a context part a world sign never covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
 private:
     const UiTheme* theme_ = nullptr;
+    std::vector<::godot::Rect2> drawn_;     // the boxes of the marks as last drawn
     UiMotion fade_;                         // hud_anim_fade: the poison group's fade-in
     UiTextBlock word_;                      // survival.water.murky
     std::vector<UiSvgOutline> drop_;        // hud_survival_glyph_thirst: GL.thirst
