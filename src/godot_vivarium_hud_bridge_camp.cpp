@@ -198,8 +198,6 @@ void VivariumView::bridge_air(SurvivalAirFrame& air) {
     // poison exactly while the share stands above 0: the boundary is the writer's zero, never a threshold of the
     // adapter. Without the record of the seat's figure or its key (no breath raster in the figure's chunk) the mark
     // stands on the mockup's state poison (hud_bridge_survival_air_toxic, load_hud_bridge_survival) under its gap.
-    // EXT_2 ANHANG A R1: the word AR TÓXICO stands only in the mark's flag, which a tap on its glyph opened
-    air.opened = hud_state_.hud_air_open_;
     const char* act = "survival.body.v1(breath from GIS_LOCAL_BREATH)";
     const VivariumSurvivalBodyView* seat = nullptr;
     if (figure_state_.figure_controls_.led_known) {
@@ -217,6 +215,9 @@ void VivariumView::bridge_air(SurvivalAirFrame& air) {
         close_gap(SurvivalAirFrame::GAP_AIR, act);
         air.toxic = seat->breath > 0.0;
     }
+    // EXT_2 ANHANG A R1: the word AR TÓXICO stands only in the mark's flag, which a tap on its glyph opened; set after
+    // the gap branch, which takes the whole mockup frame and would close the flag again
+    air.opened = hud_state_.hud_air_open_;
     // THE EDGE OF THE BRIDGE FOR D2500: the soot in the air of the seat's own cell, the facet Rauch of
     // PLAN_ASE_VIVARIUM_PHASE_08_FIRECAMP. ase-fire lays the soot of every fire cell on the raster cell of its fuel
     // body (FireSmokCellCalcSystem), ase-gis sums it per cell under each figure as GIS_LOCAL_SOOT

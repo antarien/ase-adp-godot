@@ -361,12 +361,16 @@ TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a ta
     // open after a tap on the fire, and while the led figure lays wood on it
     CHECK(holds(bridge, "fire.opened = hud_state_.hud_fire_open_;"));
     CHECK(holds(bridge, "fire.opened = fire.opened || refuel.keeper == figure_state_.figure_controls_.led;"));
+    // the press of the HUD hands its hit to the one open flag (godot_vivarium_hud_flag.cpp)
     const std::string input = tree_text("src/godot_vivarium_hud_input.cpp");
+    const std::string flag = tree_text("src/godot_vivarium_hud_flag.cpp");
     REQUIRE(!input.empty());
-    CHECK(holds(input, "const bool on_fire = on_world && camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at);"));
+    REQUIRE(!flag.empty());
+    CHECK(holds(input, "hud_flag_press(hit, at, point);"));
+    CHECK(holds(flag, "const bool on_fire = on_world && camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at);"));
     // a tap on the fire opens its card and the next closes it; opening it closes every other flag (Anhang A R1 point 2)
-    CHECK(holds(input, "const bool fire = on_fire && !hud_state_.hud_fire_open_;"));
-    CHECK(holds(input, "hud_state_.hud_fire_open_ = fire;"));
+    CHECK(holds(flag, "const bool now_fire = fire && !hud_state_.hud_fire_open_;"));
+    CHECK(holds(flag, "hud_state_.hud_fire_open_ = now_fire;"));
 }
 
 TEST_CASE("N0646: a fire record without oxygen or breath grade draws no air stream and no smoke mark, never SHA's") {
