@@ -195,9 +195,9 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     // no wider than the greatest bar, measured on the face it is drawn with; the widest row plus the inner margin on
     // both sides, held between the least and greatest bar, is the run of the bar.
     double widest = 0.0;
-    if (!flag_.rows(canvas, frame, title_text_, item->name(), title_size_, title_rows_, widest, failed) ||
-        !flag_.rows(canvas, frame, label_text_, hint, hint_size_, hint_rows_, widest, failed) ||
-        (with_facts && !flag_.rows(canvas, frame, data_text_, facts, facts_size_, facts_rows_, widest, failed))) {
+    if (!flag_.rows(canvas, frame, title_text_, item->name(), title_size_, 0.0, title_rows_, widest, failed) ||
+        !flag_.rows(canvas, frame, label_text_, hint, hint_size_, 0.0, hint_rows_, widest, failed) ||
+        (with_facts && !flag_.rows(canvas, frame, data_text_, facts, facts_size_, 0.0, facts_rows_, widest, failed))) {
         return false;
     }
     // D.asset || D.phase04: the seeds have no asset yet and name what phase 04 draws them from. An asset name is a
@@ -217,7 +217,7 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
             return false;
         }
         drawn_from.push_back(HudRun{asset.empty() ? phase04 : asset, std::string()});
-        if (!flag_.rows(canvas, frame, data_text_, drawn_from, asset_size_, asset_rows_, widest, failed)) {
+        if (!flag_.rows(canvas, frame, data_text_, drawn_from, asset_size_, 0.0, asset_rows_, widest, failed)) {
             return false;
         }
     }

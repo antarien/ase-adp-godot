@@ -249,6 +249,8 @@ private:
     std::vector<UiTextBlock> sentence_rows_;  // the sentence broken the same way, face sentence_
     std::vector<UiTextBlock> reading_rows_;  // the reading broken the same way, face reading_
     std::vector<UiTextBlock> case_rows_;     // the case line broken the same way, face case_
+    std::vector<UiTextBlock> offer_rows_;    // the offer word broken beside the chip, face offer_label_
+    std::vector<UiTextBlock> where_rows_;    // the place of the offered item broken the same way, face where_
     UiHexChipPlace offer_place_;        // the offer chip drawn last, radius 0 where none
     uint32_t offer_tool_ = UINT32_MAX;  // the tool of that chip
     const UiActivityArt* activities_ = nullptr;  // bind_activities: the symbol of every offer chip

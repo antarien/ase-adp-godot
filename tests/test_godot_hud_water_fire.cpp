@@ -205,15 +205,18 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     // every line, the bar and the offer chip of the sign flag enter its reach before the leader is drawn
     const std::string measure = tree_text("src/godot_hud_sign_reading_measure.cpp");
     REQUIRE(!measure.empty());
-    CHECK(holds(flag, "if (!wrap(canvas, frame, face, runs, size, lines, wide, failed)) {"));
-    for (const char* reach : {"flag_.rows(canvas, frame, title_, full ? sign.title_full : sign.title, title_size_,",
-                              "flag_.rows(canvas, frame, sentence_, full ? sign.line_full : sign.line, sentence_size_,",
+    // a line beside the chip breaks within what the bar leaves beside it and reaches from its start (R2.2)
+    CHECK(holds(flag, "if (!wrap(canvas, frame, face, runs, size, from, lines, wide, failed)) {"));
+    CHECK(holds(flag, "const double limit = ::ase::math::max(text_max() - from, 0.0);"));
+    CHECK(holds(flag, "widest = ::ase::math::max(widest, from + wide);"));
+    for (const char* reach : {"flag_.rows(canvas, frame, title_, full ? sign.title_full : sign.title, title_size_, 0.0,",
+                              "flag_.rows(canvas, frame, sentence_, full ? sign.line_full : sign.line, sentence_size_, 0.0,",
                               "widest = ::ase::math::max(widest, bar_w_);",
-                              "flag_.rows(canvas, frame, reading_, runs, numbers_size_, reading_rows_, widest, failed)",
-                              "flag_.rows(canvas, frame, case_, sign.case_words, case_size_, case_rows_, widest, failed)",
+                              "flag_.rows(canvas, frame, reading_, runs, numbers_size_, 0.0, reading_rows_, widest, failed)",
+                              "flag_.rows(canvas, frame, case_, sign.case_words, case_size_, 0.0, case_rows_, widest, failed)",
                               "offer_dx_ + (offer.thing ? offer_thing_radius_ : offer_glyph_radius_)",
-                              "word_from + offer_label_.width(canvas, frame, offer_label_size_)",
-                              "word_from + where_.width(canvas, frame, offer_where_size_)"}) {
+                              "flag_.rows(canvas, frame, offer_label_, runs, offer_label_size_, word_from, offer_rows_,",
+                              "flag_.rows(canvas, frame, where_, where, offer_where_size_, word_from, where_rows_,"}) {
         CHECK_MESSAGE(holds(measure, reach), reach);
     }
     // the drawing sets no line anew: draw_numbers and draw_offer draw what measure set
@@ -231,12 +234,15 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     CHECK(holds(select, "if (!flag_.bind(theme, failed) ||"));
     CHECK(holds(select, "leader.push_back(at(lx + side * run, ey));"));
     // name, hint and reading break into rows through UiFlag; a broken name grows upwards (R2.2)
-    CHECK(holds(select, "!flag_.rows(canvas, frame, title_text_, item->name(), title_size_, title_rows_, widest, failed)"));
-    CHECK(holds(select, "!flag_.rows(canvas, frame, label_text_, hint, hint_size_, hint_rows_, widest, failed)"));
-    CHECK(holds(select, "flag_.rows(canvas, frame, data_text_, facts, facts_size_, facts_rows_, widest, failed)"));
+    CHECK(holds(select, "!flag_.rows(canvas, frame, title_text_, item->name(), title_size_, 0.0, title_rows_, widest, failed)"));
+    CHECK(holds(select, "!flag_.rows(canvas, frame, label_text_, hint, hint_size_, 0.0, hint_rows_, widest, failed)"));
+    CHECK(holds(select, "flag_.rows(canvas, frame, data_text_, facts, facts_size_, 0.0, facts_rows_, widest, failed)"));
+    // the offer word draws in rows, and a broken word pushes the place line down (R2.2)
+    CHECK(holds(sign, "draw_rows(canvas, frame, now, offer_rows_, label, hy + offer_label_dy_, offer_label_size_,"));
+    CHECK(holds(sign, "draw_rows(canvas, frame, now, where_rows_, label, hy + offer_where_dy_ + added, offer_where_size_,"));
     CHECK(holds(select, "line_at(lx, ey + title_dy_ - facts_step_ * added(title_rows_), title_size_,"));
     // the asset line of the debug view is part of the flag and enters its reach
-    CHECK(holds(select, "flag_.rows(canvas, frame, data_text_, drawn_from, asset_size_, asset_rows_, widest, failed)"));
+    CHECK(holds(select, "flag_.rows(canvas, frame, data_text_, drawn_from, asset_size_, 0.0, asset_rows_, widest, failed)"));
     CHECK(!holds(select, "hud_select_run"));
     CHECK(!holds(theme, "--ase-hud-select-run:"));
 }

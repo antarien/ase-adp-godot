@@ -67,15 +67,15 @@ double UiFlag::text_max() const {
 }
 
 bool UiFlag::wrap(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,
-                  const std::vector<HudRun>& runs, double size, std::vector<std::vector<HudRun>>& lines,
-                  double& widest, std::string& failed) const {
+                  const std::vector<HudRun>& runs, double size, double from,
+                  std::vector<std::vector<HudRun>>& lines, double& widest, std::string& failed) const {
     lines.clear();
     widest = 0.0;
     if (!block.set(runs, failed)) {
         return false;
     }
     const double whole = block.width(canvas, frame, size);
-    const double limit = text_max();
+    const double limit = ::ase::math::max(text_max() - from, 0.0);
     if (whole <= limit) {
         lines.push_back(runs);
         widest = whole;
@@ -135,11 +135,11 @@ bool UiFlag::wrap(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock&
 }
 
 bool UiFlag::rows(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& face,
-                  const std::vector<HudRun>& runs, double size, std::vector<UiTextBlock>& rows, double& widest,
-                  std::string& failed) const {
+                  const std::vector<HudRun>& runs, double size, double from, std::vector<UiTextBlock>& rows,
+                  double& widest, std::string& failed) const {
     std::vector<std::vector<HudRun>> lines;
     double wide = 0.0;
-    if (!wrap(canvas, frame, face, runs, size, lines, wide, failed)) {
+    if (!wrap(canvas, frame, face, runs, size, from, lines, wide, failed)) {
         return false;
     }
     if (rows.size() != lines.size()) {
@@ -150,7 +150,7 @@ bool UiFlag::rows(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock&
             return false;
         }
     }
-    widest = ::ase::math::max(widest, wide);
+    widest = ::ase::math::max(widest, from + wide);
     return true;
 }
 

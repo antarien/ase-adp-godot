@@ -314,12 +314,14 @@ bool SignReading::draw_offer(UiPen& canvas, const ::godot::Transform2D& frame,
     // Beside it the word measure() set, below it the place of its item where one is named.
     const Column label{place.centre.x + column.dir * offer_label_dx_, column.dir, column.anchor};
     const double hy = place.centre.y;
-    draw_line(canvas, frame, now, offer_label_, label, hy + offer_label_dy_, offer_label_size_,
+    // A word broken into several rows pushes the place line down by hud_sign_line_step per added row (R2.2).
+    draw_rows(canvas, frame, now, offer_rows_, label, hy + offer_label_dy_, offer_label_size_,
               now.shown.offer_got ? offer.tone : faint_, offer_label_delay_);
     if (offer_where(now, offer) == nullptr) {
         return true;
     }
-    draw_line(canvas, frame, now, where_, label, hy + offer_where_dy_, offer_where_size_, faint_,
+    const double added = line_step_ * static_cast<double>(offer_rows_.empty() ? 0 : offer_rows_.size() - 1);
+    draw_rows(canvas, frame, now, where_rows_, label, hy + offer_where_dy_ + added, offer_where_size_, faint_,
               offer_where_delay_);
     return true;
 }
