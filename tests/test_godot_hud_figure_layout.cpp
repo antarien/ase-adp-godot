@@ -1,25 +1,27 @@
 /**
- * ASE ADAPTER TESTS - THE SWITCH OF THE FIGURE STANDS CLEAR OF THE BAND
+ * ASE ADAPTER TESTS - THE DISPLAY ROWS OF THE BODY AND THE SIGNS IN THE HUD, WITHOUT GODOT
  *
  * @file        test_godot_hud_figure_layout.cpp
- * @design      DSGN_021
- * @brief       Pins that the tap square of cam.mode covers no row of the Phase 06 band: not the sky field, not
- *              the season word, not the debug switch above it
- * @description PLAN_ASE_VIVARIUM_PHASE_07_FIGURE 07.1, register B0352. cam.mode (fig.cam) stands right
- *              under the debug button of the band (VivariumFigureSwitch, godot_hud_figure_switch.cpp) and
- *              takes a tap inside the square of half side hud-figure-switch-hit around its centre. The band
- *              of VIVARIUM_PHASE_06_HUD_V2 holds, at the right of the head, the sky field a tap opens the
- *              calendar sheet with (hud-band-hit-x/y/w/h), the season word set right-aligned so it ends at
- *              hud-band-season-x, and the debug switch whose square of full side hud-band-debug-hit
- *              stands around hud-band-debug-x/y. Every measure is read from SHA's theme.css in the tree,
- *              the one source the stage turns into design_tokens.json, so a moved token fails here and
- *              never only in the window. Pure computation, no Godot type.
+ * @design      DSGN_067
+ * @brief       Pins the flag CONFORTO, the CORPO bars, SINAIS on the right edge with its pearl line and the format
+ *              of ENERGIA as PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 rows 9 to 11i order them
+ * @description Host test ase-adp-godot-figlayout-test. The warmth scale (SurvivalWarmthScale,
+ *              godot_hud_survival_warmth_scale.cpp), the body rail (SurvivalBodyRail, godot_hud_survival_body_rail.cpp)
+ *              and the edge rail of the signs (godot_hud_ui_edge_rail.cpp) grow with the figure's skills: the flag is
+ *              half as long and anchored at its leader, the bars are half as long and their ranges never lie over
+ *              each other, CORPO stands as SINAIS on the right edge, its line a pearl chain, and every share row
+ *              reads "99 %"; the rest card (SurvivalRestCard, godot_hud_survival_rest_card.cpp) shows at rest only its
+ *              pictogram above the projected head and opens its flag on a tap (row 131). Every measure is read from
+ *              SHA's theme.css in the tree, the one source the stage turns
+ *              into design_tokens.json, so a moved token fails here and never only in the window. The tap square of
+ *              cam.mode is tested in test_godot_hud_figure_switch_hit.cpp, the plant card and the fan in
+ *              test_godot_hud_focus_layout.cpp. Pure computation, no Godot type.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @category    process/validation/check
- * @usecase     usecase:101554 - receive player input
- * @actor       Player Input Warden (PLAYINPWAR)
+ * @usecase     usecase:101440 - grow the interface with skills
+ * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-21
  * @modified    2026-11-28
  * @version     00.00.01.00001 [init]
@@ -34,7 +36,6 @@
 #include <ase/fileio/path.hpp>
 #include <ase/fileio/text_reader.hpp>
 
-#include <cmath>
 #include <cstdlib>
 #include <string>
 
@@ -59,43 +60,6 @@ double token(const std::string& theme, const std::string& name, bool& found) {
 }
 
 }  // namespace
-
-TEST_CASE("07.1 B0352: the tap square of cam.mode covers no row of the band") {
-    const std::string theme = theme_text();
-    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
-
-    bool found = false;
-    const double switch_x = token(theme, "hud-figure-switch-x", found);
-    REQUIRE(found);
-    const double switch_y = token(theme, "hud-figure-switch-y", found);
-    REQUIRE(found);
-    const double switch_hit = token(theme, "hud-figure-switch-hit", found);  // half the side of its tap square
-    REQUIRE(found);
-    const double sky_x = token(theme, "hud-band-hit-x", found);
-    REQUIRE(found);
-    const double sky_y = token(theme, "hud-band-hit-y", found);
-    REQUIRE(found);
-    const double sky_w = token(theme, "hud-band-hit-w", found);
-    REQUIRE(found);
-    const double sky_h = token(theme, "hud-band-hit-h", found);
-    REQUIRE(found);
-    const double debug_y = token(theme, "hud-band-debug-y", found);
-    REQUIRE(found);
-    const double debug_hit = token(theme, "hud-band-debug-hit", found);  // the full side of its tap square
-    REQUIRE(found);
-
-    const double left = switch_x - switch_hit;
-    const double top = switch_y - switch_hit;
-
-    // positive control: the measures are read, a square of no side would pass every check below
-    CHECK(switch_hit > 0.0);
-
-    // the season word of the band is gone (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 row 8a): the year ring shows it
-    // the sky field reaches to sky_x + sky_w; the square begins right of it or stands below it
-    CHECK((left >= sky_x + sky_w || top >= sky_y + sky_h));
-    // the debug switch's square ends half its side under its centre; the square of cam.mode begins under it
-    CHECK(top >= debug_y + debug_hit * 0.5);
-}
 
 TEST_CASE("EXT_2 rows 9, 9b, 9e: the flag CONFORTO is half as long, anchored at its leader, its numbers apart") {
     const std::string theme = theme_text();
@@ -176,6 +140,26 @@ TEST_CASE("EXT_2 rows 11, 11c to 11h: the CORPO bars are half as long, their ran
           token(theme, "hud-bridge-survival-health-good-high", found));
     CHECK(token(theme, "hud-bridge-survival-health-bad-low", found) ==
           token(theme, "hud-survival-rail-health-alert", found));
+    // rows 11d and 11e (AW 5a): Jan's examples are fills, the bar shows MTB_HUNGER and MTB_THIRST as needs from 0
+    // to 100, so a fill of 0 to 8 % and 0 to 15 % is a need of 92 and 85 to 100, SEDE overfull at a fill of 95 to
+    // 100 % is a need of 0 to 5, and FOME and SEDE keep the same comfort percents
+    const double hunger_bad_high = token(theme, "hud-bridge-survival-hunger-bad-high", found);
+    REQUIRE(found);
+    const double thirst_bad_high = token(theme, "hud-bridge-survival-thirst-bad-high", found);
+    REQUIRE(found);
+    const double thirst_bad_low = token(theme, "hud-bridge-survival-thirst-bad-low", found);
+    REQUIRE(found);
+    CHECK(hunger_bad_high == doctest::Approx(100.0 - 8.0));
+    CHECK(thirst_bad_high == doctest::Approx(100.0 - 15.0));
+    CHECK(thirst_bad_low == doctest::Approx(100.0 - 95.0));
+    CHECK(token(theme, "hud-bridge-survival-hunger-bad-low", found) == doctest::Approx(thirst_bad_low));
+    // counter-check: the bad need lies above the comfort band, never below it as a fill would
+    CHECK(hunger_bad_high > token(theme, "hud-bridge-survival-hunger-good-high", found));
+    CHECK(thirst_bad_low < token(theme, "hud-bridge-survival-thirst-good-low", found));
+    CHECK(token(theme, "hud-bridge-survival-hunger-good-low", found) ==
+          doctest::Approx(token(theme, "hud-bridge-survival-thirst-good-low", found)));
+    CHECK(token(theme, "hud-bridge-survival-hunger-good-high", found) ==
+          doctest::Approx(token(theme, "hud-bridge-survival-thirst-good-high", found)));
 }
 
 TEST_CASE("EXT_2 rows 11a, 11b, 11i: CORPO stands as SINAIS on the right edge, its line a pearl chain to the pulse") {
@@ -274,95 +258,6 @@ TEST_CASE("EXT_2 rows 10, 10c, 10d: the line of SINAIS is a pearl chain, the sta
     CHECK(next(dot_y + step, dot, state_r) <= state_y);
 }
 
-TEST_CASE("EXT_2 rows 12, 12d: the card clears CORPO, the leader is a pearl chain, no dot on the knee") {
-    const std::string theme = theme_text();
-    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
-
-    bool found = false;
-    const double radius = token(theme, "hud-focus-row-dot-radius", found);
-    REQUIRE(found);  // positive control
-    const double gap = token(theme, "hud-focus-pearl-gap", found);
-    REQUIRE(found);
-    const double piece = token(theme, "hud-focus-pearl-piece", found);
-    REQUIRE(found);
-    const double clear = token(theme, "hud-focus-rail-clear", found);
-    REQUIRE(found);
-    const double share = token(theme, "hud-focus-bar-share", found);
-    REQUIRE(found);
-    const double tick_to = token(theme, "hud-focus-row-tick-to", found);
-    REQUIRE(found);
-    const double tick_from = token(theme, "hud-focus-row-tick-from", found);
-    REQUIRE(found);
-    const double step = token(theme, "hud-focus-row-step", found);
-    REQUIRE(found);
-    const double label = token(theme, "hud-focus-next-label-size", found);
-    REQUIRE(found);
-    const double value_size = token(theme, "hud-focus-next-value-size", found);
-    REQUIRE(found);
-
-    // half a diameter before and after every dot, as at row 10
-    CHECK(gap * radius == doctest::Approx(radius));
-    // the card keeps room from CORPO; the line of a row is at least halved
-    CHECK(clear > 0.0);
-    CHECK(share <= 0.5);
-    CHECK(share > 0.0);
-    // the tick ends the cut before the dot's centre and keeps the mockup's length 4
-    const double cut = radius * (1.0 + gap);
-    CHECK(tick_to == doctest::Approx(-cut));
-    CHECK(tick_to - tick_from == doctest::Approx(4.0));
-    CHECK(-3.0 > -cut);  // counter-check: the mockup's tick end lay inside the cut
-    // one dot at most lies near the knee: the rows are more than two clearances apart, so one lift serves
-    CHECK(step > 2.0 * (cut + piece));
-    // 12d: smaller than the mockup's 6.8 and 9, the other sizes stay
-    CHECK(label < 6.8);
-    CHECK(value_size < 9.0);
-    CHECK(label / 6.8 == doctest::Approx(value_size / 9.0).epsilon(0.01));
-}
-
-TEST_CASE("EXT_2 rows 14, 13d: the fan 21 lg further left, the growth number on the orbit of the water number") {
-    const std::string theme = theme_text();
-    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
-
-    bool found = false;
-    const double fan_radius = token(theme, "hud-fan-radius", found);
-    REQUIRE(found);  // positive control
-    const double d1 = token(theme, "hud-fan-1-dx", found);
-    REQUIRE(found);
-    const double d2 = token(theme, "hud-fan-2-dx", found);
-    REQUIRE(found);
-    const double d3 = token(theme, "hud-fan-3-dx", found);
-    REQUIRE(found);
-    const double d6 = token(theme, "hud-fan-6-dx", found);
-    REQUIRE(found);
-    // 21 lg = 10.5 u left of the mockup's -46, -70, -94; the distances between the places stay
-    CHECK(d1 == doctest::Approx(-46.0 - 10.5));
-    CHECK(d2 == doctest::Approx(d1));
-    CHECK(d3 - d1 == doctest::Approx(-24.0));
-    CHECK(d6 - d3 == doctest::Approx(-24.0));
-    // the water number ends at the ring's left edge plus its gap (13e, it stays): the nearest hexagon's right corner
-    // stood exactly there (finding of row 13e) and now clears it by the shift
-    const double gap = token(theme, "hud-focus-number-gap", found);
-    REQUIRE(found);
-    const double radius = token(theme, "hud-focus-radius", found);
-    REQUIRE(found);
-    CHECK(-46.0 + fan_radius == doctest::Approx(-(radius + gap)));  // counter-check: before, corner on the number
-    CHECK(d1 + fan_radius == doctest::Approx(-(radius + gap) - 10.5));
-
-    const double share = token(theme, "hud-focus-number-angle-share", found);
-    REQUIRE(found);
-    const double rise = token(theme, "hud-focus-number-rise", found);
-    REQUIRE(found);
-    CHECK(share == doctest::Approx(0.9));
-    CHECK(rise > 0.0);
-    CHECK(rise < 1.0);
-    // on the turn of UiRing (0 at the top, clockwise), 90 % of the right half lies low right: right of and below the
-    // centre
-    const double degrees = 180.0 * share;
-    const double radians = (degrees - 90.0) / 180.0 * 3.14159265358979323846;
-    CHECK(std::cos(radians) > 0.0);
-    CHECK(std::sin(radians) > 0.0);
-}
-
 TEST_CASE("EXT_2 row 11f: ENERGIA reads \"99 %\" like every other share row, in every language") {
     const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
     for (const char* language : {"de", "en", "pt-br"}) {
@@ -380,38 +275,82 @@ TEST_CASE("EXT_2 row 11f: ENERGIA reads \"99 %\" like every other share row, in 
     CHECK(found);
 }
 
-TEST_CASE("EXT_2 rows 5a to 5c: the weather group keeps place and size and is lit, held and faded by its times") {
+TEST_CASE("EXT_2 row 131: at rest only the pictogram stands above the projected head, a tap near it opens the flag") {
     const std::string theme = theme_text();
     REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
 
     bool found = false;
-    const double rise = token(theme, "hud-band-weather-rise", found);
+    const double pin_dy = token(theme, "hud-survival-rest-pin-dy", found);
     REQUIRE(found);  // positive control
-    const double hold = token(theme, "hud-band-weather-hold", found);
+    const double hit = token(theme, "hud-survival-rest-hit", found);
     REQUIRE(found);
-    const double fade = token(theme, "hud-band-weather-fade", found);
+    const double glyph = token(theme, "hud-survival-rest-pose-size", found);
     REQUIRE(found);
-    // Jan 27.11. 18:47: on a change of the weather or the wind the group comes in with motion and goes out again,
-    // so it rises and fades over a time of its own (SkyBand::weather_opacity) and is shown longer than either
-    CHECK(rise > 0.0);
-    CHECK(fade > 0.0);
-    CHECK(hold > rise);
-    CHECK(hold > fade);
+    // Jan 27.11. 19:46: the pictogram stands over the figure (SurvivalRestCard::draw places it at figure_ + pin_dy)
+    // and clears the head by the glyph's reach, so it never covers the face
+    CHECK(pin_dy < 0.0);
+    CHECK(-pin_dy >= glyph);
+    // the finger's circle (SurvivalRestCard::hit) covers the whole pictogram, so a tap on any stroke opens the flag
+    CHECK(hit >= glyph);
+}
 
-    // cloud, temperature and wind stay exactly at their place, size unchanged: the values of theme.css before the
-    // times were written (sha-web-styles c77ea3f~1)
-    struct Kept {
-        const char* name;
-        double value;
+TEST_CASE("EXT_2 row 9e: the leader of CONFORTO is blue in the cold, green in comfort, orange turning red in heat") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    bool found = false;
+    const double low = token(theme, "hud-survival-rail-comfort-low", found);
+    REQUIRE(found);  // positive control
+    const double high = token(theme, "hud-survival-rail-comfort-high", found);
+    REQUIRE(found);
+    const double red = token(theme, "hud-survival-comfort-red", found);
+    REQUIRE(found);
+    // Jan 27.11. 17:31, SurvivalWarmthScale::tone: under low DOMAIN_SKY, from low to high DOMAIN_LIFE, over high
+    // DOMAIN_CUT lerped to DOMAIN_ALERT by (felt - high) / red; three zones need an open comfort band and a ramp
+    CHECK(low < high);
+    CHECK(red > 0.0);
+    // the ramp's share at the band's high end is 0 (orange) and at high + red is 1 (red), never past it
+    const auto share = [&](double felt) {
+        const double s = (felt - high) / red;
+        return s < 0.0 ? 0.0 : (s > 1.0 ? 1.0 : s);
     };
-    for (const Kept& kept : {Kept{"hud-band-weather-x", 222.0}, Kept{"hud-band-weather-y", 128.0},
-                             Kept{"hud-band-weather-size", 13.0}, Kept{"hud-band-temp-x", 234.0},
-                             Kept{"hud-band-temp-y", 132.0}, Kept{"hud-band-temp-size", 10.0},
-                             Kept{"hud-band-wind-x", 275.0}, Kept{"hud-band-wind-y", 128.0},
-                             Kept{"hud-band-wind-size", 9.0}, Kept{"hud-band-wind-text-x", 283.0},
-                             Kept{"hud-band-wind-text-y", 131.5}, Kept{"hud-band-wind-text-size", 6.6}}) {
-        const double value = token(theme, kept.name, found);
-        REQUIRE_MESSAGE(found, kept.name);
-        CHECK_MESSAGE(value == doctest::Approx(kept.value), kept.name);
+    CHECK(share(high) == doctest::Approx(0.0));
+    CHECK(share(high + red) == doctest::Approx(1.0));
+    CHECK(share(high + 2.0 * red) == doctest::Approx(1.0));
+    CHECK(share(high + 0.5 * red) == doctest::Approx(0.5));
+}
+
+TEST_CASE("EXT_2 row 127: the weather signs stand at what they name in the world, no fixed screen place") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    // Jan 27.11. 19:51: SE02 beside the sun, SE30 at the twinkling stars, SE24 at the fog swath; SignMarker::place
+    // adds the offset to the place godot_vivarium_hud_signs.cpp projected this frame
+    CHECK(theme.find("--ase-hud-sign-se02-at: sun;") != std::string::npos);
+    CHECK(theme.find("--ase-hud-sign-se30-at: stars;") != std::string::npos);
+    CHECK(theme.find("--ase-hud-sign-se24-at: fog;") != std::string::npos);
+    // no sign keeps a fixed screen place (the mockup's se02 at 600,500 lay in the rows of CORPO)
+    std::size_t screens = 0;
+    for (std::size_t at = theme.find("--ase-hud-sign-"); at != std::string::npos; at = theme.find("--ase-hud-sign-", at + 1)) {
+        const std::size_t end = theme.find(';', at);
+        const std::string line = theme.substr(at, end == std::string::npos ? std::string::npos : end - at);
+        if (line.find("-at:") != std::string::npos && line.find("screen") != std::string::npos) {
+            ++screens;
+        }
     }
+    CHECK(screens == 0);
+
+    // each marker leaves what it names in sight: its offset reaches at least its own radius
+    bool found = false;
+    const double radius = token(theme, "hud-sign-radius", found);
+    REQUIRE(found);  // positive control
+    const double sun_dy = token(theme, "hud-sign-se02-y", found);
+    REQUIRE(found);
+    const double star_dx = token(theme, "hud-sign-se30-x", found);
+    REQUIRE(found);
+    const double fog_dy = token(theme, "hud-sign-se24-y", found);
+    REQUIRE(found);
+    CHECK(sun_dy >= radius);         // below the disc, towards the red horizon
+    CHECK(star_dx >= radius);        // beside the brightest star
+    CHECK(-fog_dy >= radius);        // above the swath, the way the fog rises
 }

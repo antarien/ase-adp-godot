@@ -77,8 +77,14 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-binding-test  bind_assets against a test manifest, stand-in colours (03.2). Pure.
   ase-adp-godot-ground-test   build_ground, mark_ground (levelled disc, brook bed) and the uniforms of
                               the ground shader (03.8, 03.11). Pure computation.
-  ase-adp-godot-figlayout-test The tap square of cam.mode against the band of Phase 06: sky field, season
+  ase-adp-godot-figlayout-test The display rows of the HUD: the flag CONFORTO, the CORPO bars, SINAIS on the right
+                              edge and its pearl line, the ENERGIA format, read from SHA's theme.css (EXT_2
+                              rows 9 to 11i). Pure computation.
+  ase-adp-godot-figswitch-test The tap square of cam.mode against the band of Phase 06: sky field, season
                               word, debug switch, read from SHA's theme.css (07.1, B0352). Pure computation.
+  ase-adp-godot-focuslayout-test The plant card and the action fan of the focus: clearance, pearl leader, next
+                              sizes, fan places, read from SHA's theme.css (EXT_2 rows 12, 12d, 14, 13d). Pure
+                              computation.
   ase-adp-godot-skyweather-test The weather group of the sky band: its times of rise, hold and fade and its
                               place and size, read from SHA's theme.css (EXT_2 rows 5a to 5c). Pure computation.
   ase-adp-godot-hold-test     start_hold_step: the one order in which the steps hold the start screen,
@@ -159,7 +165,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure camera cap l
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground figlayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground figlayout figswitch focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -197,7 +203,11 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
     elseif(_adp_godot_pure_test STREQUAL "ground")
         set(_adp_godot_pure_source test_godot_plant_ground.cpp)
     elseif(_adp_godot_pure_test STREQUAL "figlayout")
-        set(_adp_godot_pure_source test_godot_hud_figure_layout.cpp)  # usecase:101554 receive player input
+        set(_adp_godot_pure_source test_godot_hud_figure_layout.cpp)  # usecase:101440 grow the interface with skills
+    elseif(_adp_godot_pure_test STREQUAL "figswitch")
+        set(_adp_godot_pure_source test_godot_hud_figure_switch_hit.cpp)  # usecase:101554 receive player input
+    elseif(_adp_godot_pure_test STREQUAL "focuslayout")
+        set(_adp_godot_pure_source test_godot_hud_focus_layout.cpp)  # usecase:100387 view the plant
     elseif(_adp_godot_pure_test STREQUAL "skyweather")
         set(_adp_godot_pure_source test_godot_hud_sky_band_weather.cpp)  # usecase:5606 observe the sky, EXT_2 rows 5a to 5c
     elseif(_adp_godot_pure_test STREQUAL "hold")
@@ -254,9 +264,11 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
     )
     if(_adp_godot_pure_test STREQUAL "ground" OR _adp_godot_pure_test STREQUAL "figlayout" OR _adp_godot_pure_test STREQUAL "activityart"
        OR _adp_godot_pure_test STREQUAL "rsmtable" OR _adp_godot_pure_test STREQUAL "registro"
-       OR _adp_godot_pure_test STREQUAL "context" OR _adp_godot_pure_test STREQUAL "skyweather")
+       OR _adp_godot_pure_test STREQUAL "context" OR _adp_godot_pure_test STREQUAL "skyweather"
+       OR _adp_godot_pure_test STREQUAL "figswitch" OR _adp_godot_pure_test STREQUAL "focuslayout")
         # the skyweather test reads SHA's theme.css: the times, places and sizes of the sky band's weather group
-        # (usecase:5606 observe the sky)
+        # (usecase:5606 observe the sky); the figswitch test the tap square of cam.mode (usecase:101554 receive
+        # player input), the focuslayout test the plant card and the fan (usecase:100387 view the plant)
         # the context test reads SHA's theme.css: where the plant card's values end beside the body rail (B0937)
         # the ground test reads shaders/plant_ground.gdshader, the figlayout and the rsmtable test SHA's theme.css (the
         # rsmtable test the place of the debug console at the foot), the registro test theme.css and the start config

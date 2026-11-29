@@ -1,0 +1,148 @@
+/**
+ * ASE ADAPTER TESTS - THE PLANT CARD AND THE ACTION FAN OF THE FOCUS, WITHOUT GODOT
+ *
+ * @file        test_godot_hud_focus_layout.cpp
+ * @design      DSGN_066
+ * @brief       Pins the plant card's clearance, pearl leader and next sizes and the fan's places beside the focus ring
+ * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 rows 12, 12d, 14 and 13d, host test ase-adp-godot-focuslayout-test.
+ *              The card of the focused plant (FocusCluster, godot_hud_focus_cluster.cpp and
+ *              godot_hud_focus_cluster_next.cpp) clears CORPO, its leader is a pearl chain with no dot on the knee and
+ *              the next sizes are smaller than the mockup's; the action fan (godot_hud_action_fan.cpp) stands 21 lg
+ *              further left and the growth number lies on the orbit of the water number of the focus ring. Every
+ *              measure is read from SHA's theme.css in the tree, the one source the stage turns into
+ *              design_tokens.json, so a moved token fails here and never only in the window. Pure computation, no
+ *              Godot type.
+ *
+ * @module      ase-adp-godot
+ * @layer       5 (Adapter)
+ * @category    process/validation/check
+ * @usecase     usecase:100387 - view the plant
+ * @actor       Plant Keeper (PLNTKEEPER)
+ * @created     2026-11-28
+ * @modified    2026-11-28
+ * @version     00.00.01.00001 [init]
+ *
+ * Copyright (c) Jan Ohlmann. All rights reserved.
+ * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
+ * SPDX-License-Identifier: LicenseRef-ASE-LIC
+ */
+
+#include <doctest/doctest.h>
+
+#include <ase/fileio/path.hpp>
+#include <ase/fileio/text_reader.hpp>
+
+#include <cmath>
+#include <cstdlib>
+#include <string>
+
+namespace {
+
+// SHA's theme in the tree, from the adapter's folder: the file the stage reads the tokens of
+std::string theme_text() {
+    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    return ase::fileio::read_text(
+        ase::fileio::path_join(adapter, "../../clients/sha-client-web/sha-web-styles/src/theme.css"));
+}
+
+// the number of the custom property "--ase-<name>: <number>;" in the theme; found is false without it
+double token(const std::string& theme, const std::string& name, bool& found) {
+    const std::string key = "--ase-" + name + ":";
+    const std::size_t at = theme.find(key);
+    found = at != std::string::npos;
+    if (!found) {
+        return 0.0;
+    }
+    return std::strtod(theme.c_str() + at + key.size(), nullptr);
+}
+
+}  // namespace
+
+TEST_CASE("EXT_2 rows 12, 12d: the card clears CORPO, the leader is a pearl chain, no dot on the knee") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    bool found = false;
+    const double radius = token(theme, "hud-focus-row-dot-radius", found);
+    REQUIRE(found);  // positive control
+    const double gap = token(theme, "hud-focus-pearl-gap", found);
+    REQUIRE(found);
+    const double piece = token(theme, "hud-focus-pearl-piece", found);
+    REQUIRE(found);
+    const double clear = token(theme, "hud-focus-rail-clear", found);
+    REQUIRE(found);
+    const double share = token(theme, "hud-focus-bar-share", found);
+    REQUIRE(found);
+    const double tick_to = token(theme, "hud-focus-row-tick-to", found);
+    REQUIRE(found);
+    const double tick_from = token(theme, "hud-focus-row-tick-from", found);
+    REQUIRE(found);
+    const double step = token(theme, "hud-focus-row-step", found);
+    REQUIRE(found);
+    const double label = token(theme, "hud-focus-next-label-size", found);
+    REQUIRE(found);
+    const double value = token(theme, "hud-focus-next-value-size", found);
+    REQUIRE(found);
+
+    // half a diameter before and after every dot, as at row 10
+    CHECK(gap * radius == doctest::Approx(radius));
+    // the card keeps room from CORPO; the line of a row is at least halved
+    CHECK(clear > 0.0);
+    CHECK(share <= 0.5);
+    CHECK(share > 0.0);
+    // the tick ends the cut before the dot's centre and keeps the mockup's length 4
+    const double cut = radius * (1.0 + gap);
+    CHECK(tick_to == doctest::Approx(-cut));
+    CHECK(tick_to - tick_from == doctest::Approx(4.0));
+    CHECK(-3.0 > -cut);  // counter-check: the mockup's tick end lay inside the cut
+    // one dot at most lies near the knee: the rows are more than two clearances apart, so one lift serves
+    CHECK(step > 2.0 * (cut + piece));
+    // 12d: smaller than the mockup's 6.8 and 9, the other sizes stay
+    CHECK(label < 6.8);
+    CHECK(value < 9.0);
+    CHECK(label / 6.8 == doctest::Approx(value / 9.0).epsilon(0.01));
+}
+
+TEST_CASE("EXT_2 rows 14, 13d: the fan 21 lg further left, the growth number on the orbit of the water number") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    bool found = false;
+    const double fan_radius = token(theme, "hud-fan-radius", found);
+    REQUIRE(found);  // positive control
+    const double d1 = token(theme, "hud-fan-1-dx", found);
+    REQUIRE(found);
+    const double d2 = token(theme, "hud-fan-2-dx", found);
+    REQUIRE(found);
+    const double d3 = token(theme, "hud-fan-3-dx", found);
+    REQUIRE(found);
+    const double d6 = token(theme, "hud-fan-6-dx", found);
+    REQUIRE(found);
+    // 21 lg = 10.5 u left of the mockup's -46, -70, -94; the distances between the places stay
+    CHECK(d1 == doctest::Approx(-46.0 - 10.5));
+    CHECK(d2 == doctest::Approx(d1));
+    CHECK(d3 - d1 == doctest::Approx(-24.0));
+    CHECK(d6 - d3 == doctest::Approx(-24.0));
+    // the water number ends at the ring's left edge plus its gap (13e, it stays): the nearest hexagon's right corner
+    // stood exactly there (finding of row 13e) and now clears it by the shift
+    const double gap = token(theme, "hud-focus-number-gap", found);
+    REQUIRE(found);
+    const double radius = token(theme, "hud-focus-radius", found);
+    REQUIRE(found);
+    CHECK(-46.0 + fan_radius == doctest::Approx(-(radius + gap)));  // counter-check: before, corner on the number
+    CHECK(d1 + fan_radius == doctest::Approx(-(radius + gap) - 10.5));
+
+    const double share = token(theme, "hud-focus-number-angle-share", found);
+    REQUIRE(found);
+    const double rise = token(theme, "hud-focus-number-rise", found);
+    REQUIRE(found);
+    CHECK(share == doctest::Approx(0.9));
+    CHECK(rise > 0.0);
+    CHECK(rise < 1.0);
+    // on the turn of UiRing (0 at the top, clockwise), 90 % of the right half lies low right: right of and below the
+    // centre
+    const double degrees = 180.0 * share;
+    const double radians = (degrees - 90.0) / 180.0 * 3.14159265358979323846;
+    CHECK(std::cos(radians) > 0.0);
+    CHECK(std::sin(radians) > 0.0);
+}

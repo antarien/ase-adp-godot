@@ -111,6 +111,8 @@ bool VivariumView::load_hud_bridge_survival(const UiTheme& theme) {
     }
     hud_state_.hud_bridge_body_.health.value /= level_full;
     SurvivalBodyFrame& mock = hud_state_.hud_bridge_body_;
+    // Backend gap of EXT_2 row 11 (register T0449): survival.body.v1 carries no ranges per figure and skill, so the
+    // bands come from SHA's hud-bridge-survival-*-bad/good tokens, set after Jan's examples (plan AW 5a).
     if (!read_band(theme, "temp", 1.0, mock.temp.band, failed) ||
         !read_band(theme, "hunger", 1.0, mock.hunger.band, failed) ||
         !read_band(theme, "thirst", 1.0, mock.thirst.band, failed) ||
