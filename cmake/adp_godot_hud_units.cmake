@@ -76,6 +76,7 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_survival_warmth_scale.cpp # SurvivalWarmthScale: the scale CONFORTO over the heat row with the comfort band and the felt temperature (usecase:101440, U03)
     src/godot_hud_survival_rail_states.cpp # SurvivalRailStates: the states of the body under the signs on the rail SINAIS, dot, pulse and glyph (usecase:101440, U02)
     src/godot_hud_survival_fire_card.cpp # SurvivalFireCard: the card of the camp fire with its stages, the log of fuel and the row of air, smoke and ash (usecase:101440, U04)
+    src/godot_hud_survival_fire_card_measure.cpp # SurvivalFireCard: the widest member and the depth of the card as one flag (usecase:101440, EXT_2 R2.4)
     src/godot_hud_survival_rest_card.cpp # SurvivalRestCard: the card of the resting figure with its pose and the arrows of fatigue and warmth (usecase:101440, U05)
     src/godot_hud_survival_air_mark.cpp # SurvivalAirMark: the mark AR TOXICO in the sky band while the owner rates the air worse than normal (usecase:101440, U06)
     src/godot_hud_survival_spoil_ring.cpp # SurvivalSpoilRing: the ring ESTRAGO around the food of the bag, closing as the food spoils (usecase:101440, U07)

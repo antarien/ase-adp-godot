@@ -27,6 +27,8 @@
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
 
+#include <ase/math/math.hpp>
+
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 
 namespace ase::adp::godot {
@@ -90,7 +92,8 @@ bool read_word(const UiTheme& theme, const char* key, UiTextBlock& block, std::s
 }  // namespace
 
 bool SurvivalRestCard::bind(const UiTheme& theme, std::string& failed) {
-    if (!line_.bind(theme, failed) || !fade_.bind(theme, "hud_anim_fade", failed) || !sit_.bind_label(theme, failed) ||
+    if (!line_.bind(theme, failed) || !flag_.bind(theme, failed) || !fade_.bind(theme, "hud_anim_fade", failed) ||
+        !sit_.bind_label(theme, failed) ||
         !sleep_.bind_label(theme, failed) || !snore_.bind_label(theme, failed) || !fatigue_.bind_label(theme, failed) ||
         !warmth_.bind_label(theme, failed)) {
         return false;
@@ -103,7 +106,6 @@ bool SurvivalRestCard::bind(const UiTheme& theme, std::string& failed) {
         !read_token(theme, "hud_survival_rest_anchor_y", anchor_y_, failed) ||
         !read_token(theme, "hud_survival_rest_elbow_x", elbow_x_, failed) ||
         !read_token(theme, "hud_survival_rest_elbow_y", elbow_y_, failed) ||
-        !read_token(theme, "hud_survival_rest_column_x", column_x_, failed) ||
         !read_token(theme, "hud_survival_rest_title_dy", title_dy_, failed) ||
         !read_token(theme, "hud_survival_rest_title_size", title_size_, failed) ||
         !read_token(theme, "hud_survival_rest_pose_dx", pose_dx_, failed) ||
@@ -265,19 +267,35 @@ void SurvivalRestCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     if (!opened_) {
         return;
     }
-    // A TAP OPENS THE FLAG: the mockup's anchor (anchor_x, anchor_y) is the place of its figure, so every point of
-    // the flag keeps its distance to that anchor and the whole flag hangs on the pictogram; content, order and sizes
-    // stay those of the mockup's rest(st).
-    const double shift_x = static_cast<double>(pin.x) - anchor_x_;
-    const double shift_y = static_cast<double>(pin.y) - anchor_y_;
-    const double bx = column_x_ + shift_x;
-    const double ey = elbow_y_ + shift_y;
+    // A TAP OPENS THE FLAG (EXT_2 R2): the elbow keeps the mockup's distance to its figure (anchor_x, anchor_y) and
+    // turns to the side with more room; the bar runs over the widest member, title, pose, arrows and words on one
+    // width (R2.2, R2.4), moved back and up or down until the flag stands inside the world region (R2.5, R3);
+    // content, order and sizes stay those of the mockup's rest(st).
+    UiTextBlock& name = sleeping_ ? sleep_ : sit_;
+    double widest = name.width(canvas, frame, title_size_);
+    widest = ::ase::math::max(widest, pose_dx_ + k);
+    widest = ::ase::math::max(widest, arrow_dx_ + head_dx_ + arrow_line_ * GODOT_HALF);
+    widest = ::ase::math::max(widest, word_dx_ + fatigue_.width(canvas, frame, word_size_));
+    widest = ::ase::math::max(widest, word_dx_ + warmth_.width(canvas, frame, word_size_));
+    double depth = ::ase::math::max(pose_dy_ + k, ::ase::math::max(fatigue_tail_dy_, warmth_tail_dy_));
+    depth = ::ase::math::max(depth, ::ase::math::max(fatigue_word_dy_, warmth_word_dy_));
+    const double height = ::ase::math::min(title_dy_ - title_size_, pose_dy_ - k);
+    const double px_pin = static_cast<double>(pin.x);
+    const double dir = flag_.side(px_pin);
+    const double ex = px_pin + dir * ::ase::math::abs(elbow_x_ - anchor_x_);
+    const double elbow_y = static_cast<double>(pin.y) + elbow_y_ - anchor_y_;
+    const double run = flag_.run(widest);
+    const double column = flag_.fit(ex, dir, run);
+    double bx = 0.0;
+    [[maybe_unused]] double edge = 0.0;
+    flag_.box(column, dir, run, bx, edge);
+    const double ey = elbow_y + flag_.lift(elbow_y + height, elbow_y + depth);
 
-    // L([[ax, ay], [ex, ey], [bx, ey]], {col: DOM.sky})
+    // L([[ax, ay], [ex, ey], [far end of the bar, ey]], {col: DOM.sky})
     ::godot::PackedVector2Array leader;
     leader.push_back(pin);
-    leader.push_back(at(elbow_x_ + shift_x, ey));
-    leader.push_back(at(bx, ey));
+    leader.push_back(at(ex, ey));
+    leader.push_back(at(column + dir * run, ey));
     svg_polyline_round(canvas, frame, leader, faded(sky_, share), line_.width());
     reach(leader, line_.width());
 

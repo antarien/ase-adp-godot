@@ -104,7 +104,7 @@ UiSvgOutline rounded(double x, double y, double w, double h, double round) {
 }  // namespace
 
 bool SurvivalFireCard::bind(const UiTheme& theme, std::string& failed) {
-    if (!line_.bind(theme, failed) || !fade_.bind(theme, "hud_anim_fade", failed) ||
+    if (!line_.bind(theme, failed) || !flag_.bind(theme, failed) || !fade_.bind(theme, "hud_anim_fade", failed) ||
         !title_.bind_label(theme, failed) || !fuel_.bind_data(theme, failed) || !air_.bind_label(theme, failed) ||
         !smoke_.bind_label(theme, failed) || !ash_word_.bind_label(theme, failed) ||
         !ash_kg_.bind_data(theme, failed) || !burn_.bind_data(theme, failed)) {
@@ -119,7 +119,6 @@ bool SurvivalFireCard::bind(const UiTheme& theme, std::string& failed) {
         !read_token(theme, "hud_survival_fire_anchor_y", anchor_y_, failed) ||
         !read_token(theme, "hud_survival_fire_elbow_x", elbow_x_, failed) ||
         !read_token(theme, "hud_survival_fire_elbow_y", elbow_y_, failed) ||
-        !read_token(theme, "hud_survival_fire_column_x", column_x_, failed) ||
         !read_token(theme, "hud_survival_fire_title_dy", title_dy_, failed) ||
         !read_token(theme, "hud_survival_fire_title_size", title_size_, failed) ||
         !read_token(theme, "hud_survival_fire_stage_dx", stage_dx_, failed) ||
@@ -347,22 +346,28 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     const auto square = [&](const ::godot::Vector2& centre, double size) {
         drawn_.push_back(::godot::Rect2(centre - at(size, size), at(size + size, size + size)));
     };
-    // THE CARD HANGS ON THE FIRE IN THE WORLD (EXT_2 rows 16, 16a, Jan 27.11. 19:26): the mockup's anchor
-    // (anchor_x, anchor_y) is the place of its camp fire, so every point of the card keeps its distance to that
-    // anchor and the whole card moves with the projected fire; the leader still runs from the fire to the card in
-    // the direction it is built, content, order and sizes unchanged.
-    const double shift_x = static_cast<double>(fire_.x) - anchor_x_;
-    const double shift_y = static_cast<double>(fire_.y) - anchor_y_;
+    // THE CARD HANGS ON THE FIRE IN THE WORLD (EXT_2 rows 16, 16a, Jan 27.11. 19:26) AS ONE FLAG (R2): the elbow
+    // keeps the mockup's distance to its fire (anchor_x, anchor_y) and turns to the side with more room; the bar runs
+    // over the widest member of the card, every line of the group on the same width (R2.4), moved back and up or down
+    // until the card stands inside the world region (R2.5, R3); content, order and sizes unchanged.
+    const double fx = static_cast<double>(fire_.x);
+    const double dir = flag_.side(fx);
+    const double ex = fx + dir * ::ase::math::abs(elbow_x_ - anchor_x_);
+    const double elbow_y = static_cast<double>(fire_.y) + elbow_y_ - anchor_y_;
+    const double run = flag_.run(widest(canvas, frame));
+    const double column = flag_.fit(ex, dir, run);
+    double bx = 0.0;
+    [[maybe_unused]] double edge = 0.0;
+    flag_.box(column, dir, run, bx, edge);
+    const double ey = elbow_y + flag_.lift(elbow_y + title_dy_ - title_size_, elbow_y + depth());
     const double share = fade_.progress(elapsed, 0.0, still);
-    const double bx = column_x_ + shift_x;
-    const double ey = elbow_y_ + shift_y;
     canvas.draw_set_transform_matrix(frame);
 
-    // L([[ax, ay], [ex, ey], [bx, ey]], {col: DOM.cut})
+    // L([[ax, ay], [ex, ey], [far end of the bar, ey]], {col: DOM.cut})
     ::godot::PackedVector2Array leader;
     leader.push_back(fire_);
-    leader.push_back(at(elbow_x_ + shift_x, ey));
-    leader.push_back(at(bx, ey));
+    leader.push_back(at(ex, ey));
+    leader.push_back(at(column + dir * run, ey));
     svg_polyline_round(canvas, frame, leader, faded(cut_, share), line_.width());
     ::godot::Rect2 reach(leader[0], ::godot::Vector2());
     for (const ::godot::Vector2& point : leader) {

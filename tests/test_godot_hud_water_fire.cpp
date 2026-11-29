@@ -298,10 +298,31 @@ TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a ta
     REQUIRE_MESSAGE(!card.empty(), "src/godot_hud_survival_fire_card.cpp");
     // nothing shows unless the fire is projected and the card opened
     CHECK(holds(card, "if (theme_ == nullptr || !shown_ || !placed_ || !opened_) {"));
-    // the whole card keeps its distance to the projected fire, the leader starts at the fire
-    CHECK(holds(card, "const double shift_x = static_cast<double>(fire_.x) - anchor_x_;"));
-    CHECK(holds(card, "const double shift_y = static_cast<double>(fire_.y) - anchor_y_;"));
+    // the elbow keeps the mockup's distance to the projected fire, turned to the side with more room (R2.5); the
+    // leader starts at the fire and its bar runs over the widest member of the card (R2.2, R2.4)
+    CHECK(holds(card, "const double dir = flag_.side(fx);"));
+    CHECK(holds(card, "const double ex = fx + dir * ::ase::math::abs(elbow_x_ - anchor_x_);"));
+    CHECK(holds(card, "const double elbow_y = static_cast<double>(fire_.y) + elbow_y_ - anchor_y_;"));
+    CHECK(holds(card, "const double run = flag_.run(widest(canvas, frame));"));
+    CHECK(holds(card, "const double ey = elbow_y + flag_.lift(elbow_y + title_dy_ - title_size_, elbow_y + depth());"));
     CHECK(holds(card, "leader.push_back(fire_);"));
+    CHECK(holds(card, "leader.push_back(at(column + dir * run, ey));"));
+    CHECK(!holds(card, "column_x_"));
+    const std::string measure = tree_text("src/godot_hud_survival_fire_card_measure.cpp");
+    REQUIRE_MESSAGE(!measure.empty(), "src/godot_hud_survival_fire_card_measure.cpp");
+    // every line of the card is one group: the widest member sets the run of all (R2.4)
+    CHECK(holds(measure, "double wide = title_.width(canvas, frame, title_size_);"));
+    CHECK(holds(measure, "return ::ase::math::max(wide, ash_kg_dx_ + ash_kg_.width(canvas, frame, row_word_size_));"));
+    CHECK(!holds(tree_text("../../clients/sha-client-web/sha-web-styles/src/theme.css"), "--ase-hud-survival-fire-column-x:"));
+    // the rest card opens as the same flag: side, widest member, fit and lift (R2.2 to R2.5)
+    const std::string rest = tree_text("src/godot_hud_survival_rest_card.cpp");
+    REQUIRE_MESSAGE(!rest.empty(), "src/godot_hud_survival_rest_card.cpp");
+    CHECK(holds(rest, "const double dir = flag_.side(px_pin);"));
+    CHECK(holds(rest, "const double run = flag_.run(widest);"));
+    CHECK(holds(rest, "const double ey = elbow_y + flag_.lift(elbow_y + height, elbow_y + depth);"));
+    CHECK(holds(rest, "leader.push_back(at(column + dir * run, ey));"));
+    CHECK(!holds(rest, "column_x_"));
+    CHECK(!holds(tree_text("../../clients/sha-client-web/sha-web-styles/src/theme.css"), "--ase-hud-survival-rest-column-x:"));
 
     const std::string bridge = tree_text("src/godot_vivarium_hud_bridge_camp.cpp");
     REQUIRE(!bridge.empty());

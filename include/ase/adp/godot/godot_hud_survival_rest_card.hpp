@@ -7,10 +7,14 @@
  * @brief       The rest card SENTADO or DORMINDO on a leader line from the figure, drawn as the survival mockup's rest(st)
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD section survival, row U05 (mockup VIVARIUM_PHASE_08_SURVIVAL_HUD_V1,
  *              s.html 224 to 230, element S5). While the figure rests the mockup draws, in one group fading in with
- *              the view (class fade), about the column bx = hud_survival_rest_column_x and the baseline
- *              ey = hud_survival_rest_elbow_y:
+ *              the view (class fade), as one flag (EXT_2 R2): the elbow stands the mockup's distance
+ *              abs(elbow_x - anchor_x) beside and elbow_y - anchor_y above the pictogram, towards the side with more
+ *              room in the world region (UiFlag::side); the bar runs from the elbow over UiFlag::run of the widest
+ *              member (title, pose, arrows, words: R2.2, R2.4), moved back by UiFlag::fit and up or down by
+ *              UiFlag::lift until the flag stands inside the region (R2.5, R3); bx is the left of the flag's text box
+ *              (UiFlag::box) and ey the lifted baseline:
  *
- *                leader   a polyline from (anchor_x, anchor_y) over (elbow_x, ey) to (bx, ey) in DOMAIN_SKY
+ *                leader   a polyline from the pictogram over the elbow to the bar's far end in DOMAIN_SKY
  *                title    survival.rest.sleep while the figure sleeps, survival.rest.sit otherwise, at
  *                         (bx, ey + title_dy), size title_size, in DOMAIN_SKY
  *                pose     the glyph sleep or sit at (bx + pose_dx, ey + pose_dy), size pose_size, stroked at
@@ -44,6 +48,7 @@
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_hud_ui_flag.hpp>
 #include <ase/adp/godot/godot_hud_ui_leader_line.hpp>
 #include <ase/adp/godot/godot_hud_ui_motion.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_path.hpp>
@@ -112,6 +117,7 @@ private:
     const UiTheme* theme_ = nullptr;
     std::vector<::godot::Rect2> drawn_;     // the boxes of the card as last drawn
     UiLeaderLine line_;                     // the leader; the line width hud_line
+    UiFlag flag_;                           // hud_flag_*: the run of the bar, the side, and the region it stays in (R2)
     UiMotion fade_;                         // hud_anim_fade: the group's fade-in
     UiTextBlock sit_;                       // survival.rest.sit
     UiTextBlock sleep_;                     // survival.rest.sleep
@@ -127,7 +133,6 @@ private:
     double anchor_y_ = 0.0;                 // hud_survival_rest_anchor_y
     double elbow_x_ = 0.0;                  // hud_survival_rest_elbow_x
     double elbow_y_ = 0.0;                  // hud_survival_rest_elbow_y: the baseline ey
-    double column_x_ = 0.0;                 // hud_survival_rest_column_x: bx
     double title_dy_ = 0.0;                 // hud_survival_rest_title_dy
     double title_size_ = 0.0;               // hud_survival_rest_title_size
     double pose_dx_ = 0.0;                  // hud_survival_rest_pose_dx

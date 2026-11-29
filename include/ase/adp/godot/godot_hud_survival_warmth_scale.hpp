@@ -8,15 +8,18 @@
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD section survival, row U03 (mockup VIVARIUM_PHASE_08_SURVIVAL_HUD_V1,
  *              s.html 205 to 209, element S3, the body card on a leader line from the rail). While the felt
  *              temperature counts for the figure the mockup draws, about the heat row's y
- *              (hud_survival_rail_row_y), in one group fading in with the view (class fade):
+ *              (hud_survival_rail_row_y), in one group fading in with the view (class fade), as one flag (EXT_2 R2):
+ *              the elbow stands abs(leader_bend - leader_x) beside and rise = hud_survival_comfort_rise above the
+ *              heat row's foot, towards the side with more room in the world region (UiFlag::side); the bar runs
+ *              over UiFlag::run of the widest member, the scale at its least length right - left or the word
+ *              CONFORTO (R2.2, R2.4), moved back by UiFlag::fit and up or down by UiFlag::lift until the flag
+ *              stands inside the region (R2.5, R3); x0 and x1 are the ends of the flag's text box (UiFlag::box), sy
+ *              the lifted baseline:
  *
- *                leader   a polyline from (hud_survival_comfort_leader_x, y) over
- *                         (hud_survival_comfort_leader_bend, y - rise) to (hud_survival_comfort_right, y - rise),
- *                         rise = hud_survival_comfort_rise, in DOMAIN_CUT at hud_survival_comfort_leader_opacity
- *                         and the line width hud_line
- *                scale    a line from hud_survival_comfort_left to hud_survival_comfort_right at y - rise in
- *                         OVERLAY_INK_FAINT (--hud3); a temperature t stands at
- *                         left + t / hud_survival_comfort_span * (right - left)
+ *                leader   a polyline from (hud_survival_comfort_leader_x, y) over the elbow to the scale's near
+ *                         end, in DOMAIN_CUT at hud_survival_comfort_leader_opacity and the line width hud_line
+ *                scale    a line from x0 to x1 at sy in OVERLAY_INK_FAINT (--hud3); a temperature t stands at
+ *                         x0 + t / hud_survival_comfort_span * (x1 - x0)
  *                band     the comfort band from hud_survival_rail_comfort_low to hud_survival_rail_comfort_high
  *                         degrees on the scale, in DOMAIN_LIFE at hud_survival_comfort_band_line
  *                marker   a triangle filled in OVERLAY_INK (--hud), its tip hud_survival_comfort_marker_gap over the
@@ -50,6 +53,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_survival_body_rail.hpp>
+#include <ase/adp/godot/godot_hud_ui_flag.hpp>
 #include <ase/adp/godot/godot_hud_ui_leader_line.hpp>
 #include <ase/adp/godot/godot_hud_ui_motion.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
@@ -78,13 +82,13 @@ public:
     /** Draws the scale under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still);
 
-    /** The box of the card while it shows, mockup units: from the word over the scale down to the heat row, from the
-     *  scale's left end to the leader's foot at the rail; false while hidden. */
+    /** The box of the card as last drawn, mockup units: from the word or the marker over the scale down to the heat
+     *  row, from the flag's far end to the leader's foot at the rail; false while hidden or before the first draw. */
     bool place(::godot::Rect2& out) const;
 
 private:
-    /** The x of `degrees` on the scale: left + degrees / span * (right - left), the mockup's t2x. */
-    double place_of(double degrees) const;
+    /** The x of `degrees` on the scale from `x0` to `x1`: x0 + degrees / span * (x1 - x0), the mockup's t2x. */
+    double place_of(double degrees, double x0, double x1) const;
 
     /** The tone of the felt temperature: DOMAIN_SKY under the comfort band, DOMAIN_LIFE in it, DOMAIN_CUT at its
      *  high end turning to DOMAIN_ALERT over hud_survival_comfort_red degrees above it (rows 9 and 9e). */
@@ -95,6 +99,9 @@ private:
 
     const UiTheme* theme_ = nullptr;
     UiLeaderLine line_;              // the leader, the scale and the band; the line width hud_line
+    UiFlag flag_;                    // hud_flag_*: the run of the bar, the side, and the region it stays in (R2)
+    ::godot::Rect2 box_;             // the box of the card as last drawn
+    bool laid_ = false;              // box_ holds the card of a drawn frame
     UiMotion fade_;                  // hud_anim_fade: the group's fade-in
     UiTextBlock label_;              // survival.body.comfort, class t
     UiTextBlock low_;                // the band's low end in the data font

@@ -7,12 +7,15 @@
  * @brief       The fire card FOGUEIRA on a leader line from the camp fire, drawn as the survival mockup's fireCard(st)
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD section survival, row U04 (mockup VIVARIUM_PHASE_08_SURVIVAL_HUD_V1,
  *              s.html 212 to 222, element S4). While a camp fire stands by the figure the mockup draws, in one group
- *              fading in with the view (class fade), about the column bx = hud_survival_fire_column_x and the
- *              baseline ey = hud_survival_fire_elbow_y:
+ *              fading in with the view (class fade), as one flag (EXT_2 R2): the elbow stands the mockup's distance
+ *              abs(elbow_x - anchor_x) beside and elbow_y - anchor_y below the projected fire, towards the side with
+ *              more room in the world region (UiFlag::side); the bar runs from the elbow over UiFlag::run of the
+ *              widest member of the card (widest(), R2.2 and R2.4), moved back by UiFlag::fit and up or down by
+ *              UiFlag::lift until the whole card stands inside the region (R2.5, R3); bx is the left of the flag's
+ *              text box (UiFlag::box) and ey the lifted baseline:
  *
- *                leader   a polyline from the projected fire over (elbow_x, ey) to (bx, ey) in DOMAIN_CUT; every point
- *                         of the card is moved by the fire's place less (anchor_x, anchor_y), the mockup's fire, so
- *                         the card hangs on the fire in the world and moves with it (EXT_2 rows 16, 16a)
+ *                leader   a polyline from the projected fire over the elbow to the bar's far end in DOMAIN_CUT, so the
+ *                         card hangs on the fire in the world and moves with it (EXT_2 rows 16, 16a)
  *                title    survival.fire.title with {stage} = survival.fire.stage.<n> at (bx, ey + title_dy), size
  *                         title_size, in DOMAIN_CUT
  *                stages   the five glyphs ignite, flame, charcoal, ember, ash at (bx + stage_dx + i * stage_step,
@@ -52,6 +55,7 @@
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_hud_ui_flag.hpp>
 #include <ase/adp/godot/godot_hud_ui_leader_line.hpp>
 #include <ase/adp/godot/godot_hud_ui_motion.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_path.hpp>
@@ -143,8 +147,19 @@ private:
     void draw_stage(UiPen& canvas, const ::godot::Transform2D& frame, const Stage& stage, const ::godot::Vector2& centre,
                     double size, const ::godot::Color& color) const;
 
+    /**
+     * The width of the card's widest member from the left of its text box: title, stages with the ring, log, fuel,
+     * burn time while it burns, and the row of air, smoke and ash with their words; one width for the whole group
+     * (EXT_2 R2.4). The words are measured under `frame` on `canvas` as set() left them.
+     */
+    double widest(UiPen& canvas, const ::godot::Transform2D& frame);
+
+    /** How far below the elbow's baseline the card reaches: the stages, the log and the row under it (R2.5). */
+    double depth() const;
+
     const UiTheme* theme_ = nullptr;
     UiLeaderLine line_;                 // the leader; the line width hud_line
+    UiFlag flag_;                       // hud_flag_*: the run of the bar, the side, and the region it stays in (R2)
     UiMotion fade_;                     // hud_anim_fade: the group's fade-in
     UiTextBlock title_;                 // survival.fire.title, class t
     UiTextBlock fuel_;                  // survival.fire.fuel, class d
@@ -170,7 +185,6 @@ private:
     double anchor_y_ = 0.0;             // hud_survival_fire_anchor_y: likewise
     double elbow_x_ = 0.0;              // hud_survival_fire_elbow_x
     double elbow_y_ = 0.0;              // hud_survival_fire_elbow_y: the baseline ey
-    double column_x_ = 0.0;             // hud_survival_fire_column_x: bx
     double title_dy_ = 0.0;             // hud_survival_fire_title_dy
     double title_size_ = 0.0;           // hud_survival_fire_title_size
     double stage_dx_ = 0.0;             // hud_survival_fire_stage_dx
