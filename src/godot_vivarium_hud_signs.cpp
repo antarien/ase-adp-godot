@@ -323,8 +323,13 @@ void VivariumView::bridge_signs(HudGameState& game, SignMarkerFrame& signs, cons
     signs.values.push_back(SignValue{"vessel_cap_l", number_text(hud_state_.hud_bridge_sap_cap_l_, 1), 0.0});
     const double vessel_rel = ase::math::min(1.0, hud_state_.hud_bridge_sap_l_ / hud_state_.hud_bridge_sap_cap_l_);
     signs.values.push_back(SignValue{"vessel_rel", number_text(vessel_rel * 100.0, 0), vessel_rel});
+    // The brook level is the mockup's S.brook (hud_bridge_sign_brook_level) until the patch set reports the brook
+    // case's level (N0461): the gap names the field in every frame it stands in.
     signs.values.push_back(
         SignValue{"level_rel", number_text(hud_state_.hud_sign_rules_.brook_level * 100.0, 0), hud_state_.hud_sign_rules_.brook_level});
+    open_gap(GODOT_HUD_GAP_SIGN, "flora.patch.v1.signs.brook.level_rel");
+    // The phases come from the forecast only while rain is coming; in fog, at night and otherwise the mockup's
+    // se24, se30 and se02 phases stand in until the weather port forecasts them (N0449), the gap naming the field.
     double phases = hud_state_.hud_sign_rules_.se02_phases;
     if (hand.rain_coming) {
         phases = static_cast<double>(hand.rain_phases);
@@ -332,6 +337,9 @@ void VivariumView::bridge_signs(HudGameState& game, SignMarkerFrame& signs, cons
         phases = hud_state_.hud_sign_rules_.se24_phases;
     } else if (band.night) {
         phases = hud_state_.hud_sign_rules_.se30_phases;
+    }
+    if (!hand.rain_coming) {
+        open_gap(GODOT_HUD_GAP_WEATHER, (start_.weather_port + ".forecast.phases").c_str());
     }
     signs.values.push_back(SignValue{"phases", number_text(phases, 0), 0.0});
 

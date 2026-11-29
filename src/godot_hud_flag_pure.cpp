@@ -38,6 +38,33 @@ double flag_text_max(double pad, double run_max) {
     return ase::math::max(run_max - pad - pad, 0.0);
 }
 
+void flag_box(double column, double dir, double run, double pad, double& left, double& right) {
+    const double from = dir > 0.0 ? column : column - run;
+    left = from + pad;
+    right = ase::math::max(from + run - pad, left);
+}
+
+double flag_side(double x, double left, double right) {
+    return right - x >= x - left ? 1.0 : -1.0;
+}
+
+double flag_fit(double column, double dir, double run, double left, double right) {
+    if (dir > 0.0) {
+        return ase::math::max(ase::math::min(column, right - run), left);
+    }
+    return ase::math::min(ase::math::max(column, left + run), right);
+}
+
+double flag_lift(double top, double bottom, double room_top, double room_bottom) {
+    if (top < room_top) {
+        return room_top - top;
+    }
+    if (bottom > room_bottom) {
+        return ase::math::max(room_bottom - bottom, room_top - top);
+    }
+    return 0.0;
+}
+
 std::vector<std::size_t> flag_breaks(const std::vector<double>& word_w, double space_w, double text_max) {
     std::vector<std::size_t> starts;
     double line = 0.0;

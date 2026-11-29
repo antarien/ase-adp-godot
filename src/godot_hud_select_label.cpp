@@ -64,7 +64,6 @@ bool SelectLabel::bind(const UiTheme& theme, std::string& failed) {
     theme_ = &theme;
     widgets_.clear();
     for (const std::pair<const char*, double*>& slot : std::initializer_list<std::pair<const char*, double*>>{
-             {"hud_select_split_x", &split_x_},
              {"hud_select_elbow_dx", &elbow_dx_},
              {"hud_select_rise", &rise_},
              {"hud_select_min_y", &min_y_},
@@ -166,15 +165,13 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     if (item == nullptr) {
         return false;
     }
-    // ax, ay: the top centre of the box; a box left of the split reads to the right.
+    // ax, ay: the top centre of the box; the flag opens to the side with more room in the world region (EXT_2 R2.5).
     const double ax = static_cast<double>(now.box.position.x) + static_cast<double>(now.box.size.x) / 2.0;
     const double ay = static_cast<double>(now.box.position.y);
-    const bool right = ax < split_x_;
-    const double side = right ? 1.0 : -1.0;
+    const double side = flag_.side(ax);
     const double ex = ax + side * elbow_dx_;
-    const double ey = ::ase::math::max(min_y_, ay - rise_);
+    const double elbow_y = ::ase::math::max(min_y_, ay - rise_);
     const double lx = ex + side * text_gap_;
-    const double anchor = right ? GODOT_TEXT_ANCHOR_START : GODOT_TEXT_ANCHOR_END;
 
     // The lines of the flag: the name, the reading from the perception level on, the hint of the tap.
     const bool with_facts = now.level >= level_facts_;
@@ -222,12 +219,38 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
         }
     }
     const double run = flag_.run(widest);
+    // EVERY LINE STARTS AT THE LEFT OF THE TEXT BOX (R2.3), on whichever side the flag opens: the bar from lx towards
+    // the side, inset by hud_flag_pad on both sides; every line anchored at its start. The select flag draws no bar
+    // or underline below its lines, so nothing ends at the flush edge.
+    // Never over a region edge (R2.5, R3): the bar's column moves back towards the box until the bar ends inside.
+    const double column_x = flag_.fit(lx, side, run);
+    double text_x = 0.0;
+    [[maybe_unused]] double edge = 0.0;
+    flag_.box(column_x, side, run, text_x, edge);
+    const double anchor = GODOT_TEXT_ANCHOR_START;
+    // A name broken into several rows grows upwards, so its last row keeps the place above the elbow; every other
+    // broken line pushes the lines below it down by hud_select_facts_step per added row (R2.2).
+    const auto added = [](const std::vector<UiTextBlock>& rows) {
+        return static_cast<double>(rows.empty() ? 0 : rows.size() - 1);
+    };
+    // Nor over the top or bottom edge (R2.5, R3): the elbow moves until the flag, from the cap of the name's first
+    // row down to the last row's baseline, stands inside the world region.
+    double low = elbow_y + facts_dy_;
+    if (with_facts) {
+        low += facts_step_ * static_cast<double>(facts_rows_.size());
+    }
+    low += facts_step_ * added(hint_rows_);
+    if (with_asset) {
+        low += hint_step_ + facts_step_ * added(asset_rows_);
+    }
+    const double ey =
+        elbow_y + flag_.lift(elbow_y + title_dy_ - facts_step_ * added(title_rows_) - title_size_, low);
 
     canvas.draw_set_transform_matrix(frame);
     ::godot::PackedVector2Array leader;
     leader.push_back(at(ax, ay + anchor_dy_));
     leader.push_back(at(ex, ey));
-    leader.push_back(at(lx + side * run, ey));
+    leader.push_back(at(column_x + side * run, ey));
     line_.draw(canvas, leader, item->tone(), line_.width(), line_.drawn(now.elapsed, 0.0, now.still));
     drawn_.clear();
     ::godot::Rect2 reach(leader[0], ::godot::Vector2());
@@ -236,23 +259,18 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     }
     drawn_.push_back(reach.grow(static_cast<float>(line_.width() * GODOT_HALF)));
 
-    // A name broken into several rows grows upwards, so its last row keeps the place above the elbow; every other
-    // broken line pushes the lines below it down by hud_select_facts_step per added row (R2.2).
-    const auto added = [](const std::vector<UiTextBlock>& rows) {
-        return static_cast<double>(rows.empty() ? 0 : rows.size() - 1);
-    };
     put_rows(canvas, frame, title_rows_,
-             line_at(lx, ey + title_dy_ - facts_step_ * added(title_rows_), title_size_, anchor, item->tone(), now),
+             line_at(text_x, ey + title_dy_ - facts_step_ * added(title_rows_), title_size_, anchor, item->tone(), now),
              facts_step_);
     double yy = ey + facts_dy_;
     if (with_facts) {
-        put_rows(canvas, frame, facts_rows_, line_at(lx, yy, facts_size_, anchor, ink_, now), facts_step_);
+        put_rows(canvas, frame, facts_rows_, line_at(text_x, yy, facts_size_, anchor, ink_, now), facts_step_);
         yy += facts_step_ * static_cast<double>(facts_rows_.size());
     }
-    put_rows(canvas, frame, hint_rows_, line_at(lx, yy, hint_size_, anchor, soft_, now), facts_step_);
+    put_rows(canvas, frame, hint_rows_, line_at(text_x, yy, hint_size_, anchor, soft_, now), facts_step_);
     yy += hint_step_ + facts_step_ * added(hint_rows_);
     if (with_asset) {
-        put_rows(canvas, frame, asset_rows_, line_at(lx, yy, asset_size_, anchor, faint_, now), facts_step_);
+        put_rows(canvas, frame, asset_rows_, line_at(text_x, yy, asset_size_, anchor, faint_, now), facts_step_);
     }
     canvas.draw_set_transform_matrix(::godot::Transform2D());
     return true;

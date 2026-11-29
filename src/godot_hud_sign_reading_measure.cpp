@@ -121,4 +121,31 @@ const char* SignReading::offer_where(const SignReadingFrame& now, const Offer& o
     return nullptr;
 }
 
+double SignReading::depth(const SignReadingFrame& now, const Sign& sign) const {
+    const auto added = [this](const std::vector<UiTextBlock>& rows) {
+        return line_step_ * static_cast<double>(rows.empty() ? 0 : rows.size() - 1);
+    };
+    double yy = sentence_dy_ + line_step_ * static_cast<double>(sentence_rows_.size());
+    if (now.level >= level_bars_ && !sign.bar.empty()) {
+        yy += bar_step_;
+    }
+    if (now.level >= level_numbers_) {
+        yy += numbers_step_ + added(reading_rows_);
+    }
+    if (now.debug_on && now.level >= level_numbers_) {
+        yy += case_step_ + added(case_rows_);
+    }
+    if (now.shown.offer >= offers_.size()) {
+        return yy;
+    }
+    const Offer& offer = offers_[now.shown.offer];
+    const double hy = yy + offer_dy_;
+    double low = ::ase::math::max(hy + (offer.thing ? offer_thing_radius_ : offer_glyph_radius_),
+                                  hy + offer_label_dy_ + added(offer_rows_));
+    if (offer_where(now, offer) != nullptr) {
+        low = ::ase::math::max(low, hy + offer_where_dy_ + added(offer_rows_) + added(where_rows_));
+    }
+    return ::ase::math::max(low, yy);
+}
+
 }  // namespace ase::adp::godot

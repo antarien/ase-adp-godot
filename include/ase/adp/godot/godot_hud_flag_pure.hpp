@@ -42,6 +42,33 @@ double flag_run(double widest, double pad, double run_min, double run_max);
 double flag_text_max(double pad, double run_max);
 
 /**
+ * The text box of a flag whose bar runs `run` from `column` towards `dir` (+1 right, -1 left), inset by `pad` on both
+ * sides (R2.2, R2.3): every line starts at `left`, and every bar or underline of the flag ends at `right`, so the flag
+ * is a rectangle with a flush edge on whichever side it opens.
+ */
+void flag_box(double column, double dir, double run, double pad, double& left, double& right);
+
+/**
+ * The side a flag opens to from its anchor at `x` (R2.5): +1 when the room to the region's right edge `right` is at
+ * least the room to its left edge `left`, else -1.
+ */
+double flag_side(double x, double left, double right);
+
+/**
+ * The column of a bar of `run` towards `dir`, moved back from `column` just far enough that the bar ends inside
+ * [left, right] (R2.5, R3): a flag never reaches over a region edge. A bar wider than the region starts at the edge
+ * it opens from.
+ */
+double flag_fit(double column, double dir, double run, double left, double right);
+
+/**
+ * How far a flag reaching from `top` down to `bottom` moves down (positive) or up (negative) so it never reaches
+ * over the region's top edge `room_top` or bottom edge `room_bottom` (R2.5, R3); a flag taller than the region keeps
+ * its top at the top edge.
+ */
+double flag_lift(double top, double bottom, double room_top, double room_bottom);
+
+/**
  * Where the lines of a flag break (R2.2: content wider than the greatest bar is set in lines below each other): the
  * index of the first word of every line, greedy from the first word on. `word_w` is the measured width of each word,
  * `space_w` the width of the space between two words, `text_max` the widest a line may run (flag_text_max). A word

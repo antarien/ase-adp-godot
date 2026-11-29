@@ -129,13 +129,10 @@ bool SignReading::bind(const UiTheme& theme, std::string& failed) {
     offer_place_ = UiHexChipPlace{};
     offer_tool_ = UINT32_MAX;
     for (const std::pair<const char*, double*>& slot : std::initializer_list<std::pair<const char*, double*>>{
-             {"hud_sign_split_x", &split_x_},
              {"hud_sign_anchor_gap", &anchor_gap_},
              {"hud_sign_elbow_dx", &elbow_dx_},
              {"hud_sign_elbow_dy", &elbow_dy_},
              {"hud_sign_column_gap", &column_gap_},
-             {"hud_sign_column_right_max", &column_right_max_},
-             {"hud_sign_column_left_min", &column_left_min_},
              {"hud_sign_title_dy", &title_dy_},
              {"hud_sign_title_size", &title_size_},
              {"hud_sign_title_delay", &title_delay_},
@@ -244,18 +241,20 @@ bool SignReading::draw_bar(UiPen& canvas, const ::godot::Transform2D& frame,
             continue;
         }
         const double shown = fade_.progress(now.opened, bar_delay_, now.still);
-        const double x0 = column.dir > 0.0 ? column.bx : column.bx - bar_w_;
+        // the bar runs the whole text box and ends at the flag's flush edge (R2.3), never shorter than bar_w_
+        const double wide = ::ase::math::max(column.width, bar_w_);
+        const double x0 = column.dir > 0.0 ? column.bx : column.bx - wide;
         const double y0 = yy + bar_dy_;
         ::godot::Color track = faint_;
         track.a *= static_cast<float>(shown);
         ::godot::Color fill = sign.tone;
         fill.a *= static_cast<float>(shown);
         canvas.draw_set_transform_matrix(frame);
-        canvas.draw_rect(::godot::Rect2(static_cast<float>(x0), static_cast<float>(y0), static_cast<float>(bar_w_),
+        canvas.draw_rect(::godot::Rect2(static_cast<float>(x0), static_cast<float>(y0), static_cast<float>(wide),
                                         static_cast<float>(bar_h_)),
                          track, true);
         canvas.draw_rect(::godot::Rect2(static_cast<float>(x0), static_cast<float>(y0),
-                                        static_cast<float>(bar_w_ * value.share), static_cast<float>(bar_h_)),
+                                        static_cast<float>(wide * value.share), static_cast<float>(bar_h_)),
                          fill, true);
         canvas.draw_set_transform_matrix(::godot::Transform2D());
         return true;
@@ -312,7 +311,8 @@ bool SignReading::draw_offer(UiPen& canvas, const ::godot::Transform2D& frame,
     offer_tool_ = tool;
 
     // Beside it the word measure() set, below it the place of its item where one is named.
-    const Column label{place.centre.x + column.dir * offer_label_dx_, column.dir, column.anchor};
+    const double label_x = place.centre.x + column.dir * offer_label_dx_;
+    const Column label{label_x, column.dir, column.anchor, column.width - column.dir * (label_x - column.bx)};
     const double hy = place.centre.y;
     // A word broken into several rows pushes the place line down by hud_sign_line_step per added row (R2.2).
     draw_rows(canvas, frame, now, offer_rows_, label, hy + offer_label_dy_, offer_label_size_,
@@ -341,15 +341,11 @@ bool SignReading::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     const Sign& sign = signs_[now.shown.sign];
     const double x = now.centre.x;
     const double y = now.centre.y;
-    const bool right = x < split_x_;
-    const double dir = right ? 1.0 : -1.0;
+    // THE FLAG OPENS TO THE SIDE WITH MORE ROOM (EXT_2 R2.5), from the disc to the edges of the world region.
+    const double dir = flag_.side(x);
     const double ex = x + dir * elbow_dx_;
-    const double ey = y + elbow_dy_;
+    const double elbow_y = y + elbow_dy_;
     const double lx = ex + dir * column_gap_;
-    const double bx = right ? (lx < column_right_max_ ? lx : column_right_max_)
-                            : (lx > column_left_min_ ? lx : column_left_min_);
-    const Column column{bx, dir, right ? GODOT_TEXT_ANCHOR_START : GODOT_TEXT_ANCHOR_END};
-
     // THE BAR RUNS AS FAR AS THE FLAG'S CONTENT (EXT_2 R2.2, R2.6): every line, the bar and the offer chip are set
     // and measured on the face they are drawn with, the farthest plus the inner margin on both sides, held between
     // the least and greatest bar.
@@ -358,6 +354,20 @@ bool SignReading::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
         return false;
     }
     const double run = flag_.run(widest);
+    // NEVER OVER A REGION EDGE (R2.5, R3): the column moves back towards the disc just far enough that the bar ends
+    // inside the world region.
+    const double bx = flag_.fit(lx, dir, run);
+    // EVERY LINE STARTS AT THE LEFT OF THE TEXT BOX AND EVERY BAR ENDS AT ITS FLUSH EDGE (R2.3), on whichever side
+    // the flag opens: the bar from bx towards dir, inset by hud_flag_pad on both sides.
+    double left = 0.0;
+    double edge = 0.0;
+    flag_.box(bx, dir, run, left, edge);
+    const Column column{left, 1.0, GODOT_TEXT_ANCHOR_START, edge - left};
+    // NOR OVER THE TOP OR BOTTOM EDGE (R2.5, R3): the elbow moves until the flag, from the cap of its first title row
+    // down to depth(), stands inside the world region; a broken title grows upwards from the elbow.
+    const double title_up = line_step_ * static_cast<double>(title_rows_.empty() ? 0 : title_rows_.size() - 1);
+    const double ey =
+        elbow_y + flag_.lift(elbow_y + title_dy_ - title_up - title_size_, elbow_y + depth(now, sign));
 
     // L([[x + dir * 6, y - 6], [ex, ey], [xe, ey]], tone), drawn with hud_anim_draw from the opening on.
     ::godot::PackedVector2Array leader;
@@ -370,7 +380,6 @@ bool SignReading::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
 
     // A title broken into several lines grows upwards, so its last line keeps the place above the elbow; every
     // other broken line pushes the lines below it down by one step per added line (R2.2).
-    const double title_up = line_step_ * static_cast<double>(title_rows_.empty() ? 0 : title_rows_.size() - 1);
     draw_rows(canvas, frame, now, title_rows_, column, ey + title_dy_ - title_up, title_size_, sign.tone,
               title_delay_);
     double yy = ey + sentence_dy_;

@@ -166,6 +166,31 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     // content wider than the greatest bar breaks into lines below each other (R2.2)
     using ase::adp::godot::flag_breaks;
     using ase::adp::godot::flag_text_max;
+    // R2.3: the text box is the bar inset by the pad on both sides, on whichever side the flag opens
+    double left = 0.0;
+    double right = 0.0;
+    ase::adp::godot::flag_box(100.0, 1.0, 60.0, 4.0, left, right);
+    CHECK(left == doctest::Approx(104.0));
+    CHECK(right == doctest::Approx(156.0));
+    ase::adp::godot::flag_box(100.0, -1.0, 60.0, 4.0, left, right);
+    CHECK(left == doctest::Approx(44.0));
+    CHECK(right == doctest::Approx(96.0));
+    ase::adp::godot::flag_box(100.0, 1.0, 6.0, 4.0, left, right);
+    CHECK(right == doctest::Approx(left));
+    // R2.5: the side with more room inside the world region [24, 336], and never over its edge
+    CHECK(ase::adp::godot::flag_side(100.0, 24.0, 336.0) == doctest::Approx(1.0));
+    CHECK(ase::adp::godot::flag_side(300.0, 24.0, 336.0) == doctest::Approx(-1.0));
+    CHECK(ase::adp::godot::flag_side(180.0, 24.0, 336.0) == doctest::Approx(1.0));
+    CHECK(ase::adp::godot::flag_fit(200.0, 1.0, 100.0, 24.0, 336.0) == doctest::Approx(200.0));
+    CHECK(ase::adp::godot::flag_fit(250.0, 1.0, 100.0, 24.0, 336.0) == doctest::Approx(236.0));
+    CHECK(ase::adp::godot::flag_fit(100.0, -1.0, 100.0, 24.0, 336.0) == doctest::Approx(124.0));
+    CHECK(ase::adp::godot::flag_fit(30.0, 1.0, 400.0, 24.0, 336.0) == doctest::Approx(24.0));
+    CHECK(ase::adp::godot::flag_fit(300.0, -1.0, 400.0, 24.0, 336.0) == doctest::Approx(336.0));
+    // R2.5 vertically: the world region [168, 548]; a flag over the top moves down, under the bottom moves up
+    CHECK(ase::adp::godot::flag_lift(200.0, 300.0, 168.0, 548.0) == doctest::Approx(0.0));
+    CHECK(ase::adp::godot::flag_lift(150.0, 250.0, 168.0, 548.0) == doctest::Approx(18.0));
+    CHECK(ase::adp::godot::flag_lift(500.0, 580.0, 168.0, 548.0) == doctest::Approx(-32.0));
+    CHECK(ase::adp::godot::flag_lift(180.0, 600.0, 168.0, 548.0) == doctest::Approx(-12.0));
     CHECK(flag_text_max(4.0, 162.0) == doctest::Approx(154.0));
     CHECK(flag_text_max(100.0, 162.0) == doctest::Approx(0.0));
     CHECK(flag_breaks({}, 3.0, 154.0).empty());
@@ -189,7 +214,12 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     // UiFlag (R2.6) binds the three bounds from SHA and breaks a line wider than text_max by flag_breaks
     const std::string flag = tree_text("src/godot_hud_ui_flag.cpp");
     REQUIRE(!flag.empty());
-    CHECK(holds(flag, "{\"hud_flag_pad\", &pad_}, {\"hud_flag_run_min\", &run_min_}, {\"hud_flag_run_max\", &run_max_}"));
+    CHECK(holds(flag, "{\"hud_flag_pad\", &pad_},"));
+    CHECK(holds(flag, "{\"hud_flag_run_min\", &run_min_},"));
+    CHECK(holds(flag, "{\"hud_flag_run_max\", &run_max_},"));
+    CHECK(holds(flag, "{\"hud_flag_room_left\", &room_left_},"));
+    CHECK(holds(flag, "{\"hud_flag_room_right\", &room_right_},"));
+    CHECK(holds(flag, "{\"hud_flag_room_top\", &room_top_},"));
     CHECK(holds(flag, "if (whole <= limit) {"));
     CHECK(holds(flag, "const std::vector<std::size_t> starts = flag_breaks(word_w, space_w, limit);"));
 
@@ -232,7 +262,6 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     REQUIRE(!select.empty());
     CHECK(holds(select, "const double run = flag_.run(widest);"));
     CHECK(holds(select, "if (!flag_.bind(theme, failed) ||"));
-    CHECK(holds(select, "leader.push_back(at(lx + side * run, ey));"));
     // name, hint and reading break into rows through UiFlag; a broken name grows upwards (R2.2)
     CHECK(holds(select, "!flag_.rows(canvas, frame, title_text_, item->name(), title_size_, 0.0, title_rows_, widest, failed)"));
     CHECK(holds(select, "!flag_.rows(canvas, frame, label_text_, hint, hint_size_, 0.0, hint_rows_, widest, failed)"));
@@ -240,7 +269,24 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     // the offer word draws in rows, and a broken word pushes the place line down (R2.2)
     CHECK(holds(sign, "draw_rows(canvas, frame, now, offer_rows_, label, hy + offer_label_dy_, offer_label_size_,"));
     CHECK(holds(sign, "draw_rows(canvas, frame, now, where_rows_, label, hy + offer_where_dy_ + added, offer_where_size_,"));
-    CHECK(holds(select, "line_at(lx, ey + title_dy_ - facts_step_ * added(title_rows_), title_size_,"));
+    CHECK(holds(select, "line_at(text_x, ey + title_dy_ - facts_step_ * added(title_rows_), title_size_,"));
+    // R2.3: every line of both flags starts at the left of the text box, the sign bar ends at its flush edge
+    CHECK(holds(select, "flag_.box(column_x, side, run, text_x, edge);"));
+    // R2.5: both flags choose their side and their column through UiFlag, no fixed split stands in either
+    CHECK(holds(select, "const double side = flag_.side(ax);"));
+    CHECK(holds(select, "const double column_x = flag_.fit(lx, side, run);"));
+    CHECK(holds(select, "leader.push_back(at(column_x + side * run, ey));"));
+    CHECK(holds(sign, "const double dir = flag_.side(x);"));
+    CHECK(holds(sign, "const double bx = flag_.fit(lx, dir, run);"));
+    CHECK(!holds(select, "split_x_"));
+    CHECK(holds(select, "elbow_y + flag_.lift(elbow_y + title_dy_ - facts_step_ * added(title_rows_) - title_size_, low);"));
+    CHECK(holds(sign, "elbow_y + flag_.lift(elbow_y + title_dy_ - title_up - title_size_, elbow_y + depth(now, sign));"));
+    CHECK(holds(flag, "{\"hud_flag_room_bottom\", &room_bottom_}}"));
+    CHECK(!holds(sign, "split_x_"));
+    CHECK(!holds(select, "GODOT_TEXT_ANCHOR_END"));
+    CHECK(holds(sign, "flag_.box(bx, dir, run, left, edge);"));
+    CHECK(holds(sign, "const Column column{left, 1.0, GODOT_TEXT_ANCHOR_START, edge - left};"));
+    CHECK(holds(sign, "const double wide = ::ase::math::max(column.width, bar_w_);"));
     // the asset line of the debug view is part of the flag and enters its reach
     CHECK(holds(select, "flag_.rows(canvas, frame, data_text_, drawn_from, asset_size_, 0.0, asset_rows_, widest, failed)"));
     CHECK(!holds(select, "hud_select_run"));

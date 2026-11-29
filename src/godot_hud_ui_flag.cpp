@@ -49,7 +49,13 @@ void join_word(std::vector<std::vector<HudRun>>& words, bool& open, const HudRun
 
 bool UiFlag::bind(const UiTheme& theme, std::string& failed) {
     for (const std::pair<const char*, double*>& slot : std::initializer_list<std::pair<const char*, double*>>{
-             {"hud_flag_pad", &pad_}, {"hud_flag_run_min", &run_min_}, {"hud_flag_run_max", &run_max_}}) {
+             {"hud_flag_pad", &pad_},
+             {"hud_flag_run_min", &run_min_},
+             {"hud_flag_run_max", &run_max_},
+             {"hud_flag_room_left", &room_left_},
+             {"hud_flag_room_right", &room_right_},
+             {"hud_flag_room_top", &room_top_},
+             {"hud_flag_room_bottom", &room_bottom_}}) {
         if (!theme.measure(slot.first, *slot.second)) {
             failed = slot.first;
             return false;
@@ -64,6 +70,22 @@ double UiFlag::run(double widest) const {
 
 double UiFlag::text_max() const {
     return flag_text_max(pad_, run_max_);
+}
+
+void UiFlag::box(double column, double dir, double run, double& left, double& right) const {
+    flag_box(column, dir, run, pad_, left, right);
+}
+
+double UiFlag::side(double x) const {
+    return flag_side(x, room_left_, room_right_);
+}
+
+double UiFlag::fit(double column, double dir, double run) const {
+    return flag_fit(column, dir, run, room_left_, room_right_);
+}
+
+double UiFlag::lift(double top, double bottom) const {
+    return flag_lift(top, bottom, room_top_, room_bottom_);
 }
 
 bool UiFlag::wrap(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,

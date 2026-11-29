@@ -8,11 +8,10 @@
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.4, block SignMarker, its open part (the mockup's
  *              signOpen()). SignMarker places the sign and hands its centre over.
  *
- *              THE COLUMN. The reading opens to the right where the sign stands left of hud_sign_split_x, to the
- *              left otherwise (dir = +1 or -1). The elbow stands at (x + dir * hud_sign_elbow_dx, y +
- *              hud_sign_elbow_dy); the column at bx, the elbow moved hud_sign_column_gap on and held no further
- *              than hud_sign_column_right_max to the right and no nearer than hud_sign_column_left_min to the
- *              left. A leader in the sign's tone at hud_line runs from (x + dir * hud_sign_anchor_gap, y -
+ *              THE COLUMN. The reading opens to the side with more room inside the world region (UiFlag::side,
+ *              EXT_2 R2.5, dir = +1 or -1). The elbow stands at (x + dir * hud_sign_elbow_dx, y +
+ *              hud_sign_elbow_dy); the column at bx, the elbow moved hud_sign_column_gap on and moved back by
+ *              UiFlag::fit just far enough that the bar ends inside the region (R3). A leader in the sign's tone at hud_line runs from (x + dir * hud_sign_anchor_gap, y -
  *              hud_sign_anchor_gap) over the elbow hud_sign_run along. Every line is anchored at its start to the
  *              right and at its end to the left:
  *                texts.hud.signs.<id>.title (class tb, in the tone) at the elbow's height + hud_sign_title_dy;
@@ -150,6 +149,7 @@ private:
         double bx = 0.0;                    // the x every line is anchored at
         double dir = 0.0;                   // +1 to the right, -1 to the left
         double anchor = 0.0;                // GODOT_TEXT_ANCHOR_START or _END
+        double width = 0.0;                 // from bx to the flush edge every bar of the flag ends at (R2.3)
     };
 
     bool bind_sign(const UiTheme& theme, const HudSignSpec& spec, Sign& out, std::string& failed) const;
@@ -166,6 +166,12 @@ private:
      */
     bool measure(UiPen& canvas, const ::godot::Transform2D& frame, const SignReadingFrame& now, const Sign& sign,
                  double& widest, std::string& failed);
+
+    /**
+     * How far below the elbow the flag set by measure() reaches for `now`: the same steps draw() takes for the
+     * sentence, the bar, the reading, the case line and the offer chip with its word and place line (R2.5).
+     */
+    double depth(const SignReadingFrame& now, const Sign& sign) const;
 
     /** Draws `rows` from `y` downwards, hud_sign_line_step apart, each as draw_line draws one line. */
     void draw_rows(UiPen& canvas, const ::godot::Transform2D& frame, const SignReadingFrame& now,
@@ -188,13 +194,10 @@ private:
                    UiTextBlock& block, const Column& column, double y, double size, const ::godot::Color& color,
                    double delay) const;
 
-    double split_x_ = 0.0;              // hud_sign_split_x
     double anchor_gap_ = 0.0;           // hud_sign_anchor_gap
     double elbow_dx_ = 0.0;             // hud_sign_elbow_dx
     double elbow_dy_ = 0.0;             // hud_sign_elbow_dy
     double column_gap_ = 0.0;           // hud_sign_column_gap
-    double column_right_max_ = 0.0;     // hud_sign_column_right_max
-    double column_left_min_ = 0.0;      // hud_sign_column_left_min
     UiFlag flag_;                       // hud_flag_*: the run of the bar and the breaking of its lines (R2.2, R2.6)
     double title_dy_ = 0.0;             // hud_sign_title_dy
     double title_size_ = 0.0;           // hud_sign_title_size

@@ -50,14 +50,29 @@ namespace ase::adp::godot {
 /** The measure of a flag: its bounds, the run of its bar and the lines its content breaks into. */
 class UiFlag {
 public:
-    /** Binds hud_flag_pad, hud_flag_run_min and hud_flag_run_max; false with the missing name in `failed`. */
+    /**
+     * Binds hud_flag_pad, hud_flag_run_min, hud_flag_run_max and the region's edges hud_flag_room_left,
+     * hud_flag_room_right, hud_flag_room_top and hud_flag_room_bottom; false with the missing name in `failed`.
+     */
     bool bind(const UiTheme& theme, std::string& failed);
+
+    /** The side the flag opens to from its anchor at `x`: the one with more room inside the region (R2.5). */
+    double side(double x) const;
+
+    /** The column of a bar of `run` towards `dir`, moved back from `column` so the bar never leaves the region. */
+    double fit(double column, double dir, double run) const;
+
+    /** How far a flag from `top` to `bottom` moves vertically so it stays between the region's top and bottom. */
+    double lift(double top, double bottom) const;
 
     /** The run of the bar for the flag's widest content (R2.2). */
     double run(double widest) const;
 
     /** The widest a line may run before it breaks: the greatest bar less the margin on both sides. */
     double text_max() const;
+
+    /** The text box of a bar of `run` from `column` towards `dir`: lines start at `left`, bars end at `right` (R2.3). */
+    void box(double column, double dir, double run, double& left, double& right) const;
 
     /**
      * Breaks `runs` into `lines` no wider than text_max() less `from`, the distance the line starts from the column
@@ -82,6 +97,10 @@ private:
     double pad_ = 0.0;      // hud_flag_pad
     double run_min_ = 0.0;  // hud_flag_run_min
     double run_max_ = 0.0;  // hud_flag_run_max
+    double room_left_ = 0.0;   // hud_flag_room_left: the left edge of the world region (R3)
+    double room_right_ = 0.0;  // hud_flag_room_right: the right edge of the world region (R3)
+    double room_top_ = 0.0;    // hud_flag_room_top: the top edge of the world region (R3)
+    double room_bottom_ = 0.0; // hud_flag_room_bottom: the bottom edge of the world region (R3)
 };
 
 }  // namespace ase::adp::godot
