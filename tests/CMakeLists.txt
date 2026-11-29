@@ -82,6 +82,9 @@ The same form as plugins/ase-pl-vegetation/tests.
                               rows 9 to 11i). Pure computation.
   ase-adp-godot-figswitch-test The tap square of cam.mode against the band of Phase 06: sky field, season
                               word, debug switch, read from SHA's theme.css (07.1, B0352). Pure computation.
+  ase-adp-godot-figzoom-test  The zoom rail cam.zoom: its place under CORPO, its pearl chain, the fade of its
+                              metres and its symbol, and the calendar rows the band gave up, read from SHA's
+                              theme.css (EXT_2 rows 4a, 7, 8a, 17 to 17e). Pure computation.
   ase-adp-godot-focuslayout-test The plant card and the action fan of the focus: clearance, pearl leader, next
                               sizes, fan places, read from SHA's theme.css (EXT_2 rows 12, 12d, 14, 13d). Pure
                               computation.
@@ -165,7 +168,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure camera cap l
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground figlayout figswitch focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground figlayout figswitch figzoom focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -206,6 +209,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_figure_layout.cpp)  # usecase:101440 grow the interface with skills
     elseif(_adp_godot_pure_test STREQUAL "figswitch")
         set(_adp_godot_pure_source test_godot_hud_figure_switch_hit.cpp)  # usecase:101554 receive player input
+    elseif(_adp_godot_pure_test STREQUAL "figzoom")
+        set(_adp_godot_pure_source test_godot_hud_figure_zoom.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rows 4a, 7, 8a, 17 to 17e
     elseif(_adp_godot_pure_test STREQUAL "focuslayout")
         set(_adp_godot_pure_source test_godot_hud_focus_layout.cpp)  # usecase:100387 view the plant
     elseif(_adp_godot_pure_test STREQUAL "skyweather")
@@ -266,7 +271,9 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
        OR _adp_godot_pure_test STREQUAL "rsmtable" OR _adp_godot_pure_test STREQUAL "registro"
        OR _adp_godot_pure_test STREQUAL "context" OR _adp_godot_pure_test STREQUAL "skyweather"
        OR _adp_godot_pure_test STREQUAL "figswitch" OR _adp_godot_pure_test STREQUAL "focuslayout"
-       OR _adp_godot_pure_test STREQUAL "window")
+       OR _adp_godot_pure_test STREQUAL "window" OR _adp_godot_pure_test STREQUAL "figzoom")
+        # the figzoom test reads SHA's theme.css: the place, pearl chain, metres and symbol of the zoom rail and the
+        # calendar rows the band gave up (usecase:101440 grow the interface with skills)
         # the window test reads export_presets.cfg, godot_vivarium_window.cpp, theme.css, colors.ts and the hud words:
         # the handset keeps the Android status bar and the HUD draws no clock and no battery (usecase:101019 start the
         # client window, PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 rows 1a and 1b)

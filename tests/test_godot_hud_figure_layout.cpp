@@ -11,7 +11,8 @@
  *              half as long and anchored at its leader, the bars are half as long and their ranges never lie over
  *              each other, CORPO stands as SINAIS on the right edge, its line a pearl chain, and every share row
  *              reads "99 %"; the rest card (SurvivalRestCard, godot_hud_survival_rest_card.cpp) shows at rest only its
- *              pictogram above the projected head and opens its flag on a tap (row 131). Every measure is read from
+ *              pictogram above the projected head and opens its flag on a tap (row 131). The zoom rail cam.zoom and the
+ *              band's calendar rows are tested in test_godot_hud_figure_zoom.cpp. Every measure is read from
  *              SHA's theme.css in the tree, the one source the stage turns
  *              into design_tokens.json, so a moved token fails here and never only in the window. The tap square of
  *              cam.mode is tested in test_godot_hud_figure_switch_hit.cpp, the plant card and the fan in
