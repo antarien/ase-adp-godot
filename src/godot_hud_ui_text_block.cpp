@@ -263,13 +263,25 @@ void UiTextBlock::draw(UiPen& canvas, const ::godot::Transform2D& frame, const U
     // the viewport would raster it again.
     // A bare text (m.html 756, the stack count) carries no sh: its fill alone.
     const int64_t stroke = place.bare ? 0 : outline(pixel);
-    // The line's drawn rectangle for the debug view's tally (EXT_2 U.0, T02), in the raster pixels the canvas now
-    // carries: the advance on the baseline, the face's ascent above and descent below, grown by the outline.
-    const float rise = static_cast<float>(face_->get_ascent(static_cast<int32_t>(raster)));
-    const float fall = static_cast<float>(face_->get_descent(static_cast<int32_t>(raster)));
-    if (advance_ > 0.0) {  // an empty line draws nothing, and a mark of no width would still cut a neighbour
-        canvas.mark(
-            ::godot::Rect2(0.0f, -rise, static_cast<float>(advance_), rise + fall).grow(static_cast<float>(stroke)));
+    // The line's drawn rectangle for the debug view's tally (EXT_2 U.0, T02, D2725), in the raster pixels the canvas
+    // now carries: the union of the glyphs' ink, each glyph's bitmap offset and size from the text server at its
+    // raster size, grown by the outline. The face's ascent and descent would mark the line's box, and two lines of a
+    // card whose boxes touch while their ink stands apart would count as crossing. An empty line or a line of spaces
+    // draws no ink and lays no mark, which would still cut a neighbour.
+    ::godot::Rect2 ink;
+    bool inked = false;
+    for (const UiTextGlyph& glyph : glyphs_) {
+        const ::godot::Vector2i size(static_cast<int32_t>(glyph.raster), 0);
+        const ::godot::Vector2 extent = server->font_get_glyph_size(glyph.font, size, glyph.index);
+        if (extent.x > 0.0f && extent.y > 0.0f) {
+            const ::godot::Rect2 drawn(glyph.pos + server->font_get_glyph_offset(glyph.font, size, glyph.index),
+                                       extent);
+            ink = inked ? ink.merge(drawn) : drawn;
+            inked = true;
+        }
+    }
+    if (inked) {
+        canvas.mark(ink.grow(static_cast<float>(stroke)));
     }
     if (stroke > 0) {
         for (const UiTextGlyph& glyph : glyphs_) {

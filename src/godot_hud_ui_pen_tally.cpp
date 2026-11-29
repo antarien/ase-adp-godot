@@ -35,6 +35,11 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 
+#include <godot_cpp/classes/text_server.hpp>
+#include <godot_cpp/classes/text_server_manager.hpp>
+#include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/typed_array.hpp>
+
 namespace ase::adp::godot {
 
 void UiPen::tally_open() {
@@ -104,15 +109,42 @@ void UiPen::mark_line(const ::godot::Ref<::godot::Font>& font, const ::godot::Ve
     if (!tallying_ || !font.is_valid() || font_size <= 0) {
         return;
     }
-    // The line's advance from its start on the baseline and the face's ascent above it, in the shapes' units at the
-    // given size; an aligned line moves inside its box as Godot moves it.
-    const ::godot::Vector2 extent = font->get_string_size(text, alignment, width, font_size);
-    const float ascent = static_cast<float>(font->get_ascent(font_size));
-    const float box = width > extent.x ? width : extent.x;
-    const float shift = alignment == ::godot::HORIZONTAL_ALIGNMENT_CENTER  ? (box - extent.x) * 0.5f
-                        : alignment == ::godot::HORIZONTAL_ALIGNMENT_RIGHT ? box - extent.x
+    // THE MARK IS THE INK (D2725, test case T02): the union of the glyphs' bitmaps, each glyph's offset and size from
+    // the text server at the given size, placed where draw_string lays it from its start on the baseline; an aligned
+    // line moves inside its box as Godot moves it. The face's ascent and the line's advance would mark the line's
+    // box, and two lines of a card whose boxes touch while their ink stands apart would count as crossing.
+    const ::godot::Ref<::godot::TextServer> server = ::godot::TextServerManager::get_singleton()->get_primary_interface();
+    const ::godot::RID shaped = server->create_shaped_text();
+    server->shaped_text_add_string(shaped, text, font->get_rids(), font_size, ::godot::Dictionary(), "");
+    server->shaped_text_shape(shaped);
+    const float advance = static_cast<float>(server->shaped_text_get_size(shaped).x);
+    const float box = width > advance ? width : advance;
+    const float shift = alignment == ::godot::HORIZONTAL_ALIGNMENT_CENTER  ? (box - advance) * 0.5f
+                        : alignment == ::godot::HORIZONTAL_ALIGNMENT_RIGHT ? box - advance
                                                                            : 0.0f;
-    mark(::godot::Rect2(at + ::godot::Vector2(shift, -ascent), extent));
+    const ::godot::TypedArray<::godot::Dictionary> glyphs = server->shaped_text_get_glyphs(shaped);
+    ::godot::Rect2 ink;
+    bool inked = false;
+    float pen = shift;
+    for (int64_t index = 0; index < glyphs.size(); ++index) {
+        const ::godot::Dictionary glyph = glyphs[index];
+        const ::godot::RID face = glyph["font_rid"];
+        const int64_t id = static_cast<int64_t>(glyph["index"]);
+        const ::godot::Vector2i size(static_cast<int32_t>(static_cast<int64_t>(glyph["font_size"])), 0);
+        const ::godot::Vector2 offset = glyph["offset"];
+        const ::godot::Vector2 extent = server->font_get_glyph_size(face, size, id);
+        if (extent.x > 0.0f && extent.y > 0.0f) {  // a space carries no ink
+            const ::godot::Rect2 drawn(
+                at + ::godot::Vector2(pen, 0.0f) + offset + server->font_get_glyph_offset(face, size, id), extent);
+            ink = inked ? ink.merge(drawn) : drawn;
+            inked = true;
+        }
+        pen += static_cast<float>(static_cast<double>(glyph["advance"]));
+    }
+    server->free_rid(shaped);
+    if (inked) {
+        mark(ink);
+    }
 }
 
 }  // namespace ase::adp::godot
