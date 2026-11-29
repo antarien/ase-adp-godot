@@ -91,6 +91,10 @@ public:
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, double distance, bool held, bool name_shown,
               double now, std::string& failed);
 
+    /** The rail is not drawn this frame (the player camera hidden or not known): the distance draw() gets next is
+     *  taken over without counting as a move, so the metres never flash up when the rail shows again (row 17d). */
+    void rest();
+
     /** True when `point` (in the mockup's units) lies where a finger takes the rail. */
     bool hit(const ::godot::Vector2& point) const;
 

@@ -329,6 +329,8 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
             fail_hud(failed);
             return;
         }
+    } else {
+        controls.zoom.rest();
     }
 
     // cam.mode under the debug switch, in every camera

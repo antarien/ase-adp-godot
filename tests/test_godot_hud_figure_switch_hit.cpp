@@ -165,6 +165,68 @@ TEST_CASE("EXT_2 rows 17 and 17a: cam.zoom stands under CORPO with 16 lg between
     CHECK(rail_x - zoom_x == doctest::Approx(2.0));             // the line's x stays (Jan 27.11. 18:04)
 }
 
+TEST_CASE("EXT_2 rows 4a, 7 and 8a: the band carries no chain, no calendar line, no season word; the rings show them") {
+    const std::string theme = theme_text();
+    REQUIRE_FALSE(theme.empty());
+    // positive control: the band's own measures are still read from the same file
+    CHECK(theme.find("--ase-hud-band-") != std::string::npos);
+    // row 4a: the chain of the six periods with its daylight piece, row 7: the line VEC LUN TUM HOR, row 8a: the
+    // season word; none of their measures stands any more (Jan 27.11. 18:39)
+    CHECK(theme.find("--ase-hud-band-chain-") == std::string::npos);
+    CHECK(theme.find("--ase-hud-band-phase-") == std::string::npos);
+    CHECK(theme.find("--ase-hud-band-date") == std::string::npos);
+    CHECK(theme.find("--ase-hud-band-season") == std::string::npos);
+    // the places that serve them: the day ring names the periods in full and draws the daylight (DayRing::draw_day),
+    // carries TUM, LUN and HOR (DayRing::draw_date), the year ring the season with its colour (YearRing::draw_seasons)
+    bool found = false;
+    CHECK(token(theme, "hud-day-phase-size", found) > 0.0);
+    CHECK(found);
+    CHECK(token(theme, "hud-day-light-width", found) > 0.0);
+    CHECK(found);
+    CHECK(token(theme, "hud-day-tum-size", found) > 0.0);
+    CHECK(found);
+    CHECK(token(theme, "hud-day-lun-size", found) > 0.0);
+    CHECK(found);
+    CHECK(token(theme, "hud-day-hour-size", found) > 0.0);
+    CHECK(found);
+    CHECK(token(theme, "hud-year-season-width", found) > 0.0);
+    CHECK(found);
+}
+
+TEST_CASE("EXT_2 row 17: the zoom rail moved down never takes the tap of put away") {
+    const std::string theme = theme_text();
+    REQUIRE_FALSE(theme.empty());
+    bool found = false;
+    const double hit_x = token(theme, "hud-figure-zoom-hit-x", found);
+    REQUIRE(found);
+    const double pad = token(theme, "hud-figure-zoom-hit-pad", found);
+    REQUIRE(found);
+    const double top = token(theme, "hud-figure-zoom-top", found);
+    REQUIRE(found);
+    const double length = token(theme, "hud-figure-zoom-length", found);
+    REQUIRE(found);
+    const double zoom_x = token(theme, "hud-figure-zoom-x", found);
+    REQUIRE(found);
+    const double held = token(theme, "hud-figure-zoom-knob-held-radius", found);
+    REQUIRE(found);
+    const double away_x = token(theme, "hud-hand-put-away-hit-x", found);
+    REQUIRE(found);
+    const double away_y = token(theme, "hud-hand-put-away-hit-y", found);
+    REQUIRE(found);
+    const double away_w = token(theme, "hud-hand-put-away-hit-w", found);
+    REQUIRE(found);
+    const double away_h = token(theme, "hud-hand-put-away-hit-h", found);
+    REQUIRE(found);
+    // FigureZoom::hit takes x >= hit_x on top - pad .. top + length + pad; the two share no point
+    const auto overlaps = [&](double rail_left) {
+        const bool rows = top - pad <= away_y + away_h && top + length + pad >= away_y;
+        return rows && rail_left < away_x + away_w;
+    };
+    CHECK_FALSE(overlaps(hit_x));
+    CHECK(overlaps(330.0));                 // counter-check: the former 330 took 6 units of put away's square
+    CHECK(hit_x <= zoom_x - held);          // the held knob stays inside what the finger takes
+}
+
 TEST_CASE("EXT_2 row 17b: the zoom rail is a pearl chain whose gap moves with the knob") {
     const std::string theme = theme_text();
     REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");

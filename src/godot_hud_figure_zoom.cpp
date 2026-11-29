@@ -287,6 +287,7 @@ bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double d
     text.size = name_size_;
     text.color = name_ink_;
     text.opacity = 1.0;
+    text.anchor = GODOT_TEXT_ANCHOR_END;  // right-aligned at name_x, also while the metres are faded out
     text.at = ::godot::Vector2(static_cast<float>(name_x_), static_cast<float>(name_y_));
     name_.draw(canvas, frame, text);
     keep(name_, text);
@@ -299,6 +300,13 @@ void FigureZoom::places(std::vector<::godot::Rect2>& out) const {
             out.push_back(part);
         }
     }
+}
+
+void FigureZoom::rest() {
+    // the rail was not drawn this frame: the distance it shows next is taken over, never a move of the slider
+    metres_shown_.clear();
+    moved_ = false;
+    drawn_.clear();
 }
 
 bool FigureZoom::hit(const ::godot::Vector2& point) const {
