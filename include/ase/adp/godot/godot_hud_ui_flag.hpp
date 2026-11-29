@@ -67,6 +67,14 @@ public:
     bool wrap(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block, const std::vector<HudRun>& runs,
               double size, std::vector<std::vector<HudRun>>& lines, double& widest, std::string& failed) const;
 
+    /**
+     * Breaks `runs` as wrap() does and sets one block of `rows` per line; every row takes the face, spacing and case
+     * `face` was bound with. A row keeps its shaped glyphs while its line stays; only a change in the count of lines
+     * binds the rows anew. The widest line raises `widest`. False with the reason in `failed`.
+     */
+    bool rows(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& face, const std::vector<HudRun>& runs,
+              double size, std::vector<UiTextBlock>& rows, double& widest, std::string& failed) const;
+
 private:
     double pad_ = 0.0;      // hud_flag_pad
     double run_min_ = 0.0;  // hud_flag_run_min

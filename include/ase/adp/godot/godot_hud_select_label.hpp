@@ -46,6 +46,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_item_widget.hpp>
+#include <ase/adp/godot/godot_hud_ui_flag.hpp>
 #include <ase/adp/godot/godot_hud_ui_leader_line.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
@@ -99,14 +100,17 @@ private:
     /** The widget of the item `id`, bound on first use from its class; nullptr with the reason in `failed`. */
     const ItemWidget* widget(const std::string& id, std::string& failed);
 
-    /** Draws `runs` into `block` at `place` and keeps its box; false with the reason in `failed`. */
-    bool say(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block, const std::vector<HudRun>& runs,
-             const UiTextPlace& place, std::string& failed);
+    /** Draws `block` as it stands at `place` and keeps its box. */
+    void put(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block, const UiTextPlace& place);
+
+    /** Draws `rows` from `place` downwards, `step` apart, keeping every box (R2.2: a broken line below the last). */
+    void put_rows(UiPen& canvas, const ::godot::Transform2D& frame, std::vector<UiTextBlock>& rows, UiTextPlace place,
+                  double step);
 
     const UiTheme* theme_ = nullptr;
     double split_x_ = 0.0, elbow_dx_ = 0.0, rise_ = 0.0, min_y_ = 0.0;        // hud_select_*
     double anchor_dy_ = 0.0, text_gap_ = 0.0;                                 // hud_select_*
-    double flag_pad_ = 0.0, flag_run_min_ = 0.0, flag_run_max_ = 0.0;         // hud_flag_*: the bar of the flag (R2.2)
+    UiFlag flag_;                                                             // hud_flag_*: bar and breaking (R2.2)
     double title_dy_ = 0.0, title_size_ = 0.0;                                // hud_select_title_*
     double facts_dy_ = 0.0, facts_size_ = 0.0, facts_step_ = 0.0;             // hud_select_facts_*
     double hint_size_ = 0.0, hint_step_ = 0.0, asset_size_ = 0.0;             // hud_select_hint_*, _asset_size
@@ -117,6 +121,10 @@ private:
     UiTextBlock title_text_;   // class tb: the name
     UiTextBlock label_text_;   // class t: the hint
     UiTextBlock data_text_;    // class d: the reading and the asset
+    std::vector<UiTextBlock> title_rows_;  // the name broken into lines no wider than the greatest bar, face tb
+    std::vector<UiTextBlock> facts_rows_;  // the reading broken the same way, face d
+    std::vector<UiTextBlock> hint_rows_;   // the hint broken the same way, face t
+    std::vector<UiTextBlock> asset_rows_;  // the asset line of the debug view broken the same way, face d
     UiLeaderLine line_;        // the leader
     std::vector<ItemWidget> widgets_;  // one per item, bound on first use
     std::vector<::godot::Rect2> drawn_;  // the leader's and the words' boxes of the last reading

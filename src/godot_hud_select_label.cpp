@@ -22,7 +22,6 @@
  */
 
 #include <ase/adp/godot/godot_hud_select_label.hpp>
-#include <ase/adp/godot/godot_hud_flag_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
@@ -71,9 +70,6 @@ bool SelectLabel::bind(const UiTheme& theme, std::string& failed) {
              {"hud_select_min_y", &min_y_},
              {"hud_select_anchor_dy", &anchor_dy_},
              {"hud_select_text_gap", &text_gap_},
-             {"hud_flag_pad", &flag_pad_},
-             {"hud_flag_run_min", &flag_run_min_},
-             {"hud_flag_run_max", &flag_run_max_},
              {"hud_select_title_dy", &title_dy_},
              {"hud_select_title_size", &title_size_},
              {"hud_select_facts_dy", &facts_dy_},
@@ -104,7 +100,7 @@ bool SelectLabel::bind(const UiTheme& theme, std::string& failed) {
             return false;
         }
     }
-    if (!title_text_.bind_title(theme, failed) || !label_text_.bind_label(theme, failed) ||
+    if (!flag_.bind(theme, failed) || !title_text_.bind_title(theme, failed) || !label_text_.bind_label(theme, failed) ||
         !data_text_.bind_data(theme, failed) || !line_.bind(theme, failed)) {
         return false;
     }
@@ -137,11 +133,8 @@ const ItemWidget* SelectLabel::widget(const std::string& id, std::string& failed
     return &widgets_.back();
 }
 
-bool SelectLabel::say(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,
-                      const std::vector<HudRun>& runs, const UiTextPlace& place, std::string& failed) {
-    if (!block.set(runs, failed)) {
-        return false;
-    }
+void SelectLabel::put(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,
+                      const UiTextPlace& place) {
     block.draw(canvas, frame, place);
     canvas.draw_set_transform_matrix(frame);
     // the word's box as drawn: its run from the anchor over the cap height above the baseline
@@ -149,7 +142,14 @@ bool SelectLabel::say(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBl
     drawn_.push_back(::godot::Rect2(static_cast<float>(place.at.x - wide * place.anchor),
                                     static_cast<float>(place.at.y - place.size), static_cast<float>(wide),
                                     static_cast<float>(place.size)));
-    return true;
+}
+
+void SelectLabel::put_rows(UiPen& canvas, const ::godot::Transform2D& frame, std::vector<UiTextBlock>& rows,
+                           UiTextPlace place, double step) {
+    for (UiTextBlock& row : rows) {
+        put(canvas, frame, row, place);
+        place.at.y += static_cast<float>(step);
+    }
 }
 
 void SelectLabel::places(std::vector<::godot::Rect2>& out) const {
@@ -191,16 +191,14 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
         }
     }
     const std::vector<HudRun>& hint = now.opens ? tap_open_ : now.held ? tap_use_ : tap_hand_;
-    // THE BAR RUNS AS FAR AS THE FLAG'S WIDEST LINE (EXT_2 R2.2, R2.6): every line is measured on the face it is drawn
-    // with, the widest plus the inner margin on both sides, held between the least and greatest bar.
-    if (!title_text_.set(item->name(), failed) || !label_text_.set(hint, failed) ||
-        (with_facts && !data_text_.set(facts, failed))) {
+    // THE BAR RUNS AS FAR AS THE FLAG'S WIDEST LINE (EXT_2 R2.2, R2.6): every line is broken by UiFlag::rows into rows
+    // no wider than the greatest bar, measured on the face it is drawn with; the widest row plus the inner margin on
+    // both sides, held between the least and greatest bar, is the run of the bar.
+    double widest = 0.0;
+    if (!flag_.rows(canvas, frame, title_text_, item->name(), title_size_, title_rows_, widest, failed) ||
+        !flag_.rows(canvas, frame, label_text_, hint, hint_size_, hint_rows_, widest, failed) ||
+        (with_facts && !flag_.rows(canvas, frame, data_text_, facts, facts_size_, facts_rows_, widest, failed))) {
         return false;
-    }
-    double widest = ::ase::math::max(title_text_.width(canvas, frame, title_size_),
-                                     label_text_.width(canvas, frame, hint_size_));
-    if (with_facts) {
-        widest = ::ase::math::max(widest, data_text_.width(canvas, frame, facts_size_));
     }
     // D.asset || D.phase04: the seeds have no asset yet and name what phase 04 draws them from. An asset name is a
     // developer text (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 R4): only in the debug view, and then part of the flag.
@@ -219,12 +217,11 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
             return false;
         }
         drawn_from.push_back(HudRun{asset.empty() ? phase04 : asset, std::string()});
-        if (!data_text_.set(drawn_from, failed)) {
+        if (!flag_.rows(canvas, frame, data_text_, drawn_from, asset_size_, asset_rows_, widest, failed)) {
             return false;
         }
-        widest = ::ase::math::max(widest, data_text_.width(canvas, frame, asset_size_));
     }
-    const double run = flag_run(widest, flag_pad_, flag_run_min_, flag_run_max_);
+    const double run = flag_.run(widest);
 
     canvas.draw_set_transform_matrix(frame);
     ::godot::PackedVector2Array leader;
@@ -239,29 +236,23 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     }
     drawn_.push_back(reach.grow(static_cast<float>(line_.width() * GODOT_HALF)));
 
-    if (!say(canvas, frame, title_text_, item->name(),
-             line_at(lx, ey + title_dy_, title_size_, anchor, item->tone(), now), failed)) {
-        canvas.draw_set_transform_matrix(::godot::Transform2D());
-        return false;
-    }
+    // A name broken into several rows grows upwards, so its last row keeps the place above the elbow; every other
+    // broken line pushes the lines below it down by hud_select_facts_step per added row (R2.2).
+    const auto added = [](const std::vector<UiTextBlock>& rows) {
+        return static_cast<double>(rows.empty() ? 0 : rows.size() - 1);
+    };
+    put_rows(canvas, frame, title_rows_,
+             line_at(lx, ey + title_dy_ - facts_step_ * added(title_rows_), title_size_, anchor, item->tone(), now),
+             facts_step_);
     double yy = ey + facts_dy_;
     if (with_facts) {
-        if (!say(canvas, frame, data_text_, facts, line_at(lx, yy, facts_size_, anchor, ink_, now), failed)) {
-            canvas.draw_set_transform_matrix(::godot::Transform2D());
-            return false;
-        }
-        yy += facts_step_;
+        put_rows(canvas, frame, facts_rows_, line_at(lx, yy, facts_size_, anchor, ink_, now), facts_step_);
+        yy += facts_step_ * static_cast<double>(facts_rows_.size());
     }
-    if (!say(canvas, frame, label_text_, hint, line_at(lx, yy, hint_size_, anchor, soft_, now), failed)) {
-        canvas.draw_set_transform_matrix(::godot::Transform2D());
-        return false;
-    }
-    yy += hint_step_;
+    put_rows(canvas, frame, hint_rows_, line_at(lx, yy, hint_size_, anchor, soft_, now), facts_step_);
+    yy += hint_step_ + facts_step_ * added(hint_rows_);
     if (with_asset) {
-        if (!say(canvas, frame, data_text_, drawn_from, line_at(lx, yy, asset_size_, anchor, faint_, now), failed)) {
-            canvas.draw_set_transform_matrix(::godot::Transform2D());
-            return false;
-        }
+        put_rows(canvas, frame, asset_rows_, line_at(lx, yy, asset_size_, anchor, faint_, now), facts_step_);
     }
     canvas.draw_set_transform_matrix(::godot::Transform2D());
     return true;

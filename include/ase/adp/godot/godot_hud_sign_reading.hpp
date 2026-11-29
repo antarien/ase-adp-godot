@@ -61,6 +61,7 @@
 
 #include <ase/adp/godot/godot_hud_context_resolver.hpp>
 #include <ase/adp/godot/godot_hud_ui_activity_art.hpp>
+#include <ase/adp/godot/godot_hud_ui_flag.hpp>
 #include <ase/adp/godot/godot_hud_ui_hex_chip.hpp>
 #include <ase/adp/godot/godot_hud_ui_item_sprite.hpp>
 #include <ase/adp/godot/godot_hud_ui_leader_line.hpp>
@@ -166,6 +167,11 @@ private:
     bool measure(UiPen& canvas, const ::godot::Transform2D& frame, const SignReadingFrame& now, const Sign& sign,
                  double& widest, std::string& failed);
 
+    /** Draws `rows` from `y` downwards, hud_sign_line_step apart, each as draw_line draws one line. */
+    void draw_rows(UiPen& canvas, const ::godot::Transform2D& frame, const SignReadingFrame& now,
+                   std::vector<UiTextBlock>& rows, const Column& column, double y, double size,
+                   const ::godot::Color& color, double delay) const;
+
     /** The texts.hud word naming where the offered item lies, nullptr where the reading shows no such line. */
     const char* offer_where(const SignReadingFrame& now, const Offer& offer) const;
 
@@ -189,9 +195,7 @@ private:
     double column_gap_ = 0.0;           // hud_sign_column_gap
     double column_right_max_ = 0.0;     // hud_sign_column_right_max
     double column_left_min_ = 0.0;      // hud_sign_column_left_min
-    double flag_pad_ = 0.0;             // hud_flag_pad: inner margin of the bar on each side of the widest line (R2.2)
-    double flag_run_min_ = 0.0;         // hud_flag_run_min: the least bar (R2.2)
-    double flag_run_max_ = 0.0;         // hud_flag_run_max: the greatest bar (R2.2)
+    UiFlag flag_;                       // hud_flag_*: the run of the bar and the breaking of its lines (R2.2, R2.6)
     double title_dy_ = 0.0;             // hud_sign_title_dy
     double title_size_ = 0.0;           // hud_sign_title_size
     double title_delay_ = 0.0;          // hud_sign_title_delay
@@ -241,6 +245,10 @@ private:
     UiTextBlock case_;                  // class d
     UiTextBlock offer_label_;           // class t
     UiTextBlock where_;                 // class d
+    std::vector<UiTextBlock> title_rows_;    // the title broken into lines no wider than the greatest bar, face title_
+    std::vector<UiTextBlock> sentence_rows_;  // the sentence broken the same way, face sentence_
+    std::vector<UiTextBlock> reading_rows_;  // the reading broken the same way, face reading_
+    std::vector<UiTextBlock> case_rows_;     // the case line broken the same way, face case_
     UiHexChipPlace offer_place_;        // the offer chip drawn last, radius 0 where none
     uint32_t offer_tool_ = UINT32_MAX;  // the tool of that chip
     const UiActivityArt* activities_ = nullptr;  // bind_activities: the symbol of every offer chip

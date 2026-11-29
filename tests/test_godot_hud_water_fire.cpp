@@ -197,13 +197,20 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     const std::string sign = tree_text("src/godot_hud_sign_reading.cpp");
     REQUIRE(!sign.empty());
     CHECK(holds(sign, "if (!measure(canvas, frame, now, sign, widest, failed)) {"));
-    CHECK(holds(sign, "const double run = flag_run(widest, flag_pad_, flag_run_min_, flag_run_max_);"));
+    CHECK(holds(sign, "const double run = flag_.run(widest);"));
+    CHECK(holds(sign, "return flag_.bind(theme, failed) &&"));
+    // a broken title grows upwards, every other broken line pushes the lines below it down (R2.2)
+    CHECK(holds(sign, "draw_rows(canvas, frame, now, title_rows_, column, ey + title_dy_ - title_up, title_size_,"));
+    CHECK(holds(sign, "yy += line_step_ * static_cast<double>(sentence_rows_.size());"));
     // every line, the bar and the offer chip of the sign flag enter its reach before the leader is drawn
     const std::string measure = tree_text("src/godot_hud_sign_reading_measure.cpp");
     REQUIRE(!measure.empty());
-    for (const char* reach : {"title_.width(canvas, frame, title_size_)", "sentence_.width(canvas, frame, sentence_size_)",
+    CHECK(holds(flag, "if (!wrap(canvas, frame, face, runs, size, lines, wide, failed)) {"));
+    for (const char* reach : {"flag_.rows(canvas, frame, title_, full ? sign.title_full : sign.title, title_size_,",
+                              "flag_.rows(canvas, frame, sentence_, full ? sign.line_full : sign.line, sentence_size_,",
                               "widest = ::ase::math::max(widest, bar_w_);",
-                              "reading_.width(canvas, frame, numbers_size_)", "case_.width(canvas, frame, case_size_)",
+                              "flag_.rows(canvas, frame, reading_, runs, numbers_size_, reading_rows_, widest, failed)",
+                              "flag_.rows(canvas, frame, case_, sign.case_words, case_size_, case_rows_, widest, failed)",
                               "offer_dx_ + (offer.thing ? offer_thing_radius_ : offer_glyph_radius_)",
                               "word_from + offer_label_.width(canvas, frame, offer_label_size_)",
                               "word_from + where_.width(canvas, frame, offer_where_size_)"}) {
@@ -220,10 +227,16 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     // the select flag measures name, hint and reading the same way
     const std::string select = tree_text("src/godot_hud_select_label.cpp");
     REQUIRE(!select.empty());
-    CHECK(holds(select, "const double run = flag_run(widest, flag_pad_, flag_run_min_, flag_run_max_);"));
+    CHECK(holds(select, "const double run = flag_.run(widest);"));
+    CHECK(holds(select, "if (!flag_.bind(theme, failed) ||"));
     CHECK(holds(select, "leader.push_back(at(lx + side * run, ey));"));
+    // name, hint and reading break into rows through UiFlag; a broken name grows upwards (R2.2)
+    CHECK(holds(select, "!flag_.rows(canvas, frame, title_text_, item->name(), title_size_, title_rows_, widest, failed)"));
+    CHECK(holds(select, "!flag_.rows(canvas, frame, label_text_, hint, hint_size_, hint_rows_, widest, failed)"));
+    CHECK(holds(select, "flag_.rows(canvas, frame, data_text_, facts, facts_size_, facts_rows_, widest, failed)"));
+    CHECK(holds(select, "line_at(lx, ey + title_dy_ - facts_step_ * added(title_rows_), title_size_,"));
     // the asset line of the debug view is part of the flag and enters its reach
-    CHECK(holds(select, "widest = ::ase::math::max(widest, data_text_.width(canvas, frame, asset_size_));"));
+    CHECK(holds(select, "flag_.rows(canvas, frame, data_text_, drawn_from, asset_size_, asset_rows_, widest, failed)"));
     CHECK(!holds(select, "hud_select_run"));
     CHECK(!holds(theme, "--ase-hud-select-run:"));
 }

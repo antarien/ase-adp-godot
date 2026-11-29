@@ -134,4 +134,24 @@ bool UiFlag::wrap(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock&
     return true;
 }
 
+bool UiFlag::rows(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& face,
+                  const std::vector<HudRun>& runs, double size, std::vector<UiTextBlock>& rows, double& widest,
+                  std::string& failed) const {
+    std::vector<std::vector<HudRun>> lines;
+    double wide = 0.0;
+    if (!wrap(canvas, frame, face, runs, size, lines, wide, failed)) {
+        return false;
+    }
+    if (rows.size() != lines.size()) {
+        rows.assign(lines.size(), face);
+    }
+    for (std::size_t line = 0; line < lines.size(); ++line) {
+        if (!rows[line].set(lines[line], failed)) {
+            return false;
+        }
+    }
+    widest = ::ase::math::max(widest, wide);
+    return true;
+}
+
 }  // namespace ase::adp::godot

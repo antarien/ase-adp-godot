@@ -8,7 +8,9 @@
  *              measured text or content of the flag plus the inner margin on both sides. The sign flag draws title,
  *              sentence, the bar of its value, the reading, the case line of the debug view, and the offer chip with
  *              its word and the place of its item; measure() sets each of them before the leader is drawn and hands
- *              the farthest reach to flag_run (godot_hud_flag_pure.cpp), so the bar ends beyond every line.
+ *              the farthest reach to UiFlag::run (godot_hud_ui_flag.cpp), so the bar ends beyond every line. Title,
+ *              sentence, reading and case line are broken by UiFlag::wrap into rows no wider than the greatest bar
+ *              (UiFlag::rows), and SignReading::draw sets the rows below each other.
  *              SignReading::draw (godot_hud_sign_reading.cpp) draws what this unit set.
  *
  * @module      ase-adp-godot
@@ -39,12 +41,15 @@ namespace ase::adp::godot {
 
 bool SignReading::measure(UiPen& canvas, const ::godot::Transform2D& frame, const SignReadingFrame& now,
                           const Sign& sign, double& widest, std::string& failed) {
+    // Title and sentence, each broken into rows no wider than the greatest bar (R2.2, UiFlag::rows).
     const bool full = now.shown.alert && !sign.title_full.empty();
-    if (!title_.set(full ? sign.title_full : sign.title, failed) ||
-        !sentence_.set(full ? sign.line_full : sign.line, failed)) {
+    widest = 0.0;
+    if (!flag_.rows(canvas, frame, title_, full ? sign.title_full : sign.title, title_size_, title_rows_, widest,
+                    failed) ||
+        !flag_.rows(canvas, frame, sentence_, full ? sign.line_full : sign.line, sentence_size_, sentence_rows_,
+                    widest, failed)) {
         return false;
     }
-    widest = ::ase::math::max(title_.width(canvas, frame, title_size_), sentence_.width(canvas, frame, sentence_size_));
     if (now.level >= level_bars_ && !sign.bar.empty()) {
         widest = ::ase::math::max(widest, bar_w_);
     }
@@ -55,17 +60,16 @@ bool SignReading::measure(UiPen& canvas, const ::godot::Transform2D& frame, cons
             filled.push_back(HudPortValue{value.name, value.text});
         }
         std::vector<HudRun> runs = sign.reading;
-        if (!fill_words(runs, filled, failed) || !reading_.set(runs, failed)) {
+        if (!fill_words(runs, filled, failed) ||
+            !flag_.rows(canvas, frame, reading_, runs, numbers_size_, reading_rows_, widest, failed)) {
             return false;
         }
-        widest = ::ase::math::max(widest, reading_.width(canvas, frame, numbers_size_));
     }
     // The case line is developer text (EXT_2 R4): it stands only while the debug switch is on.
     if (now.debug_on && now.level >= level_numbers_) {
-        if (!case_.set(sign.case_words, failed)) {
+        if (!flag_.rows(canvas, frame, case_, sign.case_words, case_size_, case_rows_, widest, failed)) {
             return false;
         }
-        widest = ::ase::math::max(widest, case_.width(canvas, frame, case_size_));
     }
     if (now.shown.offer == UINT32_MAX) {
         return true;
