@@ -367,7 +367,8 @@ void VivariumView::draw_start_screen(const ::godot::Rect2& visible) {
         // the milliseconds it held the screen in this boot, so the screen itself shows where the loading spends
         // its time. A step behind the one that holds stands with its closed time, the holding one counts on with
         // the wall clock and stands in the text colour, a step not reached yet stands dim without a time. Two
-        // columns over the width of the bar, the steps in the order of the bar row by row.
+        // columns over the width of the bar, the steps in the order of the bar row by row, each column left-aligned
+        // at its left edge (operator 2026-11-29: two columns flush left, never centred).
         const ::godot::Time* list_wall = ::godot::Time::get_singleton();
         const uint64_t list_now_ms = list_wall == nullptr ? start_hold_.hold_since_ms : list_wall->get_ticks_msec();
         const float row_height = font->get_height(GODOT_FONT_SMALL);
@@ -398,7 +399,7 @@ void VivariumView::draw_start_screen(const ::godot::Rect2& visible) {
             if (!reached) {
                 colour.a = GODOT_SPINNER_DIM;
             }
-            node_->draw_string(font, at, line, ::godot::HORIZONTAL_ALIGNMENT_CENTER, column_width, GODOT_FONT_SMALL,
+            node_->draw_string(font, at, line, ::godot::HORIZONTAL_ALIGNMENT_LEFT, column_width, GODOT_FONT_SMALL,
                                colour);
         }
     }
