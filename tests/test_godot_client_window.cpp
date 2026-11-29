@@ -27,7 +27,10 @@
 
 #include <ase/adp/godot/godot_client_window.hpp>
 #include <ase/adp/godot/hud/window/types.hpp>
+#include <ase/fileio/path.hpp>
+#include <ase/fileio/text_reader.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 
@@ -86,6 +89,62 @@ TEST_CASE("start the client window: a window wider than high is open but not upr
     const std::string line = client_window_line(wide);
     CHECK(line.find(" ime=off") != std::string::npos);
     CHECK(line.find(" portrait=no") != std::string::npos);
+}
+
+namespace {
+
+// a file of the tree, from the adapter's folder
+std::string tree_text(const char* relative) {
+    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    return ase::fileio::read_text(ase::fileio::path_join(adapter, relative));
+}
+
+// how often `needle` stands in `text`
+std::size_t count_of(const std::string& text, const std::string& needle) {
+    std::size_t count = 0;
+    for (std::size_t at = text.find(needle); at != std::string::npos; at = text.find(needle, at + needle.size())) {
+        ++count;
+    }
+    return count;
+}
+
+}  // namespace
+
+TEST_CASE("EXT_2 rows 1a and 1b: the handset window keeps the Android status bar, the HUD draws no clock and no "
+          "battery") {
+    // every Android preset exports with the status bar shown: it carries the device's clock and its real charge
+    const std::string presets = tree_text("../../clients/avt-client-android/godot/export_presets.cfg");
+    const std::size_t presets_android = count_of(presets, "platform=\"Android\"");
+    CHECK(presets_android > 0u);  // positive control: the file was read and names its presets
+    CHECK(count_of(presets, "\nscreen/immersive_mode=false\n") == presets_android);
+    CHECK(count_of(presets, "\nscreen/immersive_mode=true") == 0u);
+
+    // the window of the view turns the handset window windowed before it reads its size (show_system_bars)
+    const std::string window = tree_text("src/godot_vivarium_window.cpp");
+    const std::size_t defined = window.find("void show_system_bars(");
+    const std::size_t called = window.find("show_system_bars(display);");
+    const std::size_t sized = window.find("window_get_size(");
+    REQUIRE(defined != std::string::npos);
+    REQUIRE(called != std::string::npos);
+    REQUIRE(sized != std::string::npos);
+    CHECK(called < sized);
+    CHECK(window.find("WINDOW_MODE_WINDOWED", defined) != std::string::npos);
+
+    // SHA carries no measure, colour or word of a HUD clock or battery any more, beside its other band tokens
+    const std::string theme = tree_text("../../clients/sha-client-web/sha-web-styles/src/theme.css");
+    CHECK(theme.find("--ase-hud-band-weather-x:") != std::string::npos);  // positive control
+    CHECK(theme.find("--ase-hud-band-clock-") == std::string::npos);
+    CHECK(theme.find("--ase-hud-band-battery-") == std::string::npos);
+    const std::string colors = tree_text("../../clients/sha-client-web/sha-web-styles/src/colors.ts");
+    CHECK(colors.find("OVERLAY_INK_SOFT") != std::string::npos);  // positive control
+    CHECK(colors.find("OVERLAY_INK_LEVEL") == std::string::npos);
+    CHECK(colors.find("OVERLAY_INK_FRAME") == std::string::npos);
+    for (const char* language : {"de", "en", "pt-br"}) {
+        const std::string words =
+            tree_text((std::string("../../clients/sha-client-web/sha-web-translations/hud/") + language + ".yaml").c_str());
+        CHECK(words.find("band_temp:") != std::string::npos);  // positive control
+        CHECK(words.find("band_clock:") == std::string::npos);
+    }
 }
 
 }  // namespace ase::adp::godot

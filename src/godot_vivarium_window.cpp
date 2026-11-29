@@ -28,13 +28,35 @@
 #include <ase/adp/godot/godot_client_window.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/types.hpp>
+#include <ase/adp/godot/hud/window/types.hpp>
 
 #include <godot_cpp/classes/display_server.hpp>
+#include <godot_cpp/classes/os.hpp>
 
 namespace ase::adp::godot {
 
+namespace {
+
+// On a handset the window is the screen, and its mode decides the Android system bars: fullscreen hides them
+// (immersive), windowed keeps the status bar shown. That bar carries the device's own clock and its real
+// charge, so the HUD draws neither (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 rows 1a and 1b, R5 "1b Akku -
+// Systemleiste"); screen/immersive_mode=false of export_presets.cfg sets the same at the first frame.
+// The desktop window is left as the window manager gave it.
+void show_system_bars(::godot::DisplayServer* display) {
+    if (!::godot::OS::get_singleton()->has_feature(GODOT_FEATURE_MOBILE)) {
+        return;
+    }
+    if (display->window_get_mode(::godot::DisplayServer::MAIN_WINDOW_ID) != ::godot::DisplayServer::WINDOW_MODE_WINDOWED) {
+        display->window_set_mode(::godot::DisplayServer::WINDOW_MODE_WINDOWED, ::godot::DisplayServer::MAIN_WINDOW_ID);
+    }
+}
+
+}  // namespace
+
 void VivariumView::announce_window() {
     ::godot::DisplayServer* display = ::godot::DisplayServer::get_singleton();
+    // the system bars first, so the size and surface reported below are the ones the view draws into
+    show_system_bars(display);
     const ::godot::Vector2i size = display->window_get_size(::godot::DisplayServer::MAIN_WINDOW_ID);
     const ::godot::Rect2 surface = node_->get_viewport_rect();
 

@@ -7,13 +7,9 @@
  * @brief       The band at the top of the care view: clock, battery, the day's chain, weather, date, season, debug
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.4, block SkyBand (the mockup's band()).
  *
- *              THE STATUS LINE. texts.hud.band_clock with the device's wall hour and minute, each padded to
- *              hud_band_clock_digits, in class d at (hud_band_clock_x, hud_band_clock_y), size
- *              hud_band_clock_size, opacity hud_band_clock_alpha. The battery a rect of hud_band_battery_w by
- *              hud_band_battery_h with corner hud_band_battery_radius at (hud_band_battery_x,
- *              hud_band_battery_y), stroked in OVERLAY_INK_FRAME at hud_line_frame, and its level a rect of
- *              hud_band_battery_fill_w by hud_band_battery_fill_h hud_band_battery_fill_inset inside it in
- *              OVERLAY_INK_LEVEL.
+ *              NO STATUS LINE. The device's clock and its charge stand in the Android status bar, which
+ *              show_system_bars (godot_vivarium_window.cpp) keeps shown; the band draws neither (EXT_2 rows
+ *              1a and 1b, R5 "1b Akku - Systemleiste").
  *
  *              THE SUN. ICON_SUN in DOMAIN_CUT, at night ICON_MOON in DOMAIN_SKY, at the clock's hour on the
  *              band's hour axis: (hud_band_sun_x + hour * hud_band_sun_step, hud_band_sun_y), size
@@ -146,10 +142,6 @@ private:
     /** Keeps the square of a glyph of `size` centred on `centre`. */
     void keep_glyph(const ::godot::Vector2& centre, double size);
 
-    /** The clock and the battery. */
-    bool draw_status(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
-                     std::string& failed);
-
     /** The sun or the moon at the clock's hour (EXT_2 row 4b). */
     bool draw_day(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
                   std::string& failed);
@@ -166,22 +158,6 @@ private:
     /** The cover of the weather group at `now`: rising, whole, fading or 0 after the last change lit it. */
     double weather_opacity(const SkyBandFrame& now) const;
 
-    /** `value` padded to hud_band_clock_digits digits. */
-    std::string digits(int64_t value) const;
-
-    double clock_x_ = 0.0;              // hud_band_clock_x
-    double clock_y_ = 0.0;              // hud_band_clock_y
-    double clock_size_ = 0.0;           // hud_band_clock_size
-    double clock_alpha_ = 0.0;          // hud_band_clock_alpha
-    double clock_digits_ = 0.0;         // hud_band_clock_digits
-    double battery_x_ = 0.0;            // hud_band_battery_x
-    double battery_y_ = 0.0;            // hud_band_battery_y
-    double battery_w_ = 0.0;            // hud_band_battery_w
-    double battery_h_ = 0.0;            // hud_band_battery_h
-    double battery_radius_ = 0.0;       // hud_band_battery_radius
-    double battery_inset_ = 0.0;        // hud_band_battery_fill_inset
-    double battery_fill_w_ = 0.0;       // hud_band_battery_fill_w
-    double battery_fill_h_ = 0.0;       // hud_band_battery_fill_h
     double weather_x_ = 0.0;            // hud_band_weather_x
     double weather_y_ = 0.0;            // hud_band_weather_y
     double weather_size_ = 0.0;         // hud_band_weather_size
@@ -219,10 +195,9 @@ private:
     uint32_t level_temp_ = 0;           // hud.perception.levels[1]
     uint32_t level_wind_ = 0;           // hud.perception.levels[2]
 
-    ::godot::Color ink_, soft_, frame_ink_, level_ink_, sky_, flow_, debug_ink_, debug_edge_, debug_fill_;
+    ::godot::Color ink_, soft_, sky_, flow_, debug_ink_, debug_edge_, debug_fill_;
 
-    std::vector<HudRun> clock_words_;          // texts.hud.band_clock
-    std::vector<HudRun> temp_words_;           // texts.hud.band_temp
+    std::vector<HudRun> temp_words_;          // texts.hud.band_temp
     std::vector<HudRun> wind_words_;           // texts.hud.band_wind
     std::vector<SkyBandWeatherGlyph> weather_; // one per kind of weather
 
@@ -235,8 +210,7 @@ private:
     ::godot::Color cut_;     // DOMAIN_CUT: the sun's ink
     UiIcon wind_glyph_;    // texts.hud.band_wind_glyph
     UiIcon debug_glyph_;   // texts.hud.band_debug_glyph
-    UiTextBlock clock_;    // class d
-    UiTextBlock temp_;     // class d
+    UiTextBlock temp_;    // class d
     UiTextBlock wind_;     // class d
 };
 

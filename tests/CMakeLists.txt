@@ -265,7 +265,11 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
     if(_adp_godot_pure_test STREQUAL "ground" OR _adp_godot_pure_test STREQUAL "figlayout" OR _adp_godot_pure_test STREQUAL "activityart"
        OR _adp_godot_pure_test STREQUAL "rsmtable" OR _adp_godot_pure_test STREQUAL "registro"
        OR _adp_godot_pure_test STREQUAL "context" OR _adp_godot_pure_test STREQUAL "skyweather"
-       OR _adp_godot_pure_test STREQUAL "figswitch" OR _adp_godot_pure_test STREQUAL "focuslayout")
+       OR _adp_godot_pure_test STREQUAL "figswitch" OR _adp_godot_pure_test STREQUAL "focuslayout"
+       OR _adp_godot_pure_test STREQUAL "window")
+        # the window test reads export_presets.cfg, godot_vivarium_window.cpp, theme.css, colors.ts and the hud words:
+        # the handset keeps the Android status bar and the HUD draws no clock and no battery (usecase:101019 start the
+        # client window, PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 rows 1a and 1b)
         # the skyweather test reads SHA's theme.css: the times, places and sizes of the sky band's weather group
         # (usecase:5606 observe the sky); the figswitch test the tap square of cam.mode (usecase:101554 receive
         # player input), the focuslayout test the plant card and the fan (usecase:100387 view the plant)

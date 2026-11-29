@@ -24,8 +24,6 @@
 #include <ase/adp/godot/godot_hud_sky_band.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_hex_chip.hpp>
-#include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
-#include <ase/adp/godot/godot_hud_ui_svg_path.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
@@ -35,8 +33,6 @@
 #include <ase/adp/godot/port/types.hpp>
 
 #include <godot_cpp/classes/os.hpp>
-#include <godot_cpp/classes/time.hpp>
-#include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -49,19 +45,6 @@ namespace ase::adp::godot {
 
 bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
     for (const std::pair<const char*, double*>& slot : std::initializer_list<std::pair<const char*, double*>>{
-             {"hud_band_clock_x", &clock_x_},
-             {"hud_band_clock_y", &clock_y_},
-             {"hud_band_clock_size", &clock_size_},
-             {"hud_band_clock_alpha", &clock_alpha_},
-             {"hud_band_clock_digits", &clock_digits_},
-             {"hud_band_battery_x", &battery_x_},
-             {"hud_band_battery_y", &battery_y_},
-             {"hud_band_battery_w", &battery_w_},
-             {"hud_band_battery_h", &battery_h_},
-             {"hud_band_battery_radius", &battery_radius_},
-             {"hud_band_battery_fill_inset", &battery_inset_},
-             {"hud_band_battery_fill_w", &battery_fill_w_},
-             {"hud_band_battery_fill_h", &battery_fill_h_},
              {"hud_band_weather_x", &weather_x_},
              {"hud_band_weather_y", &weather_y_},
              {"hud_band_weather_size", &weather_size_},
@@ -102,8 +85,6 @@ bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
     for (const std::pair<const char*, ::godot::Color*>& slot :
          std::initializer_list<std::pair<const char*, ::godot::Color*>>{{"OVERLAY_INK", &ink_},
                                                                        {"OVERLAY_INK_SOFT", &soft_},
-                                                                       {"OVERLAY_INK_FRAME", &frame_ink_},
-                                                                       {"OVERLAY_INK_LEVEL", &level_ink_},
                                                                        {"DOMAIN_SKY", &sky_},
                                                                        {"DOMAIN_FLOW", &flow_},
                                                                        {"DOMAIN_CUT", &cut_},
@@ -116,8 +97,7 @@ bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
         }
     }
     for (const std::pair<const char*, std::vector<HudRun>*>& slot :
-         std::initializer_list<std::pair<const char*, std::vector<HudRun>*>>{{"band_clock", &clock_words_},
-                                                                            {"band_temp", &temp_words_},
+         std::initializer_list<std::pair<const char*, std::vector<HudRun>*>>{{"band_temp", &temp_words_},
                                                                             {"band_wind", &wind_words_}}) {
         if (!theme.words(slot.first, *slot.second)) {
             failed = std::string("texts.hud.") + slot.first;
@@ -158,7 +138,7 @@ bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
     // Store deployments too (EXT_2 row 6, Jan 27.11. 18:44). The release preset alone names the custom feature.
     debug_kept_ = !::godot::OS::get_singleton()->has_feature(GODOT_FEATURE_RELEASE);
 
-    return clock_.bind_data(theme, failed) && temp_.bind_data(theme, failed) && wind_.bind_data(theme, failed);
+    return temp_.bind_data(theme, failed) && wind_.bind_data(theme, failed);
 }
 
 std::string SkyBand::decimal(double value) const {
@@ -184,54 +164,6 @@ double SkyBand::weather_opacity(const SkyBandFrame& now) const {
         return 0.0;
     }
     return 1.0 - (age - weather_rise_ - weather_hold_) / weather_fade_;
-}
-
-std::string SkyBand::digits(int64_t value) const {
-    return hud_padded(value, static_cast<int32_t>(clock_digits_));
-}
-
-bool SkyBand::draw_status(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
-                          std::string& failed) {
-    // The status line is the device's clock: the mockup's 18:24 never follows the simulation's hour.
-    const ::godot::Time* time = ::godot::Time::get_singleton();
-    if (time == nullptr) {
-        failed = "Time singleton";
-        return false;
-    }
-    const ::godot::Dictionary wall = time->get_time_dict_from_system();
-    std::vector<HudRun> runs = clock_words_;
-    if (!fill_words(runs,
-                    {HudPortValue{"hh", digits(static_cast<int64_t>(wall["hour"]))},
-                     HudPortValue{"mm", digits(static_cast<int64_t>(wall["minute"]))}},
-                    failed) ||
-        !clock_.set(runs, failed)) {
-        return false;
-    }
-    UiTextPlace text;
-    text.at = ::godot::Vector2(static_cast<float>(clock_x_), static_cast<float>(clock_y_));
-    text.size = clock_size_;
-    text.anchor = GODOT_TEXT_ANCHOR_START;
-    text.color = clock_.ink();
-    text.opacity = clock_alpha_;
-    text.elapsed = now.elapsed;
-    text.still = now.still;
-    clock_.draw(canvas, frame, text);
-    keep_word(canvas, frame, clock_, text);
-
-    UiSvgOutline battery;
-    svg_append_rounded_rect(battery,
-                            ::godot::Rect2(static_cast<float>(battery_x_), static_cast<float>(battery_y_),
-                                           static_cast<float>(battery_w_), static_cast<float>(battery_h_)),
-                            static_cast<float>(battery_radius_));
-    svg_stroke(canvas, battery, frame_ink_, line_frame_);
-    canvas.draw_rect(::godot::Rect2(static_cast<float>(battery_x_ + battery_inset_),
-                                    static_cast<float>(battery_y_ + battery_inset_),
-                                    static_cast<float>(battery_fill_w_), static_cast<float>(battery_fill_h_)),
-                     level_ink_);
-    drawn_.push_back(::godot::Rect2(static_cast<float>(battery_x_), static_cast<float>(battery_y_),
-                                    static_cast<float>(battery_w_), static_cast<float>(battery_h_))
-                         .grow(static_cast<float>(line_frame_ * GODOT_HALF)));
-    return true;
 }
 
 void SkyBand::keep_word(const UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,
@@ -364,8 +296,8 @@ bool SkyBand::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBa
                    std::string& failed) {
     canvas.draw_set_transform_matrix(frame);
     drawn_.clear();
-    const bool drawn = draw_status(canvas, frame, now, failed) && draw_day(canvas, frame, now, failed) &&
-                       draw_weather(canvas, frame, now, failed);
+    // No clock and no battery: the Android status bar carries the device's own (show_system_bars, EXT_2 1a/1b).
+    const bool drawn = draw_day(canvas, frame, now, failed) && draw_weather(canvas, frame, now, failed);
     if (drawn && debug_kept_) {
         draw_debug(canvas, frame, now);
     }
