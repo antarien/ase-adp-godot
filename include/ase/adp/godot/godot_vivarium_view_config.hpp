@@ -132,6 +132,7 @@ struct VivariumTexts {
     ::godot::String loading;     // the line of the start screen while the world is initialised
     ::godot::String hold_patches;    // the step that holds the start screen, after its percent line (B0357): patches not announced
     ::godot::String hold_brooks;     // brooks not all carried
+    ::godot::String hold_ground;     // no ground carried yet
     ::godot::String hold_scene;      // scene parts not all built
     ::godot::String hold_sky_clock;  // sky and game clock not known
     ::godot::String hold_figure;     // the figure file still loading

@@ -143,9 +143,11 @@ double VivariumView::initialisation_progress() const {
     const double last = jump.running ? jump_share(jump, resources_.get_clock(), resources_.stage_seconds(),
                                                   debug_.settle_s)
                                      : ase::math::min(frames, 1.0);
-    const double sum = (patches_announced_ ? 1.0 : 0.0) + ase::math::min(brooks, 1.0) + parts + sky_and_clock +
-                       figure + last;
-    return sum / GODOT_INIT_STEPS;
+    // the ground step: the view holds the ground the engine laid under the figure (godot_start_hold.hpp)
+    const double ground = resources_.get_terrain().empty() || resources_.get_ground_cells().empty() ? 0.0 : 1.0;
+    const double sum = (patches_announced_ ? 1.0 : 0.0) + ase::math::min(brooks, 1.0) + ground + parts +
+                       sky_and_clock + figure + last;
+    return sum / (GODOT_INIT_STEPS + GODOT_INIT_GROUND_STEP);
 }
 
 void VivariumView::follow_initialisation() {
@@ -193,6 +195,7 @@ void VivariumView::follow_initialisation() {
     StartHoldReading reading;
     reading.patches_announced = patches_announced_;
     reading.brooks_carried = brooks_carried;
+    reading.ground_laid = !resources_.get_terrain().empty() && !resources_.get_ground_cells().empty();
     reading.scene_built = scene_built;
     reading.sky_and_clock = sky_and_clock;
     reading.figure_loading = figure_loading;
@@ -202,8 +205,8 @@ void VivariumView::follow_initialisation() {
     // the bar names the same step in the keeper's words: the word of texts.hold_*, one per step in the order of
     // the GODOT_HOLD_* values
     const ::godot::String* const words[GODOT_HOLD_STEPS] = {
-        &texts_.hold_patches, &texts_.hold_brooks, &texts_.hold_scene, &texts_.hold_sky_clock,
-        &texts_.hold_figure,  &texts_.hold_jump,   &texts_.hold_render};
+        &texts_.hold_patches,   &texts_.hold_brooks, &texts_.hold_ground, &texts_.hold_scene,
+        &texts_.hold_sky_clock, &texts_.hold_figure, &texts_.hold_jump,   &texts_.hold_render};
     start_hold_.hold_word = *words[step];
     // THE LINE CARRIES THE DURATION OF THE STEP BEFORE (B0357): prev= names the step that held until this
     // frame and held_ms= its wall-clock time since it began, so a run compares figure against the other steps
@@ -219,7 +222,8 @@ void VivariumView::follow_initialisation() {
         start_hold_.hold_since_ms = now_ms;
         note("start_screen held_by=" + start_hold_.hold + before + " brooks=" +
              ::godot::String::num_uint64(resources_.get_streams().size()) + "/" +
-             ::godot::String::num_uint64(start_.brooks.size()) + " parts=" +
+             ::godot::String::num_uint64(start_.brooks.size()) + " ground_cells=" +
+             ::godot::String::num_uint64(resources_.get_ground_cells().size()) + " parts=" +
              ::godot::String::num_uint64(scene_parts_built()) + "/" +
              ::godot::String::num_uint64(GODOT_INIT_SCENE_PARTS) + " figure=" +
              ::godot::String::num(figure_load_share(figure_state_.figure_look_.load), 2) + " " + measure(GODOT_NO_PLACE));

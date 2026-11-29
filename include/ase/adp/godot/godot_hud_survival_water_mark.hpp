@@ -82,6 +82,7 @@ struct SurvivalWaterPlace {
 struct SurvivalWaterFrame {
     static constexpr const char* GAP_GRADE = "N0639";  // the bridge gap: no owner grades the water fit or unfit to drink
     std::vector<SurvivalWaterPlace> places;             // every mark of this frame
+    bool opened = false;                                 // a tap on a drop opened the marks' flag (or "show everything"): the word stands (EXT_2 Anhang A R1)
 };
 
 /** The water marks in the world. */
@@ -98,6 +99,9 @@ public:
 
     /** Appends the boxes of every drop and word as last drawn at the brook, a context part a world sign never covers. */
     void places(std::vector<::godot::Rect2>& out) const;
+
+    /** True when `point` (mockup units) lies on a drop as last drawn: the tap that opens the marks' flag. */
+    bool hit(const ::godot::Vector2& point) const;
 
 private:
     const UiTheme* theme_ = nullptr;
@@ -118,6 +122,7 @@ private:
     double word_dy_ = 0.0;                  // hud_survival_water_word_dy: the word's baseline under the drop's centre
     double word_size_ = 0.0;                // hud_survival_water_word_size
     bool poisoned_ = false;                 // st.sign.includes('poison') of this frame
+    bool opened_ = false;                   // the marks' flag is open this frame: the word ÁGUA TURVA stands (EXT_2 Anhang A R1)
 };
 
 }  // namespace ase::adp::godot

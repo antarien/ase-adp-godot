@@ -226,6 +226,16 @@ VivariumHudHit VivariumHud::hit_world(const ::godot::Vector2& point, const Vivar
         out.act = GODOT_HUD_ACT_BODY_ROW;
         return out;
     }
+    // EXT_2 ANHANG A R1: the air glyph and the water drops show their pictogram alone; a tap on one is its own act,
+    // which the view answers by opening or closing that mark's flag with its word
+    if (shows(LAYER_BODY) && survival_.hit_air(point)) {
+        out.act = GODOT_HUD_ACT_AIR_MARK;
+        return out;
+    }
+    if (shows(LAYER_BODY) && survival_.hit_water(point)) {
+        out.act = GODOT_HUD_ACT_WATER_MARK;
+        return out;
+    }
     if (lays(HITS_WORLD)) {
         const std::string key = world_.hit(point);
         if (!key.empty()) {

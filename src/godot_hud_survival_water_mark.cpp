@@ -183,6 +183,7 @@ bool SurvivalWaterMark::set(const SurvivalBodyFrame& body, const SurvivalWaterFr
     }
     // st.sign.includes('poison') ? the poison group : the calm drop.
     poisoned_ = body.poisoned;
+    opened_ = water.opened;
     // EXT_2 row 13f: the marks stand where the bridge projected the brook's places this frame, never on a fixed point.
     places_ = water.places;
     return true;
@@ -223,6 +224,11 @@ void SurvivalWaterMark::draw(UiPen& canvas, const ::godot::Transform2D& frame, d
         stroke_placed(canvas, frame, drop_, centre, poison_size_, ink, drop_line_);
         stroke_placed(canvas, frame, cross_, centre, poison_size_, ink, cross_line_);
         square(centre, poison_size_);
+        // AT REST THE POISONED DROP ALONE (EXT_2 Anhang A R1: an alarm colours the pictogram and opens no flag): the
+        // word belongs to the flag a tap on a drop opens
+        if (!opened_) {
+            continue;
+        }
 
         UiTextPlace word;
         word.at = centre + at(word_dx_, word_dy_);
@@ -242,6 +248,15 @@ void SurvivalWaterMark::draw(UiPen& canvas, const ::godot::Transform2D& frame, d
                                         static_cast<float>(word.at.y - word.size), static_cast<float>(wide),
                                         static_cast<float>(word.size)));
     }
+}
+
+bool SurvivalWaterMark::hit(const ::godot::Vector2& point) const {
+    for (const ::godot::Rect2& part : drawn_) {
+        if (part.has_point(point)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void SurvivalWaterMark::places(std::vector<::godot::Rect2>& out) const {

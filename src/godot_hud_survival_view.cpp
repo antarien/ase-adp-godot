@@ -73,9 +73,14 @@ bool SurvivalView::draw_body(UiPen& canvas, const ::godot::Transform2D& frame, c
     // after the air, as render() lays food(st) right after air(st), and the water mark after the food, as
     // render() lays water(st) last; it reads the same sign poison of the body the rail SINAIS draws, and stands at
     // the brook's places the water bridge projected this frame (EXT_2 row 13f).
+    // EXT_2 ANHANG A R1: the words of the air and the water stand in their flag, or in "show everything" (U.0)
+    SurvivalAirFrame air = *now.air;
+    air.opened = air.opened || now.all;
+    SurvivalWaterFrame water = *now.water;
+    water.opened = water.opened || now.all;
     if (!body_.set(*now.body, now.all, failed) || !warmth_.set(*now.body, now.all, failed) || !fire_.set(*now.fire, failed) ||
-        !rest_.set(*now.rest, failed) || !air_.set(*now.air, failed) || !food_.set(*now.food, now.bag_open || now.all, failed) ||
-        !water_.set(*now.body, *now.water, failed)) {
+        !rest_.set(*now.rest, failed) || !air_.set(air, failed) || !food_.set(*now.food, now.bag_open || now.all, failed) ||
+        !water_.set(*now.body, water, failed)) {
         return false;
     }
     body_.draw(canvas, frame, now.elapsed, now.still);
@@ -95,6 +100,14 @@ bool SurvivalView::hit_rest(const ::godot::Vector2& point) const {
 bool SurvivalView::hit_body(const ::godot::Vector2& point) const {
     int32_t index = 0;
     return body_.hit_row(point, index);
+}
+
+bool SurvivalView::hit_air(const ::godot::Vector2& point) const {
+    return air_.hit(point);
+}
+
+bool SurvivalView::hit_water(const ::godot::Vector2& point) const {
+    return water_.hit(point);
 }
 
 void SurvivalView::body_places(std::vector<::godot::Rect2>& out) const {

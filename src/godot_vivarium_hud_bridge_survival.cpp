@@ -114,6 +114,10 @@ bool VivariumView::load_hud_bridge_survival(const UiTheme& theme) {
     if (!theme.measure("hud_flag_hold_s", hud_state_.hud_flag_hold_s_) || !(hud_state_.hud_flag_hold_s_ > 0.0)) {
         return fail_config("hud_flag_hold_s: seconds an untouched flag stays open, above 0");
     }
+    // the swipe down that closes a flag is the HUD's own swipe down (hud_gesture_put_away_swipe), a value of SHA
+    if (!theme.measure("hud_gesture_put_away_swipe", hud_state_.hud_flag_swipe_) || !(hud_state_.hud_flag_swipe_ > 0.0)) {
+        return fail_config("hud_gesture_put_away_swipe: mockup units a swipe down closes the open flag, above 0");
+    }
     SurvivalBodyFrame& mock = hud_state_.hud_bridge_body_;
     // Backend gap of EXT_2 row 11 (register T0449): survival.body.v1 carries no ranges per figure and skill, so the
     // bands come from SHA's hud-bridge-survival-*-bad/good tokens, set after Jan's examples (plan AW 5a).
@@ -207,13 +211,16 @@ void VivariumView::bridge_body(SurvivalBodyFrame& body) {
     const char* band_act = "survival.body.v1(<quantity>_bad_low,<quantity>_good_low,<quantity>_good_high,"
                            "<quantity>_bad_high for effective_temp,hunger,thirst,energy,fatigue,health)";
     open_gap(SurvivalBodyFrame::GAP_BAND, band_act);
-    // EXT_2 ANHANG A R1 POINT 2: a flag nobody touched for hud_flag_hold_s closes by itself, whichever of the three
-    // (rail CORPO, rest card, fire card) stands open; the bridge of the body runs in every frame of the HUD.
-    if ((hud_state_.hud_body_open_ || hud_state_.hud_rest_open_ || hud_state_.hud_fire_open_) &&
+    // EXT_2 ANHANG A R1 POINT 2: a flag nobody touched for hud_flag_hold_s closes by itself, whichever of the five
+    // (rail CORPO, rest card, fire card, air mark, water marks) stands open; the bridge of the body runs in every frame.
+    if ((hud_state_.hud_body_open_ || hud_state_.hud_rest_open_ || hud_state_.hud_fire_open_ ||
+         hud_state_.hud_air_open_ || hud_state_.hud_water_open_) &&
         hud_state_.hud_clock_ - hud_state_.hud_flag_since_ >= hud_state_.hud_flag_hold_s_) {
         hud_state_.hud_body_open_ = false;
         hud_state_.hud_rest_open_ = false;
         hud_state_.hud_fire_open_ = false;
+        hud_state_.hud_air_open_ = false;
+        hud_state_.hud_water_open_ = false;
         note(::godot::String("hud flag closed after ") + ::godot::String::num(hud_state_.hud_flag_hold_s_) + " s untouched");
     }
     const VivariumSurvivalBodyView* seat = nullptr;

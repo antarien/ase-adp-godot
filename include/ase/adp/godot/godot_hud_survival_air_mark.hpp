@@ -45,6 +45,7 @@
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 
 #include <string>
 #include <vector>
@@ -58,6 +59,7 @@ struct SurvivalAirFrame {
     bool toxic = false;  // st.air: the owner rates the air worse than normal, the mark shows
     double soot = 0.0;   // GIS_LOCAL_SOOT of the seat's figure (survival.smoke.v1): kg of soot in the air of its cell; the plume stands above 0
     double smell = 0.0;  // PER_SMELL_SMOKE of the seat's figure (survival.smoke.v1): the share its nose caught in its sphere; the plume stands above 0
+    bool opened = false; // a tap on the glyph opened the mark's flag (or "show everything"): the word stands (EXT_2 Anhang A R1)
 };
 
 /** The air mark in the sky band. */
@@ -75,9 +77,12 @@ public:
     /** Appends the boxes of the glyph and the word as last drawn, a context part a world sign never covers. */
     void places(std::vector<::godot::Rect2>& out) const;
 
+    /** True when `point` (mockup units) lies on the glyph as last drawn: the tap that opens the mark's flag. */
+    bool hit(const ::godot::Vector2& point) const;
+
 private:
     const UiTheme* theme_ = nullptr;
-    std::vector<::godot::Rect2> drawn_; // the boxes of the mark as last drawn
+    std::vector<::godot::Rect2> drawn_; // the boxes of the mark as last drawn, the glyph first
     UiMotion fade_;                     // hud_anim_fade: the group's fade-in
     UiTextBlock word_;                  // survival.air.toxic
     std::vector<UiSvgOutline> glyph_;   // hud_survival_fire_glyph_smoke: GL.smoke
@@ -91,6 +96,7 @@ private:
     double word_size_ = 0.0;            // hud_survival_air_word_size
     bool toxic_ = false;                // st.air of this frame
     bool smoky_ = false;                // the plan's facet Rauch (T.8): soot hangs in the air of the seat's cell this frame
+    bool opened_ = false;               // the mark's flag is open this frame: the word AR TÓXICO stands (EXT_2 Anhang A R1)
 };
 
 }  // namespace ase::adp::godot

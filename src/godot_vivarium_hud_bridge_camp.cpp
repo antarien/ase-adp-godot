@@ -198,6 +198,8 @@ void VivariumView::bridge_air(SurvivalAirFrame& air) {
     // poison exactly while the share stands above 0: the boundary is the writer's zero, never a threshold of the
     // adapter. Without the record of the seat's figure or its key (no breath raster in the figure's chunk) the mark
     // stands on the mockup's state poison (hud_bridge_survival_air_toxic, load_hud_bridge_survival) under its gap.
+    // EXT_2 ANHANG A R1: the word AR TÓXICO stands only in the mark's flag, which a tap on its glyph opened
+    air.opened = hud_state_.hud_air_open_;
     const char* act = "survival.body.v1(breath from GIS_LOCAL_BREATH)";
     const VivariumSurvivalBodyView* seat = nullptr;
     if (figure_state_.figure_controls_.led_known) {
@@ -271,6 +273,8 @@ void VivariumView::bridge_water(SurvivalWaterFrame& water) {
             answered.push_back(&cell);
         }
     }
+    // EXT_2 ANHANG A R1: the word ÁGUA TURVA stands only in the marks' flag, which a tap on a drop opened
+    water.opened = hud_state_.hud_water_open_;
     water.places.clear();
     std::vector<WaterSpot> spots;
     for (const VivariumStreamView& stream : resources_.get_streams()) {

@@ -118,6 +118,7 @@ bool SurvivalAirMark::set(const SurvivalAirFrame& air, std::string& failed) {
     }
     // st.air ? `<g class="fade">…</g>` : '': the mark stands while the air is worse than normal.
     toxic_ = air.toxic;
+    opened_ = air.opened;
     // The facet Rauch of PLAN_ASE_VIVARIUM_PHASE_08_FIRECAMP (symbol Rauchfahne, D2500): the smoke glyph of this mark
     // also stands while soot hangs in the air of the seat's own cell; the boundary is the writer's zero (no fire smoked
     // into the cell), never a threshold of the adapter. The word AR TÓXICO stays the owner's grade of the air alone.
@@ -161,8 +162,9 @@ void SurvivalAirMark::draw(UiPen& canvas, const ::godot::Transform2D& frame, dou
                                                                               glyph_size_ + glyph_size_))
                          .grow(static_cast<float>(glyph_line_ * GODOT_HALF)));
 
-    // T(286, 67, 'AR TÓXICO', {z: 6.4, col: DOM.alert}): only while the owner grades the air worse than normal
-    if (!toxic_) {
+    // T(286, 67, 'AR TÓXICO', {z: 6.4, col: DOM.alert}): only while the owner grades the air worse than normal AND
+    // the mark's flag is open; AT REST THE GLYPH ALONE (EXT_2 Anhang A R1: an alarm colours the pictogram, no flag)
+    if (!toxic_ || !opened_) {
         canvas.draw_set_transform_matrix(frame);
         return;
     }
@@ -183,6 +185,10 @@ void SurvivalAirMark::draw(UiPen& canvas, const ::godot::Transform2D& frame, dou
     drawn_.push_back(::godot::Rect2(static_cast<float>(word.at.x - wide * word.anchor),
                                     static_cast<float>(word.at.y - word.size), static_cast<float>(wide),
                                     static_cast<float>(word.size)));
+}
+
+bool SurvivalAirMark::hit(const ::godot::Vector2& point) const {
+    return !drawn_.empty() && drawn_.front().has_point(point);
 }
 
 void SurvivalAirMark::places(std::vector<::godot::Rect2>& out) const {

@@ -39,6 +39,7 @@ StartHoldReading all_done() {
     StartHoldReading reading;
     reading.patches_announced = true;
     reading.brooks_carried = true;
+    reading.ground_laid = true;
     reading.scene_built = true;
     reading.sky_and_clock = true;
     return reading;
@@ -61,6 +62,8 @@ TEST_CASE("B0357: each step holds the screen in the order of the bar") {
     CHECK(start_hold_step(reading) == GODOT_HOLD_SKY_CLOCK);
     reading.scene_built = false;
     CHECK(start_hold_step(reading) == GODOT_HOLD_SCENE);
+    reading.ground_laid = false;
+    CHECK(start_hold_step(reading) == GODOT_HOLD_GROUND);  // the ground holds before the scene
     reading.brooks_carried = false;
     CHECK(start_hold_step(reading) == GODOT_HOLD_BROOKS);
     reading.patches_announced = false;
@@ -78,6 +81,7 @@ TEST_CASE("B0357: the figure file alone holds a screen whose every other step st
 TEST_CASE("B0357: the log names every step with the word of held_by=") {
     CHECK(std::string(start_hold_name(GODOT_HOLD_PATCHES)) == "patches");
     CHECK(std::string(start_hold_name(GODOT_HOLD_BROOKS)) == "brooks");
+    CHECK(std::string(start_hold_name(GODOT_HOLD_GROUND)) == "ground");
     CHECK(std::string(start_hold_name(GODOT_HOLD_SCENE)) == "scene");
     CHECK(std::string(start_hold_name(GODOT_HOLD_SKY_CLOCK)) == "sky_clock");
     CHECK(std::string(start_hold_name(GODOT_HOLD_FIGURE)) == "figure");

@@ -32,6 +32,13 @@ uint8_t start_hold_step(const StartHoldReading& reading) {
     if (!reading.brooks_carried) {
         return GODOT_HOLD_BROOKS;
     }
+    // the ground before the scene: the terrain part of the scene counts as built against the generation of the
+    // ground the view holds, and an empty ground has a generation too (every clear raises it), so only the ground
+    // itself says that the engine laid the chunks under the figure (app run 2026-11-29: ground_cells=0 at a built
+    // scene, the picture showed the water planes alone)
+    if (!reading.ground_laid) {
+        return GODOT_HOLD_GROUND;
+    }
     if (!reading.scene_built) {
         return GODOT_HOLD_SCENE;
     }
@@ -49,8 +56,8 @@ uint8_t start_hold_step(const StartHoldReading& reading) {
 
 const char* start_hold_name(uint8_t step) {
     // one name per step, in the order of the GODOT_HOLD_* values
-    static const char* const names[GODOT_HOLD_STEPS] = {"patches", "brooks", "scene", "sky_clock",
-                                                        "figure",  "jump",   "render"};
+    static const char* const names[GODOT_HOLD_STEPS] = {"patches", "brooks", "ground", "scene",
+                                                        "sky_clock", "figure", "jump", "render"};
     return names[step < GODOT_HOLD_STEPS ? step : GODOT_HOLD_RENDER];
 }
 

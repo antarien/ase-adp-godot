@@ -132,6 +132,10 @@ struct VivariumHudState {
     bool                     hud_fire_open_ = false;          // EXT_2 row 16: a tap on the fire in the world opened the card FOGUEIRA, the next tap there closes it
     bool                     hud_rest_open_ = false;          // EXT_2 rest card: a tap on the rest pictogram opened its flag, the next tap closes it
     bool                     hud_body_open_ = false;          // EXT_2 Anhang A R1: a tap on a row of the rail CORPO opened its flag, the next tap closes it
+    bool                     hud_air_open_ = false;           // EXT_2 Anhang A R1: a tap on the air glyph opened its flag (AR TÓXICO), the next tap closes it
+    bool                     hud_water_open_ = false;         // EXT_2 Anhang A R1: a tap on a water drop opened the marks' flag (ÁGUA TURVA), the next tap closes it
+    double                   hud_flag_swipe_ = 0.0;           // hud_gesture_put_away_swipe of SHA: mockup units a finger moves down to close the open flag (R1 point 2)
+    ::godot::Vector2         hud_press_point_;                // the point of the last press in mockup units: the swipe down is measured from it
     double                   hud_flag_since_ = 0.0;           // hud_clock_ when the open flag opened: R1 point 2 closes it after hud_flag_hold_s_
     double                   hud_flag_hold_s_ = 0.0;          // hud_flag_hold_s of SHA: seconds an untouched flag stays open (R1 point 2)
     SurvivalRestFrame        hud_bridge_rest_;                // hud_bridge_survival_rest_*: the mockup's resting figure for the rest card (N0530)
