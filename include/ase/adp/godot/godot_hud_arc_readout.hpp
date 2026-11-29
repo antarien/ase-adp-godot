@@ -25,7 +25,10 @@
  *              hud_arc_fan_gap under the middle of its number and runs down to the right, the leftmost deepest: each
  *              step hud_arc_fan_drop deeper and hud_arc_fan_run further right than the arm right of it, steeper than
  *              45 degrees so the knees stay under the date, and no arm crosses another; every arm under the
- *              topmost one (HOR) lies hud_arc_fan_lead deeper on top, so TUM, LUN and VEC stand apart from it; then level to a common end
+ *              topmost one (HOR) lies hud_arc_fan_lead deeper per step on top, so HOR, TUM, LUN and VEC stand one equal
+ *              distance apart; VEC starts under the last 0 of 0.0.0 (CYCLUM), and an arm whose number stands above the
+ *              next line runs level under the date until hud_arc_fan_word_gap past that line's end before it slants, so
+ *              no arm crosses it (AW-EXT2 5, F1327); then level to a common end
  *              hud_arc_fan_column right of the rightmost knee, clear of the ACD word of the lower skill ring, where its
  *              word stands hud_arc_fan_word_gap after it, in the class t and the size of the next line (row 3b, the
  *              smallest face). Lines in OVERLAY_INK_SOFT at hud_arc_fan_line, words in OVERLAY_INK. The fan lights up
@@ -44,7 +47,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.

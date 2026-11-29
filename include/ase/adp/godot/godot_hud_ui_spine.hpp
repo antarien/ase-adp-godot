@@ -16,7 +16,8 @@
  *                            the dot's height, in OVERLAY_INK_FAINT
  *                the label   class t at SX + hud_focus_title_dx, hud_focus_row_label_size, OVERLAY_INK_SOFT,
  *                            fading in after hud_focus_row_label_delay + i * stagger
- *                the value   end-anchored at hud_focus_row_value_x: class d at hud_focus_row_value_size when it
+ *                the value   on the flag, start-anchored hud_focus_row_value_gap after the label (29.11., F1329;
+ *                            before: end-anchored at hud_focus_row_value_x): class d at hud_focus_row_value_size when it
  *                            carries a digit, class t at hud_focus_row_value_strong_size when it is a word; in
  *                            the row's tone for an alert row, OVERLAY_INK otherwise; fading in after
  *                            hud_focus_row_value_delay + i * stagger
@@ -27,8 +28,8 @@
  *                the pips    on a row that carries them: hud_focus_pip_count marks of hud_focus_pip_w by
  *                            hud_focus_pip_h, hud_focus_pip_step apart at y + hud_focus_pip_dy, the first
  *                            `pips_lit` of them in the row's tone, the rest in OVERLAY_INK_FAINT
- *                the source  in the debug view: class d at hud_focus_debug_size in DEBUG_INK, end-anchored
- *                            under the value at y + hud_focus_debug_dy - the port the row reads
+ *                the source  in the debug view: class d at hud_focus_debug_size in DEBUG_INK, start-anchored
+ *                            under the label at y + hud_focus_debug_dy - the port the row reads
  *
  *              WHAT A ROW SAYS IS THE CALLER'S. Which rows stand, the words of the perception level (SECO or
  *              a percentage), whether a bar shows and which port a row names come from the group that knows
@@ -41,7 +42,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.39.00039 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -157,6 +158,7 @@ private:
     double label_size_ = 0.0;          // hud_focus_row_label_size
     double label_delay_ = 0.0;         // hud_focus_row_label_delay
     double value_x_ = 0.0;             // hud_focus_row_value_x
+    double value_gap_ = 0.0;           // hud_focus_row_value_gap: the value starts this far after its label
     double rail_left_ = 0.0;           // hud_survival_rail_track_left: where the body rail's content begins
     double rail_clear_ = 0.0;          // hud_focus_rail_clear: the room the card keeps from it
     double bar_share_ = 0.0;           // hud_focus_bar_share: the share of the way from the label to the value a bar runs

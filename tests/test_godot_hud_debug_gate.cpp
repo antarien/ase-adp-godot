@@ -113,12 +113,38 @@ TEST_CASE("EXT_2 row 3a: the mini fan names VEC, LUN, TUM and HOR in the smalles
     }
     // the words in the size of the next line (3b, the smallest face)
     CHECK(holds(readout, "word.size = next_size_;"));
+    // 29.11.: HOR, TUM, LUN and VEC one equal distance apart, VEC under the last 0 of 0.0.0, no arm across the next
+    // line (F1327)
+    CHECK(holds(readout, "return steps * drop + (steps - 1.0) * lead;"));
+    CHECK(holds(readout, "clear = x_ + next_.width(canvas, frame, next_size_) + fan_word_gap_;"));
+    CHECK(holds(readout, "canvas.draw_line(bend, knee, line, static_cast<float>(fan_line_), true);"));
+    const std::string arc_types = tree_text("include/ase/adp/godot/arc/types.hpp");
+    REQUIRE(!arc_types.empty());
+    CHECK(holds(arc_types, "constexpr uint32_t GODOT_ARC_FAN_VEC = 2u;"));
     // it lights on a changed number or a finger over the date, holds, then fades; the measures stand in SHA
     CHECK(holds(readout, "if (!changed_ && !over) {"));
     CHECK(holds(readout, "return 1.0 - (age - fan_hold_) / fan_fade_;"));
     for (const char* token : {"--ase-hud-arc-fan-gap:", "--ase-hud-arc-fan-drop:", "--ase-hud-arc-fan-column:",
                               "--ase-hud-arc-fan-word-gap:", "--ase-hud-arc-fan-line:", "--ase-hud-arc-fan-hold:",
                               "--ase-hud-arc-fan-fade:"}) {
+        CHECK_MESSAGE(holds(theme, token), token);
+    }
+}
+
+TEST_CASE("EXT_2 rows 12c and debug handle (29.11., F1328, F1329): values on the flag, a small handle in the corner") {
+    const std::string spine = tree_text("src/godot_hud_ui_spine.cpp");
+    REQUIRE_MESSAGE(!spine.empty(), "src/godot_hud_ui_spine.cpp");
+    // the value and the source stand start-anchored on the flag, never end-anchored at the column's far end
+    CHECK(holds(spine, "const double value_x = text_x + line.label.width(canvas, frame, label_size_) + value_gap_;"));
+    CHECK(holds(spine, "value.anchor = GODOT_TEXT_ANCHOR_START;"));
+    CHECK(holds(spine, "source.at = ::godot::Vector2(static_cast<float>(text_x), static_cast<float>(y + debug_dy_));"));
+    const std::string layer = tree_text("src/godot_hud_debug_layer.cpp");
+    REQUIRE_MESSAGE(!layer.empty(), "src/godot_hud_debug_layer.cpp");
+    CHECK(holds(layer, "handle.size = handle_size_;"));
+    const std::string theme = tree_text("../../clients/sha-client-web/sha-web-styles/src/theme.css");
+    REQUIRE(!theme.empty());
+    for (const char* token : {"--ase-hud-focus-row-value-gap:", "--ase-hud-debug-handle-size:",
+                              "--ase-hud-debug-handle-x: 3;", "--ase-hud-debug-handle-w: 30;"}) {
         CHECK_MESSAGE(holds(theme, token), token);
     }
 }

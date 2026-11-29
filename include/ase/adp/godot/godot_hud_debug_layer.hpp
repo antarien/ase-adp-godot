@@ -75,7 +75,7 @@
  * @usecase     usecase:101120 - clock the growth cycle
  * @actor       Growth Clock Controller (GROWCLOCON)
  * @created     2026-11-10
- * @modified    2026-11-25
+ * @modified    2026-11-29
  * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -297,6 +297,7 @@ private:
     double chip_line_ = 0.0;          // hud_debug_chip_line
     double chip_label_dy_ = 0.0;      // hud_debug_chip_label_dy
     double chip_label_size_ = 0.0;    // hud_debug_chip_label_size
+    double handle_size_ = 0.0;        // hud_debug_handle_size: the closed handle's word, smaller than a chip's
     double view_x_ = 0.0;             // hud_debug_view_x
     double view_y_ = 0.0;             // the top of the view chips: hud_debug_drawer_y + hud_debug_view_dy
     double view_step_ = 0.0;          // hud_debug_view_step

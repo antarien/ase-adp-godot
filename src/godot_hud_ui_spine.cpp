@@ -12,7 +12,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.39.00039 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -92,6 +92,7 @@ bool UiSpine::bind(const UiTheme& theme, std::string& failed) {
         !read_token(theme, "hud_focus_row_label_size", label_size_, failed) ||
         !read_token(theme, "hud_focus_row_label_delay", label_delay_, failed) ||
         !read_token(theme, "hud_focus_row_value_x", value_x_, failed) ||
+        !read_token(theme, "hud_focus_row_value_gap", value_gap_, failed) ||
         !read_token(theme, "hud_survival_rail_track_left", rail_left_, failed) ||
         !read_token(theme, "hud_focus_rail_clear", rail_clear_, failed) ||
         !read_token(theme, "hud_focus_bar_share", bar_share_, failed) ||
@@ -156,7 +157,7 @@ double UiSpine::need(const UiPen& canvas, const ::godot::Transform2D& frame) {
         const double label_w = line.label.width(canvas, frame, label_size_);
         const double value_w = line.digits ? line.number.width(canvas, frame, value_size_)
                                            : line.word.width(canvas, frame, value_strong_size_);
-        widest = ase::math::max(widest, text_dx_ + label_w + text_dx_ + value_w + room);
+        widest = ase::math::max(widest, text_dx_ + label_w + value_gap_ + value_w + room);
     }
     return widest;
 }
@@ -202,13 +203,19 @@ void UiSpine::draw(UiPen& canvas, const ::godot::Transform2D& frame, double colu
         label.still = still;
         line.label.draw(canvas, frame, label);
 
+        // 29.11. (Jan, F1329): the value stands on the flag, start-anchored value_gap_ after the label, as words
+        // stand on a flag, never end-anchored off it at the column's far end
+        UiTextBlock& shown = line.digits ? line.number : line.word;
         UiTextPlace value = label;
-        value.at = ::godot::Vector2(static_cast<float>(value_end), static_cast<float>(y));
         value.size = line.digits ? value_size_ : value_strong_size_;
-        value.anchor = GODOT_TEXT_ANCHOR_END;
+        const double value_x = text_x + line.label.width(canvas, frame, label_size_) + value_gap_;
+        const double value_w = shown.width(canvas, frame, value.size);
+        value.at = ::godot::Vector2(static_cast<float>(value_x), static_cast<float>(y));
+        value.anchor = GODOT_TEXT_ANCHOR_START;
         value.color = row.alert ? row.tone : ink_;
         value.delay = value_delay_ + stagger;
-        (line.digits ? line.number : line.word).draw(canvas, frame, value);
+        shown.draw(canvas, frame, value);
+        double row_end = value_x + value_w;
 
         if (row.bar) {
             const float bar_y = static_cast<float>(y + bar_dy_);
@@ -231,20 +238,24 @@ void UiSpine::draw(UiPen& canvas, const ::godot::Transform2D& frame, double colu
         }
         if (debug && !row.source.empty()) {
             UiTextPlace source;
-            source.at = ::godot::Vector2(static_cast<float>(value_end), static_cast<float>(y + debug_dy_));
+            source.at = ::godot::Vector2(static_cast<float>(text_x), static_cast<float>(y + debug_dy_));
             source.size = debug_size_;
-            source.anchor = GODOT_TEXT_ANCHOR_END;
+            source.anchor = GODOT_TEXT_ANCHOR_START;
+            row_end = ase::math::max(row_end, text_x + line.source.width(canvas, frame, debug_size_));
             source.color = debug_;
             source.opacity = 1.0;
             source.elapsed = elapsed;
             source.still = still;
             line.source.draw(canvas, frame, source);
         }
-        // the row keeps its box: from the dot's left edge to the value's end, from the top of its taller text down to
-        // the lowest of dot, bar, pips and debug source
+        // the row keeps its box: from the dot's left edge to the end of its value, bar or source, from the top of its
+        // taller text down to the lowest of dot, bar, pips and debug source
+        if (row.bar) {
+            row_end = ase::math::max(row_end, text_x + bar_w);
+        }
         const double tall = ase::math::max(label_size_, line.digits ? value_size_ : value_strong_size_);
         ::godot::Rect2 box(static_cast<float>(column_x - dot_radius_), static_cast<float>(y - tall),
-                           static_cast<float>(value_end - (column_x - dot_radius_)), static_cast<float>(tall));
+                           static_cast<float>(row_end - (column_x - dot_radius_)), static_cast<float>(tall));
         box = box.expand(::godot::Vector2(static_cast<float>(column_x), dot_at + static_cast<float>(dot_radius_)));
         if (row.bar) {
             box = box.expand(::godot::Vector2(static_cast<float>(text_x),
@@ -254,7 +265,7 @@ void UiSpine::draw(UiPen& canvas, const ::godot::Transform2D& frame, double colu
             box = box.expand(::godot::Vector2(static_cast<float>(text_x), static_cast<float>(y + pip_dy_ + pip_h_)));
         }
         if (debug && !row.source.empty()) {
-            box = box.expand(::godot::Vector2(static_cast<float>(value_end), static_cast<float>(y + debug_dy_)));
+            box = box.expand(::godot::Vector2(static_cast<float>(text_x), static_cast<float>(y + debug_dy_)));
         }
         drawn_.push_back(box);
     }

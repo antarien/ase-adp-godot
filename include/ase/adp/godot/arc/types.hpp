@@ -26,7 +26,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -147,7 +147,7 @@ constexpr const char* GODOT_ARC_SURA_GAP = " ";                     // between t
 constexpr const char* GODOT_ARC_SURA_PART_GAP = ".";                // between two parts of the SURA number of the readout
 constexpr uint32_t GODOT_ARC_SURA_PARTS = 6u;                       // parts of the SURA number: VECTUM.AETRIX.CYCLUM.LUNBREX.TUMBRAE.HORAX
 constexpr uint32_t GODOT_ARC_FAN_ARMS = 4u;                         // arms of the mini fan under the date: VEC, LUN, TUM, HOR (EXT_2 row 3a)
-constexpr uint32_t GODOT_ARC_FAN_VEC = 0u;                          // the part of the SURA number the arm VEC names: VECTUM, the frame's year
+constexpr uint32_t GODOT_ARC_FAN_VEC = 2u;                          // the part the arm VEC starts under: VECTUM.AETRIX.CYCLUM, the frame's year, ends in CYCLUM, the last 0 of 0.0.0 (29.11.: clear of the next line)
 constexpr uint32_t GODOT_ARC_FAN_LUN = 3u;                          // the part the arm LUN names: LUNBREX, the frame's month
 constexpr uint32_t GODOT_ARC_FAN_TUM = 4u;                          // the part the arm TUM names: TUMBRAE, the frame's month_day
 constexpr uint32_t GODOT_ARC_FAN_HOR = 5u;                          // the part the arm HOR names: HORAX, the frame's hour

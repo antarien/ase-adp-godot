@@ -14,7 +14,7 @@
  * @usecase     usecase:101120 - clock the growth cycle
  * @actor       Growth Clock Controller (GROWCLOCON)
  * @created     2026-11-10
- * @modified    2026-11-25
+ * @modified    2026-11-29
  * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -48,6 +48,7 @@ bool DebugLayer::bind(const UiTheme& theme, std::string& failed) {
              {"hud_debug_handle_y", &handle[1]},       {"hud_debug_handle_w", &handle[2]},
              {"hud_debug_handle_h", &handle[3]},       {"hud_debug_handle_radius", &handle_radius_},
              {"hud_debug_handle_text_x", &handle_text_x_}, {"hud_debug_handle_text_y", &handle_text_y_},
+             {"hud_debug_handle_size", &handle_size_},
              {"hud_debug_drawer_y", &drawer_y_},       {"hud_debug_drawer_h", &drawer_h_},
              {"hud_debug_drawer_line", &drawer_line_}, {"hud_debug_pad", &pad_},
              {"hud_debug_title_dy", &title_dy_},       {"hud_debug_title_size", &title_size_},
@@ -340,7 +341,7 @@ bool DebugLayer::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Vi
         canvas.draw_set_transform_matrix(::godot::Transform2D());
         UiTextPlace handle = text;
         handle.at = ::godot::Vector2(static_cast<float>(handle_text_x_), static_cast<float>(handle_text_y_));
-        handle.size = chip_label_size_;
+        handle.size = handle_size_;
         handle.anchor = GODOT_TEXT_ANCHOR_MIDDLE;
         open_.draw(canvas, frame, handle);
         return true;

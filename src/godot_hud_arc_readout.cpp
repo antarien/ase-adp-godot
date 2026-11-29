@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -41,10 +41,11 @@ std::string part(double value) {
     return hud_whole(static_cast<int64_t>(value));
 }
 
-/** The depth of a fan arm `steps` steps from the right under the top of the fan: `drop` per step, and every arm
- *  under the topmost one `lead` deeper on top (EXT_2 row 3a, 29.11.: TUM, LUN and VEC stand apart from HOR). */
+/** The depth of a fan arm `steps` steps from the right under the top of the fan: `drop` per step, and every step
+ *  under the topmost arm `lead` deeper on top, so HOR, TUM, LUN and VEC stand at one and the same distance
+ *  `drop + lead` apart (EXT_2 row 3a, 29.11.). */
 double arm_depth(double steps, double drop, double lead) {
-    return steps * drop + ase::math::min(steps - 1.0, 1.0) * lead;
+    return steps * drop + (steps - 1.0) * lead;
 }
 
 }  // namespace
@@ -279,10 +280,24 @@ void ArcReadout::draw_fan(UiPen& canvas, const ::godot::Transform2D& frame, cons
     // The leftmost arm runs deepest; each step runs fan_run_ to the right and fan_drop_ down, steeper than 45 degrees,
     // and the level runs end in one column right of the rightmost knee (EXT_2 row 3a, 29.11.: clear of the ACD word)
     const double top = date_y_ + fan_gap_;
-    double column = fan_mid_[0] + static_cast<double>(GODOT_ARC_FAN_ARMS) * fan_run_;
+    // AN ARM NEVER CROSSES THE NEXT LINE (AW-EXT2 5, R1, F1327): the next event stands under the date from x_ on; an
+    // arm whose number stands above it runs level under the date's baseline until fan_word_gap_ past the line's end,
+    // then slants, and the arm right of it slants no earlier than one run further, so no two arms cross
+    double clear = x_;
+    if (!next_line_.empty()) {
+        clear = x_ + next_.width(canvas, frame, next_size_) + fan_word_gap_;
+    }
+    double slant[GODOT_ARC_FAN_ARMS] = {};
+    for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
+        slant[arm] = ase::math::max(fan_mid_[arm], clear);
+        if (arm > 0u && slant[arm] > fan_mid_[arm]) {
+            slant[arm] = ase::math::max(slant[arm], slant[arm - 1u] + fan_run_);
+        }
+    }
+    double column = slant[0] + static_cast<double>(GODOT_ARC_FAN_ARMS) * fan_run_;
     for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
         const double steps = static_cast<double>(GODOT_ARC_FAN_ARMS - arm);
-        column = ase::math::max(column, fan_mid_[arm] + steps * fan_run_);
+        column = ase::math::max(column, slant[arm] + steps * fan_run_);
     }
     column += fan_column_;
     ::godot::Color line = soft_;
@@ -292,12 +307,16 @@ void ArcReadout::draw_fan(UiPen& canvas, const ::godot::Transform2D& frame, cons
         const double steps = static_cast<double>(GODOT_ARC_FAN_ARMS - arm);
         const double depth = arm_depth(steps, fan_drop_, fan_lead_);
         const ::godot::Vector2 start(static_cast<float>(fan_mid_[arm]), static_cast<float>(top));
-        const ::godot::Vector2 knee(static_cast<float>(fan_mid_[arm] + steps * fan_run_),
+        const ::godot::Vector2 bend(static_cast<float>(slant[arm]), static_cast<float>(top));
+        const ::godot::Vector2 knee(static_cast<float>(slant[arm] + steps * fan_run_),
                                     static_cast<float>(top + depth));
         const ::godot::Vector2 end(static_cast<float>(column), static_cast<float>(top + depth));
-        canvas.draw_line(start, knee, line, static_cast<float>(fan_line_), true);
+        if (slant[arm] > fan_mid_[arm]) {
+            canvas.draw_line(start, bend, line, static_cast<float>(fan_line_), true);
+        }
+        canvas.draw_line(bend, knee, line, static_cast<float>(fan_line_), true);
         canvas.draw_line(knee, end, line, static_cast<float>(fan_line_), true);
-        drawn_.push_back(::godot::Rect2(start, ::godot::Vector2()).expand(knee).expand(end).grow(
+        drawn_.push_back(::godot::Rect2(start, ::godot::Vector2()).expand(bend).expand(knee).expand(end).grow(
             static_cast<float>(fan_line_ * GODOT_HALF)));
     }
     for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
