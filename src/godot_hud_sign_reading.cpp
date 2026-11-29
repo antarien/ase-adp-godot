@@ -22,9 +22,11 @@
  */
 
 #include <ase/adp/godot/godot_hud_sign_reading.hpp>
+#include <ase/adp/godot/godot_hud_flag_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/sign/types.hpp>
+#include <ase/math/math.hpp>
 
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/rect2.hpp>
@@ -135,7 +137,9 @@ bool SignReading::bind(const UiTheme& theme, std::string& failed) {
              {"hud_sign_column_gap", &column_gap_},
              {"hud_sign_column_right_max", &column_right_max_},
              {"hud_sign_column_left_min", &column_left_min_},
-             {"hud_sign_run", &run_},
+             {"hud_flag_pad", &flag_pad_},
+             {"hud_flag_run_min", &flag_run_min_},
+             {"hud_flag_run_max", &flag_run_max_},
              {"hud_sign_title_dy", &title_dy_},
              {"hud_sign_title_size", &title_size_},
              {"hud_sign_title_delay", &title_delay_},
@@ -263,20 +267,10 @@ bool SignReading::draw_bar(UiPen& canvas, const ::godot::Transform2D& frame,
     return false;
 }
 
-bool SignReading::draw_numbers(UiPen& canvas, const ::godot::Transform2D& frame,
-                               const SignReadingFrame& now, const Sign& sign, const Column& column, double yy,
-                               std::string& failed) {
-    // Every placeholder of the reading from the frame's values (the mockup's r3 template over S).
-    std::vector<HudPortValue> filled;
-    for (const SignValue& value : *now.values) {
-        filled.push_back(HudPortValue{value.name, value.text});
-    }
-    std::vector<HudRun> runs = sign.reading;
-    if (!fill_words(runs, filled, failed) || !reading_.set(runs, failed)) {
-        return false;
-    }
+void SignReading::draw_numbers(UiPen& canvas, const ::godot::Transform2D& frame, const SignReadingFrame& now,
+                               const Column& column, double yy) {
+    // The reading measure() filled from the frame's values (godot_hud_sign_reading_measure.cpp).
     draw_line(canvas, frame, now, reading_, column, yy, numbers_size_, ink_, numbers_delay_);
-    return true;
 }
 
 bool SignReading::draw_offer(UiPen& canvas, const ::godot::Transform2D& frame,
@@ -310,44 +304,13 @@ bool SignReading::draw_offer(UiPen& canvas, const ::godot::Transform2D& frame,
     offer_place_ = place;
     offer_tool_ = tool;
 
-    // Beside it: TAKE {item}, {item} MISSING, or the word of a tool without an item.
-    std::vector<HudRun> runs = offer.word;
-    if (offer.thing) {
-        runs = now.shown.offer_got ? take_words_ : missing_words_;
-        if (!fill_words(runs, {HudPortValue{"item", offer.item}}, failed)) {
-            return false;
-        }
-    }
-    if (!offer_label_.set(runs, failed)) {
-        return false;
-    }
+    // Beside it the word measure() set, below it the place of its item where one is named.
     const Column label{place.centre.x + column.dir * offer_label_dx_, column.dir, column.anchor};
     const double hy = place.centre.y;
     draw_line(canvas, frame, now, offer_label_, label, hy + offer_label_dy_, offer_label_size_,
               now.shown.offer_got ? offer.tone : faint_, offer_label_delay_);
-
-    // From levels[2] on, where the item in possession lies: where(findIt(item)), the frame's place of its first
-    // carried piece; an item no place is named for shows no line, as where() of no thing is empty.
-    if (now.level < level_numbers_ || !offer.thing || !now.shown.offer_got || now.places == nullptr) {
+    if (offer_where(now, offer) == nullptr) {
         return true;
-    }
-    const char* word = nullptr;
-    for (const SignPlace& place_of : *now.places) {
-        if (place_of.item == offer.has) {
-            word = place_of.where;
-            break;
-        }
-    }
-    if (word == nullptr) {
-        return true;
-    }
-    std::vector<HudRun> where;
-    if (!theme_->words(word, where)) {
-        failed = std::string("texts.hud.") + word;
-        return false;
-    }
-    if (!where_.set(where, failed)) {
-        return false;
     }
     draw_line(canvas, frame, now, where_, label, hy + offer_where_dy_, offer_where_size_, faint_,
               offer_where_delay_);
@@ -378,24 +341,26 @@ bool SignReading::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
                             : (lx > column_left_min_ ? lx : column_left_min_);
     const Column column{bx, dir, right ? GODOT_TEXT_ANCHOR_START : GODOT_TEXT_ANCHOR_END};
 
+    // THE BAR RUNS AS FAR AS THE FLAG'S CONTENT (EXT_2 R2.2, R2.6): every line, the bar and the offer chip are set
+    // and measured on the face they are drawn with, the farthest plus the inner margin on both sides, held between
+    // the least and greatest bar.
+    double widest = 0.0;
+    if (!measure(canvas, frame, now, sign, widest, failed)) {
+        return false;
+    }
+    const double run = flag_run(widest, flag_pad_, flag_run_min_, flag_run_max_);
+
     // L([[x + dir * 6, y - 6], [ex, ey], [xe, ey]], tone), drawn with hud_anim_draw from the opening on.
     ::godot::PackedVector2Array leader;
     leader.push_back(::godot::Vector2(static_cast<float>(x + dir * anchor_gap_), static_cast<float>(y - anchor_gap_)));
     leader.push_back(::godot::Vector2(static_cast<float>(ex), static_cast<float>(ey)));
-    leader.push_back(::godot::Vector2(static_cast<float>(bx + dir * run_), static_cast<float>(ey)));
+    leader.push_back(::godot::Vector2(static_cast<float>(bx + dir * run), static_cast<float>(ey)));
     canvas.draw_set_transform_matrix(frame);
     leader_.draw(canvas, leader, sign.tone, line_, leader_.drawn(now.opened, 0.0, now.still));
     canvas.draw_set_transform_matrix(::godot::Transform2D());
 
-    const bool full = now.shown.alert && !sign.title_full.empty();
-    if (!title_.set(full ? sign.title_full : sign.title, failed)) {
-        return false;
-    }
     draw_line(canvas, frame, now, title_, column, ey + title_dy_, title_size_, sign.tone, title_delay_);
     double yy = ey + sentence_dy_;
-    if (!sentence_.set(full ? sign.line_full : sign.line, failed)) {
-        return false;
-    }
     draw_line(canvas, frame, now, sentence_, column, yy, sentence_size_, ink_, sentence_delay_);
     yy += line_step_;
 
@@ -406,16 +371,11 @@ bool SignReading::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
         yy += bar_step_;
     }
     if (now.level >= level_numbers_) {
-        if (!draw_numbers(canvas, frame, now, sign, column, yy, failed)) {
-            return false;
-        }
+        draw_numbers(canvas, frame, now, column, yy);
         yy += numbers_step_;
     }
     // The case line is developer text (EXT_2 R4): it stands only while the debug switch is on.
     if (now.debug_on && now.level >= level_numbers_) {
-        if (!case_.set(sign.case_words, failed)) {
-            return false;
-        }
         draw_line(canvas, frame, now, case_, column, yy, case_size_, faint_, case_delay_);
         yy += case_step_;
     }

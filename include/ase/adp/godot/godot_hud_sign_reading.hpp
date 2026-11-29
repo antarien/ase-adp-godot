@@ -158,9 +158,20 @@ private:
     bool draw_bar(UiPen& canvas, const ::godot::Transform2D& frame, const SignReadingFrame& now,
                   const Sign& sign, const Column& column, double yy, std::string& failed) const;
 
-    /** The reading line at `yy`, every placeholder filled from the frame's values. */
-    bool draw_numbers(UiPen& canvas, const ::godot::Transform2D& frame, const SignReadingFrame& now,
-                      const Sign& sign, const Column& column, double yy, std::string& failed);
+    /**
+     * Sets every line the reading draws for `now` and hands in `widest` how far the flag's content reaches from its
+     * column (EXT_2 R2.2): title, sentence, the bar, the reading, the case line, and the offer chip with its word and
+     * the place of its item. draw(), draw_numbers and draw_offer draw what it set.
+     */
+    bool measure(UiPen& canvas, const ::godot::Transform2D& frame, const SignReadingFrame& now, const Sign& sign,
+                 double& widest, std::string& failed);
+
+    /** The texts.hud word naming where the offered item lies, nullptr where the reading shows no such line. */
+    const char* offer_where(const SignReadingFrame& now, const Offer& offer) const;
+
+    /** The reading line measure() filled from the frame's values, at `yy`. */
+    void draw_numbers(UiPen& canvas, const ::godot::Transform2D& frame, const SignReadingFrame& now,
+                      const Column& column, double yy);
 
     /** The offer chip, its word and the place of its item, the last line at `yy`. */
     bool draw_offer(UiPen& canvas, const ::godot::Transform2D& frame, const SignReadingFrame& now,
@@ -178,7 +189,9 @@ private:
     double column_gap_ = 0.0;           // hud_sign_column_gap
     double column_right_max_ = 0.0;     // hud_sign_column_right_max
     double column_left_min_ = 0.0;      // hud_sign_column_left_min
-    double run_ = 0.0;                  // hud_sign_run
+    double flag_pad_ = 0.0;             // hud_flag_pad: inner margin of the bar on each side of the widest line (R2.2)
+    double flag_run_min_ = 0.0;         // hud_flag_run_min: the least bar (R2.2)
+    double flag_run_max_ = 0.0;         // hud_flag_run_max: the greatest bar (R2.2)
     double title_dy_ = 0.0;             // hud_sign_title_dy
     double title_size_ = 0.0;           // hud_sign_title_size
     double title_delay_ = 0.0;          // hud_sign_title_delay

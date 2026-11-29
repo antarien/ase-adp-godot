@@ -9,7 +9,8 @@
  *
  *              THE LEADER. From the top of the thing's box (its centre, hud_select_anchor_dy above its top) a line
  *              in the item's tone runs to the elbow hud_select_elbow_dx to the side and hud_select_rise up, never
- *              above hud_select_min_y, then hud_select_run along past the text gap hud_select_text_gap. A box whose
+ *              above hud_select_min_y, then past the text gap hud_select_text_gap as far as the flag's widest line plus
+ *              hud_flag_pad on both sides, between hud_flag_run_min and hud_flag_run_max (flag_run, EXT_2 R2.2). A box whose
  *              centre stands left of hud_select_split_x reads to the right (texts anchored at their start), every
  *              other to the left (anchored at their end). The line draws in as UiLeaderLine draws.
  *
@@ -104,7 +105,8 @@ private:
 
     const UiTheme* theme_ = nullptr;
     double split_x_ = 0.0, elbow_dx_ = 0.0, rise_ = 0.0, min_y_ = 0.0;        // hud_select_*
-    double anchor_dy_ = 0.0, text_gap_ = 0.0, run_ = 0.0;                     // hud_select_*
+    double anchor_dy_ = 0.0, text_gap_ = 0.0;                                 // hud_select_*
+    double flag_pad_ = 0.0, flag_run_min_ = 0.0, flag_run_max_ = 0.0;         // hud_flag_*: the bar of the flag (R2.2)
     double title_dy_ = 0.0, title_size_ = 0.0;                                // hud_select_title_*
     double facts_dy_ = 0.0, facts_size_ = 0.0, facts_step_ = 0.0;             // hud_select_facts_*
     double hint_size_ = 0.0, hint_step_ = 0.0, asset_size_ = 0.0;             // hud_select_hint_*, _asset_size

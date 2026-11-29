@@ -22,6 +22,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_select_label.hpp>
+#include <ase/adp/godot/godot_hud_flag_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
@@ -70,7 +71,9 @@ bool SelectLabel::bind(const UiTheme& theme, std::string& failed) {
              {"hud_select_min_y", &min_y_},
              {"hud_select_anchor_dy", &anchor_dy_},
              {"hud_select_text_gap", &text_gap_},
-             {"hud_select_run", &run_},
+             {"hud_flag_pad", &flag_pad_},
+             {"hud_flag_run_min", &flag_run_min_},
+             {"hud_flag_run_max", &flag_run_max_},
              {"hud_select_title_dy", &title_dy_},
              {"hud_select_title_size", &title_size_},
              {"hud_select_facts_dy", &facts_dy_},
@@ -173,11 +176,39 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     const double lx = ex + side * text_gap_;
     const double anchor = right ? GODOT_TEXT_ANCHOR_START : GODOT_TEXT_ANCHOR_END;
 
+    // The lines of the flag: the name, the reading from the perception level on, the hint of the tap.
+    const bool with_facts = now.level >= level_facts_;
+    std::vector<HudRun> facts;
+    if (with_facts) {
+        // wt(o): a stack weighs its count of ones (the widget multiplies), every other thing what the bridge weighed.
+        ItemWidgetCarry carry;
+        carry.length_cm = now.length_cm;
+        carry.mass_kg = now.stack ? now.kg : now.weight_kg;
+        carry.volume_l = now.litres;
+        carry.count = static_cast<uint32_t>(::ase::math::max(now.count, static_cast<int64_t>(0)));
+        if (!item->reading(carry, now.stack, facts, failed)) {
+            return false;
+        }
+    }
+    const std::vector<HudRun>& hint = now.opens ? tap_open_ : now.held ? tap_use_ : tap_hand_;
+    // THE BAR RUNS AS FAR AS THE FLAG'S WIDEST LINE (EXT_2 R2.2, R2.6): every line is measured on the face it is drawn
+    // with, the widest plus the inner margin on both sides, held between the least and greatest bar.
+    if (!title_text_.set(item->name(), failed) || !label_text_.set(hint, failed) ||
+        (with_facts && !data_text_.set(facts, failed))) {
+        return false;
+    }
+    double widest = ::ase::math::max(title_text_.width(canvas, frame, title_size_),
+                                     label_text_.width(canvas, frame, hint_size_));
+    if (with_facts) {
+        widest = ::ase::math::max(widest, data_text_.width(canvas, frame, facts_size_));
+    }
+    const double run = flag_run(widest, flag_pad_, flag_run_min_, flag_run_max_);
+
     canvas.draw_set_transform_matrix(frame);
     ::godot::PackedVector2Array leader;
     leader.push_back(at(ax, ay + anchor_dy_));
     leader.push_back(at(ex, ey));
-    leader.push_back(at(lx + side * run_, ey));
+    leader.push_back(at(lx + side * run, ey));
     line_.draw(canvas, leader, item->tone(), line_.width(), line_.drawn(now.elapsed, 0.0, now.still));
     drawn_.clear();
     ::godot::Rect2 reach(leader[0], ::godot::Vector2());
@@ -192,22 +223,13 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
         return false;
     }
     double yy = ey + facts_dy_;
-    if (now.level >= level_facts_) {
-        // wt(o): a stack weighs its count of ones (the widget multiplies), every other thing what the bridge weighed.
-        ItemWidgetCarry carry;
-        carry.length_cm = now.length_cm;
-        carry.mass_kg = now.stack ? now.kg : now.weight_kg;
-        carry.volume_l = now.litres;
-        carry.count = static_cast<uint32_t>(::ase::math::max(now.count, static_cast<int64_t>(0)));
-        std::vector<HudRun> facts;
-        if (!item->reading(carry, now.stack, facts, failed) ||
-            !say(canvas, frame, data_text_, facts, line_at(lx, yy, facts_size_, anchor, ink_, now), failed)) {
+    if (with_facts) {
+        if (!say(canvas, frame, data_text_, facts, line_at(lx, yy, facts_size_, anchor, ink_, now), failed)) {
             canvas.draw_set_transform_matrix(::godot::Transform2D());
             return false;
         }
         yy += facts_step_;
     }
-    const std::vector<HudRun>& hint = now.opens ? tap_open_ : now.held ? tap_use_ : tap_hand_;
     if (!say(canvas, frame, label_text_, hint, line_at(lx, yy, hint_size_, anchor, soft_, now), failed)) {
         canvas.draw_set_transform_matrix(::godot::Transform2D());
         return false;

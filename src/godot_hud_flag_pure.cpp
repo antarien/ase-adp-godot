@@ -1,0 +1,37 @@
+/**
+ * ASE GODOT ADAPTER - THE BAR OF A FLAG, THE PART WITHOUT A GODOT TYPE
+ *
+ * @file        godot_hud_flag_pure.cpp
+ * @brief       flag_run: the bar of a flag as long as its widest measured line plus the inner margin, held between the
+ *              least and the greatest bar of SHA
+ * @description Anhang A rule R2.2 of PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2: widest line + 2 × margin, at least the
+ *              least bar, at most the greatest. The flags measure their lines on the face they draw with and hand the
+ *              widest here; this file holds no Godot type, so the host test calls it directly.
+ *
+ * @module      ase-adp-godot
+ * @layer       5 (Adapter)
+ * @design      DSGN_067
+ * @category    ecs/module
+ * @usecase     usecase:101440 - grow the interface with skills
+ * @actor       Interface Growth Director (INTEGRODIR)
+ * @created     2026-11-29
+ * @modified    2026-11-29
+ * @version     00.00.01.00001 [init]
+ *
+ * Copyright (c) Jan Ohlmann. All rights reserved.
+ * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
+ * SPDX-License-Identifier: LicenseRef-ASE-LIC
+ */
+
+#include <ase/adp/godot/godot_hud_flag_pure.hpp>
+
+#include <ase/math/math.hpp>
+
+namespace ase::adp::godot {
+
+double flag_run(double widest, double pad, double run_min, double run_max) {
+    const double content = ase::math::max(widest, 0.0) + pad + pad;
+    return ase::math::clamp(content, run_min, ase::math::max(run_min, run_max));
+}
+
+}  // namespace ase::adp::godot

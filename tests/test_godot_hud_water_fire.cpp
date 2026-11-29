@@ -28,6 +28,7 @@
 
 #include <doctest/doctest.h>
 
+#include <ase/adp/godot/godot_hud_flag_pure.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_water_places_pure.hpp>
 #include <ase/fileio/path.hpp>
 #include <ase/fileio/text_reader.hpp>
@@ -150,6 +151,40 @@ TEST_CASE("EXT_2 row 133: a mark at every vessel that holds water, at the body o
     CHECK(holds(mark, "for (const SurvivalWaterPlace& place : places_) {"));
     // the skill decides how much of the grade shows: empty, half or full, never filled by the view
     CHECK(holds(mark, "fill_share(canvas, drop_, centre, drop_size_, place.known, calm);"));
+}
+
+TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line plus the margin, between the bounds") {
+    using ase::adp::godot::flag_run;
+    // widest line 60 plus 4 on both sides
+    CHECK(flag_run(60.0, 4.0, 48.0, 162.0) == doctest::Approx(68.0));
+    // a short or empty flag still carries the least bar
+    CHECK(flag_run(10.0, 4.0, 48.0, 162.0) == doctest::Approx(48.0));
+    CHECK(flag_run(-5.0, 4.0, 48.0, 162.0) == doctest::Approx(48.0));
+    // a wide line stops at the greatest bar, 45 % of the picture
+    CHECK(flag_run(400.0, 4.0, 48.0, 162.0) == doctest::Approx(162.0));
+
+    // the bounds stand in SHA, in theme units (half of lg): 8 lg, 96 lg, 324 lg
+    const std::string theme = tree_text("../../clients/sha-client-web/sha-web-styles/src/theme.css");
+    REQUIRE(!theme.empty());
+    CHECK(holds(theme, "--ase-hud-flag-pad: 4;"));
+    CHECK(holds(theme, "--ase-hud-flag-run-min: 48;"));
+    CHECK(holds(theme, "--ase-hud-flag-run-max: 162;"));
+    CHECK(!holds(theme, "--ase-hud-sign-run:"));
+
+    // the sign flag measures title and sentence and runs its leader that far, never a fixed run
+    const std::string sign = tree_text("src/godot_hud_sign_reading.cpp");
+    REQUIRE(!sign.empty());
+    CHECK(holds(sign, "const double run = flag_run(ase::math::max(title_.width(canvas, frame, title_size_),"));
+    CHECK(holds(sign, "static_cast<float>(bx + dir * run)"));
+    CHECK(!holds(sign, "hud_sign_run"));
+
+    // the select flag measures name, hint and reading the same way
+    const std::string select = tree_text("src/godot_hud_select_label.cpp");
+    REQUIRE(!select.empty());
+    CHECK(holds(select, "const double run = flag_run(widest, flag_pad_, flag_run_min_, flag_run_max_);"));
+    CHECK(holds(select, "leader.push_back(at(lx + side * run, ey));"));
+    CHECK(!holds(select, "hud_select_run"));
+    CHECK(!holds(theme, "--ase-hud-select-run:"));
 }
 
 TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a tap or a fire skill, its leader from it") {

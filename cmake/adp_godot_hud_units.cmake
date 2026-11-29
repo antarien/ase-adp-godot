@@ -132,6 +132,7 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_figure_zoom.cpp       # FigureZoom: the zoom rail of the player camera, from the shoulder to the face (usecase:101554 receive player input, 07.6)
     src/godot_hud_sign_marker.cpp       # SignMarker: the glyph of each sign at its place, pulse, tap, bridge gap N0461, N0449 (usecase:100370 wilt from drought, 06.4)
     src/godot_hud_sign_reading.cpp      # SignReading: the open sign's leader, title, sentence, bar, reading, case and offer, bridge gap N0451 (usecase:100370 wilt from drought, 06.4)
+    src/godot_hud_sign_reading_measure.cpp  # SignReading: every line of the open sign set and the reach of its flag the bar runs to (usecase:101440, EXT_2 R2.2)
     src/godot_hud_hand_slot.cpp         # HandSlot: the hand, the thing in it, its name, instruction, case, reading and stow button, bridge gap N0451 (usecase:100367 water a patch, 06.4)
     src/godot_hud_hand_mode.cpp         # HandMode: what each mode adds to the hand, pour arcs, rain, verbs, readings, bridge gap N0454, N0449, N0462, N0461, N0463, N0457 (usecase:100367 water a patch, 06.4)
     src/godot_hud_ui_ground.cpp         # UiGround: the ground as the terrain port laid it, height and point on the HUD at a world place (usecase:5939 adapt area terrain, 06.3)
