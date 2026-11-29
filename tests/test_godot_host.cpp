@@ -83,7 +83,7 @@ TEST_CASE("L1: the game host starts once - the whole set from the bundle, four p
     // The boot runs no tick: the ports carry what the modules published so far, and the views
     // fill with the first runs of the modules - eight frames, two Dissemination runs.
     advance_frames(resources, 8u);
-    CHECK(resources.patch_count() == 4u);
+    CHECK(test::laid_patch_count(resources) == 4u);
     // THE SOIL WATER COMES THROUGH THE CELL OF ase-gis (usecase:100364): ase-hydro files HYD_SOIL_WATER_REL,
     // GisHydSoilSynSystem lays it into GIS_CAT_HYDRO_SOIL, the enrichment files GIS_SOIL_WATER for the patch,
     // and only then FloraHubSoilSyncSystem lays the soil row the soil port carries - one Dissemination run
@@ -172,7 +172,7 @@ TEST_CASE("L3: a pour arrives as more soil water of that patch - after the modul
     // An object the plugin does not know is taken by the port and poured nowhere.
     CHECK(resources.irrigate(GODOT_NO_OBJECT - 1u, amount_mm) == ase::kernel::HostStatusOk);
     advance_frames(resources, 8u);
-    CHECK(resources.patch_count() == 4u);
+    CHECK(test::laid_patch_count(resources) == 4u);
 }
 
 TEST_CASE("Nivelar: a level request is taken by the level port, and the ground of the disc stands at its level") {
@@ -205,7 +205,7 @@ TEST_CASE("Nivelar: a level request is taken by the level port, and the ground o
     // An object the plugin does not know is taken by the port and levels nothing.
     CHECK(resources.level(GODOT_NO_OBJECT - 1u) == ase::kernel::HostStatusOk);
     advance_frames(resources, 8u);
-    CHECK(resources.patch_count() == 4u);
+    CHECK(test::laid_patch_count(resources) == 4u);
 }
 
 TEST_CASE("the view request is taken by the view port, and a place outside the world places no camera") {
@@ -230,7 +230,7 @@ TEST_CASE("the view request is taken by the view port, and a place outside the w
     constexpr double kBeyondWorldM = 2.0e6;
     CHECK(resources.view(kBeyondWorldM, 0.0, 0.0, 0.0, 0.0, 0.0) == ase::kernel::HostStatusOk);
     advance_frames(resources, 4u);
-    CHECK(resources.patch_count() == 4u);
+    CHECK(test::laid_patch_count(resources) == 4u);
 }
 
 TEST_CASE("the poured seed sprouts, and its shoot and root reach the organ ports within a few frames") {
@@ -440,7 +440,7 @@ TEST_CASE("beside the game host the self-test refuses and leaves the game host u
     CHECK(result.errors == 1u);
     CHECK(result.cases == 0u);
     CHECK(resources.running());
-    CHECK(resources.patch_count() == 4u);
+    CHECK(test::laid_patch_count(resources) == 4u);
 }
 
 TEST_CASE("clear_all ends the game host once, is idempotent and leaves no host behind") {

@@ -379,6 +379,22 @@ inline const VivariumPatchView& patch_at(const GodotHostResourceManager& resourc
     return *patch;
 }
 
+// THE FOUR BEDS OF THE BUNDLE ARE FOUND BY THEIR PLACE (usecase:100364): ase-pl-flora also sows the chunks around
+// them (FloraChnkSeedCalcSystem, usecase:100388), each drawn plant a patch of its own on a place above the places of
+// the beds, so the host carries more patches than the four beds and the count of all patches says nothing about
+// them. Counts the places 0 to 3 that resolve to a patch of exactly that place; a drawn plant on the place of a
+// bed takes the bed out of the place index (GodotHostResourceManager::read_snapshot) and the bed out of this count.
+inline uint32_t laid_patch_count(const GodotHostResourceManager& resources) {
+    uint32_t laid = 0u;
+    for (uint32_t place = 0u; place < 4u; ++place) {
+        const VivariumPatchView* bed = resources.get_patch_at(place);
+        if (bed != nullptr && bed->place == place) {
+            ++laid;
+        }
+    }
+    return laid;
+}
+
 // THE CAPACITY OF THE SOIL CLASS COMES SOME FRAMES AFTER THE PATCH (usecase:100364): the soil record of a patch
 // stands on its port one Dissemination run per link after the patch record (HYD_SOIL_WATER_REL →
 // GisHydSoilSynSystem → GIS_SOIL_WATER → FloraInpSoilComponent → flora.soil.v1), and until HydroSoilCapCalcSystem
@@ -387,7 +403,7 @@ inline const VivariumPatchView& patch_at(const GodotHostResourceManager& resourc
 // before its first pass. Bounded by `bound_frames`; true once every one of the four patches carries its class.
 inline bool await_soil_class(GodotHostResourceManager& resources, uint32_t bound_frames) {
     for (uint32_t frame = 0u; frame <= bound_frames; ++frame) {
-        bool all = resources.patch_count() == 4u;
+        bool all = laid_patch_count(resources) == 4u;
         for (uint32_t place = 0u; all && place < 4u; ++place) {
             const VivariumPatchView* waiting = resources.get_patch_at(place);
             all = waiting != nullptr && !std::isnan(waiting->capacity_mm) &&
