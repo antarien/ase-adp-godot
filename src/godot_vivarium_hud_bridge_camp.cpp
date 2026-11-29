@@ -169,27 +169,24 @@ void VivariumView::bridge_fire(SurvivalFireFrame& fire) {
         fire.burning = hud_state_.hud_bridge_fire_.burning;
         fire.burn_left = hud_state_.hud_bridge_fire_.burn_left;
     }
-    // THE SMOKE OF THE CARD (B0662): the owner's grade breath_state over the grade it gives normal air. While the
-    // record lacks one of the two, the smoke stands on the mockup's air and the gap stays logged with both keys.
+    // THE SMOKE OF THE CARD (B0662): the owner's grade breath_state over the grade it gives normal air; ase-atmosphere
+    // grades the air in AtmoSimGasBthSystem and publishes ATM_GAS_BTH_STATE in AtmoHubBctSystem.
     // THE AIR STREAM: the oxygen of the air the fire draws, ATM_OXYGEN_FACTOR as ase-atmosphere publishes it and
     // IngleHostFireExptSystem lays it with each fire cell; the card fades its air stream with it. The plugin leaves
-    // the key out while the owner has not published it, like both breath keys, so the three share one gap.
+    // a key out while the owner has not published it, so the three share one gap. A record that lacks a key carries
+    // no value for it: the mark stays undrawn (graded, aired) and the gap stays logged, never a stand-in of SHA in its
+    // place (N0646).
     const char* graded = "ingle.fire.v1(breath_state,breath_normal,oxygen)";
-    const bool breathed = !std::isnan(cell->oxygen);
-    fire.oxygen = breathed ? cell->oxygen : hud_state_.hud_bridge_fire_.oxygen;
+    fire.aired = !std::isnan(cell->oxygen);
+    fire.oxygen = fire.aired ? cell->oxygen : 0.0;
     bool toxic = false;
-    if (!graded_toxic(*cell, toxic)) {
+    fire.graded = graded_toxic(*cell, toxic);
+    fire.toxic = fire.graded && toxic;
+    if (!fire.graded || !fire.aired) {
         open_gap(SurvivalFireFrame::GAP_MARKS, graded);
-        fire.toxic = hud_state_.hud_bridge_fire_.toxic;
-        return;
-    }
-    if (!breathed) {
-        open_gap(SurvivalFireFrame::GAP_MARKS, graded);
-        fire.toxic = toxic;
         return;
     }
     close_gap(SurvivalFireFrame::GAP_MARKS, graded);
-    fire.toxic = toxic;
 }
 
 void VivariumView::bridge_air(SurvivalAirFrame& air) {

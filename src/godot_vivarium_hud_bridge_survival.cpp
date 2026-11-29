@@ -160,6 +160,9 @@ bool VivariumView::load_hud_bridge_survival(const UiTheme& theme) {
         return fail_config("hud_bridge_survival_fire_*: stage a whole 0..4, fuel and oxygen 0..1");
     }
     hud_state_.hud_bridge_fire_.stage = static_cast<int32_t>(fire_stage);
+    // the mockup's fire defines its smoke and its air, so both marks stand while no record exists at all (B0657)
+    hud_state_.hud_bridge_fire_.graded = true;
+    hud_state_.hud_bridge_fire_.aired = true;
     // hud_bridge_survival_fire_ash and _burn_left of SHA (E0257): the mockup's ash and burn time while the host
     // offers no ingle.left.v1; neither is negative, and a burn time of 0 is a cell that burns at no rate.
     if (!theme.measure("hud_bridge_survival_fire_ash", hud_state_.hud_bridge_fire_.ash_kg) || hud_state_.hud_bridge_fire_.ash_kg < 0.0 ||

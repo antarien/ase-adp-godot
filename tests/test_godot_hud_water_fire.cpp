@@ -363,3 +363,28 @@ TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a ta
     CHECK(holds(input, "camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at)"));
     CHECK(holds(input, "hud_state_.hud_fire_open_ = !hud_state_.hud_fire_open_;"));
 }
+
+TEST_CASE("N0646: a fire record without oxygen or breath grade draws no air stream and no smoke mark, never SHA's") {
+    const std::string bridge = tree_text("src/godot_vivarium_hud_bridge_camp.cpp");
+    REQUIRE_MESSAGE(!bridge.empty(), "src/godot_vivarium_hud_bridge_camp.cpp");
+    // the record decides: oxygen and the grade come from ingle.fire.v1 or stay unmeasured
+    CHECK(holds(bridge, "fire.aired = !std::isnan(cell->oxygen);"));
+    CHECK(holds(bridge, "fire.graded = graded_toxic(*cell, toxic);"));
+    CHECK(holds(bridge, "fire.toxic = fire.graded && toxic;"));
+    // counter-check: no stand-in of SHA fills a key the record misses
+    CHECK(!holds(bridge, "hud_bridge_fire_.oxygen"));
+    CHECK(!holds(bridge, "hud_bridge_fire_.toxic"));
+
+    const std::string card = tree_text("src/godot_hud_survival_fire_card.cpp");
+    REQUIRE_MESSAGE(!card.empty(), "src/godot_hud_survival_fire_card.cpp");
+    CHECK(holds(card, "if (aired_) {"));
+    CHECK(holds(card, "if (graded_) {"));
+    CHECK(holds(card, "aired_ = fire.aired;"));
+    CHECK(holds(card, "graded_ = fire.graded;"));
+
+    // the mockup's whole fire, used while no record exists (B0657), keeps both marks
+    const std::string survival = tree_text("src/godot_vivarium_hud_bridge_survival.cpp");
+    REQUIRE(!survival.empty());
+    CHECK(holds(survival, "hud_state_.hud_bridge_fire_.graded = true;"));
+    CHECK(holds(survival, "hud_state_.hud_bridge_fire_.aired = true;"));
+}

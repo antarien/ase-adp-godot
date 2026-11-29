@@ -251,6 +251,8 @@ bool SurvivalFireCard::set(const SurvivalFireFrame& fire, std::string& failed) {
     fuel_share_ = fire.fuel < 0.0 ? 0.0 : (fire.fuel > 1.0 ? 1.0 : fire.fuel);
     toxic_ = fire.toxic;
     oxygen_ = fire.oxygen < 0.0 ? 0.0 : (fire.oxygen > 1.0 ? 1.0 : fire.oxygen);
+    graded_ = fire.graded;
+    aired_ = fire.aired;
     // 'FOGUEIRA · ' + STG[st.stage][1]
     std::vector<HudRun> title = title_runs_;
     if (!fill_words(title, {HudPortValue{"stage", stages_[static_cast<size_t>(stage_)].word}}, failed) ||
@@ -435,12 +437,17 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     }
 
     // GL.air(bx+6, ly+20, 5, DOM.flow), GL.smoke(bx+52, ly+20, 6, air ? DOM.alert : --hud2), GL.ash(bx+104, ly+22, 6)
-    // The air stream carries the oxygen the fire draws (ATM_OXYGEN_FACTOR): full at normal air, gone at none.
+    // The air stream carries the oxygen the fire draws (ATM_OXYGEN_FACTOR): full at normal air, gone at none. A mark
+    // whose quantity the record does not carry is not drawn: an unmeasured air never stands as normal air (N0646).
     const ::godot::Color smoke_tone = toxic_ ? alert_ : soft_;
-    stroke_glyph(canvas, frame, air_glyph_, at(bx + air_dx_, ly + row_glyph_dy_), air_size_,
-                 faded(flow_, share * oxygen_), air_line_);
-    stroke_glyph(canvas, frame, smoke_glyph_, at(bx + smoke_dx_, ly + row_glyph_dy_), smoke_size_,
-                 faded(smoke_tone, share), glyph_line_);
+    if (aired_) {
+        stroke_glyph(canvas, frame, air_glyph_, at(bx + air_dx_, ly + row_glyph_dy_), air_size_,
+                     faded(flow_, share * oxygen_), air_line_);
+    }
+    if (graded_) {
+        stroke_glyph(canvas, frame, smoke_glyph_, at(bx + smoke_dx_, ly + row_glyph_dy_), smoke_size_,
+                     faded(smoke_tone, share), glyph_line_);
+    }
     // The ash heap carries what the fire left (HUB_ENT_ASH_REQ_ASH): at ash_empty while no ash is left, full once.
     const double ash_ink = ash_kg_value_ > 0.0 ? 1.0 : ash_empty_;
     draw_stage(canvas, frame, stages_[STAGE_ASH], at(bx + ash_dx_, ly + ash_dy_), ash_size_,
@@ -458,14 +465,19 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     word.fade = true;
     word.elapsed = elapsed;
     word.still = still;
-    word.at = at(bx + air_word_dx_, ly + row_word_dy_);
-    word.color = flow_;
-    air_.draw(canvas, frame, word);
-    keep(air_, word);
-    word.at = at(bx + smoke_word_dx_, ly + row_word_dy_);
-    word.color = smoke_tone;
-    smoke_.draw(canvas, frame, word);
-    keep(smoke_, word);
+    // AR and FUMO name their marks and stand only with them (N0646)
+    if (aired_) {
+        word.at = at(bx + air_word_dx_, ly + row_word_dy_);
+        word.color = flow_;
+        air_.draw(canvas, frame, word);
+        keep(air_, word);
+    }
+    if (graded_) {
+        word.at = at(bx + smoke_word_dx_, ly + row_word_dy_);
+        word.color = smoke_tone;
+        smoke_.draw(canvas, frame, word);
+        keep(smoke_, word);
+    }
     word.at = at(bx + ash_word_dx_, ly + row_word_dy_);
     word.color = soft_;
     ash_word_.draw(canvas, frame, word);

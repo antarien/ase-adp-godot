@@ -88,6 +88,8 @@ struct SurvivalFireFrame {
     double fuel = 0.0;     // st.fuel: HUB_FIRE_CELL_FUEL over HUB_FIRE_CELL_FUEL_LAID (ingle.fire.v1), a share 0 to 1
     bool toxic = false;    // st.air: the owner grades the air worse than normal (ATM_GAS_BTH_STATE), the smoke turns DOMAIN_ALERT
     double oxygen = 0.0;   // the air the fire draws: ATM_OXYGEN_FACTOR (ingle.fire.v1 oxygen), 1 normal to 0 none; the air stream fades with it
+    bool graded = false;   // the record carries breath_state and breath_normal: toxic is the owner's grade; without it no smoke mark stands
+    bool aired = false;    // the record carries oxygen: the air stream is the owner's value; without it no air stream stands
     double ash_kg = 0.0;   // what the fire leaves: HUB_ENT_ASH_REQ_ASH (ingle.left.v1 ash_kg), kg of ash since the cell was laid; the ash heap inks with it
     bool burning = false;  // the cell burns at a rate: ingle.left.v1 carries burn_left; the burn time shows only then
     double burn_left = 0.0;  // how long the fire lasts: HUB_FIRE_CELL_BURN_LEFT (ingle.left.v1 burn_left), seconds at the burn rate of this tick
@@ -233,6 +235,8 @@ private:
     int32_t stage_ = 0;                 // st.stage of this frame
     bool toxic_ = false;                // st.air of this frame
     double oxygen_ = 0.0;               // ATM_OXYGEN_FACTOR of this frame, the strength of the air stream
+    bool graded_ = false;               // SurvivalFireFrame::graded of this frame: the smoke mark stands
+    bool aired_ = false;                // SurvivalFireFrame::aired of this frame: the air stream stands
     double ash_kg_value_ = 0.0;         // HUB_ENT_ASH_REQ_ASH of this frame, kg
     bool burning_ = false;              // the cell burns at a rate in this frame: the burn time shows
     bool shown_ = false;                // st.fire of this frame
