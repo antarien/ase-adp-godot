@@ -80,6 +80,13 @@ struct VivariumFigureControls {
     double rest_label_dy = 0.0;                  // hud_figure_stick_rest_label_dy: the word's baseline below the centre
     double rest_label_size = 0.0;                // hud_figure_stick_rest_label_size
     double rest_word_width = 0.0;                // the resting word's advance as last drawn, mockup units (0: not drawn)
+    double rest_word_hold_s = 0.0;               // hud_figure_rest_word_hold_ms in seconds: both resting words stand this long
+    double rest_word_fade_s = 0.0;               // hud_figure_rest_word_fade_ms in seconds: then they fade out over this
+    double rest_since = 0.0;                     // the HUD's clock when the player camera's view last opened
+    ::godot::Vector2 orbit_rest;                 // hud_figure_orbit_rest_x/_y: the centre of the resting cross, orbit half
+    double cross_gap = 0.0;                      // hud_figure_orbit_cross_gap: from the centre to each stroke's inner end
+    double cross_reach = 0.0;                    // hud_figure_orbit_cross_reach: from the centre to each stroke's outer end
+    double orbit_word_width = 0.0;               // the resting cross's word advance as last drawn (0: not drawn)
     double orbit_yaw_per_unit = 0.0;             // hud_figure_orbit_yaw_per_unit: radians per mockup unit dragged
     double walk_share = 0.0;                     // hud_figure_keys_walk_share: the deflection of full walking pace
     double run_share = 0.0;                      // hud_figure_keys_run_share: the deflection from which the figure runs
@@ -93,6 +100,7 @@ struct VivariumFigureControls {
     ::godot::Color   stick_rest_ring;            // FIGURE_STICK_REST: the dashed ring where the stick rests
     ::godot::Color   stick_rest_word;            // FIGURE_STICK_REST_LABEL: the word inside the resting ring
     UiTextBlock      stick_word;                 // figure.stick_rest: under the resting ring
+    UiTextBlock      orbit_word;                 // figure.orbit_rest: in the middle of the resting cross
     ::godot::Vector2 edge_at;                    // hud_figure_edge_x/_y: the right end of the rim warning's baseline
     double           edge_size = 0.0;            // hud_figure_edge_size: its font size, mockup units
     double           edge_word_width = 0.0;      // the rim warning's advance as last drawn, mockup units (0: not drawn)
@@ -105,6 +113,7 @@ struct VivariumFigureControls {
     float            orbit_last_x = 0.0f;        // its x at the last drag, mockup units
     bool             orbit_still = false;        // it is the finger a pinch left behind: it turns nothing, it may pinch again
     ::godot::Vector2 orbit_at;                   // where it is, mockup units: one end of a pinch
+    ::godot::Vector2 orbit_origin;               // where it came down, the centre of the right thumb's ring
     int64_t          pinch_finger = NO_FINGER;   // a second finger on the orbit half: the two pinch cam.zoom
     ::godot::Vector2 pinch_at;                   // where it is, mockup units: the other end of the pinch
     double           pinch_spread = 0.0;         // the two fingers' spread when the second came down, mockup units

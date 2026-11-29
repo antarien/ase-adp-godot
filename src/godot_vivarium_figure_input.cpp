@@ -333,6 +333,7 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
         controls.orbit_finger = finger;
         controls.orbit_last_x = point.x;
         controls.orbit_at = point;
+        controls.orbit_origin = point;  // the right thumb's ring stands where it came down (EXT_2 row 15)
         controls.orbit_still = false;
         return true;
     }

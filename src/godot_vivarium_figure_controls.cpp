@@ -85,6 +85,8 @@ bool VivariumView::load_figure_hud(const UiTheme& theme) {
     double rest[2] = {};
     double tap_ms = 0.0;
     double edge[2] = {};
+    double orbit_rest[2] = {};
+    double word_ms[2] = {};
     for (const std::pair<const char*, double*>& slot : std::initializer_list<std::pair<const char*, double*>>{
              {"hud_figure_edge_x", &edge[0]},                {"hud_figure_edge_y", &edge[1]},
              {"hud_figure_edge_size", &controls.edge_size},
@@ -101,6 +103,10 @@ bool VivariumView::load_figure_hud(const UiTheme& theme) {
              {"hud_figure_stick_rest_gap", &controls.rest_gap},
              {"hud_figure_stick_rest_label_dy", &controls.rest_label_dy},
              {"hud_figure_stick_rest_label_size", &controls.rest_label_size},
+             {"hud_figure_rest_word_hold_ms", &word_ms[0]},  {"hud_figure_rest_word_fade_ms", &word_ms[1]},
+             {"hud_figure_orbit_rest_x", &orbit_rest[0]},    {"hud_figure_orbit_rest_y", &orbit_rest[1]},
+             {"hud_figure_orbit_cross_gap", &controls.cross_gap},
+             {"hud_figure_orbit_cross_reach", &controls.cross_reach},
              {"hud_figure_orbit_yaw_per_unit", &controls.orbit_yaw_per_unit},
              {"hud_figure_keys_walk_share", &controls.walk_share},
              {"hud_figure_keys_run_share", &controls.run_share},
@@ -134,6 +140,15 @@ bool VivariumView::load_figure_hud(const UiTheme& theme) {
         return fail_config("hud_gesture_tap_ms");  // a tap without time is never a tap
     }
     controls.tap_s = tap_ms / GODOT_MS_PER_SECOND;
+    if (!(word_ms[0] >= 0.0) || !(word_ms[1] > 0.0)) {
+        return fail_config("hud_figure_rest_word_fade_ms");  // a word without a fade would vanish in one frame
+    }
+    controls.rest_word_hold_s = word_ms[0] / GODOT_MS_PER_SECOND;
+    controls.rest_word_fade_s = word_ms[1] / GODOT_MS_PER_SECOND;
+    if (!(controls.cross_gap >= 0.0) || !(controls.cross_reach > controls.cross_gap)) {
+        return fail_config("hud_figure_orbit_cross_reach");  // a cross whose strokes end before they begin draws nothing
+    }
+    controls.orbit_rest = ::godot::Vector2(static_cast<float>(orbit_rest[0]), static_cast<float>(orbit_rest[1]));
     controls.stick_zone = ::godot::Rect2(static_cast<float>(zone[0]), static_cast<float>(zone[1]),
                                          static_cast<float>(zone[2]), static_cast<float>(zone[3]));
     controls.orbit_zone = ::godot::Rect2(static_cast<float>(zone[4]), static_cast<float>(zone[5]),
@@ -183,6 +198,14 @@ bool VivariumView::load_figure_hud(const UiTheme& theme) {
     if (!theme.words("figure.stick_rest", runs) || !controls.stick_word.set(runs, failed)) {
         return fail_config(failed.empty() ? "figure.stick_rest" : failed.c_str());
     }
+    // the resting cross's word on the orbit half in the same face (EXT_2 row 15)
+    runs.clear();
+    if (!controls.orbit_word.bind_label(theme, failed)) {
+        return fail_config(("hud " + failed).c_str());
+    }
+    if (!theme.words("figure.orbit_rest", runs) || !controls.orbit_word.set(runs, failed)) {
+        return fail_config(failed.empty() ? "figure.orbit_rest" : failed.c_str());
+    }
     // the rim warning of the head bar in the same face (07-G, RAND DES AREALS)
     runs.clear();
     if (!controls.edge_word.bind_label(theme, failed)) {
@@ -222,6 +245,16 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
     UiTextPlace text;
     text.anchor = GODOT_TEXT_ANCHOR_MIDDLE;
     text.still = hud_state_.hud_still_;
+    if (!figure_state_.figure_view_shown_) {
+        controls.rest_since = hud_state_.hud_clock_;  // both resting words count from the moment the view opens
+    }
+    // EXT_2 row 15 (Jan 27.11. 20:30): the words of the resting stick and cross stand rest_word_hold_s after the view
+    // opened, then fade out over rest_word_fade_s; afterwards the dashed ring and the cross rest without words
+    const double word_share =
+        1.0 - ase::math::min(1.0, ase::math::max(0.0, (hud_state_.hud_clock_ - controls.rest_since -
+                                                        controls.rest_word_hold_s) / controls.rest_word_fade_s));
+    controls.rest_word_width = 0.0;
+    controls.orbit_word_width = 0.0;
     if (figure_state_.figure_view_shown_) {
         pen.draw_set_transform_matrix(hud_state_.hud_frame_);
         if (controls.stick_finger != VivariumFigureControls::NO_FINGER) {
@@ -240,12 +273,50 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
             dashed.a *= static_cast<float>(controls.rest_alpha);
             svg_stroke_dashed(pen, ring, dashed, controls.stick_line, controls.rest_dash, controls.rest_gap);
             pen.draw_set_transform_matrix(::godot::Transform2D());
-            text.at = controls.stick_rest + ::godot::Vector2(0.0f, static_cast<float>(controls.rest_label_dy));
-            text.size = controls.rest_label_size;
-            text.color = controls.stick_rest_word;
-            text.opacity = controls.rest_alpha;
-            controls.stick_word.draw(pen, hud_state_.hud_frame_, text);
-            controls.rest_word_width = controls.stick_word.width(pen, hud_state_.hud_frame_, controls.rest_label_size);
+            if (word_share > 0.0) {
+                text.at = controls.stick_rest + ::godot::Vector2(0.0f, static_cast<float>(controls.rest_label_dy));
+                text.size = controls.rest_label_size;
+                text.color = controls.stick_rest_word;
+                text.opacity = controls.rest_alpha * word_share;
+                controls.stick_word.draw(pen, hud_state_.hud_frame_, text);
+                controls.rest_word_width =
+                    controls.stick_word.width(pen, hud_state_.hud_frame_, controls.rest_label_size);
+            }
+        }
+        pen.draw_set_transform_matrix(hud_state_.hud_frame_);
+        if (controls.orbit_finger != VivariumFigureControls::NO_FINGER) {
+            // the right thumb (EXT_2 row 15): cross and word go, its ring stands where it came down and the knob
+            // follows it at most stick_radius off, as the stick's ring and knob do on the left
+            UiSvgOutline ring;
+            append_circle(ring, controls.orbit_origin, controls.stick_radius);
+            svg_fill(pen, ring, controls.stick_ground);
+            svg_stroke(pen, ring, controls.stick_ring, controls.stick_line);
+            const ::godot::Vector2 knob =
+                controls.orbit_origin + (controls.orbit_at - controls.orbit_origin)
+                                            .limit_length(static_cast<float>(controls.stick_radius));
+            pen.draw_circle(knob, static_cast<float>(controls.knob_radius), controls.stick_knob, true);
+            pen.draw_set_transform_matrix(::godot::Transform2D());
+        } else {
+            // the resting cross of cam.orbit: four filigree strokes up, down, left and right of its centre, in the
+            // resting stick's tone and stroke; its word stands in the free middle until it fades
+            ::godot::Color crossed = controls.stick_rest_ring;
+            crossed.a *= static_cast<float>(controls.rest_alpha);
+            for (const ::godot::Vector2& arm : {::godot::Vector2(0.0f, -1.0f), ::godot::Vector2(0.0f, 1.0f),
+                                                ::godot::Vector2(-1.0f, 0.0f), ::godot::Vector2(1.0f, 0.0f)}) {
+                pen.draw_line(controls.orbit_rest + arm * static_cast<float>(controls.cross_gap),
+                              controls.orbit_rest + arm * static_cast<float>(controls.cross_reach), crossed,
+                              static_cast<float>(controls.stick_line), true);
+            }
+            pen.draw_set_transform_matrix(::godot::Transform2D());
+            if (word_share > 0.0) {
+                text.at = controls.orbit_rest + ::godot::Vector2(0.0f, static_cast<float>(controls.rest_label_dy));
+                text.size = controls.rest_label_size;
+                text.color = controls.stick_rest_word;
+                text.opacity = controls.rest_alpha * word_share;
+                controls.orbit_word.draw(pen, hud_state_.hud_frame_, text);
+                controls.orbit_word_width =
+                    controls.orbit_word.width(pen, hud_state_.hud_frame_, controls.rest_label_size);
+            }
         }
     }
 

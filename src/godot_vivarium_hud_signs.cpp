@@ -178,6 +178,12 @@ void VivariumView::bridge_signs(HudGameState& game, SignMarkerFrame& signs, cons
         const float foot = static_cast<float>(controls.rest_label_dy);
         signs.taken.push_back(::godot::Rect2(controls.stick_rest.x - wide, controls.stick_rest.y - reach, wide * 2.0f,
                                              (foot > reach ? foot : reach) + reach));
+        // the resting cross of cam.orbit on the right half, its strokes and the word in its middle (EXT_2 row 15)
+        const float arm = static_cast<float>(controls.cross_reach);
+        const float word = static_cast<float>(controls.orbit_word_width * 0.5);
+        const float span = arm > word ? arm : word;
+        signs.taken.push_back(::godot::Rect2(controls.orbit_rest.x - span, controls.orbit_rest.y - arm, span * 2.0f,
+                                             arm * 2.0f));
         ::godot::Rect2 arc;
         if (controls.turn.place(arc)) {
             signs.taken.push_back(arc);
