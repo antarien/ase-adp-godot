@@ -14,8 +14,8 @@
  * @layer       5 (Adapter)
  * @design      DSGN_067
  * @category    ecs/module
- * @usecase     usecase:101440 - grow the interface with skills
- * @actor       Interface Growth Director (INTEGRODIR)
+ * @usecase     usecase:101019 - start the client window
+ * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-11-20
  * @modified    2026-11-29
  * @version     00.00.22.00022 [init]
