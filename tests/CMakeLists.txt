@@ -98,6 +98,10 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-debuggate-test Every developer text hangs on the debug switch: the frame rate, the trail's case
                               line and the R4 lines of every drawer, the switch only off in the release
                               build, the mini fan of the SURA date (EXT_2 rows 1c, 3a, 6, 122, 272). Pure text.
+  ase-adp-godot-rulebounds-test The rules R1 point 3 and R3 of EXT_2 Anhang A: an alarm lets the pictogram of a
+                              closed body row pulse and opens no flag, no flag reaches over the world region, CORPO
+                              and the zoom rail stand right of it, read from the drawers, SHA's theme.css and
+                              vivarium_start.json. Pure text and computation.
   ase-adp-godot-waterfire-test The water marks along every brook and at every vessel with water, the fire card
                               on the fire, opened by a tap or a fire skill (EXT_2 rows 13f, 133, 16, 16a).
                               Pure computation and text.
@@ -184,7 +188,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure camera cap l
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground groundmix figlayout figswitch figzoom bagstate prunemarks debuggate waterfire flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -235,6 +239,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_prune_marks.cpp)  # usecase:100365 prune a branch, EXT_2 row 135
     elseif(_adp_godot_pure_test STREQUAL "debuggate")
         set(_adp_godot_pure_source test_godot_hud_debug_gate.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rows 1c, 3a, 6, 122, 272
+    elseif(_adp_godot_pure_test STREQUAL "rulebounds")
+        set(_adp_godot_pure_source test_godot_hud_rule_bounds.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rules R1 point 3 and R3
     elseif(_adp_godot_pure_test STREQUAL "waterfire")
         set(_adp_godot_pure_source test_godot_hud_water_fire.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rows 13f, 133, 16, 16a
     elseif(_adp_godot_pure_test STREQUAL "flagkeep")
@@ -308,7 +314,9 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
        OR _adp_godot_pure_test STREQUAL "window" OR _adp_godot_pure_test STREQUAL "figzoom"
        OR _adp_godot_pure_test STREQUAL "bagstate" OR _adp_godot_pure_test STREQUAL "prunemarks"
        OR _adp_godot_pure_test STREQUAL "debuggate" OR _adp_godot_pure_test STREQUAL "waterfire"
-       OR _adp_godot_pure_test STREQUAL "warmth")
+       OR _adp_godot_pure_test STREQUAL "warmth" OR _adp_godot_pure_test STREQUAL "rulebounds")
+        # the rulebounds test reads the body rail's sources, SHA's theme.css and vivarium_start.json: the alarm pulse
+        # of a closed row and the regions of the flags (usecase:101440, EXT_2 rules R1 point 3 and R3)
         # the warmth test reads SHA's theme.css and godot_hud_survival_warmth_scale.cpp: the leader of CONFORTO by
         # state and the cold, comfort and heat zones of its scale (usecase:101440, EXT_2 rows 9, 9b and 9e)
         # the debuggate test reads the drawers' sources: every developer text hangs on the debug switch
