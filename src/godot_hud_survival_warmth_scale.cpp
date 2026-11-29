@@ -69,7 +69,7 @@ bool read_color(const UiTheme& theme, const char* name, ::godot::Color& out, std
 }  // namespace
 
 bool SurvivalWarmthScale::bind(const UiTheme& theme, std::string& failed) {
-    if (!line_.bind(theme, failed) || !fade_.bind(theme, "hud_anim_fade", failed) ||
+    if (!line_.bind(theme, failed) || !flag_.bind(theme, failed) || !fade_.bind(theme, "hud_anim_fade", failed) ||
         !label_.bind_label(theme, failed) || !low_.bind_data(theme, failed) || !high_.bind_data(theme, failed)) {
         return false;
     }
@@ -133,9 +133,9 @@ bool SurvivalWarmthScale::set_bound(UiTextBlock& block, double degrees, std::str
     return block.set(runs, failed);
 }
 
-double SurvivalWarmthScale::place_of(double degrees) const {
+double SurvivalWarmthScale::place_of(double degrees, double x0, double x1) const {
     // t2x = t => x0 + (t - 0) / 40 * (x1 - x0)
-    return left_ + degrees / span_ * (right_ - left_);
+    return x0 + degrees / span_ * (x1 - x0);
 }
 
 bool SurvivalWarmthScale::set(const SurvivalBodyFrame& body, bool all, std::string& failed) {
@@ -164,36 +164,60 @@ bool SurvivalWarmthScale::set(const SurvivalBodyFrame& body, bool all, std::stri
 
 void SurvivalWarmthScale::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) {
     if (theme_ == nullptr || !shown_) {
+        laid_ = false;
         return;
     }
     const double share = fade_.progress(elapsed, 0.0, still);
     const double y = row_y_;
-    const double scale_y = y - rise_;
+
+    // ONE FLAG (EXT_2 R2): the elbow keeps the mockup's distance to the heat row's foot and turns to the side with
+    // more room; the bar runs over the widest member, the scale at its least length or the word CONFORTO (R2.2,
+    // R2.4), moved back and up or down until the flag stands inside the world region (R2.5, R3).
+    const double widest = ase::math::max(right_ - left_, label_.width(canvas, frame, label_size_));
+    const double above = ase::math::max(label_dy_ + label_size_, marker_gap_ + marker_h_);
+    const double dir = flag_.side(leader_x_);
+    const double ex = leader_x_ + dir * ase::math::abs(leader_bend_ - leader_x_);
+    const double elbow_y = y - rise_;
+    const double run = flag_.run(widest);
+    const double column = flag_.fit(ex, dir, run);
+    double x0 = 0.0;
+    double x1 = 0.0;
+    flag_.box(column, dir, run, x0, x1);
+    const double scale_y = elbow_y + flag_.lift(elbow_y - above, elbow_y + tick_dy_);
+    const double near = dir > 0.0 ? x0 : x1;
+    const double far = column + dir * run;
+    const double top = scale_y - above;
+    const double bottom = ase::math::max(y, scale_y + tick_dy_);
+    const double left = ase::math::min(ase::math::min(near, far), leader_x_);
+    const double right = ase::math::max(ase::math::max(near, far), leader_x_);
+    box_ = ::godot::Rect2(static_cast<float>(left), static_cast<float>(top), static_cast<float>(right - left),
+                          static_cast<float>(bottom - top));
+    laid_ = true;
     canvas.draw_set_transform_matrix(frame);
 
-    // L([[343, y], [300, y-22], [x1, y-22]], {col: DOM.cut, op: .7})
+    // L([[343, y], [elbow, sy], [near end of the scale, sy]], {col: DOM.cut, op: .7})
     ::godot::PackedVector2Array leader;
     leader.push_back(at(leader_x_, y));
-    leader.push_back(at(leader_bend_, scale_y));
-    leader.push_back(at(right_, scale_y));
+    leader.push_back(at(ex, scale_y));
+    leader.push_back(at(near, scale_y));
     const ::godot::Color state = tone();  // cold, comfort or heat: the leader and the mark (rows 9 and 9e)
     svg_polyline_round(canvas, frame, leader, faded(state, share * leader_opacity_), line_.width());
 
     // L([[x0, y-22], [x1, y-22]], {col: --hud3})
     ::godot::PackedVector2Array scale;
-    scale.push_back(at(left_, scale_y));
-    scale.push_back(at(right_, scale_y));
+    scale.push_back(at(x0, scale_y));
+    scale.push_back(at(x1, scale_y));
     svg_polyline_round(canvas, frame, scale, faded(faint_, share), line_.width());
 
     // L([[t2x(18), y-22], [t2x(26), y-22]], {col: DOM.life, w: 2})
     ::godot::PackedVector2Array band;
-    band.push_back(at(place_of(comfort_low_), scale_y));
-    band.push_back(at(place_of(comfort_high_), scale_y));
+    band.push_back(at(place_of(comfort_low_, x0, x1), scale_y));
+    band.push_back(at(place_of(comfort_high_, x0, x1), scale_y));
     svg_polyline_round(canvas, frame, band, faded(life_, share), band_line_);
 
     // polygon t2x(v),y-25  t2x(v)-2.4,y-29  t2x(v)+2.4,y-29, fill --hud
     // A felt temperature beyond the scale's ends stands at the end it passed: the shortened scale keeps its mark.
-    const double marker_x = ase::math::clamp(place_of(felt_), left_, right_);
+    const double marker_x = ase::math::clamp(place_of(felt_, x0, x1), x0, x1);
     const double tip_y = scale_y - marker_gap_;
     ::godot::PackedVector2Array marker;
     marker.push_back(at(marker_x, tip_y));
@@ -211,14 +235,14 @@ void SurvivalWarmthScale::draw(UiPen& canvas, const ::godot::Transform2D& frame,
     tick.fade = true;
     tick.elapsed = elapsed;
     tick.still = still;
-    tick.at = at(place_of(comfort_low_), scale_y + tick_dy_);
+    tick.at = at(place_of(comfort_low_, x0, x1), scale_y + tick_dy_);
     low_.draw(canvas, frame, tick);
-    tick.at = at(place_of(comfort_high_), scale_y + tick_dy_);
+    tick.at = at(place_of(comfort_high_, x0, x1), scale_y + tick_dy_);
     high_.draw(canvas, frame, tick);
 
     // T(x0, y-30, 'CONFORTO', {z: 6.2, col: --hud2})
     UiTextPlace word;
-    word.at = at(left_, scale_y - label_dy_);
+    word.at = at(x0, scale_y - label_dy_);
     word.size = label_size_;
     word.anchor = GODOT_TEXT_ANCHOR_START;
     word.bare = true;  // s.html T writes class o.c without sh: no outline
@@ -231,18 +255,12 @@ void SurvivalWarmthScale::draw(UiPen& canvas, const ::godot::Transform2D& frame,
 }
 
 bool SurvivalWarmthScale::place(::godot::Rect2& out) const {
-    if (theme_ == nullptr || !shown_) {
+    if (theme_ == nullptr || !shown_ || !laid_) {
         return false;
     }
-    // from the word's cap over the scale down to the bounds under it and the leader's foot on the heat row; from the
-    // scale's left end to the leader's foot at the rail
-    const double scale_y = row_y_ - rise_;
-    const double top = scale_y - label_dy_ - label_size_;
-    const double bottom = ase::math::max(row_y_, scale_y + tick_dy_);
-    const double left = ase::math::min(left_, leader_x_);
-    const double right = ase::math::max(right_, leader_x_);
-    out = ::godot::Rect2(static_cast<float>(left), static_cast<float>(top), static_cast<float>(right - left),
-                         static_cast<float>(bottom - top));
+    // the flag as SurvivalWarmthScale::draw laid it: from the word's cap or the marker's base over the scale down to
+    // the bounds under it and the leader's foot on the heat row; from the flag's far end to the leader's foot
+    out = box_;
     return true;
 }
 

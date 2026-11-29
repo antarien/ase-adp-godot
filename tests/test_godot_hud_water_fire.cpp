@@ -323,6 +323,16 @@ TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a ta
     CHECK(holds(rest, "leader.push_back(at(column + dir * run, ey));"));
     CHECK(!holds(rest, "column_x_"));
     CHECK(!holds(tree_text("../../clients/sha-client-web/sha-web-styles/src/theme.css"), "--ase-hud-survival-rest-column-x:"));
+    // the warmth scale opens as the same flag: its scale spans the text box, the leader ends at the scale's near end
+    const std::string warmth = tree_text("src/godot_hud_survival_warmth_scale.cpp");
+    REQUIRE_MESSAGE(!warmth.empty(), "src/godot_hud_survival_warmth_scale.cpp");
+    CHECK(holds(warmth, "const double dir = flag_.side(leader_x_);"));
+    CHECK(holds(warmth, "const double run = flag_.run(widest);"));
+    CHECK(holds(warmth, "const double scale_y = elbow_y + flag_.lift(elbow_y - above, elbow_y + tick_dy_);"));
+    CHECK(holds(warmth, "leader.push_back(at(near, scale_y));"));
+    CHECK(holds(warmth, "scale.push_back(at(x1, scale_y));"));
+    CHECK(!holds(warmth, "leader.push_back(at(right_, scale_y));"));
+    CHECK(!holds(warmth, "place_of(felt_), left_, right_"));
 
     const std::string bridge = tree_text("src/godot_vivarium_hud_bridge_camp.cpp");
     REQUIRE(!bridge.empty());

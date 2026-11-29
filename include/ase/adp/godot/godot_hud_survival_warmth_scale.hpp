@@ -118,7 +118,7 @@ private:
     double row_y_ = 0.0;             // hud_survival_rail_row_y: the heat row the scale hangs over
     double comfort_low_ = 0.0;       // hud_survival_rail_comfort_low
     double comfort_high_ = 0.0;      // hud_survival_rail_comfort_high
-    double left_ = 0.0;              // hud_survival_comfort_left
+    double left_ = 0.0;              // hud_survival_comfort_left: with right, the scale's least length
     double right_ = 0.0;             // hud_survival_comfort_right
     double span_ = 0.0;              // hud_survival_comfort_span
     double rise_ = 0.0;              // hud_survival_comfort_rise
