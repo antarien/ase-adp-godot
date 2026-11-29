@@ -71,7 +71,6 @@
  * [ ] NO inline implementations (prevents mass rebuilds!)
  */
 
-#include <ase/adp/godot/godot_host_bark_view.hpp>
 #include <ase/adp/godot/godot_host_bundle_info.hpp>
 #include <ase/adp/godot/godot_host_clock_view.hpp>
 #include <ase/adp/godot/godot_host_figure_view.hpp>

@@ -137,7 +137,6 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_hud_ui_pen.hpp
     include/ase/adp/godot/hud/types.hpp
     include/ase/adp/godot/godot_host_resource_manager_class.hpp  # the class and the survival body view, apart from the view types (wipe_guard ratchet)
-    include/ase/adp/godot/godot_host_bark_view.hpp      # the bark view, cut from the collector by reader circle (header ratchet, rule 6)
     include/ase/adp/godot/godot_host_bundle_info.hpp    # the bundle info of a boot
     include/ase/adp/godot/godot_host_camp_view.hpp      # the camp body and refuel views (usecase:5436 kindle fire)
     include/ase/adp/godot/godot_host_clock_view.hpp     # the clock view of the host

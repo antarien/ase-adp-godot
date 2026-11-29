@@ -19,11 +19,11 @@
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_066
- * @usecase     usecase:101613 - show the plant bark tubes
- * @actor       Worldkeeper Perception Relay (WORLPERREL)
+ * @usecase     usecase:101643 - ring the tubes by curvature
+ * @actor       Tube Ring Divider (TUBERINDIV)
  * @created     2026-11-21
- * @modified    2026-11-21
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-29
+ * @version     00.02.09.00109 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -62,6 +62,7 @@ constexpr const char* GODOT_BARK_KNOT_FORM = "knot_form";    // uniform of the b
 constexpr const char* GODOT_BARK_WOBBLE_AMP = "wobble_amp";  // uniform of the bark shader: bark_wobble_amp, the share of the ring radius the bark noise displaces a corner by at most
 constexpr float GODOT_BARK_WOBBLE_MOST = 0.15f;               // bark_wobble_amp: PLAN_ASE_VIVARIUM_TREEGEN T.6 "Rindenrauschen" bounds the displacement at 0.15 * radius, and the shader holds its fractal sum in [-1, 1]
 constexpr const char* GODOT_KEY_RINGS = "rings";             // knot record: intermediate rings between the lower ring and the tip knot (FLORA_HOST_KEY_RINGS of ase-pl-flora)
+constexpr const char* GODOT_KEY_BELOW = "below";             // knot record: the internode whose tip knot is the lower ring of this piece, the internode itself at an axis foot (FLORA_HOST_KEY_BELOW of ase-pl-flora)
 constexpr float GODOT_TUBE_TURN_REVERSE = 1.0e-6f;            // usecase:101643: a dot of two tangents closer than this to -1 turns them apart, the frame then turns half about its own across axis
 constexpr float GODOT_TUBE_CURVE_STILL = 1.0e-6f;             // usecase:101643: a derivative of the Hermite curve shorter than this stands still, the tangent below is carried on
 constexpr uint32_t GODOT_TUBE_FRAME_VALUES = 4u;             // values of the knot frame beside every ring vertex (CUSTOM2, RGBA float): qx, qy, qz, qw of the unit quaternion

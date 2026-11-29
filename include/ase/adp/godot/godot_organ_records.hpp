@@ -31,7 +31,6 @@
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
-#include <ase/adp/godot/godot_host_bark_view.hpp>
 #include <ase/adp/godot/godot_host_organ_view.hpp>
 #include <ase/adp/godot/tube/godot_knot_resource_manager.hpp>
 #include <ase/kernel/kernel_host_port.hpp>

@@ -21,18 +21,17 @@
  * @layer       5 (Adapter)
  * @design      DSGN_066
  * @category    render/pipeline/stage
- * @usecase     usecase:101613 - show the plant bark tubes
- * @actor       Worldkeeper Perception Relay (WORLPERREL)
+ * @usecase     usecase:101643 - ring the tubes by curvature
+ * @actor       Tube Ring Divider (TUBERINDIV)
  * @created     2026-11-13
  * @modified    2026-11-29
- * @version     00.00.22.00022 [init]
+ * @version     00.02.09.00109 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
-#include <ase/adp/godot/godot_host_bark_view.hpp>
 #include <ase/adp/godot/godot_host_organ_view.hpp>
 #include <ase/adp/godot/godot_plant_geometry.hpp>
 #include <ase/adp/godot/tube/godot_knot_resource_manager.hpp>
@@ -61,15 +60,6 @@ struct PlantBodyTube {
     std::vector<int32_t> twig_indices;  // the same vertices closed on evenly spaced corners of every ring, the coarse tube of the twigs
     std::vector<int32_t> scar_indices;  // the wood disks closing the tip ring of every stub a cut left
 };
-
-/**
- * Lays the records of the bark vertex form out per body (usecase:101613 show the plant bark tubes): a vertex whose
- * internode the segment port does not show is not drawn; a vertex with a ring below and a next vertex closes the
- * quad (below, vertex, next) and (below, next, below of next); the coarse tube of the twigs closes the same vertices
- * on every s-th quad of a ring (register B0317). The knot form below is the one fill_plant_organs draws (B0677).
- */
-std::unordered_map<uint32_t, PlantBodyTube> tubes_by_body(const std::vector<VivariumBarkVertexView>& vertices,
-                                                          const std::vector<VivariumOrganView>& internodes);
 
 /**
  * Lays the knots of the knot and foot ports out per body (PLAN_ASE_VIVARIUM_TREEGEN T.6, usecase:101613 show the plant
