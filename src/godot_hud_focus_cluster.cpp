@@ -24,6 +24,7 @@
 #include <ase/adp/godot/godot_hud_spine_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/adp/godot/patch/types.hpp>
 #include <ase/math/math.hpp>
 
@@ -148,6 +149,7 @@ bool FocusCluster::draw(UiPen& canvas, const ::godot::Transform2D& frame,
         failed = "FocusCluster: the condition of the patch in focus equals none of the codes of flora.cond.v1";
         return false;
     }
+    parts_.clear();
     FocusRingFrame ring;
     ring.trunk = now.trunk;
     ring.height = now.height;
@@ -267,6 +269,28 @@ void FocusCluster::draw_head(UiPen& canvas, const ::godot::Transform2D& frame, c
     line.color = soft_;
     line.delay = subtitle_delay_;
     subtitle_.draw(canvas, frame, line);
+    // the head keeps the box of its whole leader, widened by half its line, and the boxes of both texts
+    const float half_line = static_cast<float>(leader_.width() * static_cast<double>(GODOT_HALF));
+    parts_.push_back(::godot::Rect2(start, ::godot::Vector2())
+                         .expand(bend)
+                         .expand(::godot::Vector2(static_cast<float>(column_x), static_cast<float>(top)))
+                         .grow(half_line));
+    parts_.push_back(::godot::Rect2(text.at.x, static_cast<float>(text.at.y - title_size_),
+                                    static_cast<float>(title_.width(canvas, frame, title_size_)),
+                                    static_cast<float>(title_size_)));
+    parts_.push_back(::godot::Rect2(line.at.x, static_cast<float>(line.at.y - subtitle_size_),
+                                    static_cast<float>(subtitle_.width(canvas, frame, subtitle_size_)),
+                                    static_cast<float>(subtitle_size_)));
+}
+
+void FocusCluster::places(std::vector<::godot::Rect2>& out) const {
+    ring_.places(out);
+    spine_.places(out);
+    for (const ::godot::Rect2& part : parts_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
+    }
 }
 
 bool FocusCluster::rows(const FocusClusterFrame& now, std::vector<UiSpineRow>& out, std::string& failed) const {
@@ -396,78 +420,6 @@ bool FocusCluster::marks(const FocusClusterFrame& now, std::vector<UiSpineRow>& 
         condition.alert = true;
         out.push_back(condition);
     }
-    return true;
-}
-
-bool FocusCluster::draw_next(UiPen& canvas, const ::godot::Transform2D& frame,
-                             const FocusClusterFrame& now, std::string& failed) {
-    if (now.level < level_bars_ || now.dead || !now.next_due) {
-        return true;
-    }
-    const ::godot::Vector2& centre = ring_.centre();
-    const double knee = ring_.radius() * leader_knee_;
-    const double line_y = centre.y + next_dy_;
-
-    // PRÓXIMO ESTÁGIO: the next stage's word, with the days from levels[2] on (ceil, as the mockup's daysToNext).
-    std::string value;
-    const uint32_t next = static_cast<uint32_t>(now.stage) + 1u;
-    if (next >= GODOT_STAGE_COUNT) {
-        failed = "FocusCluster: flora.patch.v1 names a next stage after the last one";
-        return false;
-    }
-    std::string word;
-    if (!word_text(stages_[next], word, failed)) {
-        return false;
-    }
-    const std::string days = hud_whole(static_cast<int64_t>(::godot::Math::ceil(now.next_days)));
-    // An unreachable stage (register D2676) names the stage and, from levels[2] on, the growing days it lacks;
-    // a reachable one the days until it is reached.
-    const std::vector<HudRun>& with_days = now.next_unreachable ? next_unrc_days_words_ : next_days_words_;
-    const std::vector<HudRun>& without_days = now.next_unreachable ? next_unrc_words_ : next_soon_words_;
-    const bool set =
-        now.level >= level_numbers_
-            ? filled(with_days, {HudPortValue{"stage", word}, HudPortValue{"days", days}}, value, failed)
-            : filled(without_days, {HudPortValue{"stage", word}}, value, failed);
-    if (!set) {
-        return false;
-    }
-    if (!next_value_.set(value, failed)) {
-        return false;
-    }
-
-    // L([[TX+R*k, ry+R*k], [TX+from, fy], [TX+end, fy]]) under the ring. EXT_2 row 12 (Jan 27.11. 19:05): the level
-    // piece ends at most where the wider of its two texts ends, never beyond hud_focus_next_to_dx; the texts are set
-    // above, so they are measured.
-    const double text_w = ase::math::max(next_label_.width(canvas, frame, next_label_size_),
-                                         next_value_.width(canvas, frame, next_value_size_));
-    const double end_dx = ase::math::min(next_to_dx_, next_label_dx_ + text_w);
-    ::godot::PackedVector2Array leader;
-    leader.push_back(::godot::Vector2(static_cast<float>(centre.x + knee), static_cast<float>(centre.y + knee)));
-    leader.push_back(::godot::Vector2(static_cast<float>(centre.x + next_from_dx_), static_cast<float>(line_y)));
-    leader.push_back(::godot::Vector2(static_cast<float>(centre.x + ase::math::max(end_dx, next_from_dx_)),
-                                      static_cast<float>(line_y)));
-    canvas.draw_set_transform_matrix(frame);
-    leader_.draw(canvas, leader, soft_, leader_.width(), leader_.drawn(now.elapsed, next_delay_, now.still));
-
-    UiTextPlace label;
-    label.at = ::godot::Vector2(static_cast<float>(centre.x + next_label_dx_),
-                                static_cast<float>(line_y + next_label_dy_));
-    label.size = next_label_size_;
-    label.anchor = GODOT_TEXT_ANCHOR_START;
-    label.color = soft_;
-    label.opacity = 1.0;
-    label.fade = true;
-    label.delay = next_label_delay_;
-    label.elapsed = now.elapsed;
-    label.still = now.still;
-    next_label_.draw(canvas, frame, label);
-    UiTextPlace text = label;
-    text.at = ::godot::Vector2(static_cast<float>(centre.x + next_label_dx_),
-                               static_cast<float>(line_y + next_value_dy_));
-    text.size = next_value_size_;
-    text.color = ink_;
-    text.delay = next_value_delay_;
-    next_value_.draw(canvas, frame, text);
     return true;
 }
 

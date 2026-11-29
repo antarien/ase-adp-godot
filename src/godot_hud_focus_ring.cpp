@@ -136,6 +136,11 @@ bool FocusRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Foc
     centre_ = ::godot::Vector2(now.trunk.x, static_cast<float>(now.trunk.y - lift));
     drawn_ = true;
     draw_ticks(canvas, frame);
+    // the ring keeps the square its longest tick reaches, the disc, the arcs and the stage glyph inside it
+    const float reach = static_cast<float>(radius_ + ase::math::max(tick_outer_, tick_outer_major_) +
+                                           hair_ * static_cast<double>(GODOT_HALF));
+    parts_.clear();
+    parts_.push_back(::godot::Rect2(centre_ - ::godot::Vector2(reach, reach), ::godot::Vector2(reach, reach) * 2.0f));
 
     // Two arcs from perception levels[1] on, one plain ring below it.
     const double half = GODOT_RING_TURN_DEG * static_cast<double>(GODOT_HALF);
@@ -200,6 +205,14 @@ bool FocusRing::draw_numbers(UiPen& canvas, const ::godot::Transform2D& frame,
     text.anchor = GODOT_TEXT_ANCHOR_MIDDLE;
     text.color = life_;
     growth_number_.draw(canvas, frame, text);
+    // each number keeps its run about its anchor over the font size above its baseline
+    const double growth_width = growth_number_.width(canvas, frame, number_size_);
+    parts_.push_back(::godot::Rect2(static_cast<float>(water_middle.x - water_width * static_cast<double>(GODOT_HALF)),
+                                    static_cast<float>(centre_.y + number_dy_ - number_size_),
+                                    static_cast<float>(water_width), static_cast<float>(number_size_)));
+    parts_.push_back(::godot::Rect2(static_cast<float>(text.at.x - growth_width * text.anchor),
+                                    static_cast<float>(text.at.y - number_size_), static_cast<float>(growth_width),
+                                    static_cast<float>(number_size_)));
     return true;
 }
 
@@ -211,6 +224,17 @@ bool FocusRing::place(::godot::Rect2& out) const {
     const float reach = static_cast<float>(radius_);
     out = ::godot::Rect2(centre_ - ::godot::Vector2(reach, reach), ::godot::Vector2(reach, reach) * 2.0f);
     return drawn_;
+}
+
+void FocusRing::places(std::vector<::godot::Rect2>& out) const {
+    if (!drawn_) {
+        return;
+    }
+    for (const ::godot::Rect2& part : parts_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
+    }
 }
 
 }  // namespace ase::adp::godot

@@ -80,6 +80,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -137,6 +138,10 @@ public:
 
     /** The ring drawn last: its centre is where ActionFan lays its chips. */
     const FocusRing& ring() const { return ring_; }
+
+    /** Appends the boxes of the focus drawn last: the ring with its ticks and numbers, the leader and texts of the
+     *  head, every row and the forecast, a context part a world sign never covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
 
 private:
     /**
@@ -225,6 +230,7 @@ private:
     UiTextBlock subtitle_;       // class t: texts.hud.selection_of
     UiTextBlock next_label_;     // class t: texts.hud.next_stage
     UiTextBlock next_value_;     // class t
+    std::vector<::godot::Rect2> parts_;  // the boxes of head and forecast as drawn last
 };
 
 }  // namespace ase::adp::godot

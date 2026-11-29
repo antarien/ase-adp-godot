@@ -56,6 +56,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 
 #include <cstdint>
@@ -131,6 +132,9 @@ public:
      */
     double rail_left() const { return rail_left_ - rail_clear_; }
 
+    /** Appends the box of every row as drawn last, a context part a world sign never covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
 private:
     const UiTheme* theme_ = nullptr;   // the theme the text blocks of a new row bind against
     UiLeaderLine line_;                // the tick
@@ -171,6 +175,7 @@ private:
     double pip_dy_ = 0.0;              // hud_focus_pip_dy
     double debug_dy_ = 0.0;            // hud_focus_debug_dy
     double debug_size_ = 0.0;          // hud_focus_debug_size
+    std::vector<::godot::Rect2> drawn_;  // the box of every row as drawn last
 };
 
 }  // namespace ase::adp::godot

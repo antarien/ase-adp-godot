@@ -110,6 +110,10 @@ public:
     /** The square round the ring drawn last (mockup units), whose centre hit() answers; false while none is drawn. */
     bool place(::godot::Rect2& out) const;
 
+    /** Appends the boxes of the ring drawn last: the square its ticks reach and both numbers, a context part a world
+     *  sign never covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
 private:
     /** The disc, the circle and the ticks. */
     void draw_ticks(UiPen& canvas, const ::godot::Transform2D& frame) const;
@@ -162,6 +166,7 @@ private:
 
     ::godot::Vector2 centre_;    // the ring drawn last
     bool drawn_ = false;         // a ring was drawn, so hit() has a centre
+    std::vector<::godot::Rect2> parts_;  // the boxes of ticks and numbers as drawn last
 };
 
 }  // namespace ase::adp::godot

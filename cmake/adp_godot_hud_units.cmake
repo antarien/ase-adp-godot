@@ -124,6 +124,7 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_calendar_sheet.cpp    # CalendarSheet: the sky mode's sheet of year ring, day ring, weather strip and hourglass (usecase:5606 observe the sky, 06.4)
     src/godot_hud_focus_ring.cpp        # FocusRing: the ring of the focus, ticks, arcs of soil water and growth, the stage glyph, bridge gap N0454 (usecase:100387 view the plant, 06.4)
     src/godot_hud_focus_cluster.cpp     # FocusCluster: head, spine rows and stage forecast around the chosen plant, bridge gap N0454, N0456, N0457 (usecase:100387 view the plant, 06.4)
+    src/godot_hud_focus_cluster_next.cpp # FocusCluster::draw_next: the forecast leader, next stage and days under the ring, with its boxes (usecase:100387 view the plant, 06.4, T0442)
     src/godot_hud_action_fan.cpp        # ActionFan: the fan of tools beside the focus ring, take into the hand or open the tool place (usecase:100387 view the plant, 06.4)
     src/godot_hud_figure_focus.cpp      # FigureFocus: ring, fan with cam.mode and soul.mode, and soul line at the seat's figure (usecase:101554 receive player input, 07.9, 07.11)
     src/godot_hud_figure_switch.cpp     # FigureSwitch: the cam.mode switch between the fixed view and the player camera (usecase:101554 receive player input, 07.9)

@@ -259,6 +259,11 @@ bool DragLayer::draw(UiPen& canvas, const ::godot::Transform2D& frame, std::stri
 }
 
 void DragLayer::places(std::vector<::godot::Rect2>& out) const {
+    // the boxes of the last drawn frame hold only while the drag still moves; draw() runs only on the drag layer, so
+    // after the release they are the boxes of a ghost that is no longer drawn
+    if (!moved()) {
+        return;
+    }
     for (const ::godot::Rect2& part : drawn_) {
         if (part.has_area()) {
             out.push_back(part);

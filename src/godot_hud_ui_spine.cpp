@@ -171,6 +171,7 @@ void UiSpine::draw(UiPen& canvas, const ::godot::Transform2D& frame, double colu
     const double value_end = spine_value_end(value_x_, rail, rail_left());
     // EXT_2 row 12: the row's line runs over hud_focus_bar_share of the way from the label to the value.
     const double bar_w = spine_bar_width(value_end, text_x) * bar_share_;
+    drawn_.clear();
     for (size_t index = 0; index < rows_.size(); ++index) {
         const UiSpineRow& row = rows_[index];
         UiSpineLine& line = lines_[index];
@@ -238,6 +239,31 @@ void UiSpine::draw(UiPen& canvas, const ::godot::Transform2D& frame, double colu
             source.elapsed = elapsed;
             source.still = still;
             line.source.draw(canvas, frame, source);
+        }
+        // the row keeps its box: from the dot's left edge to the value's end, from the top of its taller text down to
+        // the lowest of dot, bar, pips and debug source
+        const double tall = ase::math::max(label_size_, line.digits ? value_size_ : value_strong_size_);
+        ::godot::Rect2 box(static_cast<float>(column_x - dot_radius_), static_cast<float>(y - tall),
+                           static_cast<float>(value_end - (column_x - dot_radius_)), static_cast<float>(tall));
+        box = box.expand(::godot::Vector2(static_cast<float>(column_x), dot_at + static_cast<float>(dot_radius_)));
+        if (row.bar) {
+            box = box.expand(::godot::Vector2(static_cast<float>(text_x),
+                                              static_cast<float>(y + bar_dy_ + ase::math::max(bar_h_, bar_strong_h_))));
+        }
+        if (row.pips) {
+            box = box.expand(::godot::Vector2(static_cast<float>(text_x), static_cast<float>(y + pip_dy_ + pip_h_)));
+        }
+        if (debug && !row.source.empty()) {
+            box = box.expand(::godot::Vector2(static_cast<float>(value_end), static_cast<float>(y + debug_dy_)));
+        }
+        drawn_.push_back(box);
+    }
+}
+
+void UiSpine::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& row : drawn_) {
+        if (row.has_area()) {
+            out.push_back(row);
         }
     }
 }

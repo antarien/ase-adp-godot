@@ -153,17 +153,15 @@ void VivariumHudPlaces::static_places(const VivariumHud& hud, std::vector<::godo
 }
 
 void VivariumHudPlaces::context_places(const VivariumHud& hud, std::vector<::godot::Rect2>& out) {
-    // the fan's chips and the focus ring while the focus shows
+    // the fan's chips and the whole focus while it shows: the ring with its ticks and numbers, the head, the rows and
+    // the forecast as FocusCluster drew them
     std::vector<ActionFanPlace> fan;
     fan_places(hud, fan);
     for (const ActionFanPlace& chip : fan) {
         out.push_back(chip.rect);
     }
-    ::godot::Rect2 ring;
-    bool hidden = true;
-    focus_place(hud, ring, hidden);
-    if (!hidden) {
-        out.push_back(ring);
+    if (hud.shows(VivariumHud::LAYER_FOCUS)) {
+        hud.focus_.places(out);
     }
     // the cut marks of the mode prune and the rows of the tool place of the mode rack
     std::vector<PruneMarkPlace> cuts;
