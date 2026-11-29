@@ -55,8 +55,8 @@ double flag_fit(double column, double dir, double run, double left, double right
     return ase::math::min(ase::math::max(column, left + run), right);
 }
 
-bool flag_segment_meets(double x0, double y0, double x1, double y1, double left, double top, double right,
-                        double bottom) {
+double flag_segment_inside(double x0, double y0, double x1, double y1, double left, double top, double right,
+                           double bottom) {
     const double dx = x1 - x0;
     const double dy = y1 - y0;
     const double p[4] = {-dx, dx, -dy, dy};
@@ -66,7 +66,7 @@ bool flag_segment_meets(double x0, double y0, double x1, double y1, double left,
     for (int side = 0; side < 4; ++side) {
         if (p[side] == 0.0) {
             if (q[side] <= 0.0) {
-                return false;  // parallel to this edge and on or outside it
+                return 0.0;  // parallel to this edge and on or outside it
             }
             continue;
         }
@@ -77,7 +77,12 @@ bool flag_segment_meets(double x0, double y0, double x1, double y1, double left,
             leave = ase::math::min(leave, at);
         }
     }
-    return enter < leave;
+    return enter < leave ? (leave - enter) * ase::math::sqrt(dx * dx + dy * dy) : 0.0;
+}
+
+bool flag_segment_meets(double x0, double y0, double x1, double y1, double left, double top, double right,
+                        double bottom) {
+    return flag_segment_inside(x0, y0, x1, y1, left, top, right, bottom) > 0.0;
 }
 
 void flag_keep_clear(double ax, double ay, double run, double top_dy, double depth, double keep_left, double keep_top,
@@ -86,34 +91,61 @@ void flag_keep_clear(double ax, double ay, double run, double top_dy, double dep
     if (keep_right <= keep_left || keep_bottom <= keep_top) {
         return;  // keep has no area
     }
-    // whether the flag at height `at` towards `side` meets keep: its card, its bar and (with `leader`) its slant
-    const auto meets = [&](double at, double side, bool leader) {
+    // whether the card and the bar of the flag at height `at` towards `side` meet keep
+    const auto meets = [&](double at, double side) {
         const double bend = flag_bend(ax, ay, at, side);
         const double from = flag_fit(bend, side, run, room_left, room_right);
         const double end = from + side * run;
         const double low = ase::math::min(from, end);
         const double high = ase::math::max(from, end);
-        const bool card = high > keep_left && low < keep_right && at + depth > keep_top && at + top_dy < keep_bottom;
-        return card || flag_segment_meets(bend, at, end, at, keep_left, keep_top, keep_right, keep_bottom) ||
-               (leader && flag_segment_meets(ax, ay, bend, at, keep_left, keep_top, keep_right, keep_bottom));
+        // the heights compare against the same bounds `up` and `down` are, so a card set on keep's edge stays off it
+        const bool card = high > keep_left && low < keep_right && at > keep_top - depth && at < keep_bottom - top_dy;
+        return card || flag_segment_meets(bend, at, end, at, keep_left, keep_top, keep_right, keep_bottom);
+    };
+    // how long the leader's slant from the anchor to the bend at height `at` towards `side` runs inside keep
+    const auto slant = [&](double at, double side) {
+        return flag_segment_inside(ax, ay, flag_bend(ax, ay, at, side), at, keep_left, keep_top, keep_right,
+                                   keep_bottom);
     };
     const double up = keep_top - depth;      // the bar's height that puts the card's foot on keep's top edge
     const double down = keep_bottom - top_dy;  // the bar's height that puts the card's head on keep's foot
     const bool up_first = ey - up <= down - ey;
     const double heights[3] = {ey, up_first ? up : down, up_first ? down : up};
-    const bool anchor_in = ax > keep_left && ax < keep_right && ay > keep_top && ay < keep_bottom;
+    const double sides[2] = {dir, -dir};
+    // the first place in order whose card, bar and slant all miss keep; else, for an anchor from which every slant
+    // crosses keep (inside it, or beneath it where no card fits below the anchor), the place whose card and bar miss
+    // keep and whose slant runs the shortest way through it
+    bool found = false;
+    double best_ey = ey;
+    double best_dir = dir;
+    double best_slant = 0.0;
     for (const double at : heights) {
         if (at + top_dy < room_top || at + depth > room_bottom) {
             continue;  // this height leaves the region
         }
-        for (const double side : {dir, -dir}) {
-            if (!meets(at, side, !anchor_in)) {
+        for (const double side : sides) {
+            if (meets(at, side)) {
+                continue;
+            }
+            const double through = slant(at, side);
+            if (through <= 0.0) {
                 dir = side;
                 ey = at;
                 column = flag_fit(flag_bend(ax, ay, at, side), side, run, room_left, room_right);
                 return;
             }
+            if (!found || through < best_slant) {
+                found = true;
+                best_ey = at;
+                best_dir = side;
+                best_slant = through;
+            }
         }
+    }
+    if (found) {
+        dir = best_dir;
+        ey = best_ey;
+        column = flag_fit(flag_bend(ax, ay, best_ey, best_dir), best_dir, run, room_left, room_right);
     }
 }
 

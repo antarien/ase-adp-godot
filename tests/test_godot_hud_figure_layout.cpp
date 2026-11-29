@@ -441,9 +441,9 @@ TEST_CASE("EXT_2 row 15: the resting words fade after 3 s, a cross rests on the 
     CHECK(holds(input, "hud_live() && !worldly(hud_state_.hud_.hit(point, hud_state_.hud_now_))) {"));
     CHECK(holds(input, "const bool world = worldly(over);"));
     // the card is placed off the stick (the arithmetic of flag_keep_clear is held in test_godot_hud_water_fire.cpp)
-    CHECK(holds(text("src/godot_hud_survival_fire_card.cpp"), "place(fx, fy, dir, run, elbow_y, ey, column);"));
+    CHECK(holds(text("src/godot_hud_survival_fire_card.cpp"), "place(fx, fy, run, elbow_y, dir, ey, column);"));
     const std::string measure = text("src/godot_hud_survival_fire_card_measure.cpp");
-    CHECK(holds(measure, "keep_clear(dir, run, ey + title_dy_ - title_size_, ey + depth(), column, shift);"));
-    CHECK(holds(measure, "flag_.clear(keep_, dir, run, top, bottom, column, dy);"));
+    CHECK(holds(measure, "keep_clear(run, dir, ey, column);"));
+    CHECK(holds(measure, "flag_.clear(keep_, fire_, run, title_dy_ - title_size_, depth(), dir, ey, column);"));
     CHECK(holds(text("src/godot_vivarium_hud.cpp"), ".grow(static_cast<float>(held.flag_keep))"));
 }

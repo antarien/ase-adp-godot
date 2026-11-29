@@ -178,7 +178,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure camera cap l
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground figlayout figswitch figzoom bagstate prunemarks debuggate waterfire focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground figlayout figswitch figzoom bagstate prunemarks debuggate waterfire flagkeep focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -229,6 +229,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_debug_gate.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rows 1c, 3a, 6, 122, 272
     elseif(_adp_godot_pure_test STREQUAL "waterfire")
         set(_adp_godot_pure_source test_godot_hud_water_fire.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rows 13f, 133, 16, 16a
+    elseif(_adp_godot_pure_test STREQUAL "flagkeep")
+        set(_adp_godot_pure_source test_godot_hud_flag_keep.cpp)  # usecase:101440 grow the interface with skills, EXT_2 row 15: the whole fire flag off the resting stick
     elseif(_adp_godot_pure_test STREQUAL "focuslayout")
         set(_adp_godot_pure_source test_godot_hud_focus_layout.cpp)  # usecase:100387 view the plant
     elseif(_adp_godot_pure_test STREQUAL "skyweather")

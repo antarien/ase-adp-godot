@@ -84,11 +84,12 @@ double UiFlag::fit(double column, double dir, double run) const {
     return flag_fit(column, dir, run, room_left_, room_right_);
 }
 
-void UiFlag::clear(const ::godot::Rect2& keep, double dir, double run, double top, double bottom, double& column,
-                   double& dy) const {
-    flag_keep_clear(dir, run, top, bottom, static_cast<double>(keep.position.x), static_cast<double>(keep.position.y),
+void UiFlag::clear(const ::godot::Rect2& keep, const ::godot::Vector2& anchor, double run, double top_dy, double depth,
+                   double& dir, double& ey, double& column) const {
+    flag_keep_clear(static_cast<double>(anchor.x), static_cast<double>(anchor.y), run, top_dy, depth,
+                    static_cast<double>(keep.position.x), static_cast<double>(keep.position.y),
                     static_cast<double>(keep.get_end().x), static_cast<double>(keep.get_end().y), room_left_,
-                    room_top_, room_right_, room_bottom_, column, dy);
+                    room_top_, room_right_, room_bottom_, dir, ey, column);
 }
 
 double UiFlag::lift(double top, double bottom) const {

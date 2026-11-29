@@ -62,8 +62,15 @@ double flag_side(double x, double left, double right);
 double flag_fit(double column, double dir, double run, double left, double right);
 
 /**
+ * The length of the part of the segment from (`x0`, `y0`) to (`x1`, `y1`) that runs inside the rectangle [left,
+ * right] x [top, bottom] (Liang-Barsky clipping); 0 for a segment that misses it or only touches its edge or a corner.
+ */
+double flag_segment_inside(double x0, double y0, double x1, double y1, double left, double top, double right,
+                           double bottom);
+
+/**
  * True when the segment from (`x0`, `y0`) to (`x1`, `y1`) runs through the inside of the rectangle [left, right] x
- * [top, bottom]; a segment that only touches its edge or a corner does not (Liang-Barsky clipping).
+ * [top, bottom] (flag_segment_inside above 0); a segment that only touches its edge or a corner does not.
  */
 bool flag_segment_meets(double x0, double y0, double x1, double y1, double left, double top, double right,
                         double bottom);
@@ -76,8 +83,10 @@ bool flag_segment_meets(double x0, double y0, double x1, double y1, double left,
  * column fitted into the region at the bend. The flag stands as it is when no part of it meets keep; else it takes,
  * in this order, the other side at the same height, then above or below keep (the shorter way first, either side)
  * inside the region [room_left, room_right] x [room_top, room_bottom], the first place where no part meets keep.
- * When the anchor itself lies in keep, its leader starts there whatever the place, and the first place whose bar and
- * card miss keep is taken. `dir`, `ey` and `column` come back as placed; nothing fits, they keep the flag as given.
+ * From an anchor where every 45° slant crosses keep (inside keep, or beneath it with no room for a card below the
+ * anchor) no such place exists; then bar and card still miss keep, and of those places the one whose slant runs the
+ * shortest way through keep is taken. `dir`, `ey` and `column` come back as placed; nothing fits, they keep the flag
+ * as given.
  */
 void flag_keep_clear(double ax, double ay, double run, double top_dy, double depth, double keep_left, double keep_top,
                      double keep_right, double keep_bottom, double room_left, double room_top, double room_right,

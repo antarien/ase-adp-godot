@@ -354,12 +354,12 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     // The leader line bends at 45° into the bar (UiFlag::bend, R2.1), from the fire to the bar's height ey.
     const double fx = static_cast<double>(fire_.x);
     const double fy = static_cast<double>(fire_.y);
-    const double dir = flag_.side(fx);
     const double elbow_y = fy + elbow_y_ - anchor_y_;
     const double run = flag_.run(widest(canvas, frame));
+    double dir = 0.0;
     double ey = 0.0;
     double column = 0.0;
-    place(fx, fy, dir, run, elbow_y, ey, column);  // lifted, fitted and moved off the resting stick (EXT_2 row 15)
+    place(fx, fy, run, elbow_y, dir, ey, column);  // side, lift, fit, and the whole flag off the stick (EXT_2 row 15)
     double bx = 0.0;
     [[maybe_unused]] double edge = 0.0;
     flag_.box(column, dir, run, bx, edge);

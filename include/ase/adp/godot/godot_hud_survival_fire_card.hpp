@@ -161,19 +161,18 @@ private:
     double depth() const;
 
     /**
-     * Moves the card whose bar runs `run` towards `dir` from `column` and which spans `top` to `bottom` off keep_, the
-     * resting stick grown by 16 lg (EXT_2 row 15), through UiFlag::clear: sideways to the nearer free place beside
-     * keep_ inside the world region, else up or down by `dy`; a card beside, above or below keep_ stays.
+     * Keeps the whole flag of the card off keep_, the resting stick grown by 16 lg (EXT_2 row 15), through
+     * UiFlag::clear: the leader from the fire, its bend, the bar of `run` and the card; the other side first, then
+     * above or below keep_; `dir`, `ey` and `column` come back as placed.
      */
-    void keep_clear(double dir, double run, double top, double bottom, double& column, double& dy) const;
+    void keep_clear(double run, double& dir, double& ey, double& column) const;
 
     /**
-     * Places the card of the fire at (`fx`, `fy`) whose bar runs `run` towards `dir` (R2.1, R2.5, R3): the bar's height
-     * `ey` from the elbow `elbow_y` lifted into the world region, its `column` at the 45° bend fitted into the region,
-     * then moved off the resting stick (keep_clear), the bar starting at the bend of its new height when it moved up
-     * or down.
+     * Places the card of the fire at (`fx`, `fy`) whose bar runs `run` (R2.1, R2.5, R3): `dir` the side with more room,
+     * the bar's height `ey` from the elbow `elbow_y` lifted into the world region, its `column` at the 45° bend fitted
+     * into the region, then the whole flag kept off the resting stick (keep_clear), which may turn `dir` and move `ey`.
      */
-    void place(double fx, double fy, double dir, double run, double elbow_y, double& ey, double& column) const;
+    void place(double fx, double fy, double run, double elbow_y, double& dir, double& ey, double& column) const;
 
     const UiTheme* theme_ = nullptr;
     UiLeaderLine line_;                 // the leader; the line width hud_line

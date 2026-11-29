@@ -66,11 +66,12 @@ public:
     double fit(double column, double dir, double run) const;
 
     /**
-     * Moves a flag off the place `keep` inside the region (flag_keep_clear, EXT_2 row 15): sideways in `column` when a
-     * side beside keep holds the bar, else up or down by `dy`; a flag that does not overlap keep stays.
+     * Places the whole flag anchored at `anchor` off the place `keep` inside the region (flag_keep_clear, EXT_2 row
+     * 15): leader, bend, bar of `run` and the card from `ey + top_dy` to `ey + depth`; the other side first, then
+     * above or below keep; `dir`, `ey` and `column` come back as placed.
      */
-    void clear(const ::godot::Rect2& keep, double dir, double run, double top, double bottom, double& column,
-               double& dy) const;
+    void clear(const ::godot::Rect2& keep, const ::godot::Vector2& anchor, double run, double top_dy, double depth,
+               double& dir, double& ey, double& column) const;
 
     /** How far a flag from `top` to `bottom` moves vertically so it stays between the region's top and bottom. */
     double lift(double top, double bottom) const;
