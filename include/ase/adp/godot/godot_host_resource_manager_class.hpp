@@ -419,7 +419,9 @@ public:
      * Shape the relief of the whole ground - a shape request on the elevation port with the height
      * amplitude `height_scale_m` and the ground level `base_height_m`, metres. ase-pl-ptg writes them
      * as TER_GEN_HGT_SCL and TER_GEN_BAS_HGT (PtgHostElevSystem), ase-terrain derives every height from them; the seed keeps
-     * the shape of the landscape. Which values are valid is the plugin's to check.
+     * the shape of the landscape. The request carries the material bands of the start configuration with them
+     * (ground.sand_max_m, grass_max_m, dirt_max_m as TER_GEN_SND_MAX, _GRS_MAX, _DRT_MAX, B1052). Which values
+     * are valid is the plugin's to check.
      */
     ase::kernel::HostStatus shape(double height_scale_m, double base_height_m);
     /**

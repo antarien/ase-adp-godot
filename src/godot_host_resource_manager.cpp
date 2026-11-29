@@ -118,6 +118,7 @@
 #include <ase/adp/godot/loose/types.hpp>
 #include <ase/adp/godot/patch/types.hpp>
 #include <ase/adp/godot/port/types.hpp>
+#include <ase/adp/godot/shape/types.hpp>
 #include <ase/adp/godot/template/types.hpp>
 #include <ase/adp/godot/types.hpp>
 // The knots, feet and cut faces of the bark tubes (N0543): knots_ is a unique_ptr to this type, so the
@@ -5996,6 +5997,11 @@ HostStatus GodotHostResourceManager::shape(double height_scale_m, double base_he
     KernelHostInput input{};
     (void)put_value(input, GODOT_KEY_HEIGHT_SCALE, height_scale_m);
     (void)put_value(input, GODOT_KEY_BASE_HEIGHT, base_height_m);
+    // The material bands are the place's, not the relief button's: every shape request carries the bands of
+    // the start configuration, so a higher relief keeps the floodplain's grass (B1052)
+    (void)put_value(input, GODOT_KEY_SAND_MAX, config_.ground.sand_max_m);
+    (void)put_value(input, GODOT_KEY_GRASS_MAX, config_.ground.grass_max_m);
+    (void)put_value(input, GODOT_KEY_DIRT_MAX, config_.ground.dirt_max_m);
     return host_->submit(config_.elevation_port.c_str(), config_.op_shape.c_str(), &input);
 }
 

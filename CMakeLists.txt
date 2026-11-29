@@ -215,6 +215,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/cap/types.hpp       # the cap port key, the cap role and the cap node of a fruit body (usecase:101362 scale the organ templates, B0605)
     include/ase/adp/godot/cap/godot_plant_cap.hpp  # the cap template bound, scaled to the cap radius and drawn at the stem base (usecase:101362 scale the organ templates, B0605)
     include/ase/adp/godot/cap/godot_cap_scale.hpp  # cap_scale, cap_role_of, cap_species_of, cap_node_of without a Godot type (usecase:101362 scale the organ templates, B0605)
+    include/ase/adp/godot/shape/types.hpp     # the material band keys of the shape request on the elevation port (usecase:100364 host the engine embedded, B1052)
     include/ase/adp/godot/ground/types.hpp    # the tile edge and the no-place mark of the sight line over the ground (usecase:101650 show the river water, P0733)
     include/ase/adp/godot/ground/godot_ground_tops.hpp  # GroundTops and GroundSightLine without a Godot type (usecase:101650 show the river water, P0733)
     include/ase/adp/godot/lod/types.hpp       # the level port keys, the code step and the drawn parts of a plant (usecase:101657 grade plants by picture height, B0897)

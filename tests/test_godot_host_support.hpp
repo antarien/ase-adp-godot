@@ -229,6 +229,10 @@ inline VivariumStartConfig vivarium_config(std::string& bundle) {
     // The relief of the client's start configuration (config/vivarium_start.json, "ground"): a floodplain.
     config.ground.height_scale_m = 0.9;
     config.ground.base_height_m = 0.35;
+    // The material bands of the same floodplain: sand only in the bed of the brook, grass over the meadow (B1052)
+    config.ground.sand_max_m = -0.5;
+    config.ground.grass_max_m = 5.0;
+    config.ground.dirt_max_m = 8.0;
     // Four patches on the places 0 to 3, the set every case finds by place; place 3 on the forest floor,
     // so the ground travels through the port both ways. Each lies in the world - a lay request without a
     // centre and a positive half edge is refused by ase-pl-flora and places nothing
