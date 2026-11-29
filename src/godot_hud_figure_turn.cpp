@@ -142,4 +142,16 @@ bool FigureTurn::hit(const ::godot::Vector2& point) const {
     return false;
 }
 
+bool FigureTurn::place(::godot::Rect2& out) const {
+    if (points_.is_empty()) {
+        return false;
+    }
+    out = ::godot::Rect2(points_[0], ::godot::Vector2());
+    for (int64_t index = 1; index < points_.size(); ++index) {
+        out = out.expand(points_[index]);
+    }
+    out = out.grow(static_cast<float>(hit_));
+    return true;
+}
+
 }  // namespace ase::adp::godot

@@ -53,6 +53,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 
 #include <cstdint>
@@ -81,6 +82,10 @@ public:
     /** The share ring `which` (GODOT_RSM_RING_*) shows now: the frame's while its port names an entry, else the last. */
     double shown(uint32_t which) const;
 
+    /** Appends each ring's square with its word as last drawn, under the frame of the top band: static parts a world
+     *  sign never covers (EXT_2 row 511); nothing before the first draw. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
 private:
     /** Ring `which` at its centre with its share, its per cent and its word; false with the reason. */
     bool ring(UiPen& canvas, const ::godot::Transform2D& frame, uint32_t which, const UiTextPlace& text,
@@ -105,6 +110,7 @@ private:
     std::vector<UiTextBlock> words_;    // the word of each ring, by GODOT_RSM_RING_*
     std::vector<UiTextBlock> values_;   // the per cent of each ring, by GODOT_RSM_RING_*
     std::vector<double> held_;          // the share of each ring drawn last, by GODOT_RSM_RING_*
+    std::vector<::godot::Rect2> drawn_; // each ring's square joined with its word as last drawn, by GODOT_RSM_RING_*
 };
 
 }  // namespace ase::adp::godot

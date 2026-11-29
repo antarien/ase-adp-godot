@@ -63,6 +63,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -88,6 +89,10 @@ public:
 
     /** Draws the shown states under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) const;
+
+    /** Appends the square of every state place() laid this frame, dot or pulse and glyph: static parts of the rail a
+     *  world sign never covers (EXT_2 row 511). */
+    void places(std::vector<::godot::Rect2>& out) const;
 
 private:
     /** One state's look, bound from hud_rail_state_<name>_*, and whether this frame shows it. */

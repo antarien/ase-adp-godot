@@ -94,6 +94,52 @@ void stroke_placed(UiPen& canvas, const ::godot::Transform2D& frame, const std::
     }
 }
 
+/**
+ * Fills the lower `share` (0 to 1) of every closed outline, written for k = 1 about the origin and scaled by `size`
+ * about `centre`, in `ink`: the outline cut by the level line at that height of its own span (one pass of
+ * Sutherland-Hodgman against the half-plane below it). The drop is convex, so the kept part stays one polygon.
+ */
+void fill_share(UiPen& canvas, const std::vector<UiSvgOutline>& outlines, const ::godot::Vector2& centre, double size,
+                double share, const ::godot::Color& ink) {
+    if (!(share > 0.0)) {
+        return;
+    }
+    const float scale = static_cast<float>(size);
+    const float part = static_cast<float>(share > 1.0 ? 1.0 : share);
+    for (const UiSvgOutline& outline : outlines) {
+        const int64_t count = outline.points.size();
+        if (!outline.closed || count < 3) {
+            continue;
+        }
+        ::godot::PackedVector2Array placed;
+        float top = centre.y + outline.points[0].y * scale;
+        float bottom = top;
+        for (int64_t index = 0; index < count; ++index) {
+            const ::godot::Vector2 point = centre + outline.points[index] * scale;
+            placed.push_back(point);
+            top = point.y < top ? point.y : top;
+            bottom = point.y > bottom ? point.y : bottom;
+        }
+        const float cut = bottom - (bottom - top) * part;
+        ::godot::PackedVector2Array kept;
+        for (int64_t index = 0; index < count; ++index) {
+            const ::godot::Vector2 from = placed[index];
+            const ::godot::Vector2 to = placed[(index + 1) % count];
+            const bool from_in = from.y >= cut;
+            const bool to_in = to.y >= cut;
+            if (from_in) {
+                kept.push_back(from);
+            }
+            if (from_in != to_in) {
+                kept.push_back(from + (to - from) * ((cut - from.y) / (to.y - from.y)));
+            }
+        }
+        if (kept.size() >= 3) {
+            canvas.draw_colored_polygon(kept, ink);
+        }
+    }
+}
+
 }  // namespace
 
 bool SurvivalWaterMark::bind(const UiTheme& theme, std::string& failed) {
@@ -156,7 +202,12 @@ void SurvivalWaterMark::draw(UiPen& canvas, const ::godot::Transform2D& frame, d
             const ::godot::Color calm = place.hued ? ::godot::Color::from_hsv(static_cast<float>(place.turn),
                                                                                water_.get_s(), water_.get_v(), water_.a)
                                                    : faint_;
-            stroke_placed(canvas, frame, drop_, centre, drop_size_, calm, drop_line_);
+            // EXT_2 13f (Jan 27.11. 19:11): how much of the water's grade the figure sees follows its skill and is never
+            // shown by itself, so the drop stands empty, half or full: its lower share `known` filled in the water's
+            // hue, its outline in that hue once anything is known and in --hud3 while nothing is.
+            canvas.draw_set_transform_matrix(frame);
+            fill_share(canvas, drop_, centre, drop_size_, place.known, calm);
+            stroke_placed(canvas, frame, drop_, centre, drop_size_, place.known > 0.0 ? calm : faint_, drop_line_);
             continue;
         }
 

@@ -86,6 +86,7 @@ bool SkillRings::bind(const UiTheme& theme, std::string& failed) {
     words_.assign(GODOT_RSM_RINGS, UiTextBlock());
     values_.assign(GODOT_RSM_RINGS, UiTextBlock());
     held_.assign(GODOT_RSM_RINGS, 0.0);
+    drawn_.assign(GODOT_RSM_RINGS, ::godot::Rect2());
     const char* keys[GODOT_RSM_RINGS] = {"skill_ring.dcd", "skill_ring.acd"};
     for (uint32_t which = 0; which < GODOT_RSM_RINGS; ++which) {
         std::vector<HudRun> runs;
@@ -169,7 +170,24 @@ bool SkillRings::ring(UiPen& canvas, const ::godot::Transform2D& frame, uint32_t
     word.size = word_size_;
     word.anchor = GODOT_TEXT_ANCHOR_END;
     words_[which].draw(canvas, frame, word);
+
+    // the place it took: the ring's square at its stroke, joined with the word's box up to its baseline
+    const double reach = r_ + line_ * 0.5;
+    const ::godot::Rect2 square(static_cast<float>(x_ - reach), static_cast<float>(centre_y - reach),
+                                static_cast<float>(reach * 2.0), static_cast<float>(reach * 2.0));
+    const double wide = words_[which].width(canvas, frame, word_size_);
+    const ::godot::Rect2 box(static_cast<float>(x_ + word_dx_ - wide), static_cast<float>(centre_y + word_dy_ - word_size_),
+                             static_cast<float>(wide), static_cast<float>(word_size_));
+    drawn_[which] = square.merge(box);
     return true;
+}
+
+void SkillRings::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& place : drawn_) {
+        if (place.has_area()) {
+            out.push_back(place);
+        }
+    }
 }
 
 }  // namespace ase::adp::godot

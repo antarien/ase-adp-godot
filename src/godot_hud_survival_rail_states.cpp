@@ -185,6 +185,21 @@ void SurvivalRailStates::place(const UiEdgeRail& rail, std::vector<UiEdgeRailPea
     }
 }
 
+void SurvivalRailStates::places(std::vector<::godot::Rect2>& out) const {
+    // each shown state: its dot (or the pulse ring of an alert) on the rail's column and its glyph beside it
+    for (const State* walked : {&poison_, &bleed_, &emaciated_, &rested_}) {
+        if (!walked->shown) {
+            continue;
+        }
+        const double dot = walked->alert ? ase::math::max(radius_, pulse_radius_) : radius_;
+        const double reach = ase::math::max(dot, glyph_size_);
+        const double left = x_ - dot;
+        const double right = ase::math::max(x_ + dot, glyph_x_ + glyph_size_);
+        out.push_back(::godot::Rect2(static_cast<float>(left), static_cast<float>(walked->at - reach),
+                                     static_cast<float>(right - left), static_cast<float>(reach * 2.0)));
+    }
+}
+
 void SurvivalRailStates::stroke(UiPen& canvas, const ::godot::Transform2D& frame,
                                 const std::vector<UiSvgOutline>& outlines, const ::godot::Vector2& centre, double size,
                                 const ::godot::Color& color, double width) const {

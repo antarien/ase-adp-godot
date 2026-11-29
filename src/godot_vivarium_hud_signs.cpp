@@ -19,8 +19,8 @@
  * @layer       5 (Adapter)
  * @design      DSGN_024
  * @category    ecs/module
- * @usecase     usecase:100370 - wilt from drought
- * @actor       Hänge-Birke (Betula pendula)
+ * @usecase     usecase:101440 - grow the interface with skills
+ * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0461 (the state fields of each sign case), N0449 (the weather signatures), N0454, N0462, N0460,
  *              N0457 (the marks of the tools: soil_not_full, branch_uncut, season_saltatrix, tap_open), carrier N0448
  * @created     2026-11-10
@@ -160,6 +160,27 @@ void VivariumView::bridge_signs(HudGameState& game, SignMarkerFrame& signs, cons
     signs.stars_placed = sky.known && brightest_star(sky, field, hud_state_.hud_anchor_, surface, signs.stars);
     signs.fog_placed = sky.known && fog_swath(sky, eye, hud_state_.hud_anchor_, surface, signs.fog);
     VivariumHudPlaces::static_places(hud_state_.hud_, signs.taken);
+    // the figure's controls the view draws over the HUD (draw_figure_hud): cam.mode in every camera, the zoom rail
+    // while the player camera shows and its distance was drawn
+    const VivariumFigureControls& controls = figure_state_.figure_controls_;
+    signs.taken.push_back(controls.cam_switch.place());
+    if (figure_state_.figure_view_shown_ && controls.camera_drawn) {
+        signs.taken.push_back(controls.zoom.place());
+    }
+    // in the player camera the resting stick (its ring and the word under it) and the turn arc fig.turn, which stays
+    // visible at rest (Jan); the arc's box as last laid about the figure
+    if (figure_state_.figure_view_shown_ && controls.led_known) {
+        const float reach = static_cast<float>(controls.stick_radius);
+        const float half = static_cast<float>(controls.rest_word_width * 0.5);
+        const float wide = reach > half ? reach : half;
+        const float foot = static_cast<float>(controls.rest_label_dy);
+        signs.taken.push_back(::godot::Rect2(controls.stick_rest.x - wide, controls.stick_rest.y - reach, wide * 2.0f,
+                                             (foot > reach ? foot : reach) + reach));
+        ::godot::Rect2 arc;
+        if (controls.turn.place(arc)) {
+            signs.taken.push_back(arc);
+        }
+    }
 
     const bool dead = patch != nullptr && patch->dead;
     // The stage marks of the patch record against ase-plant's stage codes (usecase:101635, D2455): a stand stands

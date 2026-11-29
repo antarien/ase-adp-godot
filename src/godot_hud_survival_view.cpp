@@ -99,4 +99,8 @@ void SurvivalView::body_places(std::vector<::godot::Rect2>& out) const {
     }
 }
 
+void SurvivalView::state_places(std::vector<::godot::Rect2>& out) const {
+    states_.places(out);
+}
+
 }  // namespace ase::adp::godot

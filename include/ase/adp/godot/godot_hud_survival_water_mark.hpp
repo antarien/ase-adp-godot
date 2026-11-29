@@ -74,6 +74,7 @@ struct SurvivalWaterPlace {
     ::godot::Vector2 centre;  // the mark's centre in mockup units, projected this frame
     bool hued = false;        // the nearest current cell answered a hue on water.quality.v1
     double turn = 0.0;        // that hue over a turn of the colour circle (curr_hue_deg / GODOT_WATER_HUE_TURN_DEG)
+    double known = 0.0;       // the share of the water's grade the figure recognizes by its skill, 0 empty to 1 full (EXT_2 13f, N0639)
 };
 
 /** The places of the water marks of this frame, written by the water bridge. */

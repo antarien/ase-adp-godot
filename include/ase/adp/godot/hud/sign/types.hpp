@@ -15,8 +15,8 @@
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_024
- * @usecase     usecase:100370 - wilt from drought
- * @actor       Hänge-Birke (Betula pendula)
+ * @usecase     usecase:101440 - grow the interface with skills
+ * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-25
  * @modified    2026-11-25
  * @version     00.00.21.00021 [init]

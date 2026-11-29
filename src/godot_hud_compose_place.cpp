@@ -311,6 +311,10 @@ void VivariumHudPlaces::static_places(const VivariumHud& hud, std::vector<::godo
     band_place(hud, sky, hidden);
     if (!hidden) {
         out.push_back(sky);
+        // the debug switch stands on the top band beside the band's sky place, as hit() asks it there
+        ::godot::Rect2 debug = hud.band_.debug_switch();
+        debug.position.y += static_cast<float>(hud.cover_.head);
+        out.push_back(debug);
     }
     ::godot::Rect2 arc;
     ::godot::Rect2 needle;
@@ -319,12 +323,23 @@ void VivariumHudPlaces::static_places(const VivariumHud& hud, std::vector<::godo
         out.push_back(arc);
         out.push_back(needle);
     }
+    // the skill rings DCD and ACD with their words on the top band, in every mode that names the layer skill
+    if (hud.shows(VivariumHud::LAYER_SKILL)) {
+        std::vector<::godot::Rect2> rings;
+        hud.rings_.places(rings);
+        for (::godot::Rect2& ring : rings) {
+            ring.position.y += static_cast<float>(hud.cover_.head);
+            out.push_back(ring);
+        }
+    }
     if (hud.shows(VivariumHud::LAYER_RAIL)) {
         ::godot::Rect2 sign;
         for (size_t index = 0; hud.rail_.sign_place(index, sign); ++index) {
             out.push_back(sign);
         }
         out.push_back(hud.rail_.system_place());
+        // the states of the body under the signs (U02), placed by the rail's pearl chain this frame
+        hud.survival_.state_places(out);
     }
     if (hud.shows(VivariumHud::LAYER_BODY)) {
         hud.survival_.body_places(out);
@@ -339,6 +354,23 @@ void VivariumHudPlaces::static_places(const VivariumHud& hud, std::vector<::godo
     }
     if (!hand_hidden) {
         out.push_back(hand.box);
+    }
+    // the belt's holsters stand on the bottom band while the slots show, held or empty, as hit() asks them there
+    if (hud.shows(VivariumHud::LAYER_INVENTORY) && hud.bars_.band() != GODOT_RSM_BAND_BARS) {
+        std::vector<std::pair<std::string, ::godot::Rect2>> holsters;
+        hud.belt_.holster_places(holsters);
+        for (std::pair<std::string, ::godot::Rect2>& holster : holsters) {
+            holster.second.position.y += static_cast<float>(hud.cover_.hand);
+            out.push_back(holster.second);
+        }
+    }
+    // the band switch in the gap of the dividers over the hand, while there is a bar to turn to
+    ::godot::Rect2 band_switch;
+    bool switch_hidden = true;
+    uint32_t band_shows = 0;
+    band_place(hud, band_switch, switch_hidden, band_shows);
+    if (!switch_hidden) {
+        out.push_back(band_switch);
     }
     std::vector<ActivityBarPlace> bars;
     bars_places(hud, bars);

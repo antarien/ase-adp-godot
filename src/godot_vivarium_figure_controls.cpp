@@ -245,6 +245,7 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
             text.color = controls.stick_rest_word;
             text.opacity = controls.rest_alpha;
             controls.stick_word.draw(pen, hud_state_.hud_frame_, text);
+            controls.rest_word_width = controls.stick_word.width(pen, hud_state_.hud_frame_, controls.rest_label_size);
         }
     }
 

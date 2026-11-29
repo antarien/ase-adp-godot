@@ -48,6 +48,7 @@
 
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
@@ -76,6 +77,9 @@ public:
 
     /** True when `point` (in the mockup's units) lies within the hit distance of a point of the arc. */
     bool hit(const ::godot::Vector2& point) const;
+
+    /** The box of the arc as last laid, widened by the hit distance, mockup units; false while nothing is laid. */
+    bool place(::godot::Rect2& out) const;
 
     /** The radians the figure turns per mockup unit a finger draws sideways on the arc. */
     double yaw_per_unit() const { return yaw_per_unit_; }

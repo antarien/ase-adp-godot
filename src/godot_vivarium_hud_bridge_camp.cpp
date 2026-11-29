@@ -262,7 +262,11 @@ void VivariumView::bridge_water(SurvivalWaterFrame& water) {
     // THE GRADE OF THE WATER (N0639): whether that water is fit to drink follows from the effect of rot in drunk
     // water on the body, which ase-metabolism does not compute (CAUSA_ASE_SIGNATURE, same section), so the fill
     // after the figure's skill has no grade to show and the gap stays logged with the key it waits for.
-    open_gap(SurvivalWaterFrame::GAP_GRADE, "metabolism grade of drunk water (rot, bloom, salt of water.quality.v1)");
+    // THE SHARE THE FIGURE RECOGNIZES (EXT_2 13f): how much of that grade the seat's figure sees follows its skill and
+    // is never shown by itself; no owner yet lays that share per figure, so every mark stands empty (known 0, nothing
+    // recognized) under the same gap, never filled by a number of the view.
+    open_gap(SurvivalWaterFrame::GAP_GRADE, "metabolism grade of drunk water (rot, bloom, salt of water.quality.v1); "
+                                            "skill share of that grade the figure recognizes, 0 to 1 per figure");
     std::vector<const VivariumCurrentView*> answered;
     for (const VivariumCurrentView& cell : resources_.get_currents()) {
         if (std::isfinite(cell.hue_deg) && std::isfinite(cell.x) && std::isfinite(cell.z)) {
