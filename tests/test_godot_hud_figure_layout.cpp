@@ -392,3 +392,54 @@ TEST_CASE("EXT_2 row 127: the weather signs stand at what they name in the world
     CHECK(star_dx >= radius);        // beside the brightest star
     CHECK(-fog_dy >= radius);        // above the swath, the way the fog rises
 }
+
+TEST_CASE("EXT_2 row 15: the resting words fade after 3 s, a cross rests on the orbit half, the fire flag keeps 16 lg") {
+    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const auto text = [&adapter](const char* relative) {
+        return ase::fileio::read_text(ase::fileio::path_join(adapter, relative));
+    };
+    const auto holds = [](const std::string& source, const char* needle) {
+        return source.find(needle) != std::string::npos;
+    };
+    const std::string theme = theme_text();
+    bool found = false;
+    CHECK(token(theme, "hud-figure-rest-word-hold-ms", found) == doctest::Approx(3000.0));  // Jan: after 3 s
+    REQUIRE(found);
+    CHECK(token(theme, "hud-figure-rest-word-fade-ms", found) > 0.0);
+    CHECK(found);
+    CHECK(token(theme, "hud-figure-flag-keep", found) * 2.0 == doctest::Approx(16.0));  // 1 u = 2 lg
+    CHECK(found);
+    // the cross stands in the right half where the resting stick stands in the left one, and inside that half
+    const double stick_x = token(theme, "hud-figure-stick-rest-x", found) - token(theme, "hud-figure-stick-zone-x", found);
+    const double zone_x = token(theme, "hud-figure-orbit-zone-x", found);
+    const double zone_w = token(theme, "hud-figure-orbit-zone-w", found);
+    const double cross_x = token(theme, "hud-figure-orbit-rest-x", found);
+    CHECK(found);
+    CHECK(cross_x - zone_x == doctest::Approx(stick_x));
+    CHECK(token(theme, "hud-figure-orbit-rest-y", found) == doctest::Approx(token(theme, "hud-figure-stick-rest-y", found)));
+    const double gap = token(theme, "hud-figure-orbit-cross-gap", found);
+    const double reach = token(theme, "hud-figure-orbit-cross-reach", found);
+    CHECK(found);
+    CHECK(gap < reach);
+    CHECK(cross_x - reach >= zone_x);
+    CHECK(cross_x + reach <= zone_x + zone_w);
+    // the cross's word stands in all three languages of the hud namespace
+    for (const char* language : {"pt-br", "en", "de"}) {
+        const std::string words =
+            text((std::string("../../clients/sha-client-web/sha-web-translations/hud/") + language + ".yaml").c_str());
+        CHECK_MESSAGE(holds(words, "figure.orbit_rest: \""), language);
+    }
+    // the draw: words only while they fade in, cross at rest, ring and knob under the right thumb; the flag moves back
+    const std::string controls = text("src/godot_vivarium_figure_controls.cpp");
+    CHECK(holds(controls, "if (word_share > 0.0) {"));
+    CHECK(holds(controls, "text.opacity = controls.rest_alpha * word_share;"));
+    CHECK(holds(controls, "if (controls.orbit_finger != VivariumFigureControls::NO_FINGER) {"));
+    CHECK(holds(controls, "append_circle(ring, controls.orbit_origin, controls.stick_radius);"));
+    const std::string input = text("src/godot_vivarium_figure_input.cpp");
+    CHECK(holds(input, "controls.orbit_origin = point;"));
+    // a tap on a pictogram counts before the stick: a press over a HUD block in the left half never takes the stick
+    CHECK(holds(input, "hud_live() && !worldly(hud_state_.hud_.hit(point, hud_state_.hud_now_))) {"));
+    CHECK(holds(input, "const bool world = worldly(over);"));
+    CHECK(holds(text("src/godot_hud_survival_fire_card.cpp"), "keep_clear(flag_.fit(ex, dir, run)"));
+    CHECK(holds(text("src/godot_vivarium_hud.cpp"), ".grow(static_cast<float>(held.flag_keep))"));
+}

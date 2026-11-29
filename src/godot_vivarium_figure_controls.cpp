@@ -107,6 +107,7 @@ bool VivariumView::load_figure_hud(const UiTheme& theme) {
              {"hud_figure_orbit_rest_x", &orbit_rest[0]},    {"hud_figure_orbit_rest_y", &orbit_rest[1]},
              {"hud_figure_orbit_cross_gap", &controls.cross_gap},
              {"hud_figure_orbit_cross_reach", &controls.cross_reach},
+             {"hud_figure_flag_keep", &controls.flag_keep},
              {"hud_figure_orbit_yaw_per_unit", &controls.orbit_yaw_per_unit},
              {"hud_figure_keys_walk_share", &controls.walk_share},
              {"hud_figure_keys_run_share", &controls.run_share},
@@ -147,6 +148,9 @@ bool VivariumView::load_figure_hud(const UiTheme& theme) {
     controls.rest_word_fade_s = word_ms[1] / GODOT_MS_PER_SECOND;
     if (!(controls.cross_gap >= 0.0) || !(controls.cross_reach > controls.cross_gap)) {
         return fail_config("hud_figure_orbit_cross_reach");  // a cross whose strokes end before they begin draws nothing
+    }
+    if (!(controls.flag_keep > 0.0)) {
+        return fail_config("hud_figure_flag_keep");  // a flag without a distance could touch the stick
     }
     controls.orbit_rest = ::godot::Vector2(static_cast<float>(orbit_rest[0]), static_cast<float>(orbit_rest[1]));
     controls.stick_zone = ::godot::Rect2(static_cast<float>(zone[0]), static_cast<float>(zone[1]),

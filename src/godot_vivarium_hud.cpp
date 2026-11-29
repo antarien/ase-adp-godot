@@ -294,6 +294,15 @@ bool VivariumView::fill_hud(std::string& failed) {
     // The camp fire for the card FOGUEIRA from ingle.fire.v1; without a record the bridge writes the mockup's camp
     // fire under its gap (B0657, bridge_fire).
     bridge_fire(hud_state_.hud_now_.fire);
+    // EXT_2 row 15: in the player camera the card keeps hud_figure_flag_keep (16 lg) off the resting stick's ring
+    const VivariumFigureControls& held = figure_state_.figure_controls_;
+    const float stick_reach = static_cast<float>(held.stick_radius);
+    hud_state_.hud_now_.fire.keep =
+        figure_state_.figure_view_shown_
+            ? ::godot::Rect2(held.stick_rest.x - stick_reach, held.stick_rest.y - stick_reach, stick_reach * 2.0f,
+                             stick_reach * 2.0f)
+                  .grow(static_cast<float>(held.flag_keep))
+            : ::godot::Rect2();
     // The figure's rest for the rest card: survival.rest.v1 lays is_resting and sleeping of the seat's figure; while
     // no record carries them the bridge writes the mockup's resting figure (N0530, N0555, bridge_rest).
     bridge_rest(hud_state_.hud_now_.rest);

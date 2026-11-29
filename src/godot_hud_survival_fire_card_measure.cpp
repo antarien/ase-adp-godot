@@ -65,4 +65,18 @@ double SurvivalFireCard::depth() const {
     return ::ase::math::max(low, log_dy_ + row_word_dy_);
 }
 
+double SurvivalFireCard::keep_clear(double column, double dir, double run, double top, double bottom) const {
+    // EXT_2 row 15 (Jan 27.11. 20:30): the flag of the fire keeps 16 lg off the resting stick; keep_ is the stick's
+    // place already grown by that distance, so a bar whose far end reaches into it moves back towards its fire
+    if (!keep_.has_area() || bottom < static_cast<double>(keep_.position.y) ||
+        top > static_cast<double>(keep_.get_end().y)) {
+        return column;  // the card stands above or below the stick
+    }
+    const double near_edge = static_cast<double>(dir < 0.0 ? keep_.get_end().x : keep_.position.x);
+    if ((column + dir * run - near_edge) * dir <= 0.0) {
+        return column;  // the bar ends before the stick's place
+    }
+    return flag_.fit(near_edge - dir * run, dir, run);
+}
+
 }  // namespace ase::adp::godot

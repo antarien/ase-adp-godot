@@ -96,6 +96,7 @@ struct SurvivalFireFrame {
     bool placed = false;     // the fire's fuel body (HUB_FIRE_CELL_BODY on ingle.body.v1) was projected this frame (EXT_2 row 16)
     ::godot::Vector2 fire;   // that projected place in mockup units: the card hangs on it and moves with it
     bool opened = false;     // EXT_2 row 16: a tap on the fire opened the card; without it nothing of the card shows
+    ::godot::Rect2 keep;     // EXT_2 row 15: the HUD place the card keeps clear of, the resting stick grown by 16 lg (no area: none)
     static constexpr const char* GAP_LEFT = "E0257";   // the bridge gap while the host offers no ingle.left.v1 (IngleHostLeftExptSystem lays ash_kg and burn_left)
 };
 
@@ -159,6 +160,13 @@ private:
     /** How far below the elbow's baseline the card reaches: the stages, the log and the row under it (R2.5). */
     double depth() const;
 
+    /**
+     * The column of a bar of `run` towards `dir` from `column` whose card spans `top` to `bottom`, moved back towards
+     * its fire until the bar's far end stands at the edge of keep_ (EXT_2 row 15, 16 lg off the resting stick), then
+     * into the world region again; `column` itself while the card stands beside or above keep_ or keep_ has no area.
+     */
+    double keep_clear(double column, double dir, double run, double top, double bottom) const;
+
     const UiTheme* theme_ = nullptr;
     UiLeaderLine line_;                 // the leader; the line width hud_line
     UiFlag flag_;                       // hud_flag_*: the run of the bar, the side, and the region it stays in (R2)
@@ -183,6 +191,7 @@ private:
     ::godot::Color ground_;             // DOMAIN_GROUND: the fuel's fill
     ::godot::Color flow_;               // DOMAIN_FLOW: the air
     ::godot::Color alert_;              // DOMAIN_ALERT: the smoke of toxic air
+    ::godot::Rect2 keep_;               // SurvivalFireFrame::keep as set() last took it
     double anchor_y_ = 0.0;             // hud_survival_fire_anchor_y: the mockup's fire, the origin of the bar's height
     double elbow_y_ = 0.0;              // hud_survival_fire_elbow_y: the baseline ey
     double title_dy_ = 0.0;             // hud_survival_fire_title_dy

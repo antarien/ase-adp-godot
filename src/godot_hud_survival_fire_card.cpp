@@ -237,6 +237,7 @@ bool SurvivalFireCard::set(const SurvivalFireFrame& fire, std::string& failed) {
     shown_ = fire.shown;
     // EXT_2 row 16: the card stands only where its fire was projected this frame.
     placed_ = fire.placed;
+    keep_ = fire.keep;  // EXT_2 row 15: the resting stick's place the card keeps 16 lg clear of
     // EXT_2 row 16: and only after a tap on the fire; otherwise nothing of the card is visible.
     opened_ = fire.opened;
     fire_ = fire.fire;
@@ -358,7 +359,7 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     const double run = flag_.run(widest(canvas, frame));
     const double ey = elbow_y + flag_.lift(elbow_y + title_dy_ - title_size_, elbow_y + depth());
     const double ex = flag_.bend(fx, fy, ey, dir);
-    const double column = flag_.fit(ex, dir, run);
+    const double column = keep_clear(flag_.fit(ex, dir, run), dir, run, ey + title_dy_ - title_size_, ey + depth());
     double bx = 0.0;
     [[maybe_unused]] double edge = 0.0;
     flag_.box(column, dir, run, bx, edge);

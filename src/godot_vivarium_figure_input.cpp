@@ -86,6 +86,15 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
     if (!controls.led_known) {
         return false;
     }
+    // Where the HUD hit lands in the world itself (ground, tree, trunk, a place on the ground that is no row of the
+    // rack list) or on nothing; any other hit is a block the HUD draws above the world (B0368, B0790, EXT_2 row 15).
+    const auto worldly = [this](const VivariumHudHit& over) {
+        const VivariumHudThing* held = over.key.empty() ? nullptr : hud_state_.hud_.thing(over.key, hud_state_.hud_now_);
+        const bool racked = held != nullptr && held->rack;
+        return over.act == nullptr || over.act == VivariumHud::ACT_GROUND || over.act == VivariumHud::ACT_TREE ||
+               over.act == VivariumHud::ACT_TRUNK ||
+               (over.from != nullptr && std::string(over.from) == GODOT_HUD_PLACE_GROUND && !racked);
+    };
     // One finger per touch index; the left mouse button is a finger of its own unless Godot already hands it on as
     // touch index 0, which would answer the same press twice.
     const ::godot::Input* input = ::godot::Input::get_singleton();
@@ -234,11 +243,7 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
         // list above the world, and the tap stays the HUD's, so the row's tap reaches tap_item (B0790).
         if (hud_live()) {
             const VivariumHudHit over = hud_state_.hud_.hit(point, hud_state_.hud_now_);
-            const VivariumHudThing* held = over.key.empty() ? nullptr : hud_state_.hud_.thing(over.key, hud_state_.hud_now_);
-            const bool racked = held != nullptr && held->rack;
-            const bool world = over.act == nullptr || over.act == VivariumHud::ACT_GROUND ||
-                               over.act == VivariumHud::ACT_TREE || over.act == VivariumHud::ACT_TRUNK ||
-                               (over.from != nullptr && std::string(over.from) == GODOT_HUD_PLACE_GROUND && !racked);
+            const bool world = worldly(over);
             // EXT_2 REST CARD: a press this function took never reached hud_input, where the rest pictogram toggles
             // its flag; the tap that ends it on the pictogram toggles it here, a press the HUD saw never twice.
             if (taken && figure_state_.figure_view_shown_ && over.act != nullptr &&
@@ -317,6 +322,12 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
         controls.turn_finger = finger;
         controls.turn_last_x = point.x;
         return true;
+    }
+    if (controls.stick_finger == VivariumFigureControls::NO_FINGER && controls.stick_zone.has_point(point) &&
+        hud_live() && !worldly(hud_state_.hud_.hit(point, hud_state_.hud_now_))) {
+        // EXT_2 row 15 (Jan 27.11. 20:30): a tap on a pictogram counts before the stick; the press over a block the HUD
+        // draws above the world goes to the HUD, as every press of the fixed view does, and only the tap goes on
+        return false;
     }
     if (controls.stick_finger == VivariumFigureControls::NO_FINGER && controls.stick_zone.has_point(point)) {
         if (!controls.led_self) {

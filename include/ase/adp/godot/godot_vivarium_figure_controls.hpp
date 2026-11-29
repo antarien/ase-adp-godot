@@ -87,6 +87,7 @@ struct VivariumFigureControls {
     double cross_gap = 0.0;                      // hud_figure_orbit_cross_gap: from the centre to each stroke's inner end
     double cross_reach = 0.0;                    // hud_figure_orbit_cross_reach: from the centre to each stroke's outer end
     double orbit_word_width = 0.0;               // the resting cross's word advance as last drawn (0: not drawn)
+    double flag_keep = 0.0;                      // hud_figure_flag_keep: a flag of the world keeps this off the resting stick
     double orbit_yaw_per_unit = 0.0;             // hud_figure_orbit_yaw_per_unit: radians per mockup unit dragged
     double walk_share = 0.0;                     // hud_figure_keys_walk_share: the deflection of full walking pace
     double run_share = 0.0;                      // hud_figure_keys_run_share: the deflection from which the figure runs
