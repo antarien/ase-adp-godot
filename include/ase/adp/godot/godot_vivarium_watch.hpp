@@ -51,6 +51,8 @@ struct VivariumMeasurement {
     uint64_t              last_usec = 0;        // Time::get_ticks_usec of the previous frame, 0 = none
     std::vector<uint32_t> host_usec;            // per recorded frame: advance + snapshots
     std::vector<uint32_t> frame_usec;           // per recorded frame: the interval since the previous frame
+    std::vector<uint32_t> render_cpu_usec;      // per recorded frame: the viewport's measured render time on the CPU
+    std::vector<uint32_t> render_gpu_usec;      // per recorded frame: the viewport's measured render time on the GPU
     uint64_t              pss_start_kib = 0;    // PSS when the recording began
     bool                  pss_start_read = false;
     uint32_t              returned = 0;        // returns from the background that fell into the recording

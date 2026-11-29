@@ -31,7 +31,11 @@
 #include <ase/adp/godot/hud/log/types.hpp>
 #include <ase/adp/godot/port/types.hpp>
 
+#include <ase/adp/godot/scene/types.hpp>
+
 #include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/rendering_server.hpp>
+#include <godot_cpp/classes/viewport.hpp>
 
 #include <algorithm>
 #include <cstddef>
@@ -69,6 +73,12 @@ uint32_t sample_of(uint64_t usec) {
     return usec > UINT32_MAX ? UINT32_MAX : static_cast<uint32_t>(usec);
 }
 
+/** A render time Godot reports in milliseconds as a microsecond sample; a negative or no number counts as 0. */
+uint32_t sample_of_ms(double ms) {
+    const double usec = ms * (GODOT_USEC_PER_SECOND / GODOT_MS_PER_SECOND);
+    return usec > 0.0 ? sample_of(static_cast<uint64_t>(usec)) : 0u;
+}
+
 }  // namespace
 
 void VivariumView::run_self_test() {
@@ -101,6 +111,13 @@ void VivariumView::measure_frame(uint64_t frame_start_usec, uint64_t host_usec) 
         const auto reserved = static_cast<std::size_t>(modes_.measure_record_seconds * GODOT_MEASURE_FRAMES_RESERVED);
         measurement.host_usec.reserve(reserved);
         measurement.frame_usec.reserve(reserved);
+        measurement.render_cpu_usec.reserve(reserved);
+        measurement.render_gpu_usec.reserve(reserved);
+        // THE RENDER TIME IS PART OF THE RECORDING (B1079): the frame_rate line names it only on a change of its
+        // verdict, so at a constant rate under the floor a run reported 0.0 once and nothing after. The viewport
+        // measures only once asked; asked here, every recorded frame reads its own render time.
+        ::godot::RenderingServer::get_singleton()->viewport_set_measure_render_time(
+            node_->get_viewport()->get_viewport_rid(), true);
         measurement.pss_start_read = resources_.read_pss_kib(measurement.pss_start_kib);
         measurement.boots_at_start = host_boots_;
         note("measure begin warmup_s=" + ::godot::String::num(modes_.measure_warmup_seconds, GODOT_LOG_DECIMALS) +
@@ -111,6 +128,10 @@ void VivariumView::measure_frame(uint64_t frame_start_usec, uint64_t host_usec) 
     }
     measurement.host_usec.push_back(sample_of(host_usec));
     measurement.frame_usec.push_back(sample_of(interval));
+    ::godot::RenderingServer* render = ::godot::RenderingServer::get_singleton();
+    const ::godot::RID viewport = node_->get_viewport()->get_viewport_rid();
+    measurement.render_cpu_usec.push_back(sample_of_ms(render->viewport_get_measured_render_time_cpu(viewport)));
+    measurement.render_gpu_usec.push_back(sample_of_ms(render->viewport_get_measured_render_time_gpu(viewport)));
     measure_cycle();
     measurement.record_left -= seconds;
     if (measurement.record_left <= 0.0) {
@@ -197,6 +218,10 @@ void VivariumView::report_measurement() {
     note("measure frame_usec frames=" + ::godot::String::num_uint64(measurement.frame_usec.size()) + " " +
          series(measurement.frame_usec) + " fps=" + ::godot::String::num(fps, GODOT_LOG_DECIMALS) +
          " recorded_s=" + ::godot::String::num(recorded_seconds, GODOT_LOG_DECIMALS));
+    note("measure render_cpu_usec frames=" + ::godot::String::num_uint64(measurement.render_cpu_usec.size()) + " " +
+         series(measurement.render_cpu_usec));
+    note("measure render_gpu_usec frames=" + ::godot::String::num_uint64(measurement.render_gpu_usec.size()) + " " +
+         series(measurement.render_gpu_usec));
     note("measure end pss_kib_start=" +
          (measurement.pss_start_read ? ::godot::String::num_uint64(measurement.pss_start_kib) : ::godot::String("unknown")) +
          " pss_kib_end=" + (pss_end_read ? ::godot::String::num_uint64(pss_end_kib) : ::godot::String("unknown")) +
