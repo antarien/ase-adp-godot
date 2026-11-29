@@ -63,6 +63,7 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_ui_pen.cpp            # UiPen: every HUD shape laid in mockup units, rendered anew at the screen's pixels (usecase:101440, 06.3)
     src/godot_hud_ui_pen_cover.cpp      # pen_core, pen_feather: the core and feather by which every HUD stroke covers its width (usecase:101440, B0678)
     src/godot_hud_ui_pen_tally.cpp      # UiPen: the rectangle each layer drew, gathered for the debug view's overlap verdict (usecase:101440, EXT_2 U.0)
+    src/godot_hud_ui_ink.cpp            # hud_text_ink: the glyph ink of one line, the mark of a text or icon (usecase:101440, EXT_2 U.0, D2725)
     src/godot_hud_ui_stroke.cpp         # ui_stroke: a polyline with round joins and caps as one antialiased mesh in screen pixels (usecase:101440, B0678)
     src/godot_hud_ui_ring.cpp           # UiRing: ring, arc from start to end angle, stepped arc, pulse (usecase:101440, 06.3)
     src/godot_hud_ui_leader_line.cpp    # UiLeaderLine: polyline from anchor over knee to row, growing or dashed (usecase:101440, 06.3)

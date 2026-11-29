@@ -22,6 +22,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_icon.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
+#include <ase/adp/godot/godot_hud_ui_ink.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
@@ -79,11 +80,13 @@ void UiIcon::draw(UiPen& canvas, const ::godot::Vector2& centre, double size, co
     // own draw_string would multiply the size by the transform's scale and raster it a second time.
     const ::godot::Vector2 start(ase::math::round(centre.x - width * GODOT_HALF + offset_css_.x * share),
                                  ase::math::round(baseline + offset_css_.y * share));
-    // The glyph's drawn rectangle for the debug view's tally (EXT_2 U.0, T02): its advance from the pen start, the
-    // face's ascent above the baseline and descent below, in the units of the transform the pen holds.
-    const float rise = static_cast<float>(ascent_share_ * static_cast<double>(font_size));
-    const float fall = static_cast<float>(descent_share_ * static_cast<double>(font_size));
-    canvas.mark(::godot::Rect2(start.x, start.y - rise, width, rise + fall));
+    // The glyph's drawn rectangle for the debug view's tally (EXT_2 U.0, T02, D2725): the ink of its bitmap from the
+    // pen start, in the units of the transform the pen holds; the face's ascent and descent would mark the line box.
+    ::godot::Rect2 ink;
+    float advance = 0.0f;
+    if (hud_text_ink(font_, glyph_, font_size, start, ink, advance)) {
+        canvas.mark(ink);
+    }
     const ::godot::RID item = canvas.get_canvas_item();
     font_->draw_string(item, start,
                        glyph_, ::godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size, canvas.tinted(drawn),
