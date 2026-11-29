@@ -357,9 +357,9 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     const double dir = flag_.side(fx);
     const double elbow_y = fy + elbow_y_ - anchor_y_;
     const double run = flag_.run(widest(canvas, frame));
-    const double ey = elbow_y + flag_.lift(elbow_y + title_dy_ - title_size_, elbow_y + depth());
-    const double ex = flag_.bend(fx, fy, ey, dir);
-    const double column = keep_clear(flag_.fit(ex, dir, run), dir, run, ey + title_dy_ - title_size_, ey + depth());
+    double ey = 0.0;
+    double column = 0.0;
+    place(fx, fy, dir, run, elbow_y, ey, column);  // lifted, fitted and moved off the resting stick (EXT_2 row 15)
     double bx = 0.0;
     [[maybe_unused]] double edge = 0.0;
     flag_.box(column, dir, run, bx, edge);

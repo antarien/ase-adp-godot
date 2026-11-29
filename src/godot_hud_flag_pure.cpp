@@ -55,6 +55,34 @@ double flag_fit(double column, double dir, double run, double left, double right
     return ase::math::min(ase::math::max(column, left + run), right);
 }
 
+void flag_keep_clear(double dir, double run, double top, double bottom, double keep_left, double keep_top,
+                     double keep_right, double keep_bottom, double room_left, double room_top, double room_right,
+                     double room_bottom, double& column, double& dy) {
+    dy = 0.0;
+    const double start = dir > 0.0 ? column : column - run;  // the bar's left end, whichever side it opens to
+    const double end = start + run;
+    if (keep_right <= keep_left || keep_bottom <= keep_top || end <= keep_left || start >= keep_right ||
+        bottom <= keep_top || top >= keep_bottom) {
+        return;  // the flag stands beside, above or below keep, or keep has no area
+    }
+    const double before = keep_left - run;  // the bar's left end when it ends at keep's left edge
+    const double after = keep_right;        // the bar's left end when it starts at keep's right edge
+    const bool before_fits = before >= room_left;
+    const bool after_fits = after + run <= room_right;
+    if (before_fits || after_fits) {
+        const double place = !after_fits || (before_fits && start - before <= after - start) ? before : after;
+        column = dir > 0.0 ? place : place + run;
+        return;
+    }
+    const double up = keep_top - bottom;    // negative: the flag's bottom on keep's top edge
+    const double down = keep_bottom - top;  // positive: the flag's top on keep's bottom edge
+    const bool up_fits = top + up >= room_top;
+    const bool down_fits = bottom + down <= room_bottom;
+    if (up_fits || down_fits) {
+        dy = !down_fits || (up_fits && -up <= down) ? up : down;
+    }
+}
+
 double flag_lift(double top, double bottom, double room_top, double room_bottom) {
     if (top < room_top) {
         return room_top - top;

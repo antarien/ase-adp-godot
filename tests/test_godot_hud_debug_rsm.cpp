@@ -313,6 +313,9 @@ TEST_CASE("debug rsm: nothing of the console stands over the scene, every layer 
     CHECK(table_top >= view_end);
     CHECK(table_foot <= drawer_end);
     CHECK(body_y + 3.0 * token(theme, "hud-debug-line-step") <= drawer_end);  // the four status lines
+    // EXT_2 row 146: the raw status lines at 16 lg (1 u = 2 lg), the step never under the size
+    CHECK(token(theme, "hud-debug-line-size") * 2.0 == doctest::Approx(16.0));
+    CHECK(token(theme, "hud-debug-line-step") >= token(theme, "hud-debug-line-size"));
 
     // a band of the grid ends inside the frame; the places the rings QNT and TUC keep lie inside the drawer
     const double table_right = token(theme, "hud-debug-x") +

@@ -65,18 +65,24 @@ double SurvivalFireCard::depth() const {
     return ::ase::math::max(low, log_dy_ + row_word_dy_);
 }
 
-double SurvivalFireCard::keep_clear(double column, double dir, double run, double top, double bottom) const {
+void SurvivalFireCard::keep_clear(double dir, double run, double top, double bottom, double& column,
+                                  double& dy) const {
     // EXT_2 row 15 (Jan 27.11. 20:30): the flag of the fire keeps 16 lg off the resting stick; keep_ is the stick's
-    // place already grown by that distance, so a bar whose far end reaches into it moves back towards its fire
-    if (!keep_.has_area() || bottom < static_cast<double>(keep_.position.y) ||
-        top > static_cast<double>(keep_.get_end().y)) {
-        return column;  // the card stands above or below the stick
+    // place already grown by that distance, and flag_keep_clear moves an overlapping card to a free place of the
+    // world region beside, above or below it
+    flag_.clear(keep_, dir, run, top, bottom, column, dy);
+}
+
+void SurvivalFireCard::place(double fx, double fy, double dir, double run, double elbow_y, double& ey,
+                             double& column) const {
+    ey = elbow_y + flag_.lift(elbow_y + title_dy_ - title_size_, elbow_y + depth());
+    column = flag_.fit(flag_.bend(fx, fy, ey, dir), dir, run);
+    double shift = 0.0;
+    keep_clear(dir, run, ey + title_dy_ - title_size_, ey + depth(), column, shift);
+    if (shift != 0.0) {  // moved up or down off the stick: the bar starts at the bend of its new height
+        ey += shift;
+        column = flag_.fit(flag_.bend(fx, fy, ey, dir), dir, run);
     }
-    const double near_edge = static_cast<double>(dir < 0.0 ? keep_.get_end().x : keep_.position.x);
-    if ((column + dir * run - near_edge) * dir <= 0.0) {
-        return column;  // the bar ends before the stick's place
-    }
-    return flag_.fit(near_edge - dir * run, dir, run);
 }
 
 }  // namespace ase::adp::godot

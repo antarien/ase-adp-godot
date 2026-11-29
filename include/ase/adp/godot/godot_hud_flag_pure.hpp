@@ -62,6 +62,19 @@ double flag_side(double x, double left, double right);
 double flag_fit(double column, double dir, double run, double left, double right);
 
 /**
+ * The place of a flag that must not cover the place keep [keep_left, keep_right] x [keep_top, keep_bottom] (EXT_2
+ * row 15: the fire flag keeps 16 lg off the resting stick, keep already grown by that distance). The bar runs `run`
+ * from `column` towards `dir`, the flag spans `top` to `bottom`. A flag that does not overlap keep stays where it is
+ * (`column` unchanged, `dy` 0). An overlapping flag moves sideways to the nearer of the two free places beside keep
+ * that lie inside the region [room_left, room_right] (its bar ending at keep_left, or starting at keep_right); when
+ * neither side holds the bar, it moves up or down, the shorter way that stays inside [room_top, room_bottom], and
+ * `dy` says how far. Only a region too small for every one of the four keeps the flag where it stood.
+ */
+void flag_keep_clear(double dir, double run, double top, double bottom, double keep_left, double keep_top,
+                     double keep_right, double keep_bottom, double room_left, double room_top, double room_right,
+                     double room_bottom, double& column, double& dy);
+
+/**
  * How far a flag reaching from `top` down to `bottom` moves down (positive) or up (negative) so it never reaches
  * over the region's top edge `room_top` or bottom edge `room_bottom` (R2.5, R3); a flag taller than the region keeps
  * its top at the top edge.

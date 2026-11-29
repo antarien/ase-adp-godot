@@ -41,6 +41,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -63,6 +64,13 @@ public:
 
     /** The column of a bar of `run` towards `dir`, moved back from `column` so the bar never leaves the region. */
     double fit(double column, double dir, double run) const;
+
+    /**
+     * Moves a flag off the place `keep` inside the region (flag_keep_clear, EXT_2 row 15): sideways in `column` when a
+     * side beside keep holds the bar, else up or down by `dy`; a flag that does not overlap keep stays.
+     */
+    void clear(const ::godot::Rect2& keep, double dir, double run, double top, double bottom, double& column,
+               double& dy) const;
 
     /** How far a flag from `top` to `bottom` moves vertically so it stays between the region's top and bottom. */
     double lift(double top, double bottom) const;
