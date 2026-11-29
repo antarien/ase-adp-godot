@@ -28,6 +28,8 @@
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
 
+#include <ase/math/math.hpp>
+
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/rect2.hpp>
 
@@ -330,9 +332,21 @@ void SurvivalFireCard::draw_stage(UiPen& canvas, const ::godot::Transform2D& fra
 }
 
 void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) {
+    drawn_.clear();
     if (theme_ == nullptr || !shown_ || !placed_ || !opened_) {
         return;
     }
+    // every word keeps its box as drawn: its run from the anchor over the cap height above the baseline
+    const auto keep = [&](UiTextBlock& block, const UiTextPlace& place) {
+        const double wide = block.width(canvas, frame, place.size);
+        drawn_.push_back(::godot::Rect2(static_cast<float>(place.at.x - wide * place.anchor),
+                                        static_cast<float>(place.at.y - place.size), static_cast<float>(wide),
+                                        static_cast<float>(place.size)));
+    };
+    // every glyph keeps the square of its size about its centre
+    const auto square = [&](const ::godot::Vector2& centre, double size) {
+        drawn_.push_back(::godot::Rect2(centre - at(size, size), at(size + size, size + size)));
+    };
     // THE CARD HANGS ON THE FIRE IN THE WORLD (EXT_2 rows 16, 16a, Jan 27.11. 19:26): the mockup's anchor
     // (anchor_x, anchor_y) is the place of its camp fire, so every point of the card keeps its distance to that
     // anchor and the whole card moves with the projected fire; the leader still runs from the fire to the card in
@@ -350,6 +364,11 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     leader.push_back(at(elbow_x_ + shift_x, ey));
     leader.push_back(at(bx, ey));
     svg_polyline_round(canvas, frame, leader, faded(cut_, share), line_.width());
+    ::godot::Rect2 reach(leader[0], ::godot::Vector2());
+    for (const ::godot::Vector2& point : leader) {
+        reach = reach.expand(point);
+    }
+    drawn_.push_back(reach.grow(static_cast<float>(line_.width() * GODOT_HALF)));
 
     // T(bx, ey-8, 'FOGUEIRA · ' + STG[st.stage][1], {z: 10, col: DOM.cut})
     UiTextPlace title;
@@ -364,6 +383,7 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     title.still = still;
     title_.draw(canvas, frame, title);
     canvas.draw_set_transform_matrix(frame);
+    keep(title_, title);
 
     // STG.forEach((g, i) => GL[g[0]](bx+8+i*24, ey+16, 5.5, on ? DOM.cut : --hud3); on: C(x, ey+16, 9, {w: .6}))
     for (size_t index = 0; index < stages_.size(); ++index) {
@@ -371,6 +391,7 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
         const ::godot::Color tone = faded(on ? cut_ : faint_, share);
         const ::godot::Vector2 centre = at(bx + stage_dx_ + static_cast<double>(index) * stage_step_, ey + stage_dy_);
         draw_stage(canvas, frame, stages_[index], centre, stage_size_, tone);
+        square(centre, ase::math::max(stage_size_, ring_radius_ + ring_line_ * GODOT_HALF));
         if (on) {
             canvas.draw_circle(centre, static_cast<float>(ring_radius_), tone, false, static_cast<float>(ring_line_));
         }
@@ -380,6 +401,7 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     // height=4 rx=2 fill DOM.ground>
     const double ly = ey + log_dy_;
     svg_stroke(canvas, rounded(bx, ly + log_top_, log_w_, log_h_, log_round_), faded(soft_, share), log_line_);
+    drawn_.push_back(::godot::Rect2(at(bx, ly + log_top_), at(log_w_, log_h_)).grow(static_cast<float>(log_line_ * GODOT_HALF)));
     if (fuel_share_ > 0.0) {
         svg_fill(canvas,
                  rounded(bx + fill_inset_, ly + log_top_ + fill_inset_, fill_w_ * fuel_share_, fill_h_, fill_round_),
@@ -399,6 +421,7 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     fuel.still = still;
     fuel_.draw(canvas, frame, fuel);
     canvas.draw_set_transform_matrix(frame);
+    keep(fuel_, fuel);
 
     // The burn time under LENHA, in the same class and ink, while the cell burns at a rate (ingle.left.v1).
     if (burning_) {
@@ -406,6 +429,7 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
         burn.at = at(bx + burn_dx_, ly + burn_dy_);
         burn_.draw(canvas, frame, burn);
         canvas.draw_set_transform_matrix(frame);
+        keep(burn_, burn);
     }
 
     // GL.air(bx+6, ly+20, 5, DOM.flow), GL.smoke(bx+52, ly+20, 6, air ? DOM.alert : --hud2), GL.ash(bx+104, ly+22, 6)
@@ -419,6 +443,9 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     const double ash_ink = ash_kg_value_ > 0.0 ? 1.0 : ash_empty_;
     draw_stage(canvas, frame, stages_[STAGE_ASH], at(bx + ash_dx_, ly + ash_dy_), ash_size_,
                faded(soft_, share * ash_ink));
+    square(at(bx + air_dx_, ly + row_glyph_dy_), air_size_);
+    square(at(bx + smoke_dx_, ly + row_glyph_dy_), smoke_size_);
+    square(at(bx + ash_dx_, ly + ash_dy_), ash_size_);
 
     // T(bx+18, ly+22, 'AR', {z: 6.6, col: DOM.flow}), T(bx+62, .., 'FUMO'), T(bx+114, .., 'CINZA', {col: --hud2})
     UiTextPlace word;
@@ -432,14 +459,26 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     word.at = at(bx + air_word_dx_, ly + row_word_dy_);
     word.color = flow_;
     air_.draw(canvas, frame, word);
+    keep(air_, word);
     word.at = at(bx + smoke_word_dx_, ly + row_word_dy_);
     word.color = smoke_tone;
     smoke_.draw(canvas, frame, word);
+    keep(smoke_, word);
     word.at = at(bx + ash_word_dx_, ly + row_word_dy_);
     word.color = soft_;
     ash_word_.draw(canvas, frame, word);
+    keep(ash_word_, word);
     word.at = at(bx + ash_kg_dx_, ly + row_word_dy_);
     ash_kg_.draw(canvas, frame, word);
+    keep(ash_kg_, word);
+}
+
+void SurvivalFireCard::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& part : drawn_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
+    }
 }
 
 }  // namespace ase::adp::godot

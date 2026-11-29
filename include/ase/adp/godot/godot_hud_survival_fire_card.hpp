@@ -60,6 +60,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -103,6 +104,10 @@ public:
 
     /** Draws the card under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still);
+
+    /** Appends the boxes of the card as last drawn (mockup units): leader, title, stages, log, words and glyphs, the
+     *  parts a world sign never covers; none while no card stood. */
+    void places(std::vector<::godot::Rect2>& out) const;
 
 private:
     /** One stage of the fire: its glyph's outlines and dots, the line they are stroked at, and its word. */
@@ -222,6 +227,7 @@ private:
     bool placed_ = false;               // the fire was projected this frame: without a place no card
     bool opened_ = false;               // a tap on the fire opened the card this frame: without it no card
     ::godot::Vector2 fire_;             // the projected fire of this frame, mockup units: the leader's start
+    std::vector<::godot::Rect2> drawn_; // the boxes of the card as last drawn
 };
 
 }  // namespace ase::adp::godot

@@ -171,14 +171,19 @@ bool SkillRings::ring(UiPen& canvas, const ::godot::Transform2D& frame, uint32_t
     word.anchor = GODOT_TEXT_ANCHOR_END;
     words_[which].draw(canvas, frame, word);
 
-    // the place it took: the ring's square at its stroke, joined with the word's box up to its baseline
+    // the place it took: the ring's square at its stroke, joined with the word's box and the per cent's box, each up
+    // to its baseline, so a per cent wider than the ring is never left out by the measures SHA happens to hold
     const double reach = r_ + line_ * 0.5;
     const ::godot::Rect2 square(static_cast<float>(x_ - reach), static_cast<float>(centre_y - reach),
                                 static_cast<float>(reach * 2.0), static_cast<float>(reach * 2.0));
     const double wide = words_[which].width(canvas, frame, word_size_);
     const ::godot::Rect2 box(static_cast<float>(x_ + word_dx_ - wide), static_cast<float>(centre_y + word_dy_ - word_size_),
                              static_cast<float>(wide), static_cast<float>(word_size_));
-    drawn_[which] = square.merge(box);
+    const double broad = values_[which].width(canvas, frame, pct_size_);
+    const ::godot::Rect2 number(static_cast<float>(x_ - broad * GODOT_TEXT_ANCHOR_MIDDLE),
+                                static_cast<float>(centre_y + pct_dy_ - pct_size_), static_cast<float>(broad),
+                                static_cast<float>(pct_size_));
+    drawn_[which] = square.merge(box).merge(number);
     return true;
 }
 

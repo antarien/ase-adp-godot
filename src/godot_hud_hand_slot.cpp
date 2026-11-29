@@ -29,6 +29,7 @@
 #include <ase/adp/godot/hud/drag/types.hpp>
 #include <ase/adp/godot/hud/hand/types.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/adp/godot/hud/touch/types.hpp>
 
 #include <ase/math/math.hpp>
@@ -229,6 +230,10 @@ bool HandSlot::say(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock
     block.draw(canvas, frame, place);
     cost_.shape_usec += block.shape_usec();
     canvas.draw_set_transform_matrix(frame);
+    // the word's box as drawn: its run from the anchor over the cap height above the baseline
+    const double wide = block.width(canvas, frame, size);
+    drawn_.push_back(::godot::Rect2(static_cast<float>(x - wide * anchor), static_cast<float>(y - size),
+                                    static_cast<float>(wide), static_cast<float>(size)));
     return true;
 }
 
@@ -348,6 +353,8 @@ bool HandSlot::without_thing(UiPen& canvas, const ::godot::Transform2D& frame,
     }
     hand_icon_.draw(canvas, frame, hand, empty_glyph_size_, ink, 1.0);
     canvas.draw_set_transform_matrix(frame);
+    drawn_.push_back(::godot::Rect2(static_cast<float>(hand_x_ - radius_), static_cast<float>(hand_y_ - radius_),
+                                    static_cast<float>(radius_ + radius_), static_cast<float>(radius_ + radius_)));
     if (!say(canvas, frame, free_text_, hand_free_, hand_x_, hand_y_ + empty_label_dy_, empty_label_size_,
              GODOT_TEXT_ANCHOR_MIDDLE, faint_, failed)) {
         return false;
@@ -362,11 +369,17 @@ bool HandSlot::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Hand
     place_ = HandThingPlace();  // the thing and its stow button: nothing drawn yet in this frame
     pours_ = false;
     cost_ = HandSlotCost();
+    drawn_.clear();
     canvas.draw_set_transform_matrix(frame);
     for (const std::pair<double, double>& span :
          std::initializer_list<std::pair<double, double>>{{left_from_, left_to_}, {right_from_, right_to_}}) {
         canvas.draw_line(at(span.first, divider_y_), at(span.second, divider_y_), faint_,
                          static_cast<float>(divider_line_));
+        const double half = divider_line_ * GODOT_HALF;
+        drawn_.push_back(::godot::Rect2(static_cast<float>(ase::math::min(span.first, span.second)),
+                                        static_cast<float>(divider_y_ - half),
+                                        static_cast<float>(ase::math::abs(span.second - span.first)),
+                                        static_cast<float>(half + half)));
     }
     // Every line of the hand is readied at its raster before it first shows: the reading's value appears with the
     // first act, and its first draw built the face's raster size in that frame, 71.3 ms (P0692, run p0692-split),
@@ -404,6 +417,14 @@ bool HandSlot::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Hand
     }
     canvas.draw_set_transform_matrix(::godot::Transform2D());
     return drawn;
+}
+
+void HandSlot::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& part : drawn_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
+    }
 }
 
 std::string HandSlot::hit(const ::godot::Vector2& point, std::string& key) const {

@@ -245,4 +245,12 @@ bool DebugLayer::lay_relevo(const VivariumDebug& debug, const DebugLayerFrame& n
     return true;
 }
 
+void DebugLayer::line_places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& line : lines_drawn_) {
+        if (line.has_area()) {
+            out.push_back(line);
+        }
+    }
+}
+
 }  // namespace ase::adp::godot

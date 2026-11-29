@@ -88,6 +88,10 @@ public:
     /** What a tap at `point` (in the mockup's units) asks; false where it asks nothing. */
     bool hit(const ::godot::Vector2& point, CalendarSheetHit& out) const;
 
+    /** The ground the sheet laid under itself as last drawn (mockup units): the whole sheet, where a world sign never
+     *  stands while the mode sky shows it. */
+    const ::godot::Rect2& ground() const { return ground_; }
+
 private:
     double dim_y_ = 0.0;           // hud_sheet_dim_y
     double dim_h_ = 0.0;           // hud_sheet_dim_h
@@ -100,6 +104,7 @@ private:
     double close_y_ = 0.0;         // hud_sheet_close_y
     double close_size_ = 0.0;      // hud_sheet_close_size
     ::godot::Rect2 close_hit_;     // hud_sheet_close_hit_x, _y, _w, _h
+    ::godot::Rect2 ground_;        // the dim under the sheet as last drawn
     ::godot::Color scrim_;         // OVERLAY_SCRIM_SKY
     ::godot::Color time_;          // DOMAIN_TIME
     ::godot::Color soft_;          // OVERLAY_INK_SOFT

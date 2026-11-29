@@ -28,6 +28,7 @@
 #include <ase/adp/godot/godot_hud_ui_svg_path.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/adp/godot/hud/touch/types.hpp>
 #include <ase/adp/godot/hud/weather/types.hpp>
 #include <ase/adp/godot/hud/window/types.hpp>
@@ -215,6 +216,7 @@ bool SkyBand::draw_status(UiPen& canvas, const ::godot::Transform2D& frame, cons
     text.elapsed = now.elapsed;
     text.still = now.still;
     clock_.draw(canvas, frame, text);
+    keep_word(canvas, frame, clock_, text);
 
     UiSvgOutline battery;
     svg_append_rounded_rect(battery,
@@ -226,7 +228,31 @@ bool SkyBand::draw_status(UiPen& canvas, const ::godot::Transform2D& frame, cons
                                     static_cast<float>(battery_y_ + battery_inset_),
                                     static_cast<float>(battery_fill_w_), static_cast<float>(battery_fill_h_)),
                      level_ink_);
+    drawn_.push_back(::godot::Rect2(static_cast<float>(battery_x_), static_cast<float>(battery_y_),
+                                    static_cast<float>(battery_w_), static_cast<float>(battery_h_))
+                         .grow(static_cast<float>(line_frame_ * GODOT_HALF)));
     return true;
+}
+
+void SkyBand::keep_word(const UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,
+                        const UiTextPlace& place) {
+    const double wide = block.width(canvas, frame, place.size);
+    drawn_.push_back(::godot::Rect2(static_cast<float>(place.at.x - wide * place.anchor),
+                                    static_cast<float>(place.at.y - place.size), static_cast<float>(wide),
+                                    static_cast<float>(place.size)));
+}
+
+void SkyBand::keep_glyph(const ::godot::Vector2& centre, double size) {
+    const float half = static_cast<float>(size * GODOT_HALF);
+    drawn_.push_back(::godot::Rect2(centre - ::godot::Vector2(half, half), ::godot::Vector2(half + half, half + half)));
+}
+
+void SkyBand::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& part : drawn_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
+    }
 }
 
 bool SkyBand::draw_day(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
@@ -240,6 +266,7 @@ bool SkyBand::draw_day(UiPen& canvas, const ::godot::Transform2D& frame, const S
     } else {
         sun_.draw(canvas, frame, body, sun_size_, cut_, 1.0);
     }
+    keep_glyph(body, sun_size_);
     return true;
 }
 
@@ -280,6 +307,7 @@ bool SkyBand::draw_weather(UiPen& canvas, const ::godot::Transform2D& frame, con
     (now.night ? glyph->night : glyph->day)
         .draw(canvas, frame, ::godot::Vector2(static_cast<float>(weather_x_), static_cast<float>(weather_y_)),
               weather_size_, sky_, cover);
+    keep_glyph(::godot::Vector2(static_cast<float>(weather_x_), static_cast<float>(weather_y_)), weather_size_);
 
     if (now.level >= level_temp_) {
         std::vector<HudRun> runs = temp_words_;
@@ -295,10 +323,12 @@ bool SkyBand::draw_weather(UiPen& canvas, const ::godot::Transform2D& frame, con
         text.elapsed = now.elapsed;
         text.still = now.still;
         temp_.draw(canvas, frame, text);
+        keep_word(canvas, frame, temp_, text);
     }
     if (now.level >= level_wind_) {
         wind_glyph_.draw(canvas, frame, ::godot::Vector2(static_cast<float>(wind_x_), static_cast<float>(wind_y_)),
                          wind_size_, flow_, cover);
+        keep_glyph(::godot::Vector2(static_cast<float>(wind_x_), static_cast<float>(wind_y_)), wind_size_);
         std::vector<HudRun> runs = wind_words_;
         if (!fill_words(runs, {HudPortValue{"wind", wind_shown}}, failed) || !wind_.set(runs, failed)) {
             return false;
@@ -312,6 +342,7 @@ bool SkyBand::draw_weather(UiPen& canvas, const ::godot::Transform2D& frame, con
         text.elapsed = now.elapsed;
         text.still = now.still;
         wind_.draw(canvas, frame, text);
+        keep_word(canvas, frame, wind_, text);
     }
     return true;
 }
@@ -332,6 +363,7 @@ void SkyBand::draw_debug(UiPen& canvas, const ::godot::Transform2D& frame,
 bool SkyBand::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
                    std::string& failed) {
     canvas.draw_set_transform_matrix(frame);
+    drawn_.clear();
     const bool drawn = draw_status(canvas, frame, now, failed) && draw_day(canvas, frame, now, failed) &&
                        draw_weather(canvas, frame, now, failed);
     if (drawn && debug_kept_) {

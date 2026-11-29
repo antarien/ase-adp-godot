@@ -202,6 +202,10 @@ public:
     /** The handle the closed drawer shows (in mockup units), the rect draw() rounds and hit() asks. */
     const ::godot::Rect2& handle() const { return handle_; }
 
+    /** Appends the box of every status line drawn last (mockup units): build, clock, patch and salt while they stood,
+     *  the developer text a world sign never covers while the debug view shows it. */
+    void line_places(std::vector<::godot::Rect2>& out) const;
+
 private:
     /** The open drawer's tabs and body for `now`, in `out` (godot_hud_debug_layer_lay.cpp); false with the reason. */
     bool lay(const VivariumDebug& debug, const DebugLayerFrame& now, DebugLayerBody& out, std::string& failed) const;
@@ -228,6 +232,7 @@ private:
     double line_step_ = 0.0;          // hud_debug_line_step
     double line_size_ = 0.0;          // hud_debug_line_size
     ::godot::Rect2 handle_;           // hud_debug_handle_x, _y, _w, _h
+    std::vector<::godot::Rect2> lines_drawn_;  // the status lines' boxes as last drawn
     double handle_radius_ = 0.0;      // hud_debug_handle_radius
     double handle_text_x_ = 0.0;      // hud_debug_handle_text_x
     double handle_text_y_ = 0.0;      // hud_debug_handle_text_y

@@ -1,0 +1,148 @@
+#[[
+ASE ADAPTER BUILD GROUP
+
+@file        adp_godot_hud_units.cmake
+@brief       The units of the HUD of the GDExtension library ase-adp-godot, attached to its target
+@description Every unit of the HUD of the care view: the theme, the tools and containers, the
+             composition with its draw, hit, gesture, act and place, the pen and its parts, the
+             survival marks, the bag, the sky band and arc, the sheets, the focus, the figure's
+             controls, the signs, the hand, the ground, the trail, the debug layer and the skill
+             rings. Included by the CMakeLists.txt of the adapter after add_library(ase-adp-godot);
+             include() runs in the scope of its caller, so every relative path resolves against the
+             adapter directory. Moving a unit into this group changes no compiler command line:
+             every unit of the target keeps its flags and its include paths.
+
+@module      ase-adp-godot
+@layer       adapter (3rd-party isolation, consumed by L5 clients)
+@actor       Vivarium Steward (VIVARIUSTE)
+@usecase     usecase:101019 - start the client window
+@design      DSGN_016
+@created     2026-11-28
+@modified    2026-11-28
+@version     00.00.01.00001 [init]
+
+Copyright (c) Jan Ohlmann. All rights reserved.
+Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
+SPDX-License-Identifier: LicenseRef-ASE-LIC
+]]
+
+target_sources(ase-adp-godot PRIVATE
+    src/godot_hud_theme.cpp             # the section hud: colours, strokes, sizes and chips of the HUD (usecase:101440, 06.1)
+    src/godot_hud_ui_theme.cpp          # UiTheme: SHA's colours, tokens, words and fonts, the zones and the items with their widget class (usecase:101440, 06.1)
+    src/godot_hud_ui_theme_spec.cpp     # UiTheme::read_spec: the brain rules of the section hud, modes, layer rules, tools, fan, signs, perception (usecase:101440, 06.1)
+    src/godot_hud_item_widget.cpp       # ItemWidget: the item of a widget class, its drawing, tone, words, reading, count and gap mark (usecase:101440, 06.7)
+    src/godot_hud_dibber_tool.cpp       # DibberTool: the plantador, the tool of the mode sow (usecase:100388 sow a new seed, 06.7)
+    src/godot_hud_digging_stick_tool.cpp  # DiggingStickTool: the grabstock, ground verb furar (usecase:5939 adapt area terrain, 06.7)
+    src/godot_hud_spade_tool.cpp        # SpadeTool: the pa, ground verbs cavar, amontoar, leito (usecase:5939, 06.7)
+    src/godot_hud_hoe_tool.cpp          # HoeTool: the enxada, ground verbs soltar, amontoar (usecase:5939, 06.7)
+    src/godot_hud_rake_tool.cpp         # RakeTool: the ancinho, ground verb aplanar (usecase:100389 level the ground, 06.7)
+    src/godot_hud_level_tool.cpp        # LevelTool: the nivel, ground verbs nivelar, medir (usecase:100389, 06.7)
+    src/godot_hud_watering_pot.cpp      # WateringPot: the regador, its water line from the vessel state, gap N0451 (usecase:100367 water a patch, 06.7)
+    src/godot_hud_billhook_tool.cpp     # BillhookTool: the podao, the tool of the mode prune (usecase:100365 prune a branch, 06.7)
+    src/godot_hud_knife_tool.cpp        # KnifeTool: the faca, held, no care case of its own (usecase:101440, 06.7)
+    src/godot_hud_auger_tool.cpp        # AugerTool: the trado, the tool of the mode sap (usecase:101609 tap birch sap, 06.7)
+    src/godot_hud_spout_stack.cpp       # SpoutStack: the bica, a stack with its count, gap N0451 (usecase:101609 tap birch sap, 06.7)
+    src/godot_hud_peg_stack.cpp         # PegStack: the cavilha, a stack of the mode plug with its count, gap N0451 (usecase:101609 tap birch sap, 06.7)
+    src/godot_hud_bark_vessel.cpp       # BarkVessel: the cocho, its sap body from the vessel state, gaps N0451, N0457 (usecase:101609 tap birch sap, 06.7)
+    src/godot_hud_seed_stack.cpp        # SeedStack: the sementes, a stack in the pouch with its count, gap N0451 (usecase:100388 sow a new seed, 06.7)
+    src/godot_hud_linen_pouch.cpp       # LinenPouch: the bolsa, its weight with what it holds, double tap opens it, gap N0451 (usecase:100388 sow a new seed, 06.7)
+    src/godot_hud_leather_pack.cpp      # LeatherPack: the ranzen, worn, its load, tap opens it, gap N0451 (usecase:101440, 06.7)
+    src/godot_hud_compose.cpp           # VivariumHud: binds every block, resolves the mode, fills the frame (usecase:101440, 06.5)
+    src/godot_hud_compose_draw.cpp      # VivariumHud: the veil, the world's things, the layers of the mode, the toast (usecase:101440, 06.5)
+    src/godot_hud_compose_hit.cpp       # VivariumHud: what a touch hits, topmost layer down to the ground (usecase:101440, 06.5)
+    src/godot_hud_compose_gesture.cpp   # VivariumHud: press, move, release and tick (usecase:101440, 06.5)
+    src/godot_hud_compose_act.cpp       # VivariumHud: the mockup's acts, tools and items a tap carries out (usecase:101440, 06.5)
+    src/godot_hud_compose_place.cpp     # VivariumHudPlaces: where a tap lands, the places the place lines name (usecase:101440, 06.5)
+    src/godot_hud_compose_place_taken.cpp # VivariumHudPlaces: the static and context parts a world sign never covers (usecase:101440, T0442)
+    src/godot_hud_replay.cpp            # HudReplay: the mockup's lastKey, when fades and drawings play again (usecase:101440, 06.5)
+    src/godot_hud_ui_icon.cpp          # UiIcon: an ICON_* of ui_icons.json in the Nerd Font, centred as the mockup's G (usecase:101440, 06.3)
+    src/godot_hud_ui_anchor.cpp         # UiAnchor: a thing, crown, trunk or brook point through the scene camera onto the HUD surface (usecase:101440, 06.3)
+    src/godot_hud_ui_motion.cpp         # UiMotion: duration and CSS easing of a hud_anim_* token, the one curve of fade, draw and pulse (usecase:101440, 06.3)
+    src/godot_hud_ui_refresh.cpp        # UiRefresh: hud_refresh_ms and hud_frame_dt_max, when the HUD samples the simulation again and the longest step of its clock (usecase:101440, 06.3, T10)
+    src/godot_hud_ui_frame_rate.cpp     # UiFrameRate: the small number of the frames per second right of the battery, alert under the floor (usecase:101440 grow the interface with skills)
+    src/godot_hud_ui_pen.cpp            # UiPen: every HUD shape laid in mockup units, rendered anew at the screen's pixels (usecase:101440, 06.3)
+    src/godot_hud_ui_pen_cover.cpp      # pen_core, pen_feather: the core and feather by which every HUD stroke covers its width (usecase:101440, B0678)
+    src/godot_hud_ui_pen_tally.cpp      # UiPen: the rectangle each layer drew, gathered for the debug view's overlap verdict (usecase:101440, EXT_2 U.0)
+    src/godot_hud_ui_stroke.cpp         # ui_stroke: a polyline with round joins and caps as one antialiased mesh in screen pixels (usecase:101440, B0678)
+    src/godot_hud_ui_ring.cpp           # UiRing: ring, arc from start to end angle, stepped arc, pulse (usecase:101440, 06.3)
+    src/godot_hud_ui_leader_line.cpp    # UiLeaderLine: polyline from anchor over knee to row, growing or dashed (usecase:101440, 06.3)
+    src/godot_hud_ui_text_block.cpp     # UiTextBlock: one shaped line of t, tb or d with tracking, shadow and fade (usecase:101440, 06.3)
+    src/godot_hud_ui_spine.cpp          # UiSpine: the focus column of rows with dot, tick, label, value, bar, pips (usecase:101440, 06.3)
+    src/godot_hud_ui_hex_chip.cpp       # UiHexChip: the hexagon chip HX with a glyph and HXI around a thing, with tap target (usecase:101440, 06.3)
+    src/godot_hud_ui_edge_rail.cpp      # UiEdgeRail: the rail of signs at the left edge with alert bar, pulse and system glyph (usecase:101440, 06.3)
+    src/godot_hud_survival_body_rail.cpp # SurvivalBodyRail: the body rail CORPO at the right edge, one row per body quantity (usecase:101440, U01)
+    src/godot_hud_survival_body_rail_draw.cpp # SurvivalBodyRail: draws CORPO and keeps the places of its line, word and pulse (usecase:101440, U01)
+    src/godot_hud_survival_warmth_scale.cpp # SurvivalWarmthScale: the scale CONFORTO over the heat row with the comfort band and the felt temperature (usecase:101440, U03)
+    src/godot_hud_survival_rail_states.cpp # SurvivalRailStates: the states of the body under the signs on the rail SINAIS, dot, pulse and glyph (usecase:101440, U02)
+    src/godot_hud_survival_fire_card.cpp # SurvivalFireCard: the card of the camp fire with its stages, the log of fuel and the row of air, smoke and ash (usecase:101440, U04)
+    src/godot_hud_survival_rest_card.cpp # SurvivalRestCard: the card of the resting figure with its pose and the arrows of fatigue and warmth (usecase:101440, U05)
+    src/godot_hud_survival_air_mark.cpp # SurvivalAirMark: the mark AR TOXICO in the sky band while the owner rates the air worse than normal (usecase:101440, U06)
+    src/godot_hud_survival_spoil_ring.cpp # SurvivalSpoilRing: the ring ESTRAGO around the food of the bag, closing as the food spoils (usecase:101440, U07)
+    src/godot_hud_survival_water_mark.cpp # SurvivalWaterMark: the drop at the bag, ÁGUA TURVA while the figure is poisoned (usecase:101440, U08)
+    src/godot_hud_survival_view.cpp     # SurvivalView: the eight survival marks U01 to U08 bound and drawn as one part of VivariumHud (usecase:101440)
+    src/godot_hud_ui_item_shadow.cpp    # UiItemShadow: the drop-shadow of a thing's drawing, its mask blurred by a Gaussian and kept as a texture (usecase:101440, 06.3)
+    src/godot_hud_ui_activity_art.cpp   # UiActivityArt: the thirteen activity symbols read from activity_art.json, no fallback (usecase:101440, MIG_ASE_SKILL_RSM B7)
+    src/godot_hud_ui_item_sprite.cpp    # UiItemSprite: a carried thing's SVG paths from item_art.json, fitted into its box with fill, stroke and level (usecase:101440, 06.3)
+    src/godot_hud_ui_svg_path.cpp       # read_svg_path: SVG path data and the curve pieces of every HUD shape, flattened by one rule (usecase:101440, 06.3)
+    src/godot_hud_ui_word_fill.cpp      # fill_words: the one filler of a word's {name} port values, refusing an unfilled one (usecase:101440, 06.0)
+    src/godot_hud_container_def.cpp     # ContainerDef: a container's drawing side from SHA and its physical side from flora.carry.v1, bridge gap N0451 (usecase:101440, 06.7)
+    src/godot_hud_ui_svg_paint.cpp      # svg_fill, svg_stroke, svg_stroke_dashed: the one painter of a flattened outline and the one dash rule (usecase:101440, 06.3)
+    src/godot_hud_bag_contents.cpp      # BagContents: the things in one open container, unturned where let go, shadow, selection frame, stack count, hit (usecase:101440, 06.7)
+    src/godot_hud_bag_window_look.cpp   # read_bag_window_look: the measures, frame limits and colours of the pack and pouch windows from SHA (usecase:101440, 06.7)
+    src/godot_hud_bag_window.cpp        # BagWindow: the leather pack and the linen pouch opened, drag, hit, drop zones, load and mouth, bridge gap N0451 (usecase:101440, 06.7)
+    src/godot_hud_belt_holster.cpp      # BeltHolster: the belt strap and its two holsters, one tool each, hit and drop, bridge gap N0451 (usecase:101440, 06.7)
+    src/godot_hud_bag_icon.cpp          # BagIcon: the leather pack closed at the hip, tap to open, drop place, load from levels[1], bridge gap N0451 (usecase:101440, 06.7)
+    src/godot_hud_fit_check.cpp         # FitCheck: at the finger, the place a drag goes or the module's refusal, bridge gap N0452 (usecase:101440, 06.7)
+    src/godot_hud_screen_shade.cpp      # ScreenShade: the shade over the scene and under every overlay, vignette, head and foot of the screen (usecase:101440, 06.5)
+    src/godot_hud_select_label.cpp      # SelectLabel: the reading of a single tap, leader, name, facts from levels[1], hint, asset from levels[2], bridge gap N0451 (usecase:101440, L01)
+    src/godot_hud_weather_veil.cpp      # WeatherVeil: fog, rain, drizzle and snow falling through the scene, bridge gap N0449 (usecase:101440, 06.5)
+    src/godot_hud_cloud_bank.cpp        # CloudBank: the cloud banks of an overcast sky, laid for the 3D sky, bridged N0449 (usecase:101440, 06.4 N04)
+    src/godot_hud_sky_overcast.cpp      # SkyOvercast: the grey and the dimmed light of an overcast sky over the 3D scene, bridged N0449 (usecase:5606, 06.4 N01)
+    src/godot_hud_horizon_ridge.cpp     # HorizonRidge: the two ridges of hills on the horizon, derived for the 3D scene (usecase:5606, 06.4 N05)
+    src/godot_hud_ground_season.cpp     # GroundSeason: the colour of the ground by season, snow, depth and horizon (usecase:100387, 06.4 N06)
+    src/godot_hud_leaf_season.cpp       # LeafSeason: the colour of the leaf by season and drought (usecase:100387, B0278)
+    src/godot_hud_brook_reflection.cpp  # BrookReflection: the sky the brook reflects and the strokes of its current (usecase:101339, 06.4 N07)
+    src/godot_hud_root_cut.cpp          # RootCut: the cut under the trunk in the mode water, soil water, pour and roots, always whole, the bridge fills N0454 and N0463 (usecase:100367, 06.5)
+    src/godot_hud_world_drop.cpp        # WorldDrop: the things on the ground at their world place, darkened with the light, hits, bridge gap N0451 (usecase:101440, 06.7)
+    src/godot_hud_tool_rack.cpp         # ToolRack: the tool place in the world, its list in the mode rack and the drop on it, bridge gap N0451 (usecase:101440, 06.7)
+    src/godot_hud_tap_hole.cpp          # TapHole: the elder spout, the bark vessel at the foot and the drop while a tap runs, bridge gap N0457 (usecase:101609, 06.7 N13)
+    src/godot_hud_sow_hole.cpp          # SowHole: the hole the dibber made until the seed closes it, bridge gap N0451 (usecase:100388, 06.7 N14)
+    src/godot_hud_tree_shade.cpp        # TreeShade: the shade under the birch by the stage scale, or the seed mound (usecase:100387, 06.7 N19)
+    src/godot_hud_toast.cpp             # Toast: the short message over the hand in the domain colour its sender names (usecase:101440, 06.4)
+    src/godot_hud_drag_layer.cpp        # DragLayer: the ghost under the finger, the place it stands over, the verdict and the release, bridge gap N0452 (usecase:101440, 06.7)
+    src/godot_hud_sky_band.cpp          # SkyBand: the sky band at the top, the day's phases, the light and the wandering sun or moon, bridge gap N0460 (usecase:5606 observe the sky, 06.4)
+    src/godot_hud_year_ring.cpp         # YearRing: the year of the calendar sheet, seasons, events and the next stage, bridge gap N0460, N0450, N0454 (usecase:5606 observe the sky, 06.4)
+    src/godot_hud_day_ring.cpp          # DayRing: the day of the calendar sheet, light, six phases, sun or moon and the date, bridge gap N0460 (usecase:5606 observe the sky, 06.4)
+    src/godot_hud_sky_arc.cpp           # SkyArc: the sky arc of the top band, three rigid rings under a fixed needle with the readout, bridge gap N0448 (usecase:101440, EXT.6)
+    src/godot_hud_arc_ring.cpp          # ArcRing: one rigid disc, laid once per set and turned by the share of now (usecase:101440, EXT.6)
+    src/godot_hud_arc_sign.cpp          # ArcSign: one occurrence as a sign on a dark disc, a node or a dot, its word tangent to the ring (usecase:101440, EXT.6)
+    src/godot_hud_arc_needle.cpp        # ArcNeedle: the fixed needle and the dot of now on each ring (usecase:101440, EXT.6)
+    src/godot_hud_arc_readout.cpp       # ArcReadout: the SURA date and the next event with its deadline (usecase:101440, EXT.6)
+    src/godot_hud_ui_arc_fade.cpp       # UiArcFade: the opacity of a point of the arc from its x place, the ends fade out (usecase:101440, EXT.6)
+    src/godot_hud_forecast_strip.cpp    # ForecastStrip: the next phases with glyph, temperature and millimetres, bridge gap N0449 (usecase:5606 observe the sky, 06.4)
+    src/godot_hud_hourglass.cpp         # Hourglass: the time lapse of the game range as a row of factor chips, bridge gap N0459 (usecase:101120 clock the growth cycle, 06.4)
+    src/godot_hud_calendar_sheet.cpp    # CalendarSheet: the sky mode's sheet of year ring, day ring, weather strip and hourglass (usecase:5606 observe the sky, 06.4)
+    src/godot_hud_focus_ring.cpp        # FocusRing: the ring of the focus, ticks, arcs of soil water and growth, the stage glyph, bridge gap N0454 (usecase:100387 view the plant, 06.4)
+    src/godot_hud_focus_cluster.cpp     # FocusCluster: head, spine rows and stage forecast around the chosen plant, bridge gap N0454, N0456, N0457 (usecase:100387 view the plant, 06.4)
+    src/godot_hud_action_fan.cpp        # ActionFan: the fan of tools beside the focus ring, take into the hand or open the tool place (usecase:100387 view the plant, 06.4)
+    src/godot_hud_figure_focus.cpp      # FigureFocus: ring, fan with cam.mode and soul.mode, and soul line at the seat's figure (usecase:101554 receive player input, 07.9, 07.11)
+    src/godot_hud_figure_switch.cpp     # FigureSwitch: the cam.mode switch between the fixed view and the player camera (usecase:101554 receive player input, 07.9)
+    src/godot_hud_figure_turn.cpp       # FigureTurn: the fig.turn arc, a finger turns the led figure on the spot (usecase:101554 receive player input, 07.7)
+    src/godot_hud_figure_zoom.cpp       # FigureZoom: the zoom rail of the player camera, from the shoulder to the face (usecase:101554 receive player input, 07.6)
+    src/godot_hud_sign_marker.cpp       # SignMarker: the glyph of each sign at its place, pulse, tap, bridge gap N0461, N0449 (usecase:100370 wilt from drought, 06.4)
+    src/godot_hud_sign_reading.cpp      # SignReading: the open sign's leader, title, sentence, bar, reading, case and offer, bridge gap N0451 (usecase:100370 wilt from drought, 06.4)
+    src/godot_hud_hand_slot.cpp         # HandSlot: the hand, the thing in it, its name, instruction, case, reading and stow button, bridge gap N0451 (usecase:100367 water a patch, 06.4)
+    src/godot_hud_hand_mode.cpp         # HandMode: what each mode adds to the hand, pour arcs, rain, verbs, readings, bridge gap N0454, N0449, N0462, N0461, N0463, N0457 (usecase:100367 water a patch, 06.4)
+    src/godot_hud_ui_ground.cpp         # UiGround: the ground as the terrain port laid it, height and point on the HUD at a world place (usecase:5939 adapt area terrain, 06.3)
+    src/godot_hud_ground_reticle.cpp    # GroundReticle: the brush ring in the breadth of the verb, the level patch, the first point of a bed (usecase:5939 adapt area terrain, 06.4)
+    src/godot_hud_ground_crumbs.cpp     # GroundCrumbs: the crumbs of loosened soil in every mode, m.html drawGround 441 to 444 (usecase:5939 adapt area terrain, 06.4 N08)
+    src/godot_hud_terrain_kit.cpp       # TerrainKit: the ground mode, lines of the mesh, brook arrows, root zone and reticle, always whole, the bridge fills N0463 (usecase:5939 adapt area terrain, 06.4)
+    src/godot_hud_prune_marks.cpp       # PruneMarks: the marks at the internodes that may be cut, pulse, disc, glyph, hit, always whole, the bridge fills N0462 (usecase:100365 prune a branch, 06.4)
+    src/godot_hud_trail_view.cpp        # TrailView: the trail on arrival, dim, title, span, spine of the last events, play chip, bridge gap N0450 (usecase:100390 return to the garden, 06.4)
+    src/godot_hud_system_ring.cpp       # SystemRing: the mode sys, dim, hold ring with its arc toward the reset, words, close (usecase:101019 start the client window, 06.4)
+    src/godot_hud_debug_layer.cpp       # DebugLayer: three status lines, the handle, the drawer with title, fold, tabs, chips and note (usecase:101120 clock the growth cycle, 06.4)
+    src/godot_hud_debug_rsm_draw.cpp    # DebugRsmTable: the prototype's timer grid, a column per learning entry (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B4)
+    src/godot_hud_activity_bars_draw.cpp  # ActivityBars: the bars of the led figure's time slices right of the hand, hud.bars (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5)
+    src/godot_hud_skill_rings_draw.cpp  # SkillRings: the two wheels DCD and ACD of the prototype on the top band of the game HUD (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5)
+    src/godot_hud_debug_layer_lay.cpp   # DebugLayer::lay: where the tabs, the chips of TEMPO, SALTO, DATA, RELEVO and the date fields stand
+)

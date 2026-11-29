@@ -75,6 +75,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -133,7 +134,18 @@ public:
      *  hit() asks after the debug switch. */
     ::godot::Rect2 sky_place() const;
 
+    /** Appends the box of everything the band drew last (mockup units, unshifted by the band): clock, battery, sun
+     *  or moon, and the weather group while it was lit, parts a world sign never covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
 private:
+    /** Keeps the box of `block` as drawn at `place`: its run from the anchor over the cap height. */
+    void keep_word(const UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,
+                   const UiTextPlace& place);
+
+    /** Keeps the square of a glyph of `size` centred on `centre`. */
+    void keep_glyph(const ::godot::Vector2& centre, double size);
+
     /** The clock and the battery. */
     bool draw_status(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
                      std::string& failed);
@@ -177,6 +189,7 @@ private:
     double weather_hold_ = 0.0;         // hud_band_weather_hold: then stays whole
     double weather_fade_ = 0.0;         // hud_band_weather_fade: then fades out
     std::string weather_seen_;          // the kind of weather the group last showed
+    std::vector<::godot::Rect2> drawn_; // the boxes of everything the band drew last
     std::string wind_seen_;             // the wind it last showed, as written
     bool weather_lit_ = false;          // a change lit the group at least once
     double weather_lit_at_ = 0.0;       // the band's clock when it was lit last

@@ -75,6 +75,9 @@ public:
     /** The rect of the needle. */
     ::godot::Rect2 needle_place() const;
 
+    /** Appends the boxes of the readout's words and fan as last drawn (mockup units, unshifted by the band). */
+    void readout_places(std::vector<::godot::Rect2>& out) const { readout_.places(out); }
+
     /** The flank lines of the frames drawn since the last call, in their order; the list is emptied. */
     std::vector<std::string> take_flank();
 

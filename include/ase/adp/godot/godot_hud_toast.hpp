@@ -42,6 +42,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 
 #include <string>
@@ -72,6 +73,9 @@ public:
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const ToastFrame& now,
               std::string& failed);
 
+    /** The box of the toast as last drawn (mockup units, unshifted by the band); false while none was drawn. */
+    bool place(::godot::Rect2& out) const;
+
     /** A toast stands at `now`. */
     bool standing(double now) const { return posted_ && now < until_; }
 
@@ -89,6 +93,7 @@ private:
     bool posted_ = false;   // a toast was posted since bind
     ::godot::Color colour_; // the colour the sender named
     UiTextBlock title_;     // class tb
+    ::godot::Rect2 drawn_;  // the box of the toast as last drawn, empty while none stood
 };
 
 }  // namespace ase::adp::godot

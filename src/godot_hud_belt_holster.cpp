@@ -224,4 +224,21 @@ void BeltHolster::holster_places(std::vector<std::pair<std::string, ::godot::Rec
     }
 }
 
+void BeltHolster::strap_places(std::vector<::godot::Rect2>& out) const {
+    if (!drawn_) {
+        return;
+    }
+    const float grow = static_cast<float>(strap_line_ * GODOT_HALF);
+    for (const UiSvgOutline& outline : strap_) {
+        if (outline.points.is_empty()) {
+            continue;
+        }
+        ::godot::Rect2 box(outline.points[0], ::godot::Vector2());
+        for (const ::godot::Vector2& point : outline.points) {
+            box = box.expand(point);
+        }
+        out.push_back(box.grow(grow));
+    }
+}
+
 }  // namespace ase::adp::godot

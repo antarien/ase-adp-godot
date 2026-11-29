@@ -93,6 +93,10 @@ public:
      *  of its height sets the distance distance_at() names there. */
     ::godot::Rect2 place() const;
 
+    /** Appends the box of everything the rail drew last (mockup units): the capsule, the knob, the near and the far
+     *  sign, the metres and, in the debug view, the zone's name, parts a world sign never covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
     /**
      * The distance in metres two fingers on the orbit half ask for: `from` metres when they came down `spread_from`
      * apart, now `spread` apart, held on the rail's ends (the mockup's pinch); false while they stand closer than
@@ -139,6 +143,7 @@ private:
     UiTextBlock name_;                // figure.zone.zoom
     std::vector<HudRun> metres_runs_; // figure.zoom.metres with its {value} still open
     std::string metres_shown_;        // the distance text metres_ was last set with; empty before the first draw
+    std::vector<::godot::Rect2> drawn_;  // the boxes of everything the rail drew last
 };
 
 }  // namespace ase::adp::godot

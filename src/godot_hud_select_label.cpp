@@ -24,6 +24,7 @@
 #include <ase/adp/godot/godot_hud_select_label.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 
 #include <ase/math/math.hpp>
 
@@ -140,7 +141,20 @@ bool SelectLabel::say(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBl
     }
     block.draw(canvas, frame, place);
     canvas.draw_set_transform_matrix(frame);
+    // the word's box as drawn: its run from the anchor over the cap height above the baseline
+    const double wide = block.width(canvas, frame, place.size);
+    drawn_.push_back(::godot::Rect2(static_cast<float>(place.at.x - wide * place.anchor),
+                                    static_cast<float>(place.at.y - place.size), static_cast<float>(wide),
+                                    static_cast<float>(place.size)));
     return true;
+}
+
+void SelectLabel::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& part : drawn_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
+    }
 }
 
 bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SelectLabelFrame& now,
@@ -165,6 +179,12 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     leader.push_back(at(ex, ey));
     leader.push_back(at(lx + side * run_, ey));
     line_.draw(canvas, leader, item->tone(), line_.width(), line_.drawn(now.elapsed, 0.0, now.still));
+    drawn_.clear();
+    ::godot::Rect2 reach(leader[0], ::godot::Vector2());
+    for (const ::godot::Vector2& point : leader) {
+        reach = reach.expand(point);
+    }
+    drawn_.push_back(reach.grow(static_cast<float>(line_.width() * GODOT_HALF)));
 
     if (!say(canvas, frame, title_text_, item->name(),
              line_at(lx, ey + title_dy_, title_size_, anchor, item->tone(), now), failed)) {

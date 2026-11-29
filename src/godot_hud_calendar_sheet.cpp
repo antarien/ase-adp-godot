@@ -88,7 +88,8 @@ bool CalendarSheet::draw(UiPen& canvas, const ::godot::Transform2D& frame,
                          const CalendarSheetFrame& now, std::string& failed) {
     // The ground under the sheet.
     canvas.draw_set_transform_matrix(frame);
-    canvas.draw_rect(hud_cover_dim(now.cover, dim_y_, dim_h_), scrim_, true);
+    ground_ = hud_cover_dim(now.cover, dim_y_, dim_h_);
+    canvas.draw_rect(ground_, scrim_, true);
 
     // T(x, title_y, calendar, tb), T(x, case_y, calendar_case, d) and the close glyph.
     UiTextPlace text;

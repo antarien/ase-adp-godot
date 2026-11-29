@@ -55,6 +55,7 @@
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
 #include <cstdint>
@@ -113,7 +114,11 @@ public:
     /** The system glyph's target (mockup units), the square hit_system() asks. */
     ::godot::Rect2 system_place() const;
 
+    /** Appends the line's pieces and the turned word as last drawn (mockup units), parts a world sign never covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
 private:
+    std::vector<::godot::Rect2> drawn_;  // the line's pieces and the word as last drawn
     const UiTheme* theme_ = nullptr;
     UiLeaderLine line_;             // the rail's line and the pulse's line width
     UiRing ring_;                   // the dots and the pulse

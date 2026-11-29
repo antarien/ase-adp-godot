@@ -105,6 +105,10 @@ public:
      */
     void holster_places(std::vector<std::pair<std::string, ::godot::Rect2>>& out) const;
 
+    /** Appends the box of every outline of the strap as last drawn, grown by half its stroke (mockup units): a part a
+     *  world sign never covers; none before the first draw. */
+    void strap_places(std::vector<::godot::Rect2>& out) const;
+
 private:
     /** Draws one holster at `middle` holding `thing` (nullptr when empty). */
     bool draw_holster(UiPen& canvas, const ::godot::Transform2D& frame, const ::godot::Vector2& middle,

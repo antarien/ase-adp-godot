@@ -135,6 +135,7 @@ void UiEdgeRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, double e
     // piece shows as far as the drawn share of the whole line reaches.
     const double reach = top_ + (bottom_ - top_) * line_.drawn(elapsed, 0.0, still);
     double cursor = top_;
+    drawn_.clear();
     const auto piece_to = [&](double end) {
         const double shown = ase::math::min(ase::math::min(end, bottom_), reach);
         if (shown > cursor) {
@@ -142,6 +143,9 @@ void UiEdgeRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, double e
             points.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(cursor)));
             points.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(shown)));
             line_.draw(canvas, points, faint_, line_.width(), 1.0);
+            const double half = line_.width() * GODOT_HALF;
+            drawn_.push_back(::godot::Rect2(static_cast<float>(x_ - half), static_cast<float>(cursor),
+                                            static_cast<float>(half + half), static_cast<float>(shown - cursor)));
         }
     };
     for (const UiEdgeRailPearl& pearl : pearls) {
@@ -167,6 +171,20 @@ void UiEdgeRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, double e
     word.rotate_deg = label_turn_;
     word.pivot = word.at;
     label_.draw(canvas, frame, word);
+    {
+        // the word's box as drawn: its run from the anchor over the cap height, turned about the pivot like the text
+        const double wide = label_.width(canvas, frame, label_size_);
+        const float turn = static_cast<float>(label_turn_ / GODOT_RING_TURN_DEG) * ase::math::TWO_PI;
+        const ::godot::Vector2 corner(static_cast<float>(label_x_ - wide * word.anchor),
+                                      static_cast<float>(label_y_ - label_size_));
+        const ::godot::Vector2 run(static_cast<float>(wide), 0.0f);
+        const ::godot::Vector2 rise(0.0f, static_cast<float>(label_size_));
+        ::godot::Rect2 box(word.pivot + (corner - word.pivot).rotated(turn), ::godot::Vector2());
+        for (const ::godot::Vector2& point : {corner + run, corner + rise, corner + run + rise}) {
+            box = box.expand(word.pivot + (point - word.pivot).rotated(turn));
+        }
+        drawn_.push_back(box);
+    }
 
     canvas.draw_set_transform_matrix(frame);
     double alerts = 0.0;
@@ -230,6 +248,14 @@ bool UiEdgeRail::hit_system(const ::godot::Vector2& point) const {
     const double half = system_hit_ * GODOT_HALF;
     return ::godot::Rect2(0.0f, static_cast<float>(system_y_ - half), static_cast<float>(system_hit_),
                           static_cast<float>(system_hit_));
+}
+
+void UiEdgeRail::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& part : drawn_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
+    }
 }
 
 }  // namespace ase::adp::godot

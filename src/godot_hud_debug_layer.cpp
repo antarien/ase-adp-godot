@@ -183,6 +183,13 @@ bool DebugLayer::grown(std::vector<UiTextBlock>& blocks, size_t count, std::stri
 bool DebugLayer::draw_lines(UiPen& canvas, const ::godot::Transform2D& frame, const DebugLayerFrame& now,
                             const UiTextPlace& text, std::string& failed) {
     UiTextPlace line = text;
+    // every status line keeps its box as drawn: its run from the anchor over the cap height above the baseline
+    const auto keep = [&](UiTextBlock& block) {
+        const double wide = block.width(canvas, frame, line.size);
+        lines_drawn_.push_back(::godot::Rect2(static_cast<float>(line.at.x - wide * line.anchor),
+                                              static_cast<float>(line.at.y - line.size), static_cast<float>(wide),
+                                              static_cast<float>(line.size)));
+    };
     std::vector<HudRun> build = build_words_;
     if (!fill_words(build,
                     {HudPortValue{"adapter", now.adapter}, HudPortValue{"client", now.client},
@@ -193,6 +200,7 @@ bool DebugLayer::draw_lines(UiPen& canvas, const ::godot::Transform2D& frame, co
     }
     line.at = ::godot::Vector2(static_cast<float>(x_), static_cast<float>(y_));
     build_line_.draw(canvas, frame, line);
+    keep(build_line_);
 
     // The clock line, from the bridged clock record.
     std::vector<HudRun> time = time_words_;
@@ -207,6 +215,7 @@ bool DebugLayer::draw_lines(UiPen& canvas, const ::godot::Transform2D& frame, co
     }
     line.at = ::godot::Vector2(static_cast<float>(x_), static_cast<float>(y_ + line_step_));
     time_line_.draw(canvas, frame, line);
+    keep(time_line_);
 
     // The patch line only while a patch is chosen and read.
     double next_y = y_ + 2.0 * line_step_;
@@ -222,6 +231,7 @@ bool DebugLayer::draw_lines(UiPen& canvas, const ::godot::Transform2D& frame, co
         }
         line.at = ::godot::Vector2(static_cast<float>(x_), static_cast<float>(next_y));
         patch_line_.draw(canvas, frame, line);
+        keep(patch_line_);
         next_y += line_step_;
     }
 
@@ -243,6 +253,7 @@ bool DebugLayer::draw_lines(UiPen& canvas, const ::godot::Transform2D& frame, co
     }
     line.at = ::godot::Vector2(static_cast<float>(x_), static_cast<float>(next_y));
     salt_line_.draw(canvas, frame, line);
+    keep(salt_line_);
     return true;
 }
 
@@ -310,6 +321,7 @@ bool DebugLayer::draw_view(UiPen& canvas, const ::godot::Transform2D& frame, con
 
 bool DebugLayer::draw(UiPen& canvas, const ::godot::Transform2D& frame, const VivariumDebug& debug,
                       const DebugLayerFrame& now, std::string& failed) {
+    lines_drawn_.clear();
     UiTextPlace text;
     text.size = line_size_;
     text.anchor = GODOT_TEXT_ANCHOR_START;

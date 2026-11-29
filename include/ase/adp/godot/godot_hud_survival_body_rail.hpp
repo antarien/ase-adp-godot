@@ -148,7 +148,12 @@ public:
     /** The target of the shown row at place `index` (mockup units), the band hit_row() asks; false past the last. */
     bool row_place(size_t index, ::godot::Rect2& place) const;
 
+    /** Appends the parts besides the row targets as last drawn (mockup units): every piece of the pearl line, the
+     *  turned word CORPO and the pulse glyph under the last row, parts a world sign never covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
 private:
+    std::vector<::godot::Rect2> drawn_;  // the line's pieces, the word and the pulse glyph as last drawn
     /** One quantity's row: its word, its glyph and what set() wrote for this frame. */
     struct Row {
         UiTextBlock name;                    // survival.body.<quantity>, in the row's tone

@@ -313,6 +313,7 @@ void VivariumHud::share_step(const char* step, uint64_t& cpu_step) {
 bool VivariumHud::draw_select(UiPen& canvas, const ::godot::Transform2D& frame, const VivariumHudFrame& now,
                               std::string& failed) {
     // selLabel: nothing while no thing is chosen or the chosen one was drawn nowhere this frame (POS[o.key]).
+    select_.forget();
     if (selected_.empty()) {
         return true;
     }

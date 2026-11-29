@@ -123,6 +123,10 @@ public:
     /** The thing in the hand as last drawn, an empty key while the hand is empty. */
     const HandThingPlace& place() const { return place_; }
 
+    /** Appends what the hand drew besides the thing (mockup units, unshifted by the band): the two dividers, the empty
+     *  hand's hexagon while nothing is held, and the box of every word it said, parts a world sign never covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
     /** The CPU time of the parts of the last draw (P0692). */
     const HandSlotCost& cost() const { return cost_; }
 
@@ -176,6 +180,7 @@ private:
     std::vector<std::pair<std::string, HandItemLook>> looks_;    // one per item, read on first use
     std::vector<std::pair<std::string, UiItemSprite>> sprites_;  // one per drawing, read on first use
     HandThingPlace place_;                                       // the thing and its stow button as last drawn
+    std::vector<::godot::Rect2> drawn_;                          // dividers, empty hexagon and words as last drawn
     bool pours_ = false;                                         // a tap on the hand pours
     HandSlotCost cost_;                                          // the parts of the last draw (P0692)
 };

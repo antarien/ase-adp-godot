@@ -6,7 +6,9 @@
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.5, see godot_hud_compose_place.hpp. Each place is the rect
  *              a block gives for its hit, taken only while the layer or the hit area of the resolved mode shows it,
  *              and shifted onto the band draw() put the block on: the sky band and the debug switch by cover_.head,
- *              the bag icon and the hand by cover_.hand; every other place stays on the middle band.
+ *              the bag icon and the hand by cover_.hand; every other place stays on the middle band. The parts a
+ *              world sign never covers, static_places and context_places, gather in
+ *              godot_hud_compose_place_taken.cpp from these answers and the boxes the blocks drew.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -16,7 +18,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-12
- * @modified    2026-11-12
+ * @modified    2026-11-28
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -302,163 +304,6 @@ void VivariumHudPlaces::grip_places(const VivariumHud& hud, ::godot::Rect2& pack
 bool VivariumHudPlaces::rack_place(const VivariumHud& hud, ::godot::Rect2& box) {
     // hit_world() answers ACT_RACK only while the mode lays the world's hits, and only off the things lying there.
     return hud.lays(VivariumHud::HITS_WORLD) && hud.world_.rack_place(box);
-}
-
-void VivariumHudPlaces::static_places(const VivariumHud& hud, std::vector<::godot::Rect2>& out) {
-    out.clear();
-    ::godot::Rect2 sky;
-    bool hidden = true;
-    band_place(hud, sky, hidden);
-    if (!hidden) {
-        out.push_back(sky);
-        // the debug switch stands on the top band beside the band's sky place, as hit() asks it there
-        ::godot::Rect2 debug = hud.band_.debug_switch();
-        debug.position.y += static_cast<float>(hud.cover_.head);
-        out.push_back(debug);
-    }
-    ::godot::Rect2 arc;
-    ::godot::Rect2 needle;
-    arc_place(hud, arc, needle, hidden);
-    if (!hidden) {
-        out.push_back(arc);
-        out.push_back(needle);
-    }
-    // the skill rings DCD and ACD with their words on the top band, in every mode that names the layer skill
-    if (hud.shows(VivariumHud::LAYER_SKILL)) {
-        std::vector<::godot::Rect2> rings;
-        hud.rings_.places(rings);
-        for (::godot::Rect2& ring : rings) {
-            ring.position.y += static_cast<float>(hud.cover_.head);
-            out.push_back(ring);
-        }
-    }
-    if (hud.shows(VivariumHud::LAYER_RAIL)) {
-        ::godot::Rect2 sign;
-        for (size_t index = 0; hud.rail_.sign_place(index, sign); ++index) {
-            out.push_back(sign);
-        }
-        out.push_back(hud.rail_.system_place());
-        // the states of the body under the signs (U02), placed by the rail's pearl chain this frame
-        hud.survival_.state_places(out);
-    }
-    if (hud.shows(VivariumHud::LAYER_BODY)) {
-        hud.survival_.body_places(out);
-    }
-    ::godot::Rect2 bag;
-    bool bag_hidden = true;
-    HandThingPlace hand;
-    bool hand_hidden = true;
-    bottom_places(hud, bag, bag_hidden, hand, hand_hidden);
-    if (!bag_hidden) {
-        out.push_back(bag);
-    }
-    if (!hand_hidden) {
-        out.push_back(hand.box);
-    }
-    // the belt's holsters stand on the bottom band while the slots show, held or empty, as hit() asks them there
-    if (hud.shows(VivariumHud::LAYER_INVENTORY) && hud.bars_.band() != GODOT_RSM_BAND_BARS) {
-        std::vector<std::pair<std::string, ::godot::Rect2>> holsters;
-        hud.belt_.holster_places(holsters);
-        for (std::pair<std::string, ::godot::Rect2>& holster : holsters) {
-            holster.second.position.y += static_cast<float>(hud.cover_.hand);
-            out.push_back(holster.second);
-        }
-    }
-    // the debug layer while the debug view shows it: the handle of the closed drawer, the body of the open one
-    if (hud.shows(VivariumHud::LAYER_DEBUG)) {
-        DebugLayerFrame drawer;
-        drawer.open = hud.drawer_open_;
-        drawer.tab = hud.debug_tab_;
-        drawer.reach = hud.cover_;
-        ::godot::Rect2 body;
-        out.push_back(hud.debug_.drawer_place(drawer, body) ? body : hud.debug_.handle());
-    }
-    // the body card CONFORTO over the heat row while it shows
-    if (hud.shows(VivariumHud::LAYER_BODY)) {
-        hud.survival_.warmth_places(out);
-    }
-    // the band switch in the gap of the dividers over the hand, while there is a bar to turn to
-    ::godot::Rect2 band_switch;
-    bool switch_hidden = true;
-    uint32_t band_shows = 0;
-    band_place(hud, band_switch, switch_hidden, band_shows);
-    if (!switch_hidden) {
-        out.push_back(band_switch);
-    }
-    std::vector<ActivityBarPlace> bars;
-    bars_places(hud, bars);
-    for (const ActivityBarPlace& bar : bars) {
-        out.push_back(::godot::Rect2(static_cast<float>(bar.x), static_cast<float>(bar.y), static_cast<float>(bar.w),
-                                     static_cast<float>(bar.h)));
-    }
-}
-
-void VivariumHudPlaces::context_places(const VivariumHud& hud, std::vector<::godot::Rect2>& out) {
-    // the fan's chips and the focus ring while the focus shows
-    std::vector<ActionFanPlace> fan;
-    fan_places(hud, fan);
-    for (const ActionFanPlace& chip : fan) {
-        out.push_back(chip.rect);
-    }
-    ::godot::Rect2 ring;
-    bool hidden = true;
-    focus_place(hud, ring, hidden);
-    if (!hidden) {
-        out.push_back(ring);
-    }
-    // the cut marks of the mode prune and the rows of the tool place of the mode rack
-    std::vector<PruneMarkPlace> cuts;
-    std::vector<RackToolPlace> rows;
-    mode_places(hud, cuts, rows);
-    for (const PruneMarkPlace& cut : cuts) {
-        out.push_back(cut.rect);
-    }
-    for (const RackToolPlace& row : rows) {
-        out.push_back(row.hit);
-    }
-    // the events of the trail while the mode arrive shows it
-    std::vector<SignMarkerPlace> events;
-    event_places(hud, events);
-    for (const SignMarkerPlace& event : events) {
-        out.push_back(event.rect);
-    }
-    // the ring of the mode sys and its close target
-    ::godot::Rect2 foot;
-    bool foot_hidden = true;
-    ::godot::Rect2 hold;
-    bool hold_hidden = true;
-    ::godot::Rect2 close;
-    system_places(hud, foot, foot_hidden, hold, hold_hidden, close);
-    if (!hold_hidden) {
-        out.push_back(hold);
-        out.push_back(close);
-    }
-    // the open windows: their outlines, their crosses and their grips
-    if (hud.shows(VivariumHud::LAYER_INVENTORY)) {
-        hud.window_.body_places(out);
-        std::vector<BagThingPlace> pack;
-        std::vector<BagThingPlace> pouch;
-        ::godot::Rect2 pack_close;
-        ::godot::Rect2 pouch_close;
-        bool pack_hidden = true;
-        bool pouch_hidden = true;
-        window_places(hud, pack, pouch, pack_close, pack_hidden, pouch_close, pouch_hidden);
-        if (!pack_hidden) {
-            out.push_back(pack_close);
-        }
-        if (!pouch_hidden) {
-            out.push_back(pouch_close);
-        }
-        ::godot::Rect2 pack_grip;
-        ::godot::Rect2 pouch_grip;
-        grip_places(hud, pack_grip, pack_hidden, pouch_grip, pouch_hidden);
-        if (!pack_hidden) {
-            out.push_back(pack_grip);
-        }
-        if (!pouch_hidden) {
-            out.push_back(pouch_grip);
-        }
-    }
 }
 
 }  // namespace ase::adp::godot

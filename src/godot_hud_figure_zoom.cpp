@@ -25,6 +25,7 @@
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/math/math.hpp>
 
 #include <godot_cpp/variant/packed_vector2_array.hpp>
@@ -164,6 +165,14 @@ bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double d
     const ::godot::Vector2 near_end(x, static_cast<float>(top_));
     const ::godot::Vector2 far_end(x, static_cast<float>(top_ + length_));
     const double knob_y = y_of(distance);
+    drawn_.clear();
+    // every word keeps its box as drawn: its run from the anchor over the cap height above the baseline
+    const auto keep = [&](UiTextBlock& block, const UiTextPlace& place) {
+        const double wide = block.width(canvas, frame, place.size);
+        drawn_.push_back(::godot::Rect2(static_cast<float>(place.at.x - wide * place.anchor),
+                                        static_cast<float>(place.at.y - place.size), static_cast<float>(wide),
+                                        static_cast<float>(place.size)));
+    };
 
     canvas.draw_set_transform_matrix(frame);
     draw_capsule(canvas, near_end, far_end, line_, rail_);
@@ -172,6 +181,9 @@ bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double d
     canvas.draw_circle(::godot::Vector2(x, static_cast<float>(knob_y)),
                        static_cast<float>(held ? knob_held_radius_ : knob_radius_), knob, true);
     canvas.draw_set_transform_matrix(::godot::Transform2D());
+    // the capsule and the knob: the rail's breadth is the wider of its line and the knob
+    const float reach = static_cast<float>(ase::math::max(line_ * GODOT_HALF, ase::math::max(knob_radius_, knob_held_radius_)));
+    drawn_.push_back(::godot::Rect2(x - reach, near_end.y - reach, reach + reach, (far_end.y - near_end.y) + reach + reach));
 
     UiTextPlace text;
     text.still = true;
@@ -181,8 +193,10 @@ bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double d
     text.anchor = GODOT_TEXT_ANCHOR_MIDDLE;
     text.at = near_end + ::godot::Vector2(0.0f, static_cast<float>(plus_dy_));
     near_.draw(canvas, frame, text);
+    keep(near_, text);
     text.at = far_end + ::godot::Vector2(0.0f, static_cast<float>(minus_dy_));
     far_.draw(canvas, frame, text);
+    keep(far_, text);
 
     // the metres beside the knob: set again only when the written distance changed
     const std::string written = hud_decimals(distance, static_cast<int32_t>(label_digits_));
@@ -198,6 +212,7 @@ bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double d
     text.anchor = GODOT_TEXT_ANCHOR_END;
     text.at = ::godot::Vector2(static_cast<float>(x_ - label_dx_), static_cast<float>(knob_y + label_dy_));
     metres_.draw(canvas, frame, text);
+    keep(metres_, text);
 
     // the zone's name is a developer text (EXT_2 R4, row 17e): only in the debug view
     if (!name_shown) {
@@ -208,7 +223,16 @@ bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double d
     text.opacity = 1.0;
     text.at = ::godot::Vector2(static_cast<float>(name_x_), static_cast<float>(name_y_));
     name_.draw(canvas, frame, text);
+    keep(name_, text);
     return true;
+}
+
+void FigureZoom::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& part : drawn_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
+    }
 }
 
 bool FigureZoom::hit(const ::godot::Vector2& point) const {

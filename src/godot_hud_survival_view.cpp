@@ -97,6 +97,7 @@ void SurvivalView::body_places(std::vector<::godot::Rect2>& out) const {
     for (size_t index = 0; body_.row_place(index, row); ++index) {
         out.push_back(row);
     }
+    body_.places(out);
 }
 
 void SurvivalView::state_places(std::vector<::godot::Rect2>& out) const {
@@ -108,6 +109,10 @@ void SurvivalView::warmth_places(std::vector<::godot::Rect2>& out) const {
     if (warmth_.place(card)) {
         out.push_back(card);
     }
+}
+
+void SurvivalView::fire_places(std::vector<::godot::Rect2>& out) const {
+    fire_.places(out);
 }
 
 }  // namespace ase::adp::godot

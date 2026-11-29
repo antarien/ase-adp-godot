@@ -166,6 +166,8 @@ void VivariumView::bridge_signs(HudGameState& game, SignMarkerFrame& signs, cons
     signs.taken.push_back(controls.cam_switch.place());
     if (figure_state_.figure_view_shown_ && controls.camera_drawn) {
         signs.taken.push_back(controls.zoom.place());
+        // the rail's near and far sign, its metres and its capsule with the knob as drawn this frame
+        controls.zoom.places(signs.taken);
     }
     // in the player camera the resting stick (its ring and the word under it) and the turn arc fig.turn, which stays
     // visible at rest (Jan); the arc's box as last laid about the figure

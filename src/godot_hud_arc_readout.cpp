@@ -25,6 +25,7 @@
 #include <ase/adp/godot/godot_host_record.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/adp/godot/port/types.hpp>
 #include <ase/math/math.hpp>
 
@@ -172,6 +173,7 @@ bool ArcReadout::set_next(const SkyArcFrame& now, std::string& line, std::string
 
 bool ArcReadout::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArcFrame& now,
                       std::vector<std::string>& flank, std::string& failed) {
+    drawn_.clear();
     std::string changed;
     const std::string before = next_line_;
     const std::string date_before = date_line_;
@@ -198,12 +200,14 @@ bool ArcReadout::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Sk
     date.elapsed = now.elapsed;
     date.still = now.still;
     date_.draw(canvas, frame, date);
+    keep_word(canvas, frame, date_, date);
     if (!next_line_.empty()) {
         UiTextPlace next = date;
         next.at = ::godot::Vector2(static_cast<float>(x_), static_cast<float>(next_y_));
         next.size = next_size_;
         next.color = next_tone_;
         next_.draw(canvas, frame, next);
+        keep_word(canvas, frame, next_, next);
     }
     if (!fan_laid_ && !lay_fan(canvas, frame, failed)) {
         return false;
@@ -282,6 +286,8 @@ void ArcReadout::draw_fan(UiPen& canvas, const ::godot::Transform2D& frame, cons
         const ::godot::Vector2 end(static_cast<float>(column), static_cast<float>(top + depth));
         canvas.draw_line(start, knee, line, static_cast<float>(fan_line_), true);
         canvas.draw_line(knee, end, line, static_cast<float>(fan_line_), true);
+        drawn_.push_back(::godot::Rect2(start, ::godot::Vector2()).expand(knee).expand(end).grow(
+            static_cast<float>(fan_line_ * GODOT_HALF)));
     }
     for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
         const double depth = static_cast<double>(GODOT_ARC_FAN_ARMS - arm) * fan_drop_;
@@ -295,6 +301,23 @@ void ArcReadout::draw_fan(UiPen& canvas, const ::godot::Transform2D& frame, cons
         word.elapsed = now.elapsed;
         word.still = now.still;
         fan_words_[arm].draw(canvas, frame, word);
+        keep_word(canvas, frame, fan_words_[arm], word);
+    }
+}
+
+void ArcReadout::keep_word(const UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,
+                           const UiTextPlace& place) {
+    const double wide = block.width(canvas, frame, place.size);
+    drawn_.push_back(::godot::Rect2(static_cast<float>(place.at.x - wide * place.anchor),
+                                    static_cast<float>(place.at.y - place.size), static_cast<float>(wide),
+                                    static_cast<float>(place.size)));
+}
+
+void ArcReadout::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& part : drawn_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
     }
 }
 

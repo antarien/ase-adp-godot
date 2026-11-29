@@ -81,6 +81,7 @@ bool Toast::draw(UiPen& canvas, const ::godot::Transform2D& frame, const ToastFr
         failed = "hud.toast.unbound";
         return false;
     }
+    drawn_ = ::godot::Rect2();
     if (!standing(now.now)) {
         return true;
     }
@@ -93,6 +94,18 @@ bool Toast::draw(UiPen& canvas, const ::godot::Transform2D& frame, const ToastFr
     text.still = true;
     title_.draw(canvas, frame, text);
     canvas.draw_set_transform_matrix(::godot::Transform2D());
+    // the word's box as drawn: its run about the anchor over the cap height above the baseline
+    const double wide = title_.width(canvas, frame, size_);
+    drawn_ = ::godot::Rect2(static_cast<float>(text.at.x - wide * text.anchor), static_cast<float>(text.at.y - size_),
+                            static_cast<float>(wide), static_cast<float>(size_));
+    return true;
+}
+
+bool Toast::place(::godot::Rect2& out) const {
+    if (!drawn_.has_area()) {
+        return false;
+    }
+    out = drawn_;
     return true;
 }
 

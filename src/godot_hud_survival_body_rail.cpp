@@ -2,8 +2,11 @@
  * ASE GODOT ADAPTER - HUD SURVIVAL BODY RAIL
  *
  * @file        godot_hud_survival_body_rail.cpp
- * @brief       Draws the body rail CORPO at the right edge of the care view as the survival mockup's corpo(st) does
- * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD section survival, row U01, see godot_hud_survival_body_rail.hpp.
+ * @brief       Binds the body rail CORPO at the right edge of the care view, takes the body's values, answers its rows
+ * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD section survival, row U01, see godot_hud_survival_body_rail.hpp. The
+ *              unit reads the hud_survival_rail_* tokens, the colours, words and glyphs, turns the body's values of
+ *              each frame into the rows' numbers, tones and scales, and answers the row targets a tap is asked on;
+ *              godot_hud_survival_body_rail_draw.cpp draws the rail as the survival mockup's corpo(st) does.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -22,7 +25,6 @@
  */
 
 #include <ase/adp/godot/godot_hud_survival_body_rail.hpp>
-#include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
@@ -30,7 +32,6 @@
 
 #include <ase/math/math.hpp>
 
-#include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
 #include <initializer_list>
@@ -69,13 +70,6 @@ bool read_glyph(const UiTheme& theme, const char* name, std::vector<UiSvgOutline
         return false;
     }
     return true;
-}
-
-/** `color` with its alpha scaled by `share`: the fade of the group the mark stands in. */
-::godot::Color faded(const ::godot::Color& color, double share) {
-    ::godot::Color out = color;
-    out.a = static_cast<float>(out.a * share);
-    return out;
 }
 
 }  // namespace
@@ -310,165 +304,6 @@ bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, bool all, std::string&
         shown_ += row->shown ? 1 : 0;
     }
     return true;
-}
-
-void SurvivalBodyRail::stroke_glyph(UiPen& canvas, const ::godot::Transform2D& frame,
-                                    const std::vector<UiSvgOutline>& outlines, const ::godot::Vector2& centre,
-                                    double size, const ::godot::Color& color, double width, double joined) const {
-    // GL[name](x, y, k, c): the path data is written for k = 1 about the origin; the mockup scales it by k about
-    // (x, y) and keeps the stroke width, so the points move and the width stays. Its open strokes are L() lines,
-    // stroke-linecap round; GL.health names stroke-linejoin round for its closed path.
-    const float scale = static_cast<float>(size);
-    for (const UiSvgOutline& outline : outlines) {
-        UiSvgOutline placed;
-        placed.closed = outline.closed;
-        for (int64_t at = 0; at < outline.points.size(); ++at) {
-            placed.points.push_back(centre + outline.points[at] * scale);
-        }
-        if (joined > 0.0) {
-            svg_stroke_joined(canvas, frame, placed, color, width);
-        } else {
-            svg_stroke_round(canvas, frame, placed, color, width);
-        }
-    }
-}
-
-void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) {
-    if (theme_ == nullptr) {
-        return;
-    }
-    canvas.draw_set_transform_matrix(frame);
-    // THE LINE IS A PEARL CHAIN (EXT_2 rows 11, 11b, 11i, plan rule at 10 and T03): it begins under the word CORPO at
-    // top, runs through no symbol and stops hud_survival_rail_pearl_gap radii (half a diameter) before each and
-    // goes on as far after it; the symbols are the shown rows' glyphs and, as the lowest pearl, the pulse right
-    // under the last row. The gaps follow the rows as they come and go; the line never passes the rail's foot.
-    const double pulse_y = row_y_ + row_step_ * static_cast<double>(shown_);
-    double cursor = top_;
-    const auto pearl = [&](double centre, double radius) {
-        const double gap = radius * pearl_gap_;
-        const double end = ase::math::min(centre - radius - gap, bottom_);
-        if (end > cursor) {
-            ::godot::PackedVector2Array piece;
-            piece.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(cursor)));
-            piece.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(end)));
-            svg_polyline_round(canvas, frame, piece, faint_, line_.width());
-        }
-        cursor = centre + radius + gap;
-    };
-    for (size_t index = 0; index < shown_; ++index) {
-        pearl(row_y_ + row_step_ * static_cast<double>(index), glyph_size_);  // a glyph spans one size about its centre
-    }
-    pearl(pulse_y, pulse_size_);
-
-    // T(label_x, label_y, 'CORPO', {z, a: start, tr: rotate(turn x label_y), col: --hud2}): the counterpart of SINAIS
-    // on the right edge (EXT_2 row 11a): the same height, the same distances to its edge and to its line
-    UiTextPlace word;
-    word.at = ::godot::Vector2(static_cast<float>(label_x_), static_cast<float>(label_y_));
-    word.size = label_size_;
-    word.anchor = GODOT_TEXT_ANCHOR_START;
-    word.bare = true;  // s.html T writes class o.c without sh: no outline
-    word.color = soft_;
-    word.opacity = 1.0;
-    word.elapsed = elapsed;
-    word.still = still;
-    word.rotate_deg = label_turn_;
-    word.pivot = word.at;
-    label_.draw(canvas, frame, word);
-
-    double place = 0.0;
-    for (Row* walked : {&heat_, &hunger_, &thirst_, &energy_, &fatigue_, &health_}) {
-        Row& row = *walked;
-        if (!row.shown) {
-            continue;
-        }
-        const double y = row_y_ + place * row_step_;
-        const double delay = row_delay_ * place;
-        const double share = fade_.progress(elapsed, delay, still);
-        canvas.draw_set_transform_matrix(frame);
-        const ::godot::Color tone = faded(row.tone, share);
-        const ::godot::Vector2 centre(static_cast<float>(x_), static_cast<float>(y));
-        stroke_glyph(canvas, frame, row.stem, centre, glyph_size_, tone, stem_line_, row.joined);
-        stroke_glyph(canvas, frame, row.glyph, centre, glyph_size_, tone, glyph_line_, row.joined);
-
-        // The bar is a scale of half the track's length (EXT_2 row 11, Jan 27.11. 18:25): the scale in --hud3, the
-        // bad ranges at its ends in the alert tone, the comfort zone in the life tone, never laid over each other
-        // (the bridge orders bad_low <= good_low <= good_high <= bad_high), and the triangle at the value.
-        // The bar appears on a change of its value and fades again; symbol, word and number stay (bar_cover).
-        if (row.changed) {
-            row.lit = true;
-            row.lit_at = elapsed;
-            row.changed = false;
-        }
-        const double bar = share * bar_cover(row, elapsed, still);
-        const double track_y = y + track_dy_;
-        if (bar > 0.0) {
-            stroke_range(canvas, frame, track_y, 0.0, 1.0, faded(faint_, bar), line_.width());
-            stroke_range(canvas, frame, track_y, 0.0, row.bad_low, faded(alert_, bar), fill_line_);
-            stroke_range(canvas, frame, track_y, row.bad_high, 1.0, faded(alert_, bar), fill_line_);
-            stroke_range(canvas, frame, track_y, row.good_low, row.good_high, faded(life_, bar), fill_line_);
-            const float marker_x = static_cast<float>(bar_left_ + (track_right_ - bar_left_) * row.fill);
-            const float tip = static_cast<float>(track_y - marker_gap_);
-            const float half = static_cast<float>(marker_half_);
-            const float top = tip - static_cast<float>(marker_h_);
-            ::godot::PackedVector2Array marker;
-            marker.push_back(::godot::Vector2(marker_x, tip));
-            marker.push_back(::godot::Vector2(marker_x - half, top));
-            marker.push_back(::godot::Vector2(marker_x + half, top));
-            canvas.draw_colored_polygon(marker, faded(ink_, bar));
-        }
-
-        // T(name_x, y+dy, word, {z, a: end, col: tone}) and T(number_x, y+dy, value, {c: d, z, col: --hud2})
-        UiTextPlace name;
-        name.at = ::godot::Vector2(static_cast<float>(name_x_), static_cast<float>(y + text_dy_));
-        name.size = name_size_;
-        name.anchor = GODOT_TEXT_ANCHOR_END;
-        name.bare = true;  // s.html T writes class o.c without sh: no outline
-        name.color = row.tone;
-        name.opacity = 1.0;
-        name.fade = true;
-        name.delay = delay;
-        name.elapsed = elapsed;
-        name.still = still;
-        row.name.draw(canvas, frame, name);
-        // Number and word never overlap (EXT_2 row 11f, Jan 27.11. 18:21): both are measured on the face, and a
-        // number that would reach into the word stands hud_survival_rail_text_gap left of it instead of at number_x.
-        const double word_left = name_x_ - row.name.width(canvas, frame, name_size_);
-        const double number_w = row.number.width(canvas, frame, number_size_);
-        const double number_at = ase::math::min(number_x_, word_left - text_gap_ - number_w);
-        UiTextPlace number;
-        number.at = ::godot::Vector2(static_cast<float>(number_at), static_cast<float>(y + text_dy_));
-        number.size = number_size_;
-        number.anchor = GODOT_TEXT_ANCHOR_START;
-        number.bare = true;  // s.html T writes class o.c without sh: no outline
-        number.color = soft_;
-        number.opacity = 1.0;
-        number.fade = true;
-        number.delay = delay;
-        number.elapsed = elapsed;
-        number.still = still;
-        row.number.draw(canvas, frame, number);
-        place += 1.0;
-    }
-
-    // GL.pulse(x, pulse_y, pulse_size, i ? --hud : --hud2): the last pearl, right under the last shown row, no
-    // longer on a fixed y (EXT_2 row 11i, Jan 27.11. 18:35)
-    canvas.draw_set_transform_matrix(frame);
-    // GL.pulse is one open L() line: round ends and round knees, as every open stroke.
-    stroke_glyph(canvas, frame, pulse_, ::godot::Vector2(static_cast<float>(x_), static_cast<float>(pulse_y)),
-                 pulse_size_, shown_ > 0 ? ink_ : soft_, glyph_line_, 0.0);
-}
-
-void SurvivalBodyRail::stroke_range(UiPen& canvas, const ::godot::Transform2D& frame, double track_y, double from,
-                                    double to, const ::godot::Color& color, double width) const {
-    // A range of no length is no range: a quantity without a comfort zone or without a bad end draws nothing there.
-    if (to <= from) {
-        return;
-    }
-    const double span = track_right_ - bar_left_;
-    ::godot::PackedVector2Array range;
-    range.push_back(::godot::Vector2(static_cast<float>(bar_left_ + span * from), static_cast<float>(track_y)));
-    range.push_back(::godot::Vector2(static_cast<float>(bar_left_ + span * to), static_cast<float>(track_y)));
-    svg_polyline_round(canvas, frame, range, color, width);
 }
 
 bool SurvivalBodyRail::hit_row(const ::godot::Vector2& point, int32_t& index) const {

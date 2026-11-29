@@ -87,13 +87,20 @@ public:
     /** The leader and the words of the selected thing; false with the reason in `failed`. */
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const SelectLabelFrame& now, std::string& failed);
 
+    /** Forgets the boxes of the last reading: the frame draws none while no thing is chosen or drawn. */
+    void forget() { drawn_.clear(); }
+
+    /** Appends the boxes of the leader and of every word the reading drew last (mockup units): parts a world sign
+     *  never covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
 private:
     /** The widget of the item `id`, bound on first use from its class; nullptr with the reason in `failed`. */
     const ItemWidget* widget(const std::string& id, std::string& failed);
 
-    /** Draws `runs` into `block` at `place`; false with the reason in `failed`. */
-    static bool say(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,
-                    const std::vector<HudRun>& runs, const UiTextPlace& place, std::string& failed);
+    /** Draws `runs` into `block` at `place` and keeps its box; false with the reason in `failed`. */
+    bool say(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block, const std::vector<HudRun>& runs,
+             const UiTextPlace& place, std::string& failed);
 
     const UiTheme* theme_ = nullptr;
     double split_x_ = 0.0, elbow_dx_ = 0.0, rise_ = 0.0, min_y_ = 0.0;        // hud_select_*
@@ -110,6 +117,7 @@ private:
     UiTextBlock data_text_;    // class d: the reading and the asset
     UiLeaderLine line_;        // the leader
     std::vector<ItemWidget> widgets_;  // one per item, bound on first use
+    std::vector<::godot::Rect2> drawn_;  // the leader's and the words' boxes of the last reading
 };
 
 }  // namespace ase::adp::godot

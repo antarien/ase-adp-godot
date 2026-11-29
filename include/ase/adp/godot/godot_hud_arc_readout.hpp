@@ -58,6 +58,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 
 #include <string>
@@ -75,7 +76,15 @@ public:
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArcFrame& now, std::vector<std::string>& flank,
               std::string& failed);
 
+    /** Appends the boxes of the date, the next line, the fan's lines and its words as last drawn (mockup units,
+     *  unshifted by the band), parts a world sign never covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
 private:
+    /** Keeps the box of `block` as drawn at `place`: its run from the anchor over the cap height. */
+    void keep_word(const UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,
+                   const UiTextPlace& place);
+
     bool set_date(const SkyArcFrame& now, std::string& failed);
     bool set_next(const SkyArcFrame& now, std::string& line, std::string& failed);
     bool lay_fan(UiPen& canvas, const ::godot::Transform2D& frame, std::string& failed);
@@ -98,6 +107,7 @@ private:
     UiTextBlock next_;          // class t
     std::string date_line_;     // the date line as set
     std::string next_line_;     // the next line as set
+    std::vector<::godot::Rect2> drawn_;  // the boxes of the readout as last drawn
     ::godot::Color next_tone_;  // the tone of the shown event's kind
     ::godot::Color ink_;        // OVERLAY_INK
     ::godot::Color soft_;       // OVERLAY_INK_SOFT: the arms of the fan
