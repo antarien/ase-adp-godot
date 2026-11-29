@@ -65,6 +65,7 @@ struct SurvivalViewFrame {
     double elapsed = 0.0;                      // the wall seconds since the view appeared: the fades play on them
     bool still = false;                        // every motion held
     bool all = false;                          // the mode "show everything" (EXT_2 U.0): contextual marks stand too
+    bool bag_open = false;                     // the bag window is the one open flag (EXT_2 row 142): the ring names ESTRAGO
 };
 
 /** The eight survival marks of the HUD. */

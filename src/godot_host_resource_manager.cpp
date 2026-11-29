@@ -5808,8 +5808,9 @@ HostStatus GodotHostResourceManager::lay_brook(const VivariumBrookSpec& brook) {
     return host_->submit(config_.brook_port.c_str(), config_.op_lay.c_str(), &input);
 }
 
-HostStatus GodotHostResourceManager::flatten(double x, double z, double radius_m) {
-    // The request names a place, no patch: the disc is the player's, the height ase-terrain's.
+HostStatus GodotHostResourceManager::flatten(double x, double z, double radius_m, uint32_t figure) {
+    // The request names a place, no patch: the disc is the player's, the height ase-terrain's. The figure that
+    // levels it rides along as the bearer, as with lower, and becomes the cause of the mutation.
     if (!running()) {
         return ase::kernel::HostStatusInvalidState;
     }
@@ -5817,6 +5818,9 @@ HostStatus GodotHostResourceManager::flatten(double x, double z, double radius_m
     (void)put_value(input, GODOT_KEY_X, x);
     (void)put_value(input, GODOT_KEY_Z, z);
     (void)put_value(input, GODOT_KEY_HALF, radius_m);
+    if (!put_value(input, kFigureKeyBearer, static_cast<double>(figure))) {
+        return ase::kernel::HostStatusCapacity;
+    }
     return host_->submit(config_.flatten_port.c_str(), config_.op_flatten.c_str(), &input);
 }
 
@@ -5871,7 +5875,7 @@ HostStatus GodotHostResourceManager::raise(double x, double z, double radius_m, 
     return host_->submit(config_.raise_port.c_str(), config_.op_raise.c_str(), &input);
 }
 
-HostStatus GodotHostResourceManager::loosen(double x, double z, double half_m, double depth_m) {
+HostStatus GodotHostResourceManager::loosen(double x, double z, double half_m, double depth_m, uint32_t figure) {
     // A hoe stroke names a place, no patch: ase-pl-ptg files it as a cultivation order (PtgHostCultSystem),
     // ase-terrain loosens the topsoil of the block (B0649). The port is asked first: a plugin set without it
     // answers NotFound, never a refused submit, and the view keeps its bridge (N0456).
@@ -5886,6 +5890,10 @@ HostStatus GodotHostResourceManager::loosen(double x, double z, double half_m, d
     (void)put_value(input, GODOT_KEY_Z, z);
     (void)put_value(input, GODOT_KEY_HALF, half_m);
     (void)put_value(input, GODOT_KEY_DEPTH, depth_m);
+    // the figure of the stroke as its cause, as with flatten
+    if (!put_value(input, kFigureKeyBearer, static_cast<double>(figure))) {
+        return ase::kernel::HostStatusCapacity;
+    }
     return host_->submit(config_.loosen_port.c_str(), config_.op_loosen.c_str(), &input);
 }
 

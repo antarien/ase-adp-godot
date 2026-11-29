@@ -19,7 +19,7 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.03.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -342,7 +342,8 @@ TEST_CASE("skill rings: DCD above ACD in the free corner of the top band, at 0 %
     const double corner_left = 304.0;
     const double corner_right = 356.0;
     const double corner_top = 42.0;
-    const double corner_foot = 104.0;
+    // the measured foot 104 plus the one unit the operator order of 2026-11-29 lays the stroke of ACD over it
+    const double corner_foot = 105.0;
     const double x = token(theme, "hud-skill-ring-x");
     const double r = token(theme, "hud-skill-ring-r");
     const double line = token(theme, "hud-skill-ring-line");
@@ -356,9 +357,10 @@ TEST_CASE("skill rings: DCD above ACD in the free corner of the top band, at 0 %
     CHECK(x + outer <= corner_right);
     CHECK(dcd_y - outer >= corner_top);
     CHECK(acd_y + outer <= corner_foot);
-    // both rings stand 5 lg (2.5 units) under their first places 58 and 88 (EXT_2 row 204, Jan 27.11. 20:11)
-    CHECK(dcd_y == doctest::Approx(58.0 + 2.5));
-    CHECK(acd_y == doctest::Approx(88.0 + 2.5));
+    // both rings stand 10 lg (5 units) under their first places 58 and 88: 5 lg by EXT_2 row 204 (Jan 27.11. 20:11)
+    // and 5 lg more by operator order 2026-11-29
+    CHECK(dcd_y == doctest::Approx(58.0 + 5.0));
+    CHECK(acd_y == doctest::Approx(88.0 + 5.0));
     // the word ends left of its ring and starts inside the corner (three letters of the label face at word_size)
     const double word_end = x + token(theme, "hud-skill-ring-word-dx");
     CHECK(word_end <= x - outer);

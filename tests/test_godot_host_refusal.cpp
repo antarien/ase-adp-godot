@@ -274,6 +274,13 @@ TEST_CASE("L8: a bundle without one unit fails at load_units, loudly and without
     std::string stage = stage_with_index(bundle, "-without-plant", index_without(bundle, "ase-plant"));
     VivariumStartConfig config = vivarium_config(bundle);
     config.read_stage_user = &stage;
+    // THE FIRST HOST OF THIS PROCESS OPENS THE LOG FILE OF THE TARGET: KernelEmbeddedHost sets the process
+    // logger up only when no logger stands (owns_logger in kernel_embedded_host.cpp, ARCH_ASE_LOG 18.5 L1), so
+    // a later host's log_file never reaches it. Run 1129b1039b wrote no ase-adp-godot-refusal-test.log at all,
+    // because this host booted without one and the self-test host below named it too late. The file is
+    // removed here, before it opens, never while the logger holds it.
+    (void)ase::utils::fs::remove(ASE_ADP_GODOT_TEST_LOG);
+    config.log_file = ASE_ADP_GODOT_TEST_LOG;
 
     GodotHostResourceManager resources;
     CHECK(resources.boot(config) == ase::kernel::HostStatusNotFound);
@@ -343,9 +350,9 @@ TEST_CASE("the self-test runs the table on its one test host and counts exactly 
              "expect = { place = 0, key = \"capacity_mm\", op = \"eq\", value = 99.0 }\n";
 
     // The one test host of the self-test writes its lines to the log file of this target, as every host of
-    // test_godot_host_support.hpp does: a failed check is read against what the modules logged in that run
+    // test_godot_host_support.hpp does: a failed check is read against what the modules logged in that run.
+    // The file was opened by the first host of the process (case L8); removing it here would cut the open log.
     VivariumStartConfig config = vivarium_config(bundle);
-    (void)ase::utils::fs::remove(ASE_ADP_GODOT_TEST_LOG);
     config.log_file = ASE_ADP_GODOT_TEST_LOG;
 
     GodotHostResourceManager resources;

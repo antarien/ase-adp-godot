@@ -363,8 +363,10 @@ TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a ta
     CHECK(holds(bridge, "fire.opened = fire.opened || refuel.keeper == figure_state_.figure_controls_.led;"));
     const std::string input = tree_text("src/godot_vivarium_hud_input.cpp");
     REQUIRE(!input.empty());
-    CHECK(holds(input, "camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at)"));
-    CHECK(holds(input, "hud_state_.hud_fire_open_ = !hud_state_.hud_fire_open_;"));
+    CHECK(holds(input, "const bool on_fire = on_world && camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at);"));
+    // a tap on the fire opens its card and the next closes it; opening it closes every other flag (Anhang A R1 point 2)
+    CHECK(holds(input, "const bool fire = on_fire && !hud_state_.hud_fire_open_;"));
+    CHECK(holds(input, "hud_state_.hud_fire_open_ = fire;"));
 }
 
 TEST_CASE("N0646: a fire record without oxygen or breath grade draws no air stream and no smoke mark, never SHA's") {

@@ -12,6 +12,8 @@
  *              theme.css in the tree, the one source the stage turns into design_tokens.json, the drawing from the
  *              drawer's source, so a moved token or a lost zone fails here and never only in the window. Pure
  *              computation, no Godot type. The place and length of the flag stay in test_godot_hud_figure_layout.cpp.
+ *              Anhang A R1: at rest the rail CORPO draws its pictograms alone and CONFORTO stays shut; a tap on a row
+ *              opens the one flag, which closes after hud-flag-hold-s untouched (SurvivalBodyRail, VivariumView).
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -132,4 +134,74 @@ TEST_CASE("EXT_2 rows 9 and 9b: the scale CONFORTO marks the cold blue, the comf
     REQUIRE(band != std::string::npos);
     CHECK(cold < band);
     CHECK(heat < band);
+}
+
+TEST_CASE("EXT_2 Anhang A R1: at rest CORPO draws its pictograms alone and CONFORTO stays shut until a tap opens the flag") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+    // R1 point 2: the six seconds an untouched flag stays open are SHA's, never a number of the code
+    bool found = false;
+    const double hold = token(theme, "hud-flag-hold-s", found);
+    REQUIRE(found);
+    CHECK(hold == doctest::Approx(6.0));
+
+    // R1 point 1: the rail CORPO keeps glyph and tone at rest; bar, word and number follow only an open flag
+    const std::string rail = tree_text("src/godot_hud_survival_body_rail.cpp");
+    const std::string draw = tree_text("src/godot_hud_survival_body_rail_draw.cpp");
+    REQUIRE(!rail.empty());
+    REQUIRE(!draw.empty());
+    CHECK(rail.find("opened_ = body.opened || all;") != std::string::npos);
+    const std::size_t glyph = draw.find("stroke_glyph(canvas, frame, row.glyph, centre, glyph_size_, tone, glyph_line_, row.joined);");
+    const std::size_t rest = draw.find("if (!opened_) {");
+    const std::size_t bar = draw.find("if (row.changed) {");
+    REQUIRE(glyph != std::string::npos);
+    REQUIRE(rest != std::string::npos);
+    REQUIRE(bar != std::string::npos);
+    CHECK(glyph < rest);  // the pictogram is drawn in every state, an alarm colours it (R1 point 3)
+    CHECK(rest < bar);    // the bar, the word and the number stand behind the closed flag
+
+    // CONFORTO is a flag of the rail: outside the comfort band it opens only with the rail's flag, or in "all"
+    const std::string warmth = tree_text("src/godot_hud_survival_warmth_scale.cpp");
+    REQUIRE(!warmth.empty());
+    CHECK(warmth.find("shown_ = body.temp.counts && ((outside && body.opened) || all);") != std::string::npos);
+    CHECK(warmth.find("shown_ = body.temp.counts && (outside || all);") == std::string::npos);
+
+    // the tap on a row is its own act, the bridge hands the open flag to both paths of the body, the clock closes it
+    const std::string hit = tree_text("src/godot_hud_compose_hit.cpp");
+    const std::string bridge = tree_text("src/godot_vivarium_hud_bridge_survival.cpp");
+    const std::string input = tree_text("src/godot_vivarium_hud_input.cpp");
+    REQUIRE(!hit.empty());
+    REQUIRE(!bridge.empty());
+    REQUIRE(!input.empty());
+    CHECK(hit.find("out.act = GODOT_HUD_ACT_BODY_ROW;") != std::string::npos);
+    const std::string handed = "body.opened = hud_state_.hud_body_open_;";
+    const std::size_t first = bridge.find(handed);
+    REQUIRE(first != std::string::npos);
+    CHECK(bridge.find(handed, first + handed.size()) != std::string::npos);
+    CHECK(bridge.find("theme.measure(\"hud_flag_hold_s\", hud_state_.hud_flag_hold_s_)") != std::string::npos);
+    CHECK(bridge.find("hud_state_.hud_clock_ - hud_state_.hud_flag_since_ >= hud_state_.hud_flag_hold_s_") !=
+          std::string::npos);
+    // R1 point 2: at most one flag is open, a new one closes the old, a tap beside closes the rail's flag
+    CHECK(input.find("hud_state_.hud_rest_open_ = rest;") != std::string::npos);
+    CHECK(input.find("hud_state_.hud_body_open_ = body;") != std::string::npos);
+    CHECK(input.find("hud_state_.hud_fire_open_ = fire;") != std::string::npos);
+    CHECK(input.find("} else if (hud_state_.hud_body_open_) {") != std::string::npos);
+
+    // R1 point 1, "Ringe ohne Text": the spoil ring stands at rest, its word ESTRAGO only with the bag's flag
+    const std::string spoil = tree_text("src/godot_hud_survival_spoil_ring.cpp");
+    const std::string view = tree_text("src/godot_hud_survival_view.cpp");
+    const std::string compose = tree_text("src/godot_hud_compose_draw.cpp");
+    REQUIRE(!spoil.empty());
+    REQUIRE(!view.empty());
+    REQUIRE(!compose.empty());
+    const std::size_t arc = spoil.find("ring_.arc(canvas, at(centre_x_, centre_y_), radius_, 0.0, spoil_ * GODOT_RING_TURN_DEG");
+    const std::size_t shut = spoil.find("if (!opened_) {");
+    const std::size_t word = spoil.find("word_.draw(canvas, frame, word);");
+    REQUIRE(arc != std::string::npos);
+    REQUIRE(shut != std::string::npos);
+    REQUIRE(word != std::string::npos);
+    CHECK(arc < shut);
+    CHECK(shut < word);
+    CHECK(view.find("!food_.set(*now.food, now.bag_open || now.all, failed)") != std::string::npos);
+    CHECK(compose.find("view.bag_open = window_.pack_open();") != std::string::npos);
 }

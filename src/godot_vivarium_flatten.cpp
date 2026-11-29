@@ -88,7 +88,9 @@ bool VivariumView::flatten(const ::godot::Vector2& at, float radius_m) {
     }
     ::godot::Time* clock = ::godot::Time::get_singleton();
     const uint64_t act_start_usec = clock->get_ticks_usec();
-    const HostStatus status = resources_.flatten(x, z, radius_m);
+    // the figure of the seat levels the disc and is filed as the cause of the mutation, as lower() names it
+    const uint32_t figure = figure_state_.figure_controls_.led_known ? figure_state_.figure_controls_.led : GODOT_NO_OBJECT;
+    const HostStatus status = resources_.flatten(x, z, radius_m, figure);
     watch_ground_act("flatten", clock->get_ticks_usec() - act_start_usec);
     if (status == ase::kernel::HostStatusOk) {
         // the height is the ground's at the centre once ase-terrain levelled it (fill_ground)
@@ -138,7 +140,9 @@ bool VivariumView::loosen(float x, float z, float half_m, float depth_m) {
     // loosens the topsoil and moves no height. NotFound names a plugin set without ptg.loosen.v1 in the log line.
     ::godot::Time* clock = ::godot::Time::get_singleton();
     const uint64_t act_start_usec = clock->get_ticks_usec();
-    const HostStatus status = resources_.loosen(x, z, half_m, depth_m);
+    // the figure of the seat is the cause of the stroke, as with flatten
+    const uint32_t figure = figure_state_.figure_controls_.led_known ? figure_state_.figure_controls_.led : GODOT_NO_OBJECT;
+    const HostStatus status = resources_.loosen(x, z, half_m, depth_m, figure);
     watch_ground_act("loosen", clock->get_ticks_usec() - act_start_usec);
     note("loosen x=" + ::godot::String::num(x, 2) + " z=" + ::godot::String::num(z, 2) +
          " half=" + ::godot::String::num(half_m, 2) + " depth=" + ::godot::String::num(depth_m, 2) +

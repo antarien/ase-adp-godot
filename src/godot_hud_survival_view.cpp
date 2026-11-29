@@ -74,7 +74,7 @@ bool SurvivalView::draw_body(UiPen& canvas, const ::godot::Transform2D& frame, c
     // render() lays water(st) last; it reads the same sign poison of the body the rail SINAIS draws, and stands at
     // the brook's places the water bridge projected this frame (EXT_2 row 13f).
     if (!body_.set(*now.body, now.all, failed) || !warmth_.set(*now.body, now.all, failed) || !fire_.set(*now.fire, failed) ||
-        !rest_.set(*now.rest, failed) || !air_.set(*now.air, failed) || !food_.set(*now.food, failed) ||
+        !rest_.set(*now.rest, failed) || !air_.set(*now.air, failed) || !food_.set(*now.food, now.bag_open || now.all, failed) ||
         !water_.set(*now.body, *now.water, failed)) {
         return false;
     }

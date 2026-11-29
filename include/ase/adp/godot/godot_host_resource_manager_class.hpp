@@ -353,9 +353,11 @@ public:
     /**
      * Flatten a disc of the ground where the player tapped (03.8): a flatten request on the flatten port
      * with the centre `x`, `z` and the radius `radius_m`, metres; ase-pl-ptg files it in its next
-     * Reception run (PtgHostFlatSystem), ase-terrain levels the disc to the height of its centre.
+     * Reception run (PtgHostFlatSystem), ase-terrain levels the disc to the height of its centre. `figure` is
+     * the figure that levels it, carried under kFigureKeyBearer as for lower and filed as the cause of the
+     * mutation (HUB_TERN_MUT_ACTOR); GODOT_NO_OBJECT names no figure.
      */
-    ase::kernel::HostStatus flatten(double x, double z, double radius_m);
+    ase::kernel::HostStatus flatten(double x, double z, double radius_m, uint32_t figure);
     /**
      * Dig the ground down where the player tapped (a spade stroke at run time): a lower request on the lower
      * port with the centre `x`, `z`, the radius `radius_m` and the depth `depth_m`, metres; ase-pl-ptg files
@@ -376,9 +378,10 @@ public:
      * request on the loosen port with the centre `x`, `z`, the half side `half_m` and the tilth depth `depth_m`,
      * metres; ase-pl-ptg files it as a cultivation order to ase-terrain (PtgHostCultSystem), whose compaction
      * the patch reads back through the soil layer of ase-gis (CAUSA_ASE_TERRAIN, loosened soil). A host that does
-     * not hold the port answers HostStatusNotFound, and the view keeps its bridge under N0456.
+     * not hold the port answers HostStatusNotFound, and the view keeps its bridge under N0456. `figure` as for
+     * flatten: the cause of the mutation.
      */
-    ase::kernel::HostStatus loosen(double x, double z, double half_m, double depth_m);
+    ase::kernel::HostStatus loosen(double x, double z, double half_m, double depth_m, uint32_t figure);
     /**
      * Run the host's own game clock at a multiple of ase-time's base pace - the time lapse of the debug
      * mode: a pace request on the pace port with `factor` (1, 2, 4, 10, 100 ...), GODOT_PACE_NONE for the

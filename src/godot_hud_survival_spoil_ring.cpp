@@ -84,7 +84,7 @@ bool SurvivalSpoilRing::bind(const UiTheme& theme, std::string& failed) {
     return true;
 }
 
-bool SurvivalSpoilRing::set(const SurvivalSpoilFrame& food, std::string& failed) {
+bool SurvivalSpoilRing::set(const SurvivalSpoilFrame& food, bool opened, std::string& failed) {
     if (theme_ == nullptr) {
         failed = "hud.survival_spoil.unbound";
         return false;
@@ -96,6 +96,7 @@ bool SurvivalSpoilRing::set(const SurvivalSpoilFrame& food, std::string& failed)
     // if(st.food==null) return '': the ring stands while the bag carries food.
     shown_ = food.shown;
     spoil_ = food.spoil;
+    opened_ = opened;
     return true;
 }
 
@@ -118,6 +119,10 @@ void SurvivalSpoilRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, d
     // the ring keeps the square of its whole turn, grown by half its stroke: the arc grows within it with the spoil
     drawn_.push_back(::godot::Rect2(at(centre_x_ - radius_, centre_y_ - radius_), at(radius_ + radius_, radius_ + radius_))
                          .grow(static_cast<float>(line_ * GODOT_HALF)));
+    // AT REST THE RING ALONE (EXT_2 Anhang A R1 point 1, "Ringe ohne Text"): the word belongs to the bag's flag
+    if (!opened_) {
+        return;
+    }
 
     // T(cx, cy - 22, 'ESTRAGO', {z: 6, a: 'middle', col: DOM.ground})
     UiTextPlace word;

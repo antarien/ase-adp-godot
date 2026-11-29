@@ -64,8 +64,9 @@ public:
     /** Binds every hud_survival_food_* token, the ring drawer, the ground ink and the word survival.food.spoil. */
     bool bind(const UiTheme& theme, std::string& failed);
 
-    /** The ring of `food` for this frame; false with the reason. */
-    bool set(const SurvivalSpoilFrame& food, std::string& failed);
+    /** The ring of `food` for this frame, its word ESTRAGO only while `opened` (the bag's flag or "show everything",
+     *  EXT_2 Anhang A R1 point 1: rings without text at rest); false with the reason. */
+    bool set(const SurvivalSpoilFrame& food, bool opened, std::string& failed);
 
     /** Draws the ring under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still);
@@ -90,6 +91,7 @@ private:
     double word_size_ = 0.0;     // hud_survival_food_word_size
     bool shown_ = false;         // st.food != null of this frame
     double spoil_ = 0.0;         // st.food of this frame
+    bool opened_ = false;        // the bag's flag is open this frame (or "show everything"): the word stands
 };
 
 }  // namespace ase::adp::godot

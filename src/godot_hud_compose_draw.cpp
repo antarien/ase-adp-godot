@@ -21,7 +21,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -118,6 +118,7 @@ SurvivalViewFrame VivariumHud::survival(const VivariumHudFrame& now) const {
     view.elapsed = wall_ - replay_.since();
     view.still = now.still;
     view.all = mode_ == MODE_ALL;
+    view.bag_open = window_.pack_open();
     return view;
 }
 
