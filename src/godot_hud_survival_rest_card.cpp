@@ -102,9 +102,7 @@ bool SurvivalRestCard::bind(const UiTheme& theme, std::string& failed) {
         !read_color(theme, "DOMAIN_CUT", cut_, failed)) {
         return false;
     }
-    if (!read_token(theme, "hud_survival_rest_anchor_x", anchor_x_, failed) ||
-        !read_token(theme, "hud_survival_rest_anchor_y", anchor_y_, failed) ||
-        !read_token(theme, "hud_survival_rest_elbow_x", elbow_x_, failed) ||
+    if (!read_token(theme, "hud_survival_rest_anchor_y", anchor_y_, failed) ||
         !read_token(theme, "hud_survival_rest_elbow_y", elbow_y_, failed) ||
         !read_token(theme, "hud_survival_rest_title_dy", title_dy_, failed) ||
         !read_token(theme, "hud_survival_rest_title_size", title_size_, failed) ||
@@ -267,8 +265,8 @@ void SurvivalRestCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     if (!opened_) {
         return;
     }
-    // A TAP OPENS THE FLAG (EXT_2 R2): the elbow keeps the mockup's distance to its figure (anchor_x, anchor_y) and
-    // turns to the side with more room; the bar runs over the widest member, title, pose, arrows and words on one
+    // A TAP OPENS THE FLAG (EXT_2 R2): the bar keeps the mockup's height above its figure (anchor_y, elbow_y), the
+    // leader bends into it at 45° and turns to the side with more room; the bar runs over the widest member, title, pose, arrows and words on one
     // width (R2.2, R2.4), moved back and up or down until the flag stands inside the world region (R2.5, R3);
     // content, order and sizes stay those of the mockup's rest(st).
     UiTextBlock& name = sleeping_ ? sleep_ : sit_;
@@ -282,20 +280,19 @@ void SurvivalRestCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     const double height = ::ase::math::min(title_dy_ - title_size_, pose_dy_ - k);
     const double px_pin = static_cast<double>(pin.x);
     const double dir = flag_.side(px_pin);
-    const double ex = px_pin + dir * ::ase::math::abs(elbow_x_ - anchor_x_);
-    const double elbow_y = static_cast<double>(pin.y) + elbow_y_ - anchor_y_;
+    const double py_pin = static_cast<double>(pin.y);
+    const double elbow_y = py_pin + elbow_y_ - anchor_y_;
     const double run = flag_.run(widest);
+    const double ey = elbow_y + flag_.lift(elbow_y + height, elbow_y + depth);
+    // The leader line bends at 45° into the bar (UiFlag::bend, R2.1), from the figure to the bar's height ey.
+    const double ex = flag_.bend(px_pin, py_pin, ey, dir);
     const double column = flag_.fit(ex, dir, run);
     double bx = 0.0;
     [[maybe_unused]] double edge = 0.0;
     flag_.box(column, dir, run, bx, edge);
-    const double ey = elbow_y + flag_.lift(elbow_y + height, elbow_y + depth);
 
     // L([[ax, ay], [ex, ey], [far end of the bar, ey]], {col: DOM.sky})
-    ::godot::PackedVector2Array leader;
-    leader.push_back(pin);
-    leader.push_back(at(ex, ey));
-    leader.push_back(at(column + dir * run, ey));
+    const ::godot::PackedVector2Array leader = flag_.leader(pin, ey, dir, column + dir * run);
     svg_polyline_round(canvas, frame, leader, faded(sky_, share), line_.width());
     reach(leader, line_.width());
 

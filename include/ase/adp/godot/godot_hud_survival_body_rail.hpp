@@ -38,8 +38,8 @@
  *              THE ROWS (s.html VIT). The tone and the fill of a row come from the figure's quantity as its owner
  *              writes it; the rules are tokens of SHA:
  *                heat     MTB_EFFECTIVE_TEMP in degrees, fill MTB_TEMP_STRESS; while the stress exceeds
- *                         hud_survival_rail_stress_onset the row is DOMAIN_SKY under hud_survival_rail_comfort_low
- *                         and DOMAIN_CUT above it, otherwise DOMAIN_LIFE; the number survival.body.degrees with
+ *                         hud_survival_rail_stress_onset the row is DOMAIN_SKY under the figure's comfort zone
+ *                         (good_low of SurvivalBodyValue::band) and DOMAIN_CUT above it, otherwise DOMAIN_LIFE; the number survival.body.degrees with
  *                         hud_survival_rail_temp_decimals places
  *                hunger   MTB_HUNGER of hud_survival_rail_level_full, DOMAIN_GROUND, survival.body.percent
  *                thirst   MTB_THIRST of level_full, DOMAIN_WATER, survival.body.percent
@@ -261,7 +261,6 @@ private:
     double level_full_ = 0.0;        // hud_survival_rail_level_full
     double stress_onset_ = 0.0;      // hud_survival_rail_stress_onset
     double health_alert_ = 0.0;      // hud_survival_rail_health_alert
-    double comfort_low_ = 0.0;       // hud_survival_rail_comfort_low
     double temp_decimals_ = 0.0;     // hud_survival_rail_temp_decimals
     double hit_w_ = 0.0;             // hud_survival_rail_hit_w
     double hit_h_ = 0.0;             // hud_survival_rail_hit_h

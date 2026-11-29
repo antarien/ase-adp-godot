@@ -115,9 +115,7 @@ bool SurvivalFireCard::bind(const UiTheme& theme, std::string& failed) {
         !read_color(theme, "DOMAIN_FLOW", flow_, failed) || !read_color(theme, "DOMAIN_ALERT", alert_, failed)) {
         return false;
     }
-    if (!read_token(theme, "hud_survival_fire_anchor_x", anchor_x_, failed) ||
-        !read_token(theme, "hud_survival_fire_anchor_y", anchor_y_, failed) ||
-        !read_token(theme, "hud_survival_fire_elbow_x", elbow_x_, failed) ||
+    if (!read_token(theme, "hud_survival_fire_anchor_y", anchor_y_, failed) ||
         !read_token(theme, "hud_survival_fire_elbow_y", elbow_y_, failed) ||
         !read_token(theme, "hud_survival_fire_title_dy", title_dy_, failed) ||
         !read_token(theme, "hud_survival_fire_title_size", title_size_, failed) ||
@@ -346,28 +344,27 @@ void SurvivalFireCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     const auto square = [&](const ::godot::Vector2& centre, double size) {
         drawn_.push_back(::godot::Rect2(centre - at(size, size), at(size + size, size + size)));
     };
-    // THE CARD HANGS ON THE FIRE IN THE WORLD (EXT_2 rows 16, 16a, Jan 27.11. 19:26) AS ONE FLAG (R2): the elbow
-    // keeps the mockup's distance to its fire (anchor_x, anchor_y) and turns to the side with more room; the bar runs
+    // THE CARD HANGS ON THE FIRE IN THE WORLD (EXT_2 rows 16, 16a, Jan 27.11. 19:26) AS ONE FLAG (R2): the bar
+    // keeps the mockup's height below its fire (anchor_y, elbow_y) and turns to the side with more room; the bar runs
     // over the widest member of the card, every line of the group on the same width (R2.4), moved back and up or down
     // until the card stands inside the world region (R2.5, R3); content, order and sizes unchanged.
+    // The leader line bends at 45° into the bar (UiFlag::bend, R2.1), from the fire to the bar's height ey.
     const double fx = static_cast<double>(fire_.x);
+    const double fy = static_cast<double>(fire_.y);
     const double dir = flag_.side(fx);
-    const double ex = fx + dir * ::ase::math::abs(elbow_x_ - anchor_x_);
-    const double elbow_y = static_cast<double>(fire_.y) + elbow_y_ - anchor_y_;
+    const double elbow_y = fy + elbow_y_ - anchor_y_;
     const double run = flag_.run(widest(canvas, frame));
+    const double ey = elbow_y + flag_.lift(elbow_y + title_dy_ - title_size_, elbow_y + depth());
+    const double ex = flag_.bend(fx, fy, ey, dir);
     const double column = flag_.fit(ex, dir, run);
     double bx = 0.0;
     [[maybe_unused]] double edge = 0.0;
     flag_.box(column, dir, run, bx, edge);
-    const double ey = elbow_y + flag_.lift(elbow_y + title_dy_ - title_size_, elbow_y + depth());
     const double share = fade_.progress(elapsed, 0.0, still);
     canvas.draw_set_transform_matrix(frame);
 
-    // L([[ax, ay], [ex, ey], [far end of the bar, ey]], {col: DOM.cut})
-    ::godot::PackedVector2Array leader;
-    leader.push_back(fire_);
-    leader.push_back(at(ex, ey));
-    leader.push_back(at(column + dir * run, ey));
+    // The leader line and the bar to the flush edge (UiFlag::leader), {col: DOM.cut}
+    const ::godot::PackedVector2Array leader = flag_.leader(fire_, ey, dir, column + dir * run);
     svg_polyline_round(canvas, frame, leader, faded(cut_, share), line_.width());
     ::godot::Rect2 reach(leader[0], ::godot::Vector2());
     for (const ::godot::Vector2& point : leader) {

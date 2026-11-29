@@ -69,6 +69,12 @@ double flag_fit(double column, double dir, double run, double left, double right
 double flag_lift(double top, double bottom, double room_top, double room_bottom);
 
 /**
+ * The x of the bend of a flag's leader line (R2.1): the line leaves its anchor at (`ax`, `ay`) towards `dir` and turns
+ * at 45° into the bar, so the bend lies as far to the side as the bar's height `ey` lies above or below the anchor.
+ */
+double flag_bend(double ax, double ay, double ey, double dir);
+
+/**
  * Where the lines of a flag break (R2.2: content wider than the greatest bar is set in lines below each other): the
  * index of the first word of every line, greedy from the first word on. `word_w` is the measured width of each word,
  * `space_w` the width of the space between two words, `text_max` the widest a line may run (flag_text_max). A word

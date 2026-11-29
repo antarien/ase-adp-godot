@@ -8,7 +8,7 @@
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD row L01, block SelectLabel (the mockup's selLabel).
  *
  *              THE LEADER. From the top of the thing's box (its centre, hud_select_anchor_dy above its top) a line
- *              in the item's tone runs to the elbow hud_select_elbow_dx to the side and hud_select_rise up, never
+ *              in the item's tone runs up at 45° (UiFlag::bend, R2.1) to the elbow hud_select_rise up, never
  *              above hud_select_min_y, then past the text gap hud_select_text_gap as far as the flag's widest line plus
  *              hud_flag_pad on both sides, between hud_flag_run_min and hud_flag_run_max (flag_run, EXT_2 R2.2). The flag
  *              opens to the side with more room inside the world region and never over its edge (UiFlag::side and
@@ -109,7 +109,8 @@ private:
                   double step);
 
     const UiTheme* theme_ = nullptr;
-    double elbow_dx_ = 0.0, rise_ = 0.0, min_y_ = 0.0;                        // hud_select_*
+    double rise_ = 0.0;                                                       // hud_select_rise
+    double min_y_ = 0.0;                                                      // hud_select_min_y
     double anchor_dy_ = 0.0, text_gap_ = 0.0;                                 // hud_select_*
     UiFlag flag_;                                                             // hud_flag_*: bar and breaking (R2.2)
     double title_dy_ = 0.0, title_size_ = 0.0;                                // hud_select_title_*

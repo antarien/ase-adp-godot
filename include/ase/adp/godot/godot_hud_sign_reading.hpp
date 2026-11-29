@@ -9,8 +9,9 @@
  *              signOpen()). SignMarker places the sign and hands its centre over.
  *
  *              THE COLUMN. The reading opens to the side with more room inside the world region (UiFlag::side,
- *              EXT_2 R2.5, dir = +1 or -1). The elbow stands at (x + dir * hud_sign_elbow_dx, y +
- *              hud_sign_elbow_dy); the column at bx, the elbow moved hud_sign_column_gap on and moved back by
+ *              EXT_2 R2.5, dir = +1 or -1). The elbow stands at the height y + hud_sign_elbow_dy,
+ *              moved by UiFlag::lift into the region, and the leader bends into it at 45° (UiFlag::bend, R2.1); the
+ *              column at bx, the elbow moved hud_sign_column_gap on and moved back by
  *              UiFlag::fit just far enough that the bar ends inside the region (R3). A leader in the sign's tone at hud_line runs from (x + dir * hud_sign_anchor_gap, y -
  *              hud_sign_anchor_gap) over the elbow hud_sign_run along. Every line is anchored at its start to the
  *              right and at its end to the left:
@@ -195,7 +196,6 @@ private:
                    double delay) const;
 
     double anchor_gap_ = 0.0;           // hud_sign_anchor_gap
-    double elbow_dx_ = 0.0;             // hud_sign_elbow_dx
     double elbow_dy_ = 0.0;             // hud_sign_elbow_dy
     double column_gap_ = 0.0;           // hud_sign_column_gap
     UiFlag flag_;                       // hud_flag_*: the run of the bar and the breaking of its lines (R2.2, R2.6)

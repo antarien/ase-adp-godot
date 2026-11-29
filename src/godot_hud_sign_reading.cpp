@@ -130,7 +130,6 @@ bool SignReading::bind(const UiTheme& theme, std::string& failed) {
     offer_tool_ = UINT32_MAX;
     for (const std::pair<const char*, double*>& slot : std::initializer_list<std::pair<const char*, double*>>{
              {"hud_sign_anchor_gap", &anchor_gap_},
-             {"hud_sign_elbow_dx", &elbow_dx_},
              {"hud_sign_elbow_dy", &elbow_dy_},
              {"hud_sign_column_gap", &column_gap_},
              {"hud_sign_title_dy", &title_dy_},
@@ -343,9 +342,7 @@ bool SignReading::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     const double y = now.centre.y;
     // THE FLAG OPENS TO THE SIDE WITH MORE ROOM (EXT_2 R2.5), from the disc to the edges of the world region.
     const double dir = flag_.side(x);
-    const double ex = x + dir * elbow_dx_;
     const double elbow_y = y + elbow_dy_;
-    const double lx = ex + dir * column_gap_;
     // THE BAR RUNS AS FAR AS THE FLAG'S CONTENT (EXT_2 R2.2, R2.6): every line, the bar and the offer chip are set
     // and measured on the face they are drawn with, the farthest plus the inner margin on both sides, held between
     // the least and greatest bar.
@@ -354,6 +351,16 @@ bool SignReading::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
         return false;
     }
     const double run = flag_.run(widest);
+    // NOR OVER THE TOP OR BOTTOM EDGE (R2.5, R3): the elbow moves until the flag, from the cap of its first title row
+    // down to depth(), stands inside the world region; a broken title grows upwards from the elbow.
+    const double title_up = line_step_ * static_cast<double>(title_rows_.empty() ? 0 : title_rows_.size() - 1);
+    const double ey =
+        elbow_y + flag_.lift(elbow_y + title_dy_ - title_up - title_size_, elbow_y + depth(now, sign));
+    // THE LEADER LINE BENDS AT 45° (R2.1): it leaves the disc hud_sign_anchor_gap out and turns into the bar as far
+    // to the side as the bar lies above the disc (UiFlag::bend); the column starts hud_sign_column_gap beyond it.
+    const ::godot::Vector2 anchor(static_cast<float>(x + dir * anchor_gap_), static_cast<float>(y - anchor_gap_));
+    const double ex = flag_.bend(static_cast<double>(anchor.x), static_cast<double>(anchor.y), ey, dir);
+    const double lx = ex + dir * column_gap_;
     // NEVER OVER A REGION EDGE (R2.5, R3): the column moves back towards the disc just far enough that the bar ends
     // inside the world region.
     const double bx = flag_.fit(lx, dir, run);
@@ -363,17 +370,8 @@ bool SignReading::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     double edge = 0.0;
     flag_.box(bx, dir, run, left, edge);
     const Column column{left, 1.0, GODOT_TEXT_ANCHOR_START, edge - left};
-    // NOR OVER THE TOP OR BOTTOM EDGE (R2.5, R3): the elbow moves until the flag, from the cap of its first title row
-    // down to depth(), stands inside the world region; a broken title grows upwards from the elbow.
-    const double title_up = line_step_ * static_cast<double>(title_rows_.empty() ? 0 : title_rows_.size() - 1);
-    const double ey =
-        elbow_y + flag_.lift(elbow_y + title_dy_ - title_up - title_size_, elbow_y + depth(now, sign));
-
-    // L([[x + dir * 6, y - 6], [ex, ey], [xe, ey]], tone), drawn with hud_anim_draw from the opening on.
-    ::godot::PackedVector2Array leader;
-    leader.push_back(::godot::Vector2(static_cast<float>(x + dir * anchor_gap_), static_cast<float>(y - anchor_gap_)));
-    leader.push_back(::godot::Vector2(static_cast<float>(ex), static_cast<float>(ey)));
-    leader.push_back(::godot::Vector2(static_cast<float>(bx + dir * run), static_cast<float>(ey)));
+    // The leader line and the bar to the flush edge (UiFlag::leader), drawn with hud_anim_draw from the opening on.
+    const ::godot::PackedVector2Array leader = flag_.leader(anchor, ey, dir, bx + dir * run);
     canvas.draw_set_transform_matrix(frame);
     leader_.draw(canvas, leader, sign.tone, line_, leader_.drawn(now.opened, 0.0, now.still));
     canvas.draw_set_transform_matrix(::godot::Transform2D());

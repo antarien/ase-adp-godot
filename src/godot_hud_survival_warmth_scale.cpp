@@ -81,14 +81,11 @@ bool SurvivalWarmthScale::bind(const UiTheme& theme, std::string& failed) {
         return false;
     }
     if (!read_token(theme, "hud_survival_rail_row_y", row_y_, failed) ||
-        !read_token(theme, "hud_survival_rail_comfort_low", comfort_low_, failed) ||
-        !read_token(theme, "hud_survival_rail_comfort_high", comfort_high_, failed) ||
         !read_token(theme, "hud_survival_comfort_left", left_, failed) ||
         !read_token(theme, "hud_survival_comfort_right", right_, failed) ||
         !read_token(theme, "hud_survival_comfort_span", span_, failed) ||
         !read_token(theme, "hud_survival_comfort_rise", rise_, failed) ||
         !read_token(theme, "hud_survival_comfort_leader_x", leader_x_, failed) ||
-        !read_token(theme, "hud_survival_comfort_leader_bend", leader_bend_, failed) ||
         !read_token(theme, "hud_survival_comfort_leader_opacity", leader_opacity_, failed) ||
         !read_token(theme, "hud_survival_comfort_band_line", band_line_, failed) ||
         !read_token(theme, "hud_survival_comfort_marker_gap", marker_gap_, failed) ||
@@ -117,11 +114,7 @@ bool SurvivalWarmthScale::bind(const UiTheme& theme, std::string& failed) {
         return false;
     }
     theme_ = &theme;
-    // T(t2x(18), y-14, '18') and T(t2x(26), y-14, '26'): the band's ends never change within a view.
-    if (!set_bound(low_, comfort_low_, failed) || !set_bound(high_, comfort_high_, failed)) {
-        theme_ = nullptr;
-        return false;
-    }
+    bounded_ = false;
     return true;
 }
 
@@ -146,6 +139,20 @@ bool SurvivalWarmthScale::set(const SurvivalBodyFrame& body, bool all, std::stri
     // The flag stands only while the felt temperature leaves the comfort band (EXT_2 row 9, Jan 27.11. 17:31);
     // inside it the heat row CALOR alone shows the warmth. A temperature that does not count is no reading.
     felt_ = body.temp.value;
+    // THE COMFORT ZONE OF THIS FIGURE (EXT_2 rows 9 and 11): good_low to good_high of the felt temperature's ranges,
+    // which the bridge writes per figure and skill (VivariumView::bridge_body). T(t2x(low), y-14, low) and
+    // T(t2x(high), y-14, high): a changed zone sets its two numbers anew.
+    const SurvivalBodyBand& band = body.temp.band;
+    if (!bounded_ || ase::math::abs(band.good_low - comfort_low_) > 0.0 ||
+        ase::math::abs(band.good_high - comfort_high_) > 0.0) {
+        comfort_low_ = band.good_low;
+        comfort_high_ = band.good_high;
+        if (!set_bound(low_, comfort_low_, failed) || !set_bound(high_, comfort_high_, failed)) {
+            bounded_ = false;
+            return false;
+        }
+        bounded_ = true;
+    }
     const bool outside = felt_ < comfort_low_ || felt_ > comfort_high_;
     shown_ = body.temp.counts && (outside || all);
     return true;
@@ -176,14 +183,15 @@ void SurvivalWarmthScale::draw(UiPen& canvas, const ::godot::Transform2D& frame,
     const double widest = ase::math::max(right_ - left_, label_.width(canvas, frame, label_size_));
     const double above = ase::math::max(label_dy_ + label_size_, marker_gap_ + marker_h_);
     const double dir = flag_.side(leader_x_);
-    const double ex = leader_x_ + dir * ase::math::abs(leader_bend_ - leader_x_);
     const double elbow_y = y - rise_;
     const double run = flag_.run(widest);
+    const double scale_y = elbow_y + flag_.lift(elbow_y - above, elbow_y + tick_dy_);
+    // The leader line bends at 45° into the scale (UiFlag::bend, R2.1), from the rail at leader_x to scale_y.
+    const double ex = flag_.bend(leader_x_, y, scale_y, dir);
     const double column = flag_.fit(ex, dir, run);
     double x0 = 0.0;
     double x1 = 0.0;
     flag_.box(column, dir, run, x0, x1);
-    const double scale_y = elbow_y + flag_.lift(elbow_y - above, elbow_y + tick_dy_);
     const double near = dir > 0.0 ? x0 : x1;
     const double far = column + dir * run;
     const double top = scale_y - above;
@@ -195,11 +203,8 @@ void SurvivalWarmthScale::draw(UiPen& canvas, const ::godot::Transform2D& frame,
     laid_ = true;
     canvas.draw_set_transform_matrix(frame);
 
-    // L([[343, y], [elbow, sy], [near end of the scale, sy]], {col: DOM.cut, op: .7})
-    ::godot::PackedVector2Array leader;
-    leader.push_back(at(leader_x_, y));
-    leader.push_back(at(ex, scale_y));
-    leader.push_back(at(near, scale_y));
+    // The leader line to the near end of the scale, which is the flag's bar (UiFlag::leader), {col: DOM.cut, op: .7}
+    const ::godot::PackedVector2Array leader = flag_.leader(at(leader_x_, y), scale_y, dir, near);
     const ::godot::Color state = tone();  // cold, comfort or heat: the leader and the mark (rows 9 and 9e)
     svg_polyline_round(canvas, frame, leader, faded(state, share * leader_opacity_), line_.width());
 

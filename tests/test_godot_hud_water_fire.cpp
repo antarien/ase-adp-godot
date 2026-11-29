@@ -190,6 +190,10 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     CHECK(ase::adp::godot::flag_lift(200.0, 300.0, 168.0, 548.0) == doctest::Approx(0.0));
     CHECK(ase::adp::godot::flag_lift(150.0, 250.0, 168.0, 548.0) == doctest::Approx(18.0));
     CHECK(ase::adp::godot::flag_lift(500.0, 580.0, 168.0, 548.0) == doctest::Approx(-32.0));
+    // R2.1: the leader bends at 45°, as far to the side as the bar lies above or below the anchor
+    CHECK(ase::adp::godot::flag_bend(100.0, 200.0, 170.0, 1.0) == doctest::Approx(130.0));
+    CHECK(ase::adp::godot::flag_bend(100.0, 200.0, 240.0, -1.0) == doctest::Approx(60.0));
+    CHECK(ase::adp::godot::flag_bend(100.0, 200.0, 200.0, 1.0) == doctest::Approx(100.0));
     CHECK(ase::adp::godot::flag_lift(180.0, 600.0, 168.0, 548.0) == doctest::Approx(-12.0));
     CHECK(flag_text_max(4.0, 162.0) == doctest::Approx(154.0));
     CHECK(flag_text_max(100.0, 162.0) == doctest::Approx(0.0));
@@ -254,7 +258,7 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     CHECK(!holds(sign, "offer_label_.set("));
     CHECK(!holds(sign, "where_.set("));
     CHECK(!holds(sign, "case_.set("));
-    CHECK(holds(sign, "static_cast<float>(bx + dir * run)"));
+    CHECK(holds(sign, "flag_.leader(anchor, ey, dir, bx + dir * run)"));
     CHECK(!holds(sign, "hud_sign_run"));
 
     // the select flag measures name, hint and reading the same way
@@ -275,7 +279,15 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     // R2.5: both flags choose their side and their column through UiFlag, no fixed split stands in either
     CHECK(holds(select, "const double side = flag_.side(ax);"));
     CHECK(holds(select, "const double column_x = flag_.fit(lx, side, run);"));
-    CHECK(holds(select, "leader.push_back(at(column_x + side * run, ey));"));
+    CHECK(holds(select, "const ::godot::PackedVector2Array leader = flag_.leader(from, ey, side, column_x + side * run);"));
+    CHECK(holds(select, "const double ex = flag_.bend(ax, ay + anchor_dy_, ey, side);"));
+    CHECK(holds(sign, "const ::godot::PackedVector2Array leader = flag_.leader(anchor, ey, dir, bx + dir * run);"));
+    CHECK(holds(sign, "const double ex = flag_.bend(static_cast<double>(anchor.x), static_cast<double>(anchor.y), ey, dir);"));
+    // R2.1: no flag keeps a horizontal elbow token, every leader bends at 45° through UiFlag::bend
+    CHECK(!holds(select, "elbow_dx_"));
+    CHECK(!holds(sign, "elbow_dx_"));
+    CHECK(!holds(theme, "--ase-hud-select-elbow-dx:"));
+    CHECK(!holds(theme, "--ase-hud-sign-elbow-dx:"));
     CHECK(holds(sign, "const double dir = flag_.side(x);"));
     CHECK(holds(sign, "const double bx = flag_.fit(lx, dir, run);"));
     CHECK(!holds(select, "split_x_"));
@@ -298,16 +310,17 @@ TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a ta
     REQUIRE_MESSAGE(!card.empty(), "src/godot_hud_survival_fire_card.cpp");
     // nothing shows unless the fire is projected and the card opened
     CHECK(holds(card, "if (theme_ == nullptr || !shown_ || !placed_ || !opened_) {"));
-    // the elbow keeps the mockup's distance to the projected fire, turned to the side with more room (R2.5); the
-    // leader starts at the fire and its bar runs over the widest member of the card (R2.2, R2.4)
+    // the bar keeps the mockup's height below the projected fire, turned to the side with more room (R2.5); the
+    // leader starts at the fire, bends at 45° (R2.1) and its bar runs over the widest member of the card (R2.2, R2.4)
     CHECK(holds(card, "const double dir = flag_.side(fx);"));
-    CHECK(holds(card, "const double ex = fx + dir * ::ase::math::abs(elbow_x_ - anchor_x_);"));
-    CHECK(holds(card, "const double elbow_y = static_cast<double>(fire_.y) + elbow_y_ - anchor_y_;"));
+    CHECK(holds(card, "const double ex = flag_.bend(fx, fy, ey, dir);"));
+    CHECK(holds(card, "const double elbow_y = fy + elbow_y_ - anchor_y_;"));
     CHECK(holds(card, "const double run = flag_.run(widest(canvas, frame));"));
     CHECK(holds(card, "const double ey = elbow_y + flag_.lift(elbow_y + title_dy_ - title_size_, elbow_y + depth());"));
-    CHECK(holds(card, "leader.push_back(fire_);"));
-    CHECK(holds(card, "leader.push_back(at(column + dir * run, ey));"));
+    CHECK(holds(card, "const ::godot::PackedVector2Array leader = flag_.leader(fire_, ey, dir, column + dir * run);"));
     CHECK(!holds(card, "column_x_"));
+    CHECK(!holds(card, "elbow_x_"));
+    CHECK(!holds(card, "anchor_x_"));
     const std::string measure = tree_text("src/godot_hud_survival_fire_card_measure.cpp");
     REQUIRE_MESSAGE(!measure.empty(), "src/godot_hud_survival_fire_card_measure.cpp");
     // every line of the card is one group: the widest member sets the run of all (R2.4)
@@ -320,8 +333,11 @@ TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a ta
     CHECK(holds(rest, "const double dir = flag_.side(px_pin);"));
     CHECK(holds(rest, "const double run = flag_.run(widest);"));
     CHECK(holds(rest, "const double ey = elbow_y + flag_.lift(elbow_y + height, elbow_y + depth);"));
-    CHECK(holds(rest, "leader.push_back(at(column + dir * run, ey));"));
+    CHECK(holds(rest, "const double ex = flag_.bend(px_pin, py_pin, ey, dir);"));
+    CHECK(holds(rest, "const ::godot::PackedVector2Array leader = flag_.leader(pin, ey, dir, column + dir * run);"));
     CHECK(!holds(rest, "column_x_"));
+    CHECK(!holds(rest, "elbow_x_"));
+    CHECK(!holds(rest, "anchor_x_"));
     CHECK(!holds(tree_text("../../clients/sha-client-web/sha-web-styles/src/theme.css"), "--ase-hud-survival-rest-column-x:"));
     // the warmth scale opens as the same flag: its scale spans the text box, the leader ends at the scale's near end
     const std::string warmth = tree_text("src/godot_hud_survival_warmth_scale.cpp");
@@ -329,9 +345,10 @@ TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a ta
     CHECK(holds(warmth, "const double dir = flag_.side(leader_x_);"));
     CHECK(holds(warmth, "const double run = flag_.run(widest);"));
     CHECK(holds(warmth, "const double scale_y = elbow_y + flag_.lift(elbow_y - above, elbow_y + tick_dy_);"));
-    CHECK(holds(warmth, "leader.push_back(at(near, scale_y));"));
+    CHECK(holds(warmth, "const ::godot::PackedVector2Array leader = flag_.leader(at(leader_x_, y), scale_y, dir, near);"));
+    CHECK(holds(warmth, "const double ex = flag_.bend(leader_x_, y, scale_y, dir);"));
     CHECK(holds(warmth, "scale.push_back(at(x1, scale_y));"));
-    CHECK(!holds(warmth, "leader.push_back(at(right_, scale_y));"));
+    CHECK(!holds(warmth, "leader_bend_"));
     CHECK(!holds(warmth, "place_of(felt_), left_, right_"));
 
     const std::string bridge = tree_text("src/godot_vivarium_hud_bridge_camp.cpp");

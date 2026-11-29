@@ -65,6 +65,10 @@ double flag_lift(double top, double bottom, double room_top, double room_bottom)
     return 0.0;
 }
 
+double flag_bend(double ax, double ay, double ey, double dir) {
+    return ax + dir * ase::math::abs(ey - ay);
+}
+
 std::vector<std::size_t> flag_breaks(const std::vector<double>& word_w, double space_w, double text_max) {
     std::vector<std::size_t> starts;
     double line = 0.0;

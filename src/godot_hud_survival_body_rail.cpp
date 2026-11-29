@@ -122,7 +122,6 @@ bool SurvivalBodyRail::bind(const UiTheme& theme, std::string& failed) {
         !read_token(theme, "hud_survival_rail_level_full", level_full_, failed) ||
         !read_token(theme, "hud_survival_rail_stress_onset", stress_onset_, failed) ||
         !read_token(theme, "hud_survival_rail_health_alert", health_alert_, failed) ||
-        !read_token(theme, "hud_survival_rail_comfort_low", comfort_low_, failed) ||
         !read_token(theme, "hud_survival_rail_temp_decimals", temp_decimals_, failed) ||
         !read_token(theme, "hud_survival_rail_hit_w", hit_w_, failed) ||
         !read_token(theme, "hud_survival_rail_hit_h", hit_h_, failed) ||
@@ -244,7 +243,8 @@ bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, bool all, std::string&
     Row& heat = heat_;
     heat.shown = body.temp.counts;
     if (heat.shown) {
-        heat.tone = body.temp_stress > stress_onset_ ? (body.temp.value < comfort_low_ ? sky_ : cut_) : life_;
+        // cold is under the figure's own comfort zone, which the bridge writes per figure (EXT_2 row 11)
+        heat.tone = body.temp_stress > stress_onset_ ? (body.temp.value < body.temp.band.good_low ? sky_ : cut_) : life_;
         set_scale(heat, body.temp, comfort_span_);
         if (!set_number(heat, hud_decimals(body.temp.value, static_cast<int32_t>(temp_decimals_)), failed)) {
             return false;

@@ -88,6 +88,20 @@ double UiFlag::lift(double top, double bottom) const {
     return flag_lift(top, bottom, room_top_, room_bottom_);
 }
 
+double UiFlag::bend(double ax, double ay, double ey, double dir) const {
+    return flag_bend(ax, ay, ey, dir);
+}
+
+::godot::PackedVector2Array UiFlag::leader(const ::godot::Vector2& anchor, double ey, double dir, double end) const {
+    const double ax = static_cast<double>(anchor.x);
+    const double ay = static_cast<double>(anchor.y);
+    ::godot::PackedVector2Array points;
+    points.push_back(anchor);
+    points.push_back(::godot::Vector2(static_cast<float>(bend(ax, ay, ey, dir)), static_cast<float>(ey)));
+    points.push_back(::godot::Vector2(static_cast<float>(end), static_cast<float>(ey)));
+    return points;
+}
+
 bool UiFlag::wrap(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,
                   const std::vector<HudRun>& runs, double size, double from,
                   std::vector<std::vector<HudRun>>& lines, double& widest, std::string& failed) const {

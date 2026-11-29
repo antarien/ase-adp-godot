@@ -40,7 +40,9 @@
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
+#include <godot_cpp/variant/vector2.hpp>
 
 #include <string>
 #include <vector>
@@ -64,6 +66,16 @@ public:
 
     /** How far a flag from `top` to `bottom` moves vertically so it stays between the region's top and bottom. */
     double lift(double top, double bottom) const;
+
+    /** The x of the leader line's bend from the anchor at (`ax`, `ay`) to the bar's height `ey` towards `dir`: 45° (R2.1). */
+    double bend(double ax, double ay, double ey, double dir) const;
+
+    /**
+     * The leader line and the bar of a flag (R2.1): from `anchor` up or down at 45° to the bend at the bar's height
+     * `ey` (bend()), then the bar along `ey` to `end`, the flag's flush edge or where its own bar such as a scale takes
+     * over. The three points anchor, bend, bar end; the flag draws them with its own pen and draw-in.
+     */
+    ::godot::PackedVector2Array leader(const ::godot::Vector2& anchor, double ey, double dir, double end) const;
 
     /** The run of the bar for the flag's widest content (R2.2). */
     double run(double widest) const;

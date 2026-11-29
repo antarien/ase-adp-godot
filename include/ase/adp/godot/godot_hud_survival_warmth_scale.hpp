@@ -9,8 +9,8 @@
  *              s.html 205 to 209, element S3, the body card on a leader line from the rail). While the felt
  *              temperature counts for the figure the mockup draws, about the heat row's y
  *              (hud_survival_rail_row_y), in one group fading in with the view (class fade), as one flag (EXT_2 R2):
- *              the elbow stands abs(leader_bend - leader_x) beside and rise = hud_survival_comfort_rise above the
- *              heat row's foot, towards the side with more room in the world region (UiFlag::side); the bar runs
+ *              the scale stands rise = hud_survival_comfort_rise above the heat row's foot and the leader bends into
+ *              it at 45° (UiFlag::bend, R2.1), towards the side with more room in the world region (UiFlag::side); the bar runs
  *              over UiFlag::run of the widest member, the scale at its least length right - left or the word
  *              CONFORTO (R2.2, R2.4), moved back by UiFlag::fit and up or down by UiFlag::lift until the flag
  *              stands inside the region (R2.5, R3); x0 and x1 are the ends of the flag's text box (UiFlag::box), sy
@@ -20,8 +20,8 @@
  *                         end, in DOMAIN_CUT at hud_survival_comfort_leader_opacity and the line width hud_line
  *                scale    a line from x0 to x1 at sy in OVERLAY_INK_FAINT (--hud3); a temperature t stands at
  *                         x0 + t / hud_survival_comfort_span * (x1 - x0)
- *                band     the comfort band from hud_survival_rail_comfort_low to hud_survival_rail_comfort_high
- *                         degrees on the scale, in DOMAIN_LIFE at hud_survival_comfort_band_line
+ *                band     the figure's comfort zone from good_low to good_high of its felt-temperature band
+ *                         (SurvivalBodyValue::band, written per figure by the bridge) in degrees on the scale, in DOMAIN_LIFE at hud_survival_comfort_band_line
  *                marker   a triangle filled in OVERLAY_INK (--hud), its tip hud_survival_comfort_marker_gap over the
  *                         scale at the felt temperature, hud_survival_comfort_marker_h high and
  *                         2 * hud_survival_comfort_marker_half wide at its base
@@ -116,14 +116,14 @@ private:
     ::godot::Color alert_;           // DOMAIN_ALERT: heat hud_survival_comfort_red degrees over the band
     double red_ = 0.0;               // hud_survival_comfort_red
     double row_y_ = 0.0;             // hud_survival_rail_row_y: the heat row the scale hangs over
-    double comfort_low_ = 0.0;       // hud_survival_rail_comfort_low
-    double comfort_high_ = 0.0;      // hud_survival_rail_comfort_high
+    double comfort_low_ = 0.0;       // good_low of the figure's felt-temperature band, as set() last took it
+    double comfort_high_ = 0.0;      // good_high of the same band
+    bool bounded_ = false;           // low_ and high_ carry comfort_low_ and comfort_high_
     double left_ = 0.0;              // hud_survival_comfort_left: with right, the scale's least length
     double right_ = 0.0;             // hud_survival_comfort_right
     double span_ = 0.0;              // hud_survival_comfort_span
     double rise_ = 0.0;              // hud_survival_comfort_rise
     double leader_x_ = 0.0;          // hud_survival_comfort_leader_x
-    double leader_bend_ = 0.0;       // hud_survival_comfort_leader_bend
     double leader_opacity_ = 0.0;    // hud_survival_comfort_leader_opacity
     double band_line_ = 0.0;         // hud_survival_comfort_band_line
     double marker_gap_ = 0.0;        // hud_survival_comfort_marker_gap

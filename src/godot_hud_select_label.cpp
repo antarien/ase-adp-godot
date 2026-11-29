@@ -64,7 +64,6 @@ bool SelectLabel::bind(const UiTheme& theme, std::string& failed) {
     theme_ = &theme;
     widgets_.clear();
     for (const std::pair<const char*, double*>& slot : std::initializer_list<std::pair<const char*, double*>>{
-             {"hud_select_elbow_dx", &elbow_dx_},
              {"hud_select_rise", &rise_},
              {"hud_select_min_y", &min_y_},
              {"hud_select_anchor_dy", &anchor_dy_},
@@ -169,9 +168,7 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     const double ax = static_cast<double>(now.box.position.x) + static_cast<double>(now.box.size.x) / 2.0;
     const double ay = static_cast<double>(now.box.position.y);
     const double side = flag_.side(ax);
-    const double ex = ax + side * elbow_dx_;
     const double elbow_y = ::ase::math::max(min_y_, ay - rise_);
-    const double lx = ex + side * text_gap_;
 
     // The lines of the flag: the name, the reading from the perception level on, the hint of the tap.
     const bool with_facts = now.level >= level_facts_;
@@ -219,14 +216,6 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
         }
     }
     const double run = flag_.run(widest);
-    // EVERY LINE STARTS AT THE LEFT OF THE TEXT BOX (R2.3), on whichever side the flag opens: the bar from lx towards
-    // the side, inset by hud_flag_pad on both sides; every line anchored at its start. The select flag draws no bar
-    // or underline below its lines, so nothing ends at the flush edge.
-    // Never over a region edge (R2.5, R3): the bar's column moves back towards the box until the bar ends inside.
-    const double column_x = flag_.fit(lx, side, run);
-    double text_x = 0.0;
-    [[maybe_unused]] double edge = 0.0;
-    flag_.box(column_x, side, run, text_x, edge);
     const double anchor = GODOT_TEXT_ANCHOR_START;
     // A name broken into several rows grows upwards, so its last row keeps the place above the elbow; every other
     // broken line pushes the lines below it down by hud_select_facts_step per added row (R2.2).
@@ -245,12 +234,22 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     }
     const double ey =
         elbow_y + flag_.lift(elbow_y + title_dy_ - facts_step_ * added(title_rows_) - title_size_, low);
+    // THE LEADER LINE BENDS AT 45° (R2.1): from the box's top it turns into the bar as far to the side as the bar
+    // lies above it (UiFlag::bend); the text column starts hud_select_text_gap beyond the bend.
+    const ::godot::Vector2 from = at(ax, ay + anchor_dy_);
+    const double ex = flag_.bend(ax, ay + anchor_dy_, ey, side);
+    const double lx = ex + side * text_gap_;
+    // EVERY LINE STARTS AT THE LEFT OF THE TEXT BOX (R2.3), on whichever side the flag opens: the bar from lx towards
+    // the side, inset by hud_flag_pad on both sides; every line anchored at its start. The select flag draws no bar
+    // or underline below its lines, so nothing ends at the flush edge.
+    // Never over a region edge (R2.5, R3): the bar's column moves back towards the box until the bar ends inside.
+    const double column_x = flag_.fit(lx, side, run);
+    double text_x = 0.0;
+    [[maybe_unused]] double edge = 0.0;
+    flag_.box(column_x, side, run, text_x, edge);
 
     canvas.draw_set_transform_matrix(frame);
-    ::godot::PackedVector2Array leader;
-    leader.push_back(at(ax, ay + anchor_dy_));
-    leader.push_back(at(ex, ey));
-    leader.push_back(at(column_x + side * run, ey));
+    const ::godot::PackedVector2Array leader = flag_.leader(from, ey, side, column_x + side * run);
     line_.draw(canvas, leader, item->tone(), line_.width(), line_.drawn(now.elapsed, 0.0, now.still));
     drawn_.clear();
     ::godot::Rect2 reach(leader[0], ::godot::Vector2());

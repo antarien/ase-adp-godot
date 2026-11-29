@@ -7,9 +7,9 @@
  * @brief       The rest card SENTADO or DORMINDO on a leader line from the figure, drawn as the survival mockup's rest(st)
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD section survival, row U05 (mockup VIVARIUM_PHASE_08_SURVIVAL_HUD_V1,
  *              s.html 224 to 230, element S5). While the figure rests the mockup draws, in one group fading in with
- *              the view (class fade), as one flag (EXT_2 R2): the elbow stands the mockup's distance
- *              abs(elbow_x - anchor_x) beside and elbow_y - anchor_y above the pictogram, towards the side with more
- *              room in the world region (UiFlag::side); the bar runs from the elbow over UiFlag::run of the widest
+ *              the view (class fade), as one flag (EXT_2 R2): the bar stands the mockup's height
+ *              elbow_y - anchor_y above the pictogram and the leader bends into it at 45° (UiFlag::bend, R2.1),
+ *              towards the side with more room in the world region (UiFlag::side); the bar runs from the elbow over UiFlag::run of the widest
  *              member (title, pose, arrows, words: R2.2, R2.4), moved back by UiFlag::fit and up or down by
  *              UiFlag::lift until the flag stands inside the region (R2.5, R3); bx is the left of the flag's text box
  *              (UiFlag::box) and ey the lifted baseline:
@@ -129,9 +129,7 @@ private:
     ::godot::Color soft_;                   // OVERLAY_INK_SOFT: --hud2, the arrows' words
     ::godot::Color sky_;                    // DOMAIN_SKY: leader, title, pose, the arrow of fatigue
     ::godot::Color cut_;                    // DOMAIN_CUT: the arrow of warmth
-    double anchor_x_ = 0.0;                 // hud_survival_rest_anchor_x
     double anchor_y_ = 0.0;                 // hud_survival_rest_anchor_y
-    double elbow_x_ = 0.0;                  // hud_survival_rest_elbow_x
     double elbow_y_ = 0.0;                  // hud_survival_rest_elbow_y: the baseline ey
     double title_dy_ = 0.0;                 // hud_survival_rest_title_dy
     double title_size_ = 0.0;               // hud_survival_rest_title_size

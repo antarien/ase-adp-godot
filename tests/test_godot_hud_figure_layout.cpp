@@ -75,8 +75,9 @@ TEST_CASE("EXT_2 rows 9, 9b, 9e: the flag CONFORTO is half as long, anchored at 
     REQUIRE(found);
     const double leader = token(theme, "hud-survival-comfort-leader-x", found);
     REQUIRE(found);
-    const double bend = token(theme, "hud-survival-comfort-leader-bend", found);
-    REQUIRE(found);
+    // the bend is no token: the leader bends at 45° into the scale (UiFlag::bend, EXT_2 R2.1)
+    token(theme, "hud-survival-comfort-leader-bend", found);
+    CHECK(!found);
     const double low = token(theme, "hud-survival-rail-comfort-low", found);
     REQUIRE(found);
     const double high = token(theme, "hud-survival-rail-comfort-high", found);
@@ -90,11 +91,9 @@ TEST_CASE("EXT_2 rows 9, 9b, 9e: the flag CONFORTO is half as long, anchored at 
     CHECK(right > left);
     // the flag ran from 210 to 343 (133 units); halved from the left it runs from 277 to 343 (Jan 27.11. 18:53)
     CHECK(leader - left == doctest::Approx((343.0 - 210.0) / 2.0).epsilon(0.01));
-    // scaled about the leader's start: the bend and the scale's right end keep their order, now at half distance
-    CHECK(bend == doctest::Approx(leader - (343.0 - 300.0) / 2.0));
+    // scaled about the leader's start: the scale's right end at half distance
     CHECK(right == doctest::Approx(leader - (343.0 - 286.0) / 2.0));
     CHECK(left < right);
-    CHECK(right < bend);
     // the bound numbers 18 and 26 (two digits of the data face, 0.6 of its size each) stand apart on the short scale
     const double place_low = left + low / span * (right - left);
     const double place_high = left + high / span * (right - left);

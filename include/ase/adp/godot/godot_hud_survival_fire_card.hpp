@@ -7,9 +7,9 @@
  * @brief       The fire card FOGUEIRA on a leader line from the camp fire, drawn as the survival mockup's fireCard(st)
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD section survival, row U04 (mockup VIVARIUM_PHASE_08_SURVIVAL_HUD_V1,
  *              s.html 212 to 222, element S4). While a camp fire stands by the figure the mockup draws, in one group
- *              fading in with the view (class fade), as one flag (EXT_2 R2): the elbow stands the mockup's distance
- *              abs(elbow_x - anchor_x) beside and elbow_y - anchor_y below the projected fire, towards the side with
- *              more room in the world region (UiFlag::side); the bar runs from the elbow over UiFlag::run of the
+ *              fading in with the view (class fade), as one flag (EXT_2 R2): the bar stands the mockup's height
+ *              elbow_y - anchor_y below the projected fire and the leader bends into it at 45° (UiFlag::bend, R2.1),
+ *              towards the side with more room in the world region (UiFlag::side); the bar runs from the elbow over UiFlag::run of the
  *              widest member of the card (widest(), R2.2 and R2.4), moved back by UiFlag::fit and up or down by
  *              UiFlag::lift until the whole card stands inside the region (R2.5, R3); bx is the left of the flag's
  *              text box (UiFlag::box) and ey the lifted baseline:
@@ -181,9 +181,7 @@ private:
     ::godot::Color ground_;             // DOMAIN_GROUND: the fuel's fill
     ::godot::Color flow_;               // DOMAIN_FLOW: the air
     ::godot::Color alert_;              // DOMAIN_ALERT: the smoke of toxic air
-    double anchor_x_ = 0.0;             // hud_survival_fire_anchor_x: the mockup's fire, the origin of the card's offsets
-    double anchor_y_ = 0.0;             // hud_survival_fire_anchor_y: likewise
-    double elbow_x_ = 0.0;              // hud_survival_fire_elbow_x
+    double anchor_y_ = 0.0;             // hud_survival_fire_anchor_y: the mockup's fire, the origin of the bar's height
     double elbow_y_ = 0.0;              // hud_survival_fire_elbow_y: the baseline ey
     double title_dy_ = 0.0;             // hud_survival_fire_title_dy
     double title_size_ = 0.0;           // hud_survival_fire_title_size
