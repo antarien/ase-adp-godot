@@ -87,6 +87,11 @@ The same form as plugins/ase-pl-vegetation/tests.
                               theme.css (EXT_2 rows 4a, 7, 8a, 17 to 17e). Pure computation.
   ase-adp-godot-bagstate-test The spoil ring ESTRAGO of the bag: red arc as thick as the FocusRing's arcs, the
                               word 12 lg higher, read from SHA's theme.css (EXT_2 row 19b). Pure computation.
+  ase-adp-godot-prunemarks-test The cut mark a tap takes: the nearer of two overlapping marks wins, the hit
+                              radius read from SHA's theme.css (EXT_2 row 135). Pure computation.
+  ase-adp-godot-debuggate-test Every developer text hangs on the debug switch: the frame rate, the trail's case
+                              line and the R4 lines of every drawer, the switch only off in the release
+                              build, the mini fan of the SURA date (EXT_2 rows 1c, 3a, 6, 122, 272). Pure text.
   ase-adp-godot-focuslayout-test The plant card and the action fan of the focus: clearance, pearl leader, next
                               sizes, fan places, read from SHA's theme.css (EXT_2 rows 12, 12d, 14, 13d). Pure
                               computation.
@@ -170,7 +175,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure camera cap l
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground figlayout figswitch figzoom bagstate focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground figlayout figswitch figzoom bagstate prunemarks debuggate focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -214,7 +219,11 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
     elseif(_adp_godot_pure_test STREQUAL "figzoom")
         set(_adp_godot_pure_source test_godot_hud_figure_zoom.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rows 4a, 7, 8a, 17 to 17e
     elseif(_adp_godot_pure_test STREQUAL "bagstate")
-        set(_adp_godot_pure_source test_godot_hud_bag_state.cpp)  # usecase:101440 grow the interface with skills, EXT_2 row 19b
+        set(_adp_godot_pure_source test_godot_hud_bag_state.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rows 19b and 142
+    elseif(_adp_godot_pure_test STREQUAL "prunemarks")
+        set(_adp_godot_pure_source test_godot_hud_prune_marks.cpp)  # usecase:100365 prune a branch, EXT_2 row 135
+    elseif(_adp_godot_pure_test STREQUAL "debuggate")
+        set(_adp_godot_pure_source test_godot_hud_debug_gate.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rows 1c, 122, 272
     elseif(_adp_godot_pure_test STREQUAL "focuslayout")
         set(_adp_godot_pure_source test_godot_hud_focus_layout.cpp)  # usecase:100387 view the plant
     elseif(_adp_godot_pure_test STREQUAL "skyweather")
@@ -276,9 +285,15 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
        OR _adp_godot_pure_test STREQUAL "context" OR _adp_godot_pure_test STREQUAL "skyweather"
        OR _adp_godot_pure_test STREQUAL "figswitch" OR _adp_godot_pure_test STREQUAL "focuslayout"
        OR _adp_godot_pure_test STREQUAL "window" OR _adp_godot_pure_test STREQUAL "figzoom"
-       OR _adp_godot_pure_test STREQUAL "bagstate")
+       OR _adp_godot_pure_test STREQUAL "bagstate" OR _adp_godot_pure_test STREQUAL "prunemarks"
+       OR _adp_godot_pure_test STREQUAL "debuggate")
+        # the debuggate test reads the drawers' sources: every developer text hangs on the debug switch
+        # (usecase:101440, EXT_2 rows 1c, 122 and 272)
         # the bagstate test reads SHA's theme.css and godot_hud_survival_spoil_ring.cpp: the red spoil arc as thick as
-        # the FocusRing's arcs and the word ESTRAGO 12 lg higher (usecase:101440, EXT_2 row 19b)
+        # the FocusRing's arcs and the word ESTRAGO 12 lg higher (usecase:101440, EXT_2 row 19b), and
+        # vivarium_start.json with the composition: an open bag window closes every other flag (EXT_2 row 142)
+        # the prunemarks test reads the hit radius of the cut marks from SHA's theme.css (usecase:100365 prune a
+        # branch, EXT_2 row 135)
         # the figzoom test reads SHA's theme.css: the place, pearl chain, metres and symbol of the zoom rail and the
         # calendar rows the band gave up (usecase:101440 grow the interface with skills)
         # the window test reads export_presets.cfg, godot_vivarium_window.cpp, theme.css, colors.ts and the hud words:

@@ -138,8 +138,14 @@ bool VivariumHud::act(const VivariumHudHit& hit, const ::godot::Vector2& point, 
         if (window_.pack_open()) {
             window_.toggle_pack();
         }
+        window_.close_pouch();
     } else if (same(a, ACT_TREE)) {
         set_mode(MODE_FOCUS);
+        // EXT_2 row 142, R1.2: the plant card is the one open flag; the pack closes, the pouch with it
+        if (window_.pack_open()) {
+            window_.toggle_pack();
+        }
+        window_.close_pouch();
     } else if (same(a, GODOT_HUD_ACT_REST) || same(a, ACT_FOCUS)) {
         set_mode(GODOT_HUD_MODE_REST);
     } else if (same(a, ACT_GROUND)) {
@@ -169,8 +175,10 @@ bool VivariumHud::act(const VivariumHudHit& hit, const ::godot::Vector2& point, 
         // The mockup's case 'bag': the pack opens or closes, the pouch with it, and the choice is dropped (S.sel=null).
         pack_.tap(window_);
         selected_.clear();
-        // EXT_2 row 142, R1.2: the opened window is the one open flag, a sign's open reading closes with it
-        if (window_.pack_open() && mode_ == MODE_SIGN) {
+        // EXT_2 row 142, R1.2 and R1.6: the opened window is the one open flag, a sign's open reading, the plant
+        // card with its fan, the tool place's list, the calendar sheet and the system ring close with it
+        if (window_.pack_open() && (mode_ == MODE_SIGN || mode_ == MODE_FOCUS || mode_ == MODE_RACK ||
+                                    mode_ == MODE_SKY || mode_ == MODE_SYS)) {
             set_mode(GODOT_HUD_MODE_REST);
         }
     } else if (same(a, GODOT_HUD_ACT_POUCH_CLOSE)) {
@@ -242,6 +250,11 @@ bool VivariumHud::tap_item(const VivariumHudHit& hit, double clock, const Vivari
     if (twice) {
         if (found->id == pouch_.item().id()) {
             pouch_.double_tap(window_);
+            // EXT_2 row 142, R1.2 and R1.6: the opened pouch is the one open flag, as the pack is
+            if (window_.pouch_open() && (mode_ == MODE_SIGN || mode_ == MODE_FOCUS || mode_ == MODE_RACK ||
+                                         mode_ == MODE_SKY || mode_ == MODE_SYS)) {
+                set_mode(GODOT_HUD_MODE_REST);
+            }
         } else {
             out.push_back(equip);
             if (!equip_verb(found->id, failed)) {

@@ -187,6 +187,14 @@ void VivariumHud::set_mode(const std::string& name) {
     if (mode_ != MODE_SIGN) {
         open_sign_.clear();
     }
+    // EXT_2 row 142, R1.6: rack, sky and sys show no other flag, an open bag window among them: entering one closes
+    // the pack, the pouch with it
+    if (changed && (mode_ == MODE_RACK || mode_ == MODE_SKY || mode_ == MODE_SYS)) {
+        if (window_.pack_open()) {
+            window_.toggle_pack();
+        }
+        window_.close_pouch();
+    }
     if (changed) {
         // The rules move the mode inside resolve, after the view asked replay for this frame: the HUD plays again
         // here and takes the mode and the sign into the key, so the next replay finds nothing new. The mark stands on

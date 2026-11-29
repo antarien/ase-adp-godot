@@ -13,7 +13,7 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
- * @modified    2026-11-27
+ * @modified    2026-11-29
  * @version     00.00.29.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -359,6 +359,7 @@ constexpr const char* kFigureKeySlot = "slot";      // gear record: name_id of t
 constexpr const char* kFigureKeyKind = "kind";      // gear record: catalog id of the thing (AVATAR_HOST_KEY_KIND)
 constexpr const char* kFigureKeyWater = "water_l";  // gear record: litres a vessel holds, only on a vessel (AVATAR_HOST_KEY_WATER)
 constexpr const char* kFigureKeyPour = "mm_per_l";  // gear record: column one litre lays in the bearer's hand, mm (AVATAR_HOST_KEY_POUR)
+constexpr const char* kFigureKeySpoil = "spoil";    // gear record: share of a food piece rotted, ENT_FOOD_ROT_LEVEL (AVATAR_HOST_KEY_SPOIL, EXT_2 19g)
 constexpr const char* kFigureKeyGaitStnd = "gait_stnd";    // code record: gait of a standing figure (AVATAR_HOST_KEY_GAIT_STND)
 constexpr const char* kFigureKeyGaitWalk = "gait_walk";    // code record: gait of a walking figure (AVATAR_HOST_KEY_GAIT_WALK)
 constexpr const char* kFigureKeyGaitRun = "gait_run";      // code record: gait of a running figure (AVATAR_HOST_KEY_GAIT_RUN)
@@ -392,7 +393,8 @@ bool figure_id_of(double value, uint32_t& out) {
  * that is no whole id: the gear port writes bearer, slot and kind of every piece (AvatarHostGearExptSystem). A
  * vessel adds water_l (07.14): a record without it is no vessel, one with a negative or endless value is broken.
  * A vessel also carries mm_per_l, the column one of its litres lays in its bearer's hand (N0517); missing it
- * stays 0 (the owner has not laid it yet), a negative or endless one breaks the record.
+ * stays 0 (the owner has not laid it yet), a negative or endless one breaks the record. A piece of food carries
+ * spoil, the share ase-entropy has rotted (EXT_2 row 19g): a record without it is no food, one outside 0 to 1 is broken.
  */
 bool figure_gear_of(const KernelHostRecord& record, VivariumFigureGearView& out) {
     out = VivariumFigureGearView{};
@@ -401,6 +403,14 @@ bool figure_gear_of(const KernelHostRecord& record, VivariumFigureGearView& out)
         !figure_id_of(record_value(record, kFigureKeySlot), out.slot) ||
         !figure_id_of(record_value(record, kFigureKeyKind), out.kind)) {
         return false;
+    }
+    const double spoil = record_value(record, kFigureKeySpoil);
+    if (!std::isnan(spoil)) {
+        if (!(spoil >= 0.0 && spoil <= 1.0)) {
+            return false;
+        }
+        out.food = true;
+        out.spoil = spoil;
     }
     const double water = record_value(record, kFigureKeyWater);
     if (std::isnan(water)) {

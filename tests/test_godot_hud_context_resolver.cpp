@@ -199,7 +199,7 @@ TEST_CASE("hud context resolver: debug draws over every mode, the open drawer hi
 }
 
 // EXT_2 row 142 (Jan 27.11. 19:46): while a bag window stands open every other flag closes, only the pictograms stay.
-TEST_CASE("hud context resolver: an open bag window closes the body's flags and a sign's open reading") {
+TEST_CASE("hud context resolver: an open bag window closes the body's flags, a sign's open reading and the plant card") {
     const ContextResolver resolver = ready_resolver();
     HudShown shown;
     std::string failed;
@@ -216,10 +216,14 @@ TEST_CASE("hud context resolver: an open bag window closes the body's flags and 
     REQUIRE(resolver.resolve(state, shown, failed));
     CHECK(shown.layers == Names{"ground_rows", "band", "rail", "markers", "inventory"});
 
+    // rule R1.6: the plant card and its fan of tools (layer focus) are a flag too; only the pictograms stay
     state = state_in("focus");
     state.marks = {"bag_open", "debug_on"};
     REQUIRE(resolver.resolve(state, shown, failed));
-    CHECK(shown.layers == Names{"ground_rows", "band", "rail", "focus", "inventory", "debug"});
+    CHECK(shown.layers == Names{"ground_rows", "band", "rail", "inventory", "debug"});
+    state.marks = {};
+    REQUIRE(resolver.resolve(state, shown, failed));
+    CHECK(shown.layers == Names{"ground_rows", "band", "rail", "body", "focus", "inventory"});
 }
 
 // B0937 and the operator order of 2026-11-25: the body of the player with its survival bars stays on screen while a

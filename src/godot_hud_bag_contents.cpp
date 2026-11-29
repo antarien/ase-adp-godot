@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-10
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -75,7 +75,23 @@ bool BagContents::bind(const UiTheme& theme, std::string& failed) {
         !read_token(theme, "hud_item_count_dy", count_dy_, failed) ||
         !read_token(theme, "hud_item_count_size", count_size_, failed) ||
         !read_token(theme, "hud_item_hit_pad", hit_pad_, failed) ||
-        !read_token(theme, "hud_item_dragged_alpha", dragged_alpha_, failed)) {
+        !read_token(theme, "hud_item_dragged_alpha", dragged_alpha_, failed) ||
+        !read_token(theme, "hud_item_cond_dx", cond_dx_, failed) ||
+        !read_token(theme, "hud_item_cond_w", cond_w_, failed) ||
+        !read_token(theme, "hud_item_cond_line", cond_line_, failed) ||
+        !read_token(theme, "hud_item_cond_text_dx", cond_text_dx_, failed) ||
+        !read_token(theme, "hud_item_cond_size", cond_size_, failed)) {
+        return false;
+    }
+    if (!theme.color("DOMAIN_ALERT", cond_ink_)) {
+        failed = "DOMAIN_ALERT";
+        return false;
+    }
+    if (!theme.words("item_condition", cond_word_)) {
+        failed = "texts.hud.item_condition";
+        return false;
+    }
+    if (!cond_.bind_data(theme, failed)) {
         return false;
     }
     if (!theme.color("RENDER_WHITE", select_fill_)) {
@@ -164,6 +180,35 @@ bool BagContents::draw(UiPen& canvas, const ::godot::Transform2D& frame, const C
                              place);
         place.silhouette = false;
         drawing->draw_scaled(canvas, frame, corner, k, place);
+
+        // EXT_2 row 19g: the chosen thing carries condition bar 1 right of its frame, a slim trough as tall as the
+        // thing filled from below by the spoil (food) or the wear (the rest, N0643), its number right of it in the
+        // smallest allowed size; bars 2 and 3 are kept free and not built.
+        if (thing.condition_shown && !view.selected.empty() && view.selected == thing.key) {
+            const float left = box.position.x + box.size.x + static_cast<float>(select_pad_ + cond_dx_);
+            const ::godot::Rect2 trough(left, box.position.y, static_cast<float>(cond_w_), box.size.y);
+            const auto share = static_cast<float>(ase::math::clamp(thing.condition, 0.0, 1.0));
+            const float filled = trough.size.y * share;
+            canvas.draw_set_transform_matrix(frame);
+            canvas.draw_rect(trough, faded(view.ink, opacity), false, static_cast<float>(cond_line_));
+            canvas.draw_rect(::godot::Rect2(left, trough.position.y + trough.size.y - filled, trough.size.x, filled),
+                             faded(cond_ink_, opacity));
+            std::vector<HudRun> runs = cond_word_;
+            if (!fill_words(runs, {HudPortValue{"n", hud_percent(static_cast<double>(share))}}, failed) ||
+                !cond_.set(runs, failed)) {
+                return false;
+            }
+            UiTextPlace text;
+            text.at = ::godot::Vector2(left + trough.size.x + static_cast<float>(cond_text_dx_),
+                                       trough.position.y + trough.size.y);
+            text.size = cond_size_;
+            text.anchor = GODOT_TEXT_ANCHOR_START;
+            text.color = cond_ink_;
+            text.opacity = opacity;
+            text.still = true;
+            text.bare = true;
+            cond_.draw(canvas, frame, text);
+        }
 
         if (thing.stack && thing.count > 1) {
             std::vector<HudRun> runs = count_word_;

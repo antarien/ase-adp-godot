@@ -22,7 +22,7 @@
  * @register    N0451 (flora.carry.v1), N0452 (flora.stow.v1), N0487 (physics.body.v1 bodies of the tool place and
  *              the ground things), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-20
+ * @modified    2026-11-29
  * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -382,6 +382,10 @@ void VivariumCarryBridge::fill(VivariumHudFrame& now, const ::godot::Vector3& pa
         bag.count = thing.count;
         bag.stack = facts.stack;
         bag.level = level;
+        // EXT_2 row 19g: condition bar 1 is the spoil of a piece of food (engine_spoil); the wear of the rest no port
+        // carries yet (N0643), so such a thing draws no bar
+        bag.condition_shown = thing.food;
+        bag.condition = thing.spoil;
 
         if (same_place(thing.place, GODOT_HUD_CONTAINER_PACK)) {
             pack_things_.push_back(bag);

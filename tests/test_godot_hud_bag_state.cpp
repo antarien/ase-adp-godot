@@ -3,15 +3,20 @@
  *
  * @file        test_godot_hud_bag_state.cpp
  * @design      DSGN_067
- * @brief       Pins how the spoil ring ESTRAGO around the food of the bag is drawn, as
- *              PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 row 19b orders it
+ * @brief       Pins how the spoil ring ESTRAGO around the food of the bag is drawn, the condition bar of the chosen
+ *              thing and that an open bag window closes every other flag, as PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2
+ *              rows 19b, 19g and 142 order them
  * @description Host test ase-adp-godot-bagstate-test. The spoil ring (SurvivalSpoilRing::draw,
  *              godot_hud_survival_spoil_ring.cpp) strokes its arc in DOMAIN_ALERT, as thick as the arcs water and
  *              growth of the FocusRing (hud_focus_arc_width), and its word ESTRAGO stands 6 units (12 lg) higher than
  *              the mockup's cy - 22, size kept (row 19b, Jan 27.11. 18:08). Every measure is read from SHA's theme.css
  *              in the tree, the one source the stage turns into design_tokens.json, and the colour and token names
  *              from the drawer's source, so a moved token or a reverted colour fails here and never only in the
- *              window. Pure computation, no Godot type.
+ *              window. While the pack or the pouch stands open the view mark BagWindow::MARK_OPEN holds and the rules
+ *              hud.modes.hides of vivarium_start.json leave the flags of the body and a sign's open reading out, the
+ *              pictograms stay; a tapped sign closes the pack and an opened pack ends the sign's reading (row 142,
+ *              R1.2, R1.6). The resolution itself is pinned in test_godot_hud_context_resolver.cpp. Pure
+ *              computation, no Godot type.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -29,11 +34,14 @@
 
 #include <doctest/doctest.h>
 
+#include <ase/adp/godot/godot_vivarium_hud_carry_spoil_pure.hpp>
 #include <ase/fileio/path.hpp>
 #include <ase/fileio/text_reader.hpp>
 
+#include <cstdint>
 #include <cstdlib>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -88,4 +96,180 @@ TEST_CASE("EXT_2 row 19b: the spoil arc is red and as thick as the FocusRing's a
     CHECK(ring.find("theme.color(\"DOMAIN_ALERT\", alert_)") != std::string::npos);
     CHECK(ring.find("spoil_ * GODOT_RING_TURN_DEG, alert_, line_, style)") != std::string::npos);
     CHECK(ring.find("word.color = ground_;") != std::string::npos);
+}
+
+TEST_CASE("EXT_2 row 19g: the chosen thing carries condition bar 1 with its number, the spoil of food from the engine") {
+    const std::string theme = tree_text("../../clients/sha-client-web/sha-web-styles/src/theme.css");
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+    bool found = false;
+    // the number stands in the size of the FPS number (row 1c), the smallest allowed
+    const double size = token(theme, "hud-item-cond-size", found);
+    REQUIRE(found);
+    const double fps = token(theme, "hud-band-rate-size", found);
+    REQUIRE(found);
+    CHECK(size == fps);
+    // the bar is slim: narrower than the dashed frame's padding round the chosen thing
+    const double width = token(theme, "hud-item-cond-w", found);
+    REQUIRE(found);
+    const double pad = token(theme, "hud-item-select-pad", found);
+    REQUIRE(found);
+    CHECK(width > 0.0);
+    CHECK(width < pad);
+    token(theme, "hud-item-cond-dx", found);
+    CHECK(found);
+    token(theme, "hud-item-cond-line", found);
+    CHECK(found);
+    token(theme, "hud-item-cond-text-dx", found);
+    CHECK(found);
+
+    // the number's word stands in all three languages of SHA
+    for (const char* language : {"de", "en", "pt-br"}) {
+        const std::string path =
+            std::string("../../clients/sha-client-web/sha-web-translations/hud/") + language + ".yaml";
+        const std::string words = tree_text(path.c_str());
+        REQUIRE_MESSAGE(!words.empty(), language);
+        CHECK_MESSAGE(words.find("item_condition: \"{n}\"") != std::string::npos, language);
+    }
+
+    // the chain: the gear record's spoil (ENT_FOOD_ROT_LEVEL) into the gear view, to the carried thing, into the bag
+    const std::string record = tree_text("src/godot_host_resource_manager.cpp");
+    REQUIRE(!record.empty());
+    CHECK(record.find("kFigureKeySpoil = \"spoil\"") != std::string::npos);
+    CHECK(record.find("out.spoil = spoil;") != std::string::npos);
+    const std::string spoil = tree_text("src/godot_vivarium_hud_carry_spoil.cpp");
+    REQUIRE(!spoil.empty());
+    CHECK(spoil.find("spoil_match(pieces, bearer, things, ambiguous)") != std::string::npos);
+    // carried means on the body: never a thing on the ground or at the tool place
+    CHECK(spoil.find("!thing.rack && !same_place(thing.place, GODOT_HUD_PLACE_GROUND)") != std::string::npos);
+    const std::string frame = tree_text("src/godot_vivarium_hud_carry_frame.cpp");
+    REQUIRE(!frame.empty());
+    CHECK(frame.find("bag.condition_shown = thing.food;") != std::string::npos);
+    CHECK(frame.find("bag.condition = thing.spoil;") != std::string::npos);
+    const std::string world = tree_text("src/godot_vivarium_hud_world.cpp");
+    REQUIRE(!world.empty());
+    // only the led figure's pieces count; without a led figure none does
+    CHECK(world.find("figure_state_.figure_controls_.led_known ? figure_state_.figure_controls_.led") !=
+          std::string::npos);
+    // the wear is a marked gap of the bridge, never a constant in its place (N0643), and so is a kind the port
+    // cannot pair (N0644)
+    CHECK(world.find("open_gap(VivariumCarryBridge::GAP_WEAR") != std::string::npos);
+    CHECK(world.find("open_gap(VivariumCarryBridge::GAP_PIECE") != std::string::npos);
+
+    // the bar only for the chosen thing, in DOMAIN_ALERT, its number as whole per cent
+    const std::string contents = tree_text("src/godot_hud_bag_contents.cpp");
+    REQUIRE(!contents.empty());
+    CHECK(contents.find("thing.condition_shown && !view.selected.empty() && view.selected == thing.key") !=
+          std::string::npos);
+    CHECK(contents.find("theme.color(\"DOMAIN_ALERT\", cond_ink_)") != std::string::npos);
+    CHECK(contents.find("hud_percent(") != std::string::npos);
+}
+
+TEST_CASE("EXT_2 row 19g: a spoil goes only to the led figure's carried thing, never to another being's or piece's") {
+    using ase::adp::godot::SpoilPiece;
+    using ase::adp::godot::SpoilThing;
+    using ase::adp::godot::spoil_match;
+    const uint32_t led = 7u;
+    const uint32_t other = 9u;
+    const uint32_t bread = 101u;
+    const uint32_t berry = 202u;
+    const uint32_t apple = 303u;
+    uint32_t ambiguous = 0u;
+
+    // one piece of the led figure, one carried thing of its kind: the pair is certain
+    std::vector<SpoilThing> things(1);
+    things[0].kind = bread;
+    things[0].carried = true;
+    CHECK(spoil_match({SpoilPiece{led, bread, 0.4}}, led, things, ambiguous) == 1u);
+    CHECK(things[0].food);
+    CHECK(things[0].spoil == doctest::Approx(0.4));
+    CHECK(ambiguous == 0u);
+
+    // another figure's bread never reaches the led figure's bag; the led figure's own piece does
+    CHECK(spoil_match({SpoilPiece{other, bread, 0.9}, SpoilPiece{led, bread, 0.2}}, led, things, ambiguous) == 1u);
+    CHECK(things[0].spoil == doctest::Approx(0.2));
+    CHECK(spoil_match({SpoilPiece{other, bread, 0.9}}, led, things, ambiguous) == 0u);
+    CHECK_FALSE(things[0].food);
+    CHECK(things[0].spoil == doctest::Approx(0.0));
+
+    // a thing on the ground or at the tool place takes none, even of the led figure's kind
+    things[0].carried = false;
+    CHECK(spoil_match({SpoilPiece{led, bread, 0.4}}, led, things, ambiguous) == 0u);
+    CHECK_FALSE(things[0].food);
+
+    // two pieces or two carried things of one kind: no identity pairs them (N0644), no bar, the kind counts ambiguous
+    std::vector<SpoilThing> bag(3);
+    bag[0].kind = berry;
+    bag[0].carried = true;
+    bag[1].kind = berry;
+    bag[1].carried = true;
+    bag[2].kind = apple;
+    bag[2].carried = true;
+    CHECK(spoil_match({SpoilPiece{led, berry, 0.1}, SpoilPiece{led, apple, 0.6}}, led, bag, ambiguous) == 1u);
+    CHECK(ambiguous == 1u);
+    CHECK_FALSE(bag[0].food);
+    CHECK_FALSE(bag[1].food);
+    CHECK(bag[2].food);
+    CHECK(bag[2].spoil == doctest::Approx(0.6));
+    std::vector<SpoilThing> one(1);
+    one[0].kind = apple;
+    one[0].carried = true;
+    CHECK(spoil_match({SpoilPiece{led, apple, 0.3}, SpoilPiece{led, apple, 0.8}}, led, one, ambiguous) == 0u);
+    CHECK(ambiguous == 1u);
+    CHECK_FALSE(one[0].food);
+}
+
+TEST_CASE("EXT_2 row 142: an open bag window closes every other flag, a sign's reading closes the window") {
+    const std::string start = tree_text("../../clients/avt-client-android/config/vivarium_start.json");
+    REQUIRE_MESSAGE(!start.empty(), "clients/avt-client-android/config/vivarium_start.json");
+    const std::string compose = tree_text("src/godot_hud_compose.cpp");
+    REQUIRE_MESSAGE(!compose.empty(), "src/godot_hud_compose.cpp");
+    const std::string act = tree_text("src/godot_hud_compose_act.cpp");
+    REQUIRE_MESSAGE(!act.empty(), "src/godot_hud_compose_act.cpp");
+    const std::string window = tree_text("include/ase/adp/godot/godot_hud_bag_window.hpp");
+    REQUIRE_MESSAGE(!window.empty(), "include/ase/adp/godot/godot_hud_bag_window.hpp");
+
+    // the rule is data: the flags of the body and a sign's open reading leave the mode while the window is open,
+    // beside the inventory rule of the debug drawer that stood before (positive control)
+    CHECK(start.find("\"inventory\": [\"debug_on\", \"drawer_open\"]") != std::string::npos);
+    CHECK(start.find("\"body\": [\"bag_open\"]") != std::string::npos);
+    CHECK(start.find("\"sign_open\": [\"bag_open\"]") != std::string::npos);
+    CHECK(start.find("\"focus\": [\"bag_open\"]") != std::string::npos);  // the plant card and its fan (R1.6)
+    CHECK(start.find("\"markers\": [\"bag_open\"]") == std::string::npos);  // the pictograms stay
+
+    // the mark is the window's, the composition lays it while the pack or the pouch stands open
+    CHECK(window.find("MARK_OPEN = \"bag_open\"") != std::string::npos);
+    CHECK(compose.find("if (window_.pack_open() || window_.pouch_open()) {") != std::string::npos);
+    CHECK(compose.find("state.marks.push_back(BagWindow::MARK_OPEN);") != std::string::npos);
+
+    // at most one flag open (R1.2): a tapped sign closes the pack, an opened pack ends the sign's reading
+    CHECK(act.find("if (window_.pack_open()) {\n            window_.toggle_pack();") != std::string::npos);
+    // an opened pack or pouch ends sign, focus, rack, sky and sys (R1.6 names all five)
+    CHECK(act.find("if (window_.pack_open() && (mode_ == MODE_SIGN || mode_ == MODE_FOCUS || mode_ == MODE_RACK ||\n"
+                   "                                    mode_ == MODE_SKY || mode_ == MODE_SYS)) {\n            "
+                   "set_mode(GODOT_HUD_MODE_REST);") != std::string::npos);
+    CHECK(act.find("if (window_.pouch_open() && (mode_ == MODE_SIGN || mode_ == MODE_FOCUS || mode_ == MODE_RACK ||\n"
+                   "                                         mode_ == MODE_SKY || mode_ == MODE_SYS)) {\n"
+                   "                set_mode(GODOT_HUD_MODE_REST);") != std::string::npos);
+    // the reverse: entering rack, sky or sys closes the pack and the pouch, on every path into those modes
+    const std::size_t entry = compose.find("void VivariumHud::set_mode(const std::string& name) {");
+    REQUIRE(entry != std::string::npos);
+    const std::string body = compose.substr(entry, compose.find("\n}\n", entry) - entry);
+    CHECK(body.find("if (changed && (mode_ == MODE_RACK || mode_ == MODE_SKY || mode_ == MODE_SYS)) {") !=
+          std::string::npos);
+    CHECK(body.find("window_.toggle_pack();") != std::string::npos);
+    CHECK(body.find("window_.close_pouch();") != std::string::npos);
+    // the rule moves the mode only where its ground is gone (resolve), never into rack, sky or sys: the paths in are
+    // the user's acts, and each one runs through set_mode
+    CHECK(act.find("set_mode(MODE_RACK);") != std::string::npos);
+    CHECK(act.find("std::string(MODE_SKY)") != std::string::npos);
+    const std::string gesture = tree_text("src/godot_hud_compose_gesture.cpp");
+    REQUIRE(!gesture.empty());
+    CHECK(gesture.find("set_mode(rail ? MODE_SYS : MODE_RACK);") != std::string::npos);
+    // a tapped birch opens the plant card as the one flag: the pack and the pouch close
+    const std::size_t tree = act.find("} else if (same(a, ACT_TREE)) {");
+    REQUIRE(tree != std::string::npos);
+    const std::size_t next = act.find("} else if", tree + 1);
+    const std::string branch = act.substr(tree, next - tree);
+    CHECK(branch.find("window_.toggle_pack();") != std::string::npos);
+    CHECK(branch.find("window_.close_pouch();") != std::string::npos);
 }

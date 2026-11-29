@@ -41,7 +41,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-11
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -79,6 +79,8 @@ struct BagThing {
     int64_t count = 0;        // o.n: the pieces of a stack
     bool stack = false;       // D.stack: the thing comes in pieces
     double level = 0.0;       // the held share 0..1 of a vessel
+    bool condition_shown = false;  // condition bar 1 has a value: the spoil of food (the wear of the rest, N0643)
+    double condition = 0.0;        // that value, 0 sound to 1 spoiled or worn through (EXT_2 row 19g)
 };
 
 /** Where one thing was drawn this frame (the mockup's POS entry). */
@@ -130,6 +132,14 @@ private:
     double count_size_ = 0.0;          // hud_item_count_size
     double hit_pad_ = 0.0;             // hud_item_hit_pad
     double dragged_alpha_ = 0.0;       // hud_item_dragged_alpha
+    double cond_dx_ = 0.0;             // hud_item_cond_dx: from the chosen frame's right edge to bar 1
+    double cond_w_ = 0.0;              // hud_item_cond_w: the width of bar 1
+    double cond_line_ = 0.0;           // hud_item_cond_line: the trough's outline
+    double cond_text_dx_ = 0.0;        // hud_item_cond_text_dx: from bar 1 to its number
+    double cond_size_ = 0.0;           // hud_item_cond_size: the number, the smallest allowed size (FPS 1c)
+    ::godot::Color cond_ink_;          // DOMAIN_ALERT: bar 1 and its number
+    std::vector<HudRun> cond_word_;    // texts.hud.item_condition
+    UiTextBlock cond_;                 // class d
     ::godot::Color select_fill_;       // RENDER_WHITE at hud_item_select_fill_alpha
     ::godot::Color shadow_;            // OVERLAY_SHADOW at hud_item_shadow_alpha
     std::vector<HudRun> count_word_;   // texts.hud.stack_count

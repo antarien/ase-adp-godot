@@ -17,7 +17,7 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
- * @modified    2026-11-21
+ * @modified    2026-11-29
  * @version     00.00.04.00024 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -84,6 +84,8 @@ struct VivariumFigureGearView {
     double   water_l = 0.0;  // litres the vessel holds, HUB_EQP_ITEM_WATER_L (AVATAR_HOST_KEY_WATER)
     double   mm_per_l = 0.0; // millimetres one litre lays on the roots in its bearer's hand, HUB_EQP_ITEM_POUR_MM_PER_L
                              // (AVATAR_HOST_KEY_POUR, N0517); 0 while the vessel's record carries no column yet
+    bool     food = false;   // true while the record carried spoil: the piece is food ase-entropy rots
+    double   spoil = 0.0;    // the share 0 fresh to 1 spoiled through, ENT_FOOD_ROT_LEVEL (AVATAR_HOST_KEY_SPOIL, EXT_2 19g)
 };
 
 /**

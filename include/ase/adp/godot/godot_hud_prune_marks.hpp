@@ -19,7 +19,8 @@
  *              hud_prune_pulse_radius in DOMAIN_CUT at hud_line, a disc of hud_prune_radius in OVERLAY_DISC
  *              ringed in DOMAIN_CUT at hud_prune_line, the glyph texts.hud.prune_glyph at
  *              hud_prune_glyph_size in DOMAIN_CUT. The tap target is hud_prune_hit_radius around it; a tap
- *              names the internode, and the view sends the cut to the plant module's port.
+ *              names the internode, and the view sends the cut to the plant module's port. Where the targets of
+ *              two marks overlap, the mark nearer to the finger's centre wins (EXT_2 row 135, prune_nearest).
  *
  *              THE PICTURE IS WHOLE. The marks stand on the internodes the frame names and never ask whether a
  *              port delivered: while flora.scene.v1 marks none (N0462) VivariumHandBridge::cut writes the
@@ -34,7 +35,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0462 (flora.scene.v1: the internodes that may be cut), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-10
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -43,6 +44,7 @@
  */
 
 #include <ase/adp/godot/godot_host_organ_view.hpp>
+#include <ase/adp/godot/godot_hud_prune_marks_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_anchor.hpp>
 #include <ase/adp/godot/godot_hud_ui_icon_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_motion.hpp>
@@ -97,12 +99,6 @@ public:
     void places(std::vector<PruneMarkPlace>& out) const;
 
 private:
-    /** One mark drawn last, for hit(). */
-    struct Drawn {
-        uint32_t internode = 0;
-        ::godot::Vector2 centre;
-    };
-
     /** The middle of the tube of `internode` on the HUD; false without an instance or behind the camera. */
     bool middle(const PruneMarksFrame& now, uint32_t internode, ::godot::Vector2& out) const;
 
@@ -119,7 +115,7 @@ private:
     UiMotion fade_;              // hud_anim_fade
     UiRing ring_;
 
-    std::vector<Drawn> drawn_;  // the marks of the last draw
+    std::vector<PruneMarkSpot> drawn_;  // the marks of the last draw, what hit() and places() ask
 };
 
 }  // namespace ase::adp::godot

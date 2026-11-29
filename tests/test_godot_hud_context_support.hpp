@@ -66,7 +66,8 @@ inline HudContextSpec vivarium_spec() {
           "prune_marks", "reticle", "inventory"}},
     };
     spec.over = {{"debug", {"debug_on"}}, {"drag", {"dragging"}}};
-    spec.hides = {{"inventory", {"debug_on", "drawer_open"}}, {"body", {"bag_open"}}, {"sign_open", {"bag_open"}}};
+    spec.hides = {{"inventory", {"debug_on", "drawer_open"}}, {"body", {"bag_open"}}, {"sign_open", {"bag_open"}},
+                  {"focus", {"bag_open"}}};
     spec.start = "arrive";
     spec.sign_lost = "rest";
     spec.tool_lost = "focus";

@@ -14,7 +14,7 @@
  * @register    N0462 (flora.scene.v1: the internodes that may be cut), carrier N0448: a gap of the bridge,
  *              never of this unit
  * @created     2026-11-10
- * @modified    2026-11-10
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -97,27 +97,23 @@ bool PruneMarks::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Pr
         ring_.circle(canvas, centre, radius_, cut_, line_w_, shown);
         canvas.draw_set_transform_matrix(::godot::Transform2D());
         glyph_.draw(canvas, frame, centre, glyph_size_, cut_, shown);
-        drawn_.push_back(Drawn{internode, centre});
+        drawn_.push_back(PruneMarkSpot{internode, centre.x, centre.y});
     }
     return true;
 }
 
 bool PruneMarks::hit(const ::godot::Vector2& point, uint32_t& internode) const {
-    for (const Drawn& mark : drawn_) {
-        if (mark.centre.distance_to(point) <= static_cast<float>(hit_radius_)) {
-            internode = mark.internode;
-            return true;
-        }
-    }
-    return false;
+    // EXT_2 row 135 (Jan 27.11. 19:43): where the hit circles of two marks overlap, the nearer mark wins
+    return prune_nearest(drawn_, point.x, point.y, hit_radius_, internode);
 }
 
 void PruneMarks::places(std::vector<PruneMarkPlace>& out) const {
     out.clear();
     const float r = static_cast<float>(hit_radius_);
-    for (const Drawn& mark : drawn_) {
-        out.push_back(PruneMarkPlace{mark.internode, ::godot::Rect2(mark.centre.x - r, mark.centre.y - r, r * 2.0f,
-                                                                    r * 2.0f)});
+    for (const PruneMarkSpot& mark : drawn_) {
+        const auto x = static_cast<float>(mark.x);
+        const auto y = static_cast<float>(mark.y);
+        out.push_back(PruneMarkPlace{mark.internode, ::godot::Rect2(x - r, y - r, r * 2.0f, r * 2.0f)});
     }
 }
 
