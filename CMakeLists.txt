@@ -199,6 +199,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_hud_ui_icon_class.hpp # the class UiIcon for a block that holds or draws an icon (usecase:101440, P0722)
     include/ase/adp/godot/godot_hud_ui_text_place.hpp # UiTextPlace: where and how a block lays its line this frame (usecase:101440, P0722)
     include/ase/adp/godot/godot_hud_ui_text_class.hpp # the class UiTextBlock for a block that holds and draws a line (usecase:101440, P0722)
+    include/ase/adp/godot/godot_hud_ui_ink.hpp        # hud_text_ink: the union of a shaped line's glyph bitmaps, the debug view's marks (usecase:101440, D2725)
     include/ase/adp/godot/stroke/types.hpp    # the corner and index counts that bound the stroke mesh's arrays (usecase:101440, P0692)
     include/ase/adp/godot/stroke/godot_stroke_mesh.hpp  # stroke_run, stroke_bound, stroke_lay: the stroke mesh without a Godot type (usecase:101440, T0357)
     include/ase/adp/godot/godot_vivarium_hud_sample.hpp  # VivariumHudSample: the last HUD sample the view holds as hud_shown_, cut from godot_vivarium_node.hpp (R0217)

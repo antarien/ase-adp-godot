@@ -208,8 +208,9 @@ bool TerrainKit::draw_rows(UiPen& canvas, const ::godot::Transform2D& frame, con
     if (lay_lattice(*now.anchor, *now.ground)) {
         draw_lattice_rows(canvas, shadow_, line_alpha_, line_alpha_depth_, line_ground_w_);
     }
-    // The crumbs of loosened soil lie over the rows in every mode (m.html drawGround 441 to 444, row N08).
-    crumbs_.draw(canvas, now.crumbs);
+    // The loosened soil lies on the ground in every mode (m.html drawGround 441 to 444, row N08): a layer of the ground
+    // material, handed to it here (GroundCrumbs::paint), never drawn over the rows.
+    crumbs_.paint(now.crumbs);
     canvas.draw_set_transform_matrix(::godot::Transform2D());
     return true;
 }
@@ -228,7 +229,7 @@ bool TerrainKit::draw_mesh(UiPen& canvas, const ::godot::Transform2D& frame, con
             draw_line(canvas, column, 0, 0, 1, faded(ground_, column_alpha_), column_w_);
         }
     }
-    crumbs_.draw(canvas, now.crumbs);
+    crumbs_.paint(now.crumbs);
     canvas.draw_set_transform_matrix(::godot::Transform2D());
     return true;
 }

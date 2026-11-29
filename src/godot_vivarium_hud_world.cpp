@@ -115,12 +115,10 @@ void VivariumView::fill_hud_world(const VivariumPatchView* patch, const PlantOri
     reticle.patch_z = spec.z;
     reticle.patch_m = spec.half_m;
 
-    // The crumbs of loosened soil in every mode (row N08): the cells of the owner's looseness raster (terrain.loose.v1,
-    // N0456) once it stands, the loose bridge's points before, in the light of the hour, the mockup's light() under
-    // the sky as SkyOvercast keeps it (land_light, the one source of it).
+    // The loosened soil in every mode (row N08): the cells of the owner's looseness raster (terrain.loose.v1, N0456)
+    // once it stands, the loose bridge's points before; the ground material paints it as its own layer and the
+    // scene's sun and sky light it (row N08 BAUFORM 2026-11-29).
     GroundCrumbsFrame& crumbs = terrain.crumbs;
-    crumbs.anchor = &hud_state_.hud_anchor_;
-    crumbs.ground = &hud_state_.hud_ground_;
     const VivariumLooseView& owner_loose = resources_.get_loose();
     if (owner_loose.known) {
         crumbs.loose = &owner_loose.loose;
@@ -133,9 +131,6 @@ void VivariumView::fill_hud_world(const VivariumPatchView* patch, const PlantOri
     } else {
         hud_state_.hud_loose_.frame(crumbs);
     }
-    SkyOvercastShade overcast;
-    hud_state_.hud_.overcast().shade(hud_state_.hud_now_.sky, overcast);
-    crumbs.light = hud_state_.hud_.overcast().land_light(resources_.get_sky().sun_y, overcast.light);
 
     // The hand: the verb's brush and the area a level act covers; its readings follow the carried things below.
     // The area is its number alone: every word that takes {place} (verb_reading.level, rack_sub) sets ÁREA itself.

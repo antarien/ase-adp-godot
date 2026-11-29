@@ -198,6 +198,9 @@ void UiSpine::draw(UiPen& canvas, const ::godot::Transform2D& frame, double colu
         label.color = soft_;
         label.opacity = 1.0;
         label.fade = true;
+        // 29.11. (Jan): the card writes as the other cards of the HUD write (survival rest, fire, bag): without the
+        // outline, which washed the small words out; the value's place starts from this one and keeps it
+        label.bare = true;
         label.delay = label_delay_ + stagger;
         label.elapsed = elapsed;
         label.still = still;
@@ -212,7 +215,9 @@ void UiSpine::draw(UiPen& canvas, const ::godot::Transform2D& frame, double colu
         const double value_w = shown.width(canvas, frame, value.size);
         value.at = ::godot::Vector2(static_cast<float>(value_x), static_cast<float>(y));
         value.anchor = GODOT_TEXT_ANCHOR_START;
-        value.color = row.alert ? row.tone : ink_;
+        // 29.11. (Jan): a value in the alert tone (red) blurred on the sky and was hardly read; it stands in the ink,
+        // and the alert stays with the row's dot and the fill of its bar, both in row.tone
+        value.color = ink_;
         value.delay = value_delay_ + stagger;
         shown.draw(canvas, frame, value);
         double row_end = value_x + value_w;
@@ -244,6 +249,7 @@ void UiSpine::draw(UiPen& canvas, const ::godot::Transform2D& frame, double colu
             row_end = ase::math::max(row_end, text_x + line.source.width(canvas, frame, debug_size_));
             source.color = debug_;
             source.opacity = 1.0;
+            source.bare = true;  // as the label: no outline under the smallest words of the card
             source.elapsed = elapsed;
             source.still = still;
             line.source.draw(canvas, frame, source);

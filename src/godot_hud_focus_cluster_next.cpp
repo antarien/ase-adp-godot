@@ -99,6 +99,8 @@ bool FocusCluster::draw_next(UiPen& canvas, const ::godot::Transform2D& frame,
     label.color = soft_;
     label.opacity = 1.0;
     label.fade = true;
+    // 29.11. (Jan): the forecast without the outline, as the other cards write; the value's place starts from this one
+    label.bare = true;
     label.delay = next_label_delay_;
     label.elapsed = now.elapsed;
     label.still = now.still;

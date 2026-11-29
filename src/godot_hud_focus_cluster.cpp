@@ -259,6 +259,8 @@ void FocusCluster::draw_head(UiPen& canvas, const ::godot::Transform2D& frame, c
     text.color = ink_;
     text.opacity = 1.0;
     text.fade = true;
+    // 29.11. (Jan): species and area line without the outline, as the other cards write; the area line's place starts from this one
+    text.bare = true;
     text.delay = title_delay_;
     text.elapsed = now.elapsed;
     text.still = now.still;

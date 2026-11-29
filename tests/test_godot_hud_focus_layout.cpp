@@ -19,7 +19,7 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-28
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.01.00001 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -145,4 +145,81 @@ TEST_CASE("EXT_2 rows 14, 13d: the fan 21 lg further left, the growth number on 
     const double radians = (degrees - 90.0) / 180.0 * 3.14159265358979323846;
     CHECK(std::cos(radians) > 0.0);
     CHECK(std::sin(radians) > 0.0);
+}
+
+TEST_CASE("29.11. (Jan): every text of the card keeps 5 lg of ink from every line above and below it") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    // the ink of the faces in shares of the em, measured from the woff2 files the app ships
+    // (data/probes/hud_face_ink_probe.py, data/probes/runs/hud_face_ink_1129.txt): rise with an umlaut, fall with g
+    const double data_rise = 0.897;     // FiraCodeNerdFont-Regular, class d: values with digits, the source line
+    const double data_fall = 0.217;
+    const double display_rise = 0.908;  // BarlowCondensed-Medium, class t: labels, words, the forecast
+    const double display_fall = 0.109;
+    const double gap = 2.5;             // 5 lg, 1 u = 2 lg
+
+    bool found = false;
+    const double label = token(theme, "hud-focus-row-label-size", found);
+    REQUIRE(found);  // positive control
+    const double value = token(theme, "hud-focus-row-value-size", found);
+    REQUIRE(found);
+    const double strong = token(theme, "hud-focus-row-value-strong-size", found);
+    REQUIRE(found);
+    const double bar_dy = token(theme, "hud-focus-bar-dy", found);
+    REQUIRE(found);
+    const double bar_h = token(theme, "hud-focus-bar-h", found);
+    REQUIRE(found);
+    const double bar_strong_h = token(theme, "hud-focus-bar-strong-h", found);
+    REQUIRE(found);
+    const double pip_dy = token(theme, "hud-focus-pip-dy", found);
+    REQUIRE(found);
+    const double pip_h = token(theme, "hud-focus-pip-h", found);
+    REQUIRE(found);
+    const double debug_dy = token(theme, "hud-focus-debug-dy", found);
+    REQUIRE(found);
+    const double debug_size = token(theme, "hud-focus-debug-size", found);
+    REQUIRE(found);
+    const double step = token(theme, "hud-focus-row-step", found);
+    REQUIRE(found);
+
+    // a row: label (t), value with digits (d) or as a word (t) on the baseline, bar and pips below, the source under
+    // them; every gap from the row's baseline in u
+    const double text_foot = std::fmax(std::fmax(label * display_fall, value * data_fall), strong * display_fall);
+    const double line_top = std::fmin(bar_dy, pip_dy);
+    const double line_foot = std::fmax(bar_dy + std::fmax(bar_h, bar_strong_h), pip_dy + pip_h);
+    const double source_top = debug_dy - debug_size * data_rise;
+    const double source_foot = debug_dy + debug_size * data_fall;
+    CHECK(line_top - text_foot >= gap);
+    CHECK(source_top - line_foot >= gap);
+    CHECK(step - value * data_rise > source_foot);  // the next row's ink starts below this row's source
+    // counter-check: the built stand (pips at 5, source 5 at 10) laid the source's ink onto the pips' foot
+    CHECK(10.0 - 5.0 * data_rise - (5.0 + pip_h) < gap);
+
+    // the forecast: the label stands over the level line, the value under it; the line is hud-line wide
+    const double line = token(theme, "hud-line", found);
+    REQUIRE(found);
+    const double next_label_dy = token(theme, "hud-focus-next-label-dy", found);
+    REQUIRE(found);
+    const double next_label = token(theme, "hud-focus-next-label-size", found);
+    REQUIRE(found);
+    const double next_value_dy = token(theme, "hud-focus-next-value-dy", found);
+    REQUIRE(found);
+    const double next_value = token(theme, "hud-focus-next-value-size", found);
+    REQUIRE(found);
+    CHECK(-0.5 * line - (next_label_dy + next_label * display_fall) >= gap);
+    CHECK(next_value_dy - next_value * display_rise - 0.5 * line >= gap);
+
+    // the sizes: no word of the card under the house's smallest face 5.2, the species no larger than 9
+    const double title = token(theme, "hud-focus-title-size", found);
+    REQUIRE(found);
+    const double subtitle = token(theme, "hud-focus-subtitle-size", found);
+    REQUIRE(found);
+    const double smallest = token(theme, "hud-debug-handle-size", found);
+    REQUIRE(found);
+    CHECK(debug_size >= smallest);
+    CHECK(label >= 5.6);  // the reference 3b
+    CHECK(subtitle >= 5.6);
+    CHECK(title <= 9.0);
+    CHECK(title > subtitle);
 }

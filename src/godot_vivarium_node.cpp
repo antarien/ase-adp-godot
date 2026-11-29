@@ -174,6 +174,10 @@ void VivariumView::exit_tree() {
     }
     end_camp(camp_);  // the camp exports load the same way (godot_camp_load.hpp)
     resources_.clear_all();
+    // The scene's materials are let go while the rendering server still stands: held until ~VivariumView, their last
+    // unreference freed a material on a server Godot had already torn down (signal 11 in ~PlantSceneLook at the
+    // close of figure-20261129-190447, figure_touch_godot.log)
+    scene_state_.scene_look_ = PlantSceneLook();
     drain_log();
 }
 
