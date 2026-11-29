@@ -20,6 +20,10 @@ compile_commands.json
 *.swp
 *~
 
+# Agent worktrees: linked worktrees of this repository, never part of its tree; committed as a gitlink
+# they broke the submodule walk of the sync (usecase:101539 - keep signed run artifacts)
+.claude/worktrees/
+
 # OS
 .DS_Store
 Thumbs.db
