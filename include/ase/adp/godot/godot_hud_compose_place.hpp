@@ -126,6 +126,13 @@ struct VivariumHudPlaces {
     /** The tool place's hit box while the world answers taps (hit_world: ACT_RACK); false when it does not. */
     static bool rack_place(const VivariumHud& hud, ::godot::Rect2& box);
 
+    /**
+     * The static parts the mode shows this frame, each as the rect its block hit-tests: the sky band and the sky arc on
+     * the top band, the rail's signs and its system glyph, the rows of CORPO, the bag icon, the hand and the bars on the
+     * bottom band. A weather sign anchored in the world stands only where none of them lies (EXT_2, Jan 27.11. 19:51).
+     */
+    static void static_places(const VivariumHud& hud, std::vector<::godot::Rect2>& out);
+
 private:
     /** The part of a world place (mockup units) a tap reaches: on the surface, above the open drawer and beside the
      *  fan's chips, the focus ring and the signs' markers, which hit() asks before the world; empty when none is. */

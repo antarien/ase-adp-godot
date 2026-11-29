@@ -91,6 +91,9 @@ public:
     /** True when `point` meets the rest pictogram the layer body drew last (EXT_2 rest card: a tap opens its flag). */
     bool hit_rest(const ::godot::Vector2& point) const;
 
+    /** Appends the targets of the body rail's shown rows (CORPO), static parts a world sign never covers (EXT_2). */
+    void body_places(std::vector<::godot::Rect2>& out) const;
+
 private:
     SurvivalBodyRail body_;     // the body rail CORPO at the right edge (U01, mockup VIVARIUM_PHASE_08 S1)
     SurvivalWarmthScale warmth_;// the scale CONFORTO over the rail's heat row (U03, mockup VIVARIUM_PHASE_08 S3)

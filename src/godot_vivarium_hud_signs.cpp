@@ -33,11 +33,18 @@
  */
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
+#include <ase/adp/godot/godot_host_sky_view.hpp>
+#include <ase/adp/godot/godot_hud_compose_place.hpp>
 #include <ase/adp/godot/godot_hud_sign_marker.hpp>
 #include <ase/adp/godot/hud/gap/types.hpp>
 #include <ase/adp/godot/hud/weather/types.hpp>
+#include <ase/adp/godot/types.hpp>
 
 #include <ase/math/math.hpp>
+
+#include <godot_cpp/classes/camera3d.hpp>
+#include <godot_cpp/classes/node3d.hpp>
+#include <godot_cpp/classes/viewport.hpp>
 
 #include <cstdint>
 #include <string>
@@ -65,6 +72,60 @@ bool season_word(const UiTheme& theme, uint32_t season, std::string& out) {
     return true;
 }
 
+/**
+ * The brightest star of the set the anchor frames on `surface` (EXT_2 SE30 at the twinkling stars): each star at its
+ * place on the celestial sphere times GODOT_SKY_DISC_DISTANCE through the turn of the starfield node, as
+ * godot_plant_stars.cpp lays its instance; a star below the dome's horizon or off the surface is passed over. Only a
+ * star brighter than the best so far is projected, so a frame projects a handful of the set.
+ */
+bool brightest_star(const VivariumSkyView& sky, const ::godot::Node3D* field, const UiAnchor& anchor,
+                    const ::godot::Rect2& surface, ::godot::Vector2& out) {
+    if (field == nullptr) {
+        return false;
+    }
+    const ::godot::Transform3D turn = field->get_global_transform();
+    const uint32_t held = static_cast<uint32_t>(sky.star.size());
+    const uint32_t shown = held < GODOT_SKY_STARS_MAX ? held : GODOT_SKY_STARS_MAX;
+    double best = 0.0;
+    bool found = false;
+    for (uint32_t i = 0u; i < shown; ++i) {
+        const VivariumStarView& star = sky.star[i];
+        if (!(star.point > best)) {
+            continue;
+        }
+        const ::godot::Vector3 place = ::godot::Vector3(static_cast<float>(star.x), static_cast<float>(star.y),
+                                                        static_cast<float>(star.z)).normalized() * GODOT_SKY_DISC_DISTANCE;
+        const ::godot::Vector3 world = turn.xform(place);
+        ::godot::Vector2 seen;
+        if (world.y > turn.origin.y && anchor.place(world, seen) && surface.has_point(seen)) {
+            best = star.point;
+            out = seen;
+            found = true;
+        }
+    }
+    return found;
+}
+
+/**
+ * The middle of the fog swath (EXT_2 SE24 at the rising fog): the scene lays the fog of sky.weather.v1 from fog_near
+ * to fog_far along every line of sight, so its swath lies halfway between them on the level line ahead of the camera,
+ * where the fog colour meets the horizon (godot_hud_sky_overcast.cpp). No fog phase, no swath.
+ */
+bool fog_swath(const VivariumSkyView& sky, const ::godot::Camera3D* eye, const UiAnchor& anchor,
+               const ::godot::Rect2& surface, ::godot::Vector2& out) {
+    if (eye == nullptr || !(sky.fog_far > 0.0)) {
+        return false;
+    }
+    const ::godot::Transform3D view = eye->get_global_transform();
+    ::godot::Vector3 ahead = -view.basis.get_column(2);
+    ahead.y = 0.0f;
+    if (!(ahead.length_squared() > 0.0f)) {
+        return false;
+    }
+    const float middle = static_cast<float>((sky.fog_near + sky.fog_far) * 0.5);
+    return anchor.place(view.origin + ahead.normalized() * middle, out) && surface.has_point(out);
+}
+
 }  // namespace
 
 void VivariumView::bridge_signs(HudGameState& game, SignMarkerFrame& signs, const VivariumPatchView* patch,
@@ -77,6 +138,28 @@ void VivariumView::bridge_signs(HudGameState& game, SignMarkerFrame& signs, cons
     open_gap(GODOT_HUD_GAP_WEATHER, (start_.weather_port + ".signatures").c_str());
     game.signs.clear();
     signs.values.clear();
+
+    // THE WEATHER SIGNS STAND AT WHAT THEY NAME (EXT_2, Jan 27.11. 19:51): the places of sun, stars and fog swath as
+    // the camera of this frame sees them, read from ase-pl-sky's records every frame, and the static parts of the
+    // HUD they must leave free (VivariumHudPlaces::static_places, judged in SignMarker::place).
+    const VivariumSkyView& sky = resources_.get_sky();
+    const ::godot::Rect2 surface = hud_state_.hud_now_.cover.surface;
+    const ::godot::Node3D* field = scene_state_.scene_ != nullptr
+        ? ::godot::Object::cast_to<::godot::Node3D>(scene_state_.scene_->get_node_or_null(::godot::NodePath(GODOT_PLANT_STARS)))
+        : nullptr;
+    const ::godot::Camera3D* eye = node_->get_viewport()->get_camera_3d();
+    // the sun disc stands along the sun's direction from the middle of the sky dome, the starfield's place
+    // (godot_plant_sky.cpp stand_sky_disc); above the horizon plane only, as the disc itself
+    const ::godot::Vector3 dome = field != nullptr ? field->get_global_position()
+                                                   : (eye != nullptr ? eye->get_global_position() : ::godot::Vector3());
+    const ::godot::Vector3 toward_sun(static_cast<float>(sky.sun_x), static_cast<float>(sky.sun_y),
+                                      static_cast<float>(sky.sun_z));
+    signs.sun_placed = sky.known && sky.sun_y > 0.0 &&
+                       hud_state_.hud_anchor_.place(dome + toward_sun.normalized() * GODOT_SKY_DISC_DISTANCE, signs.sun) &&
+                       surface.has_point(signs.sun);
+    signs.stars_placed = sky.known && brightest_star(sky, field, hud_state_.hud_anchor_, surface, signs.stars);
+    signs.fog_placed = sky.known && fog_swath(sky, eye, hud_state_.hud_anchor_, surface, signs.fog);
+    VivariumHudPlaces::static_places(hud_state_.hud_, signs.taken);
 
     const bool dead = patch != nullptr && patch->dead;
     // The stage marks of the patch record against ase-plant's stage codes (usecase:101635, D2455): a stand stands

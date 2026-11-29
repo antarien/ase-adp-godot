@@ -92,4 +92,11 @@ bool SurvivalView::hit_rest(const ::godot::Vector2& point) const {
     return rest_.hit(point);
 }
 
+void SurvivalView::body_places(std::vector<::godot::Rect2>& out) const {
+    ::godot::Rect2 row;
+    for (size_t index = 0; body_.row_place(index, row); ++index) {
+        out.push_back(row);
+    }
+}
+
 }  // namespace ase::adp::godot

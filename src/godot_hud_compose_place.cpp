@@ -304,4 +304,48 @@ bool VivariumHudPlaces::rack_place(const VivariumHud& hud, ::godot::Rect2& box) 
     return hud.lays(VivariumHud::HITS_WORLD) && hud.world_.rack_place(box);
 }
 
+void VivariumHudPlaces::static_places(const VivariumHud& hud, std::vector<::godot::Rect2>& out) {
+    out.clear();
+    ::godot::Rect2 sky;
+    bool hidden = true;
+    band_place(hud, sky, hidden);
+    if (!hidden) {
+        out.push_back(sky);
+    }
+    ::godot::Rect2 arc;
+    ::godot::Rect2 needle;
+    arc_place(hud, arc, needle, hidden);
+    if (!hidden) {
+        out.push_back(arc);
+        out.push_back(needle);
+    }
+    if (hud.shows(VivariumHud::LAYER_RAIL)) {
+        ::godot::Rect2 sign;
+        for (size_t index = 0; hud.rail_.sign_place(index, sign); ++index) {
+            out.push_back(sign);
+        }
+        out.push_back(hud.rail_.system_place());
+    }
+    if (hud.shows(VivariumHud::LAYER_BODY)) {
+        hud.survival_.body_places(out);
+    }
+    ::godot::Rect2 bag;
+    bool bag_hidden = true;
+    HandThingPlace hand;
+    bool hand_hidden = true;
+    bottom_places(hud, bag, bag_hidden, hand, hand_hidden);
+    if (!bag_hidden) {
+        out.push_back(bag);
+    }
+    if (!hand_hidden) {
+        out.push_back(hand.box);
+    }
+    std::vector<ActivityBarPlace> bars;
+    bars_places(hud, bars);
+    for (const ActivityBarPlace& bar : bars) {
+        out.push_back(::godot::Rect2(static_cast<float>(bar.x), static_cast<float>(bar.y), static_cast<float>(bar.w),
+                                     static_cast<float>(bar.h)));
+    }
+}
+
 }  // namespace ase::adp::godot

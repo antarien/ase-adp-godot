@@ -81,6 +81,13 @@ struct SignMarkerFrame {
     ::godot::Vector2 trunk;               // the mockup's (TX, TY()): the foot of the trunk, in mockup units
     double height = 0.0;                  // the mockup's treeH(): the height of the tree, in mockup units
     ::godot::PackedVector2Array brook;    // the brook's line in mockup units, its points at equal steps of the share
+    bool sun_placed = false;              // the sun disc stands above the horizon in the camera this frame
+    ::godot::Vector2 sun;                 // the sun disc projected, in mockup units (EXT_2 SE02 stands beside it)
+    bool stars_placed = false;            // a star of the night stands in the camera this frame
+    ::godot::Vector2 stars;               // the brightest framed star projected, in mockup units (EXT_2 SE30)
+    bool fog_placed = false;              // a fog phase lays its swath in the camera this frame
+    ::godot::Vector2 fog;                 // the middle of the fog swath projected, in mockup units (EXT_2 SE24)
+    std::vector<::godot::Rect2> taken;    // the static parts of the HUD this frame: a sign anchored in the world never covers one
     std::vector<SignValue> values;        // the values the readings and bars name
     std::vector<SignPlace> places;        // where each item in possession lies (VivariumCarryBridge::fill, N0451)
     double elapsed = 0.0;                 // seconds since the signs appeared

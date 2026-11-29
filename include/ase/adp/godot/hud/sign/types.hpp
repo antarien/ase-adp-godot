@@ -42,6 +42,9 @@ constexpr const char* GODOT_HUD_SIGN_AT_CROWN = "crown";              // the moc
 constexpr const char* GODOT_HUD_SIGN_AT_TRUNK = "trunk";              // an offset from the foot of the trunk
 constexpr const char* GODOT_HUD_SIGN_AT_BROOK = "brook";              // the share x along the brook, y above it
 constexpr const char* GODOT_HUD_SIGN_AT_SCREEN = "screen";            // a point of the mockup's screen
+constexpr const char* GODOT_HUD_SIGN_AT_SUN = "sun";                  // an offset from the sun disc projected this frame (EXT_2 SE02)
+constexpr const char* GODOT_HUD_SIGN_AT_STARS = "stars";              // an offset from the brightest star framed this frame (EXT_2 SE30)
+constexpr const char* GODOT_HUD_SIGN_AT_FOG = "fog";                  // an offset from the fog swath projected this frame (EXT_2 SE24)
 constexpr const char* GODOT_HUD_SIGN_BAR_NONE = "none";               // the sign has no bar
 
 }  // namespace ase::adp::godot

@@ -52,8 +52,9 @@ bool SignMarker::bind_sign(const UiTheme& theme, const HudSignSpec& spec, Sign& 
     }
     out.at = text.utf8().get_data();
     if (out.at != GODOT_HUD_SIGN_AT_CROWN && out.at != GODOT_HUD_SIGN_AT_TRUNK && out.at != GODOT_HUD_SIGN_AT_BROOK &&
-        out.at != GODOT_HUD_SIGN_AT_SCREEN) {
-        failed = stem + "_at: " + out.at + " is none of crown, trunk, brook, screen";
+        out.at != GODOT_HUD_SIGN_AT_SCREEN && out.at != GODOT_HUD_SIGN_AT_SUN && out.at != GODOT_HUD_SIGN_AT_STARS &&
+        out.at != GODOT_HUD_SIGN_AT_FOG) {
+        failed = stem + "_at: " + out.at + " is none of crown, trunk, brook, screen, sun, stars, fog";
         return false;
     }
     if (!theme.measure(stem + "_x", out.x)) {
@@ -270,6 +271,27 @@ void SignMarker::follow_brook(const VivariumStreamView& stream, const PlantMeshA
 bool SignMarker::place(const Sign& sign, const SignMarkerFrame& now, ::godot::Vector2& out) const {
     if (sign.at == GODOT_HUD_SIGN_AT_SCREEN) {
         out = ::godot::Vector2(static_cast<float>(sign.x), static_cast<float>(sign.y));
+        return true;
+    }
+    // EXT_2 WEATHER SIGNS (Jan 27.11. 19:51): SE02 beside the sun, SE30 at the twinkling stars, SE24 at the fog
+    // swath, each the offset (x, y) from the place the view projected this frame. They appear only on a free area:
+    // a marker whose tap square meets a static part of the HUD (SignMarkerFrame::taken) stands nowhere this frame.
+    const bool sun = sign.at == GODOT_HUD_SIGN_AT_SUN;
+    const bool stars = sign.at == GODOT_HUD_SIGN_AT_STARS;
+    if (sun || stars || sign.at == GODOT_HUD_SIGN_AT_FOG) {
+        const bool placed = sun ? now.sun_placed : (stars ? now.stars_placed : now.fog_placed);
+        if (!placed) {
+            return false;
+        }
+        const ::godot::Vector2 base = sun ? now.sun : (stars ? now.stars : now.fog);
+        out = base + ::godot::Vector2(static_cast<float>(sign.x), static_cast<float>(sign.y));
+        const float reach = static_cast<float>(hit_radius_);
+        const ::godot::Rect2 square(out - ::godot::Vector2(reach, reach), ::godot::Vector2(reach * 2.0f, reach * 2.0f));
+        for (const ::godot::Rect2& part : now.taken) {
+            if (part.intersects(square)) {
+                return false;
+            }
+        }
         return true;
     }
     if (sign.at == GODOT_HUD_SIGN_AT_BROOK) {
