@@ -12,7 +12,7 @@
  *              nowhere. The metres beside the knob stand only while the slider moves and fade after it:
  *              figure_zoom_label_share is 1 for hud_figure_zoom_label_hold seconds after the last move and falls
  *              linearly to 0 over hud_figure_zoom_label_fade seconds (3 to 4 s, Jan 27.11. 19:29). The measures are
- *              SHA's; the units that draw hold Godot types, this file holds none, so ase-adp-godot-figlayout-test runs
+ *              SHA's; the units that draw hold Godot types, this file holds none, so ase-adp-godot-figswitch-test runs
  *              it without a Godot process.
  *
  * @module      ase-adp-godot

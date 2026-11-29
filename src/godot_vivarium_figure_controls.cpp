@@ -325,7 +325,7 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
         const bool held = controls.zoom_finger != VivariumFigureControls::NO_FINGER ||
                           controls.pinch_finger != VivariumFigureControls::NO_FINGER;
         if (!controls.zoom.draw(pen, hud_state_.hud_frame_, controls.camera_metres, held, hud_state_.hud_.debug_on(),
-                                failed)) {
+                                hud_state_.hud_clock_, failed)) {
             fail_hud(failed);
             return;
         }

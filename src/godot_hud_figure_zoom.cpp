@@ -22,13 +22,16 @@
  */
 
 #include <ase/adp/godot/godot_hud_figure_zoom.hpp>
+#include <ase/adp/godot/godot_hud_figure_zoom_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
+#include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/math/math.hpp>
 
 #include <godot_cpp/variant/packed_vector2_array.hpp>
+#include <godot_cpp/variant/string.hpp>
 
 #include <cstdint>
 #include <initializer_list>
@@ -90,7 +93,13 @@ bool FigureZoom::bind(const UiTheme& theme, std::string& failed) {
              {"hud_figure_zoom_label_digits", &label_digits_},
              {"hud_figure_zoom_name_x", &name_x_},
              {"hud_figure_zoom_name_y", &name_y_},
-             {"hud_figure_zoom_name_size", &name_size_}}) {
+             {"hud_figure_zoom_name_size", &name_size_},
+             {"hud_figure_zoom_pearl_gap", &pearl_gap_},
+             {"hud_figure_zoom_label_hold", &label_hold_},
+             {"hud_figure_zoom_label_fade", &label_fade_},
+             {"hud_figure_zoom_symbol_size", &symbol_size_},
+             {"hud_figure_zoom_symbol_dy", &symbol_dy_},
+             {"hud_figure_zoom_symbol_line", &symbol_line_}}) {
         if (!theme.measure(slot.first, *slot.second)) {
             failed = slot.first;
             return false;
@@ -100,6 +109,22 @@ bool FigureZoom::bind(const UiTheme& theme, std::string& failed) {
     if (!(length_ > 0.0) || !(min_ > face_distance_) || !(max_ > min_) || !(face_distance_ > 0.0) ||
         !(face_share_ > 0.0) || !(face_share_ < 1.0)) {
         failed = "hud_figure_zoom_min";
+        return false;
+    }
+    // metres that never fade would stand for good after one move (row 17d)
+    if (!(label_fade_ > 0.0) || label_hold_ < 0.0) {
+        failed = "hud_figure_zoom_label_fade";
+        return false;
+    }
+    // the symbol of the camera zoom (row 17e): the path data of SHA, one unit about its centre
+    ::godot::String symbol_text;
+    symbol_.clear();
+    if (!theme.token_text("hud_figure_zoom_symbol", symbol_text) || symbol_text.is_empty()) {
+        failed = "hud_figure_zoom_symbol";
+        return false;
+    }
+    if (!read_svg_path(symbol_text.utf8().get_data(), symbol_, failed)) {
+        failed = std::string("hud_figure_zoom_symbol: ") + failed;
         return false;
     }
     for (const std::pair<const char*, ::godot::Color*>& slot :
@@ -133,6 +158,8 @@ bool FigureZoom::bind(const UiTheme& theme, std::string& failed) {
         return false;
     }
     metres_shown_.clear();
+    moved_ = false;
+    moved_at_ = 0.0;
     return true;
 }
 
@@ -160,11 +187,12 @@ double FigureZoom::distance_at(double y) const {
 }
 
 bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double distance, bool held, bool name_shown,
-                      std::string& failed) {
+                      double now, std::string& failed) {
     const float x = static_cast<float>(x_);
     const ::godot::Vector2 near_end(x, static_cast<float>(top_));
     const ::godot::Vector2 far_end(x, static_cast<float>(top_ + length_));
     const double knob_y = y_of(distance);
+    const double knob_radius = held ? knob_held_radius_ : knob_radius_;
     drawn_.clear();
     // every word keeps its box as drawn: its run from the anchor over the cap height above the baseline
     const auto keep = [&](UiTextBlock& block, const UiTextPlace& place) {
@@ -175,11 +203,18 @@ bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double d
     };
 
     canvas.draw_set_transform_matrix(frame);
-    draw_capsule(canvas, near_end, far_end, line_, rail_);
+    // THE LINE IS A PEARL CHAIN (EXT_2 row 17b, Jan 27.11. 19:29): it ends half a diameter before the knob and begins
+    // half a diameter after it, no line runs through the knob, and the gap moves with it
+    const FigureZoomPieces pieces = figure_zoom_pieces(top_, top_ + length_, knob_y, knob_radius, pearl_gap_);
+    for (const FigureZoomPiece& piece : {pieces.upper, pieces.lower}) {
+        if (piece.to > piece.from) {
+            draw_capsule(canvas, ::godot::Vector2(x, static_cast<float>(piece.from)),
+                         ::godot::Vector2(x, static_cast<float>(piece.to)), line_, rail_);
+        }
+    }
     ::godot::Color knob = ink_;
     knob.a *= static_cast<float>(knob_alpha_);
-    canvas.draw_circle(::godot::Vector2(x, static_cast<float>(knob_y)),
-                       static_cast<float>(held ? knob_held_radius_ : knob_radius_), knob, true);
+    canvas.draw_circle(::godot::Vector2(x, static_cast<float>(knob_y)), static_cast<float>(knob_radius), knob, true);
     canvas.draw_set_transform_matrix(::godot::Transform2D());
     // the capsule and the knob: the rail's breadth is the wider of its line and the knob
     const float reach = static_cast<float>(ase::math::max(line_ * GODOT_HALF, ase::math::max(knob_radius_, knob_held_radius_)));
@@ -198,21 +233,52 @@ bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double d
     far_.draw(canvas, frame, text);
     keep(far_, text);
 
-    // the metres beside the knob: set again only when the written distance changed
+    // the metres beside the knob: set again only when the written distance changed. They stand only while the slider
+    // moves, a finger on it or a new distance after the first, and fade 3 to 4 s after it (EXT_2 row 17d, Jan 27.11.
+    // 19:29); the first distance after bind is no move.
     const std::string written = hud_decimals(distance, static_cast<int32_t>(label_digits_));
     if (written != metres_shown_) {
         std::vector<HudRun> runs = metres_runs_;
         if (!fill_words(runs, {HudPortValue{"value", written}}, failed) || !metres_.set(runs, failed)) {
             return false;
         }
+        if (!metres_shown_.empty()) {
+            moved_ = true;
+            moved_at_ = now;
+        }
         metres_shown_ = written;
     }
-    text.size = label_size_;
-    text.opacity = held ? label_held_alpha_ : label_alpha_;
-    text.anchor = GODOT_TEXT_ANCHOR_END;
-    text.at = ::godot::Vector2(static_cast<float>(x_ - label_dx_), static_cast<float>(knob_y + label_dy_));
-    metres_.draw(canvas, frame, text);
-    keep(metres_, text);
+    if (held) {
+        moved_ = true;
+        moved_at_ = now;
+    }
+    const double shown = moved_ ? figure_zoom_label_share(now - moved_at_, label_hold_, label_fade_) : 0.0;
+    if (shown > 0.0) {
+        text.size = label_size_;
+        text.opacity = (held ? label_held_alpha_ : label_alpha_) * shown;
+        text.anchor = GODOT_TEXT_ANCHOR_END;
+        text.at = ::godot::Vector2(static_cast<float>(x_ - label_dx_), static_cast<float>(knob_y + label_dy_));
+        metres_.draw(canvas, frame, text);
+        keep(metres_, text);
+    }
+
+    // the symbol of the camera zoom in place of the word cam.zoom (EXT_2 row 17e, Jan 27.11. 18:01): a field of view,
+    // no text, centred under the foot in the ink of the signs; the path is scaled about its centre, the stroke stays
+    canvas.draw_set_transform_matrix(frame);
+    ::godot::Color tone = ink_;
+    tone.a *= static_cast<float>(sign_alpha_);
+    const ::godot::Vector2 centre(x, static_cast<float>(top_ + length_ + symbol_dy_));
+    const float scale = static_cast<float>(symbol_size_);
+    for (const UiSvgOutline& outline : symbol_) {
+        UiSvgOutline placed;
+        placed.closed = outline.closed;
+        for (int64_t at = 0; at < outline.points.size(); ++at) {
+            placed.points.push_back(centre + outline.points[at] * scale);
+        }
+        svg_stroke_round(canvas, frame, placed, tone, symbol_line_);
+    }
+    canvas.draw_set_transform_matrix(::godot::Transform2D());
+    drawn_.push_back(::godot::Rect2(centre.x - scale, centre.y - scale, scale + scale, scale + scale));
 
     // the zone's name is a developer text (EXT_2 R4, row 17e): only in the debug view
     if (!name_shown) {

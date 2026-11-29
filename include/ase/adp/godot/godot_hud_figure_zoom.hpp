@@ -52,6 +52,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
+#include <ase/adp/godot/godot_hud_ui_svg_path.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
 
@@ -78,13 +79,17 @@ public:
     double distance_at(double y) const;
 
     /**
-     * Draws the rail with its knob at `distance` metres under `frame`, held while a finger is on it; false with the
-     * reason in `failed` when the metres cannot be written into their word. The zone's name (figure.zone.zoom) is a
-     * developer text and stands only while `name_shown` (the debug view is on, PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2
-     * R4 and row 17e).
+     * Draws the rail with its knob at `distance` metres under `frame`, held while a finger is on it, at the HUD clock
+     * `now` in seconds; false with the reason in `failed` when the metres cannot be written into their word.
+     * PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2: the line is a pearl chain whose gap moves with the knob (row 17b,
+     * figure_zoom_pieces); the metres stand only while the slider moves, held or with a new distance, and fade
+     * hud_figure_zoom_label_hold plus hud_figure_zoom_label_fade seconds after it (row 17d,
+     * figure_zoom_label_share); the symbol hud_figure_zoom_symbol, a field of view, names the rail in place of a
+     * word (row 17e). The zone's name (figure.zone.zoom) is a developer text and stands only while `name_shown`
+     * (the debug view is on, R4).
      */
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, double distance, bool held, bool name_shown,
-              std::string& failed);
+              double now, std::string& failed);
 
     /** True when `point` (in the mockup's units) lies where a finger takes the rail. */
     bool hit(const ::godot::Vector2& point) const;
@@ -132,6 +137,14 @@ private:
     double name_x_ = 0.0;             // hud_figure_zoom_name_x: the name's right end
     double name_y_ = 0.0;             // hud_figure_zoom_name_y: its baseline
     double name_size_ = 0.0;          // hud_figure_zoom_name_size
+    double pearl_gap_ = 0.0;          // hud_figure_zoom_pearl_gap: the line's gap at the knob, in knob radii
+    double label_hold_ = 0.0;         // hud_figure_zoom_label_hold: seconds the metres stand after the last move
+    double label_fade_ = 0.0;         // hud_figure_zoom_label_fade: seconds they fade after it
+    double symbol_size_ = 0.0;        // hud_figure_zoom_symbol_size: the symbol's scale
+    double symbol_dy_ = 0.0;          // hud_figure_zoom_symbol_dy: its centre under the foot
+    double symbol_line_ = 0.0;        // hud_figure_zoom_symbol_line: its stroke
+    bool moved_ = false;              // true once the slider moved; the metres stand only after a move
+    double moved_at_ = 0.0;           // the HUD clock of the last move, seconds
 
     ::godot::Color ink_;              // FIGURE_INK: signs, knob, metres
     ::godot::Color rail_;             // FIGURE_RAIL
@@ -143,6 +156,7 @@ private:
     UiTextBlock name_;                // figure.zone.zoom
     std::vector<HudRun> metres_runs_; // figure.zoom.metres with its {value} still open
     std::string metres_shown_;        // the distance text metres_ was last set with; empty before the first draw
+    std::vector<UiSvgOutline> symbol_;  // hud_figure_zoom_symbol: the field of view of one unit about its centre
     std::vector<::godot::Rect2> drawn_;  // the boxes of everything the rail drew last
 };
 
