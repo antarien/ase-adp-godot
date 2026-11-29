@@ -106,7 +106,7 @@ TEST_CASE("activity bars: the unit knows no action code, codes no BDI_CONST_ACTI
     const std::vector<ActivityBar> ordered = {bar_of(1u, 7.0, 2.0, 1.0), bar_of(2u, 4242.0, 1.0, 2.0),
                                               bar_of(3u, 7.0, 0.5, 3.0)};
     std::vector<ActivityBarPlace> places;
-    activity_bars_place(ordered, layout_of(), {7u}, places);
+    activity_bars_place(ordered, layout_of(), {7u}, {}, places);
     REQUIRE(places.size() == 3u);
     CHECK(places[0].action == 7u);
     CHECK(places[1].action == 4242u);
@@ -121,7 +121,7 @@ TEST_CASE("activity bars: a bar is its quantity times the unit tall, clamped to 
     const std::vector<ActivityBar> ordered = {bar_of(1u, 163.0, 3.0, 1.0), bar_of(2u, 169.0, 40.0, 2.0),
                                               bar_of(3u, 170.0, -2.0, 3.0)};
     std::vector<ActivityBarPlace> places;
-    activity_bars_place(ordered, layout, {}, places);
+    activity_bars_place(ordered, layout, {}, {}, places);
     REQUIRE(places.size() == 3u);
     CHECK(places[0].action == 163u);
     CHECK(places[0].x == doctest::Approx(231.0));
@@ -136,11 +136,27 @@ TEST_CASE("activity bars: a bar is its quantity times the unit tall, clamped to 
     CHECK_FALSE(places[0].lit);
 }
 
+TEST_CASE("activity bars: a slice of a cubic action stands unit_m3 per cubic metre tall, the quantity unchanged") {
+    // rsm_20261129-112241: a stab booked a few hundredths of a cubic metre and drew h=0 under the one unit
+    ActivityBarsLayout layout = layout_of();
+    layout.unit_m3 = 200.0;
+    const std::vector<ActivityBar> ordered = {bar_of(1u, 170.0, 0.03, 1.0), bar_of(2u, 163.0, 0.03, 2.0),
+                                              bar_of(3u, 171.0, 0.5, 3.0)};
+    std::vector<ActivityBarPlace> places;
+    activity_bars_place(ordered, layout, {170u}, {170u, 171u}, places);
+    REQUIRE(places.size() == 3u);
+    CHECK(places[0].h == doctest::Approx(6.0));
+    CHECK(places[0].qnt == doctest::Approx(0.03));
+    CHECK(places[1].h == doctest::Approx(0.06));
+    CHECK(places[2].h == doctest::Approx(18.0));
+    CHECK(activity_bars_lit_qnt(places) == doctest::Approx(0.03));
+}
+
 TEST_CASE("activity bars: the bars of the lit actions are lit and their quantities add to the sum") {
     const std::vector<ActivityBar> ordered = {bar_of(1u, 163.0, 3.0, 1.0), bar_of(2u, 169.0, 2.0, 2.0),
                                               bar_of(3u, 163.0, 1.5, 3.0), bar_of(4u, 170.0, 4.0, 4.0)};
     std::vector<ActivityBarPlace> places;
-    activity_bars_place(ordered, layout_of(), {163u}, places);
+    activity_bars_place(ordered, layout_of(), {163u}, {}, places);
     REQUIRE(places.size() == 4u);
     CHECK(places[0].lit);
     CHECK_FALSE(places[1].lit);
@@ -148,7 +164,7 @@ TEST_CASE("activity bars: the bars of the lit actions are lit and their quantiti
     CHECK_FALSE(places[3].lit);
     CHECK(activity_bars_lit_qnt(places) == doctest::Approx(4.5));
 
-    activity_bars_place(ordered, layout_of(), {}, places);
+    activity_bars_place(ordered, layout_of(), {}, {}, places);
     CHECK(activity_bars_lit_qnt(places) == doctest::Approx(0.0));
 }
 
@@ -174,7 +190,7 @@ TEST_CASE("activity bars: a touch chooses the column under it, beyond the ends t
     const std::vector<ActivityBar> ordered = {bar_of(1u, 163.0, 1.0, 1.0), bar_of(2u, 169.0, 1.0, 2.0),
                                               bar_of(3u, 170.0, 1.0, 3.0)};
     std::vector<ActivityBarPlace> places;
-    activity_bars_place(ordered, layout, {}, places);
+    activity_bars_place(ordered, layout, {}, {}, places);
     size_t index = 99u;
     REQUIRE(activity_bars_hit(places, layout, 231.0 + 3.4 + 0.5, 565.0, index));
     CHECK(index == 1u);
@@ -324,15 +340,24 @@ TEST_CASE("EXT_2 row 19: the row of the inventory stands only with content; a ti
     frame(empty, 40.0, 1u, 2u, false, false, false, false);
     CHECK(empty.shows == GODOT_RSM_BAND_SLOTS);
 
-    // a time under condition: the bars stand past the hold of 10 s and the switch turns them no more
+    // a time under condition: the bars stand past the hold of 10 s
     ActivityBandState under;
     frame(under, 0.0, 1u, 2u, false, false, false, true);
     CHECK(under.shows == GODOT_RSM_BAND_BARS);
-    frame(under, 30.0, 1u, 2u, false, true, false, true);
+    frame(under, 30.0, 1u, 2u, false, false, false, true);
     CHECK(under.shows == GODOT_RSM_BAND_BARS);
-    // the inventory in use still takes the band, a dragged thing needs a slot to land in
-    frame(under, 31.0, 1u, 2u, true, false, false, true);
+    // the switch still turns them: the slots stay pinned while the condition lasts, so a verb of the hand can be
+    // chosen while the figure learns (run rsm_20261129-113206)
+    frame(under, 30.5, 1u, 2u, false, true, false, true);
     CHECK(under.shows == GODOT_RSM_BAND_SLOTS);
+    CHECK(under.pinned);
+    frame(under, 31.0, 1u, 2u, false, false, false, true);
+    CHECK(under.shows == GODOT_RSM_BAND_SLOTS);
+    // the inventory in use still takes the band, a dragged thing needs a slot to land in
+    ActivityBandState drag;
+    frame(drag, 0.0, 1u, 2u, false, false, false, true);
+    frame(drag, 1.0, 1u, 2u, true, false, false, true);
+    CHECK(drag.shows == GODOT_RSM_BAND_SLOTS);
     // without a bar there is nothing to keep up
     ActivityBandState bare;
     frame(bare, 0.0, 1u, 0u, false, false, false, true);

@@ -82,6 +82,7 @@ struct ActivityBarsAction {
     uint32_t code = 0;                 // BDI_CONST_ACTION_*: the key of hud.bars
     ::godot::Color tone;               // DOMAIN_<TONE> of hud.bars.<code>.tone
     std::vector<std::string> items;    // hud.bars.<code>.items, each an item of hud.items
+    std::string measure;               // hud.bars.<code>.measure: "units" or "m3", the unit the working module books in
 };
 
 /** The bars of the time slices of the led figure. */
@@ -133,6 +134,8 @@ private:
     ::godot::Vector2 text_at_;                  // hud_bars_text_x, hud_bars_text_y: the baseline of the lit sum
     ::godot::Vector2 band_text_at_;             // hud_band_bars_text_x, _text_y: the lit sum over the bars of the band
     double text_size_ = 0.0;                    // hud_bars_text_size
+    double decimals_ = 0.0;                     // hud_bars_text_decimals: the lit sum counted in units
+    double decimals_m3_ = 0.0;                  // hud_bars_text_decimals_m3: the lit sum in cubic metres
     ::godot::Rect2 switch_;                     // hud_band_switch_x, _y, _w, _h: the switch in the gap of the dividers over the hand
     double switch_text_size_ = 0.0;             // hud_band_switch_text_size
     double switch_text_dy_ = 0.0;               // hud_band_switch_text_dy: the baseline of the word below the switch's middle
@@ -143,11 +146,13 @@ private:
     ActivityBandState band_;                    // what the bottom band shows and since when (godot_hud_activity_bars.hpp)
     bool toggled_ = false;                      // toggle() was called since the last step()
     bool switch_drawn_ = false;                 // the switch stood in the last frame: there was a bar to turn to
+    bool switch_turns_ = false;                 // a tap on the switch turns the band: the inventory holds content
     ::godot::Color ink_;                        // OVERLAY_INK: the HUD white of the edge and the sum
     std::vector<ActivityBarsAction> actions_;   // hud.bars
     UiTextBlock data_;                          // class d: the sum of the lit bars
     std::vector<ActivityBar> ordered_;          // the bars of the last frame, the youngest first
     std::vector<uint32_t> lit_;                 // the lit actions of the last frame
+    std::vector<uint32_t> cubic_;               // the actions whose quantity is cubic metres (hud.bars.<code>.measure)
     std::vector<ActivityBarPlace> places_;      // the bars as last drawn
 
     bool drawn_ = false;

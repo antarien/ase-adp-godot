@@ -62,7 +62,8 @@ void activity_bars_order(const std::vector<ActivityBar>& in, uint32_t limit, std
 }
 
 void activity_bars_place(const std::vector<ActivityBar>& ordered, const ActivityBarsLayout& layout,
-                         const std::vector<uint32_t>& lit, std::vector<ActivityBarPlace>& out) {
+                         const std::vector<uint32_t>& lit, const std::vector<uint32_t>& cubic,
+                         std::vector<ActivityBarPlace>& out) {
     out.clear();
     const double step = layout.w + layout.gap;
     for (size_t index = 0; index < ordered.size(); ++index) {
@@ -74,8 +75,12 @@ void activity_bars_place(const std::vector<ActivityBar>& ordered, const Activity
         place.id = bar.id;
         place.qnt = bar.qnt;
         place.w = layout.w;
+        // THE HEIGHT OF ONE QUANTITY IS THE TOKEN OF ITS MEASURE: the working module books in its own unit, a
+        // stab in cubic metres (B1021), so a few hundredths of one under hud_bars_unit drew h=0 (rsm_20261129-112241)
+        const bool in_m3 = std::find(cubic.begin(), cubic.end(), place.action) != cubic.end();
+        const double unit = in_m3 ? layout.unit_m3 : layout.unit;
         place.h = static_cast<double>(
-            ase::math::clamp(static_cast<float>(bar.qnt * layout.unit), 0.0f, static_cast<float>(layout.h)));
+            ase::math::clamp(static_cast<float>(bar.qnt * unit), 0.0f, static_cast<float>(layout.h)));
         place.x = layout.x + static_cast<double>(index) * step;
         place.y = layout.base - place.h;
         place.lit = std::find(lit.begin(), lit.end(), place.action) != lit.end();
@@ -160,9 +165,12 @@ void activity_band_step(const ActivityBandInput& in, double hold_seconds, Activi
         state.pinned = false;
         return;
     }
-    if (in.time_under && !in.needs_slots) {
+    const bool pinned_slots = state.pinned && state.shows == GODOT_RSM_BAND_SLOTS;
+    if (in.time_under && !in.needs_slots && !in.toggled && !pinned_slots) {
         // EXT_2 row 19: a skill in its time under condition shows the bars and hides the slots; the inventory in use
-        // still takes the band, since a dragged thing needs a slot to land in
+        // still takes the band, since a dragged thing needs a slot to land in. THE SWITCH STILL TURNS IT: the player
+        // who taps it chooses the slots and keeps them pinned, else no verb of the hand could be chosen while the
+        // figure learns (run rsm_20261129-113206: the heap found no verb amontoar after the stabs)
         state.shows = GODOT_RSM_BAND_BARS;
         state.pinned = false;
         state.changed = changed ? in.wall : state.changed;

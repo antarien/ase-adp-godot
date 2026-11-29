@@ -17,8 +17,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-20
- * @modified    2026-11-20
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-29
+ * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -147,6 +147,18 @@ bool VivariumView::load_ground(const ::godot::Dictionary& root) {
     if (!read_number(ground, "base_height_m", start_.ground.base_height_m) ||
         !std::isfinite(start_.ground.base_height_m)) {
         return fail_config("ground.base_height_m");
+    }
+    // THE MATERIAL BANDS OF THE PLACE (B1052): where sand gives way to grass, grass to dirt and dirt to
+    // rock. They ride with the relief in the same shape request; that they rise is ase-pl-ptg's to check.
+    if (!read_number(ground, "sand_max_m", start_.ground.sand_max_m) || !std::isfinite(start_.ground.sand_max_m)) {
+        return fail_config("ground.sand_max_m");
+    }
+    if (!read_number(ground, "grass_max_m", start_.ground.grass_max_m) ||
+        !std::isfinite(start_.ground.grass_max_m)) {
+        return fail_config("ground.grass_max_m");
+    }
+    if (!read_number(ground, "dirt_max_m", start_.ground.dirt_max_m) || !std::isfinite(start_.ground.dirt_max_m)) {
+        return fail_config("ground.dirt_max_m");
     }
     return true;
 }

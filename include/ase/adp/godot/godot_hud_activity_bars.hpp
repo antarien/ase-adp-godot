@@ -28,7 +28,8 @@
  *              (EXT_2 row 19, Jan 27.11. 19:38): while nothing lies in hand, belt, pack or pouch and nothing on the
  *              ground can be taken, the band shows the bars and the slots are hidden, with a bar or without; while a
  *              learning entry runs its time under condition (TUC, the skill rings), the bars stand and the slots are
- *              hidden, unless the inventory is in use. The timer of the bars stays as it is.
+ *              hidden, unless the inventory is in use or the switch pinned the slots: the player who taps it reaches
+ *              the verbs of the hand while the figure learns. The timer of the bars stays as it is.
  *
  *              NO GODOT TYPE, so the host tests drive it with any set of slices. ActivityBars
  *              (godot_hud_activity_bars_draw.hpp) draws it.
@@ -68,7 +69,8 @@ struct ActivityBarsLayout {
     double base = 0.0;          // hud_bars_base: the foot of every bar
     double w = 0.0;             // hud_bars_w: the width of a bar
     double gap = 0.0;           // hud_bars_gap: the space between two bars
-    double unit = 0.0;          // hud_bars_unit: the height of one quantity
+    double unit = 0.0;          // hud_bars_unit: the height of one quantity counted in units (litres, cuts)
+    double unit_m3 = 0.0;       // hud_bars_unit_m3: the height of one cubic metre (dig, heap)
     double h = 0.0;             // hud_bars_h: the tallest bar
     double pad = 0.0;           // hud_bars_hit_pad: how far round the strip a touch still reaches it
 };
@@ -88,9 +90,11 @@ struct ActivityBarPlace {
 /** At most `limit` bars of `in` that carry a number for action, quantity and age, the youngest first, in `out`. */
 void activity_bars_order(const std::vector<ActivityBar>& in, uint32_t limit, std::vector<ActivityBar>& out);
 
-/** The places of `ordered` left to right under `layout`, each lit where its action is one of `lit`, in `out`. */
+/** The places of `ordered` left to right under `layout`, each lit where its action is one of `lit`, in `out`; a
+ *  slice of an action in `cubic` books cubic metres and stands unit_m3 per quantity tall, every other unit tall. */
 void activity_bars_place(const std::vector<ActivityBar>& ordered, const ActivityBarsLayout& layout,
-                         const std::vector<uint32_t>& lit, std::vector<ActivityBarPlace>& out);
+                         const std::vector<uint32_t>& lit, const std::vector<uint32_t>& cubic,
+                         std::vector<ActivityBarPlace>& out);
 
 /** The strip a touch reaches for `count` bars (x, y the top left, w, h); false where there is no bar. */
 bool activity_bars_strip(const ActivityBarsLayout& layout, size_t count, double& x, double& y, double& w, double& h);

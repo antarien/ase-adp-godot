@@ -18,8 +18,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
- * @modified    2026-11-23
- * @version     00.00.04.00024 [seed]
+ * @modified    2026-11-29
+ * @version     00.00.05.00025 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -71,6 +71,9 @@ struct VivariumGroundSpec {
     double step_m = 0.0;  // distance of two samples, metres
     double height_scale_m = 0.0;  // height amplitude of the relief, metres: one shape request on the elevation port (TER_GEN_HGT_SCL)
     double base_height_m = 0.0;   // ground level of the relief above NN0, metres: the same request (TER_GEN_BAS_HGT)
+    double sand_max_m = 0.0;      // highest height still sand above NN0, metres: the same request (TER_GEN_SND_MAX, B1052)
+    double grass_max_m = 0.0;     // highest height still grass above NN0, metres: the same request (TER_GEN_GRS_MAX)
+    double dirt_max_m = 0.0;      // highest height still dirt above NN0, rock above it, metres: the same request (TER_GEN_DRT_MAX)
 };
 
 /**

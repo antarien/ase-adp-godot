@@ -86,10 +86,12 @@ bool ActivityBars::bind(const UiTheme& theme, const ::godot::Dictionary& root, s
     double text_y = 0.0;
     if (!read_tokens(theme,
                      {{"hud_bars_x", &layout_.x}, {"hud_bars_base", &layout_.base}, {"hud_bars_w", &layout_.w},
-                      {"hud_bars_gap", &layout_.gap}, {"hud_bars_unit", &layout_.unit}, {"hud_bars_h", &layout_.h},
+                      {"hud_bars_gap", &layout_.gap}, {"hud_bars_unit", &layout_.unit},
+                      {"hud_bars_unit_m3", &layout_.unit_m3}, {"hud_bars_h", &layout_.h},
                       {"hud_bars_hit_pad", &layout_.pad}, {"hud_bars_dim_alpha", &dim_}, {"hud_line", &line_},
                       {"hud_bars_text_x", &text_x}, {"hud_bars_text_y", &text_y},
-                      {"hud_bars_text_size", &text_size_}},
+                      {"hud_bars_text_size", &text_size_}, {"hud_bars_text_decimals", &decimals_},
+                      {"hud_bars_text_decimals_m3", &decimals_m3_}},
                      failed)) {
         return false;
     }
@@ -102,7 +104,8 @@ bool ActivityBars::bind(const UiTheme& theme, const ::godot::Dictionary& root, s
     if (!read_tokens(theme,
                      {{"hud_band_bars_x", &band_layout_.x}, {"hud_band_bars_base", &band_layout_.base},
                       {"hud_band_bars_w", &band_layout_.w}, {"hud_band_bars_gap", &band_layout_.gap},
-                      {"hud_band_bars_unit", &band_layout_.unit}, {"hud_band_bars_h", &band_layout_.h},
+                      {"hud_band_bars_unit", &band_layout_.unit}, {"hud_band_bars_unit_m3", &band_layout_.unit_m3},
+                      {"hud_band_bars_h", &band_layout_.h},
                       {"hud_band_bars_hit_pad", &band_layout_.pad}, {"hud_band_bars_text_x", &band_text_x},
                       {"hud_band_bars_text_y", &band_text_y}, {"hud_band_switch_x", &switch_x},
                       {"hud_band_switch_y", &switch_y}, {"hud_band_switch_w", &switch_w},
@@ -144,6 +147,7 @@ bool ActivityBars::bind(const UiTheme& theme, const ::godot::Dictionary& root, s
         return false;
     }
     actions_.clear();
+    cubic_.clear();
     const ::godot::Array keys = bars.keys();
     for (int64_t index = 0; index < keys.size(); ++index) {
         const ::godot::String key = keys[index];
@@ -166,7 +170,18 @@ bool ActivityBars::bind(const UiTheme& theme, const ::godot::Dictionary& root, s
         if (!read_items(theme, entry, code, action.items, failed)) {
             return false;
         }
+        // THE QUANTITY COMES IN THE UNIT OF THE WORKING MODULE (litres, cuts, cubic metres): measure names it, and
+        // the height of one quantity is the SHA token of that measure (hud_bars_unit, hud_bars_unit_m3)
+        ::godot::String measure;
+        if (!read_text(entry, "measure", measure) || (measure != "units" && measure != "m3")) {
+            failed = "hud.bars." + code + ".measure";
+            return false;
+        }
+        action.measure = utf8_of(measure);
         action.code = static_cast<uint32_t>(key.to_int());
+        if (measure == "m3") {
+            cubic_.push_back(action.code);
+        }
         actions_.push_back(action);
     }
     if (actions_.empty()) {
@@ -196,6 +211,7 @@ void ActivityBars::step(const std::vector<ActivityBar>& bars, double wall, bool 
     in.time_under = time_under;
     activity_band_step(in, GODOT_RSM_BAND_HOLD_SECONDS, band_);
     toggled_ = false;
+    switch_turns_ = !inventory_empty;  // without content the band shows the bars whatever is tapped (EXT_2 row 19)
 }
 
 void ActivityBars::toggle() {
@@ -242,14 +258,14 @@ bool ActivityBars::draw(UiPen& canvas, const ::godot::Transform2D& frame, const 
             }
         }
     }
-    activity_bars_place(ordered_, *drawn_layout_, lit_, places_);
+    activity_bars_place(ordered_, *drawn_layout_, lit_, cubic_, places_);
     // THE ROW STANDS ALWAYS, as the volume bars of the prototype (VolumeBarManager): the foot dashes of the
     // GODOT_RSM_BARS_MAX places stand before the first slice of the led figure too, so the row is seen; a bar grows
     // on its dash once the port names its slice. The switch stands only beside bars: without one the band has
     // nothing to turn to (activity_band_step). It yields to a verb chip of the hand over it (B1020): drawn over the
     // chip it would take the chip's tap, so where one overlaps it the switch is neither drawn nor hit.
     const ActivityRect toggle{switch_.position.x, switch_.position.y, switch_.size.x, switch_.size.y};
-    if (!places_.empty() && !activity_switch_covered(toggle, now.covers)) {
+    if (switch_turns_ && !places_.empty() && !activity_switch_covered(toggle, now.covers)) {
         draw_toggle(canvas, frame, band_.shows);
     }
     const ActivityBarsLayout& row = *drawn_layout_;
@@ -266,7 +282,9 @@ bool ActivityBars::draw(UiPen& canvas, const ::godot::Transform2D& frame, const 
         return true;  // no slice of the led figure in the port: the foot line alone, no bar to touch
     }
     bool lit = false;
+    bool lit_m3 = true;  // every lit bar books cubic metres: the sum takes the decimals of that measure
     for (const ActivityBarPlace& place : places_) {
+        lit_m3 = lit_m3 && (!place.lit || std::find(cubic_.begin(), cubic_.end(), place.action) != cubic_.end());
         const auto found = std::find_if(actions_.begin(), actions_.end(),
                                         [&place](const ActivityBarsAction& action) { return action.code == place.action; });
         if (found == actions_.end()) {
@@ -287,7 +305,8 @@ bool ActivityBars::draw(UiPen& canvas, const ::godot::Transform2D& frame, const 
     }
     // The sum of the lit bars in the data face, while a shown bar is lit.
     if (lit) {
-        if (!data_.set(hud_decimals(activity_bars_lit_qnt(places_), 0), failed)) {
+        const int decimals = static_cast<int>(lit_m3 ? decimals_m3_ : decimals_);
+        if (!data_.set(hud_decimals(activity_bars_lit_qnt(places_), decimals), failed)) {
             canvas.draw_set_transform_matrix(::godot::Transform2D());
             return false;
         }
