@@ -21,6 +21,7 @@
  */
 
 #include <ase/adp/godot/godot_vivarium_hud_water_places_pure.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 
 #include <ase/math/math.hpp>
 
@@ -36,7 +37,7 @@ uint32_t brook_spots(double x, double z, double end_x, double end_z, double spac
     // A positive share truncates to its floor: the whole spacings the bed holds, and one place more; what the bed
     // holds beyond them lies half before the first place and half after the last.
     const int64_t gaps = static_cast<int64_t>(length / spacing);
-    const double first = (length - static_cast<double>(gaps) * spacing) * 0.5;
+    const double first = (length - static_cast<double>(gaps) * spacing) * GODOT_HALF;
     uint32_t laid = 0u;
     for (int64_t index = 0; index <= gaps; ++index) {
         const double share = (first + static_cast<double>(index) * spacing) / length;

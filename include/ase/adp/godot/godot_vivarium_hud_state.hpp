@@ -128,6 +128,7 @@ struct VivariumHudState {
     SurvivalAirFrame         hud_bridge_air_;                 // hud_bridge_survival_air_toxic: the mockup's poisoned air for the air mark (N0530)
     SurvivalSpoilFrame       hud_bridge_food_;                // hud_bridge_survival_food_*: the mockup's food of the bag for the spoil ring (N0530)
     double                   hud_water_spacing_m_ = 0.0;      // hud_survival_water_spacing_m: metres between two water marks along a brook (EXT_2 13f)
+    double                   hud_water_vessel_lift_m_ = 0.0;  // hud_survival_water_vessel_lift_m: metres above its bearer's body the mark of a carried vessel stands (EXT_2 133)
     bool                     hud_fire_open_ = false;          // EXT_2 row 16: a tap on the fire in the world opened the card FOGUEIRA, the next tap there closes it
     bool                     hud_rest_open_ = false;          // EXT_2 rest card: a tap on the rest pictogram opened its flag, the next tap closes it
     SurvivalRestFrame        hud_bridge_rest_;                // hud_bridge_survival_rest_*: the mockup's resting figure for the rest card (N0530)

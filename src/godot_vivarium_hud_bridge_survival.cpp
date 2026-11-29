@@ -139,6 +139,11 @@ bool VivariumView::load_hud_bridge_survival(const UiTheme& theme) {
         !(hud_state_.hud_water_spacing_m_ > 0.0)) {
         return fail_config("hud_survival_water_spacing_m: above 0");
     }
+    // EXT_2 row 133: the height above its bearer's body at which the mark of a carried vessel stands.
+    if (!theme.measure("hud_survival_water_vessel_lift_m", hud_state_.hud_water_vessel_lift_m_) ||
+        !(hud_state_.hud_water_vessel_lift_m_ >= 0.0)) {
+        return fail_config("hud_survival_water_vessel_lift_m: 0 or above");
+    }
 
     // hud_bridge_survival_fire_* of SHA (B0657): the mockup's camp fire for the card FOGUEIRA (U04); shown and toxic
     // are 0 or 1, the stage one of the five stages, the fuel a share of the fuel the cell was laid with.

@@ -1,0 +1,168 @@
+/**
+ * ASE ADAPTER TESTS - THE WATER MARKS AND THE FIRE CARD STAND IN THE WORLD, WITHOUT GODOT
+ *
+ * @file        test_godot_hud_water_fire.cpp
+ * @design      DSGN_067
+ * @brief       Pins that the water marks stand along every brook about every 3 to 4 m and at every vessel that holds
+ *              water, never on a fixed point of the screen, and that the fire card FOGUEIRA hangs on the fire in the
+ *              world, opens only on a tap on the fire or while the figure works it, its leader running from the fire,
+ *              as PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 rows 13f, 133, 16 and 16a order them
+ * @description Host test ase-adp-godot-waterfire-test. brook_spots and vessel_spots are the places of the marks
+ *              (godot_vivarium_hud_water_places_pure.cpp); the test calls them with beds and gear of its own. The
+ *              projection through the HUD's anchor and the card's drawing need Godot, so the test reads their sources
+ *              in the tree and SHA's theme.css: a guard that falls away fails here and never only in the window.
+ *
+ * @module      ase-adp-godot
+ * @layer       5 (Adapter)
+ * @category    process/validation/check
+ * @usecase     usecase:101440 - grow the interface with skills
+ * @actor       Interface Growth Director (INTEGRODIR)
+ * @created     2026-11-29
+ * @modified    2026-11-29
+ * @version     00.00.01.00001 [init]
+ *
+ * Copyright (c) Jan Ohlmann. All rights reserved.
+ * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
+ * SPDX-License-Identifier: LicenseRef-ASE-LIC
+ */
+
+#include <doctest/doctest.h>
+
+#include <ase/adp/godot/godot_vivarium_hud_water_places_pure.hpp>
+#include <ase/fileio/path.hpp>
+#include <ase/fileio/text_reader.hpp>
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace {
+
+// a file of the tree, from the adapter's folder
+std::string tree_text(const char* relative) {
+    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    return ase::fileio::read_text(ase::fileio::path_join(adapter, relative));
+}
+
+// true when `source` holds `needle`
+bool holds(const std::string& source, const char* needle) {
+    return source.find(needle) != std::string::npos;
+}
+
+}  // namespace
+
+TEST_CASE("EXT_2 rows 13f and 133: along a brook a mark about every 3 to 4 m, spread evenly about the bed's middle") {
+    using ase::adp::godot::WaterSpot;
+    using ase::adp::godot::brook_spots;
+    std::vector<WaterSpot> spots;
+
+    // a bed of 10 m at 3.5 m: two whole spacings and one mark more, the rest of 3 m halved before and after
+    CHECK(brook_spots(0.0, 0.0, 10.0, 0.0, 3.5, spots) == 3u);
+    REQUIRE(spots.size() == 3u);
+    CHECK(spots[0].x == doctest::Approx(1.5));
+    CHECK(spots[1].x == doctest::Approx(5.0));
+    CHECK(spots[2].x == doctest::Approx(8.5));
+    for (const WaterSpot& spot : spots) {
+        CHECK(spot.z == doctest::Approx(0.0));
+    }
+
+    // a short brook still carries one mark, at its middle; a bed running north spaces along z
+    spots.clear();
+    CHECK(brook_spots(4.0, 2.0, 4.0, 4.0, 3.5, spots) == 1u);
+    CHECK(spots[0].x == doctest::Approx(4.0));
+    CHECK(spots[0].z == doctest::Approx(3.0));
+
+    // the spacing between two neighbours is the spacing of SHA, whatever the bed's direction
+    spots.clear();
+    CHECK(brook_spots(0.0, 0.0, 30.0, 40.0, 3.5, spots) == 15u);
+    for (std::size_t index = 1; index < spots.size(); ++index) {
+        const double dx = spots[index].x - spots[index - 1].x;
+        const double dz = spots[index].z - spots[index - 1].z;
+        CHECK(dx * dx + dz * dz == doctest::Approx(3.5 * 3.5));
+    }
+
+    // a bed without length or a spacing not above 0 carries none
+    spots.clear();
+    CHECK(brook_spots(1.0, 1.0, 1.0, 1.0, 3.5, spots) == 0u);
+    CHECK(brook_spots(0.0, 0.0, 10.0, 0.0, 0.0, spots) == 0u);
+    CHECK(spots.empty());
+
+    // the spacing stands in SHA, 3 to 4 m
+    const std::string theme = tree_text("../../clients/sha-client-web/sha-web-styles/src/theme.css");
+    REQUIRE(!theme.empty());
+    CHECK(holds(theme, "--ase-hud-survival-water-spacing-m: 3.5;"));
+    CHECK(holds(theme, "--ase-hud-survival-water-vessel-lift-m:"));
+}
+
+TEST_CASE("EXT_2 row 133: a mark at every vessel that holds water, at the body of the figure that bears it") {
+    using ase::adp::godot::VivariumFigureGearView;
+    using ase::adp::godot::VivariumFigureView;
+    using ase::adp::godot::WaterSpot;
+    using ase::adp::godot::vessel_spots;
+
+    std::vector<VivariumFigureView> figures(2);
+    figures[0].object_id = 7u;
+    figures[0].x = 2.0;
+    figures[0].y = 1.0;
+    figures[0].z = -3.0;
+    figures[1].object_id = 9u;
+    figures[1].x = -5.0;
+    figures[1].y = 0.5;
+    figures[1].z = 4.0;
+
+    std::vector<VivariumFigureGearView> gear(4);
+    gear[0].bearer = 7u;  // a can with water
+    gear[0].vessel = true;
+    gear[0].water_l = 1.5;
+    gear[1].bearer = 9u;  // an empty can: no water, no mark
+    gear[1].vessel = true;
+    gear[1].water_l = 0.0;
+    gear[2].bearer = 9u;  // a knife holds no water
+    gear[3].bearer = 11u; // a can whose bearer has no body record has no place
+    gear[3].vessel = true;
+    gear[3].water_l = 2.0;
+
+    std::vector<WaterSpot> spots;
+    CHECK(vessel_spots(gear, figures, 0.9, spots) == 1u);
+    REQUIRE(spots.size() == 1u);
+    CHECK(spots[0].x == doctest::Approx(2.0));
+    CHECK(spots[0].y == doctest::Approx(1.9));
+    CHECK(spots[0].z == doctest::Approx(-3.0));
+
+    // the bridge lays both kinds of places and projects them; the drawer takes only projected places
+    const std::string bridge = tree_text("src/godot_vivarium_hud_bridge_camp.cpp");
+    REQUIRE_MESSAGE(!bridge.empty(), "src/godot_vivarium_hud_bridge_camp.cpp");
+    CHECK(holds(bridge, "brook_spots(stream.x, stream.z, stream.end_x, stream.end_z, hud_state_.hud_water_spacing_m_"));
+    CHECK(holds(bridge, "vessel_spots(resources_.get_figure_gear(), resources_.get_figures(), "
+                        "hud_state_.hud_water_vessel_lift_m_, spots);"));
+    CHECK(holds(bridge, "if (hud_state_.hud_anchor_.place(at, place.centre)) {"));
+    const std::string mark = tree_text("src/godot_hud_survival_water_mark.cpp");
+    REQUIRE(!mark.empty());
+    CHECK(holds(mark, "places_ = water.places;"));
+    CHECK(holds(mark, "for (const SurvivalWaterPlace& place : places_) {"));
+    // the skill decides how much of the grade shows: empty, half or full, never filled by the view
+    CHECK(holds(mark, "fill_share(canvas, drop_, centre, drop_size_, place.known, calm);"));
+}
+
+TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a tap or a fire skill, its leader from it") {
+    const std::string card = tree_text("src/godot_hud_survival_fire_card.cpp");
+    REQUIRE_MESSAGE(!card.empty(), "src/godot_hud_survival_fire_card.cpp");
+    // nothing shows unless the fire is projected and the card opened
+    CHECK(holds(card, "if (theme_ == nullptr || !shown_ || !placed_ || !opened_) {"));
+    // the whole card keeps its distance to the projected fire, the leader starts at the fire
+    CHECK(holds(card, "const double shift_x = static_cast<double>(fire_.x) - anchor_x_;"));
+    CHECK(holds(card, "const double shift_y = static_cast<double>(fire_.y) - anchor_y_;"));
+    CHECK(holds(card, "leader.push_back(fire_);"));
+
+    const std::string bridge = tree_text("src/godot_vivarium_hud_bridge_camp.cpp");
+    REQUIRE(!bridge.empty());
+    // the place is the burning cell's fuel body, projected in every frame through the HUD's anchor
+    CHECK(holds(bridge, "fire.placed = hud_state_.hud_anchor_.place(place, fire.fire);"));
+    // open after a tap on the fire, and while the led figure lays wood on it
+    CHECK(holds(bridge, "fire.opened = hud_state_.hud_fire_open_;"));
+    CHECK(holds(bridge, "fire.opened = fire.opened || refuel.keeper == figure_state_.figure_controls_.led;"));
+    const std::string input = tree_text("src/godot_vivarium_hud_input.cpp");
+    REQUIRE(!input.empty());
+    CHECK(holds(input, "camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at)"));
+    CHECK(holds(input, "hud_state_.hud_fire_open_ = !hud_state_.hud_fire_open_;"));
+}

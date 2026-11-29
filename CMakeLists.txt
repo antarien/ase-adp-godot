@@ -75,6 +75,7 @@ add_library(ase-adp-godot-host STATIC
     src/godot_hud_figure_zoom_pure.cpp  # the zoom rail's pieces around its knob and the fade of its metres, without a Godot type (usecase:101440 grow the interface with skills, EXT_2 17b, 17d)
     src/godot_hud_prune_marks_pure.cpp  # the cut mark nearest to the finger where two hit circles overlap, without a Godot type (usecase:100365 prune a branch, EXT_2 135)
     src/godot_vivarium_hud_carry_spoil_pure.cpp  # which carried thing of the led figure takes which piece's spoil, without a Godot type (usecase:101440, EXT_2 19g)
+    src/godot_vivarium_hud_water_places_pure.cpp  # where the water marks stand: along the brooks and at every vessel with water, without a Godot type (usecase:101440, EXT_2 13f, 133)
     src/godot_organ_records.cpp      # organ, bark, tile, sway and instance records as views (usecase:100974 lay out organ records)
     src/godot_terrain_samples.cpp    # terrain records as ground samples (usecase:100971 lay out terrain samples)
     src/godot_view_layout.cpp
@@ -144,6 +145,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_hud_figure_zoom_pure.hpp  # the zoom rail's pieces around its knob and the fade of its metres without a Godot type (usecase:101440, EXT_2 17b, 17d)
     include/ase/adp/godot/godot_hud_prune_marks_pure.hpp  # the cut mark nearest to the finger where two hit circles overlap without a Godot type (usecase:100365, EXT_2 135)
     include/ase/adp/godot/godot_vivarium_hud_carry_spoil_pure.hpp  # which carried thing of the led figure takes which piece's spoil without a Godot type (usecase:101440, EXT_2 19g)
+    include/ase/adp/godot/godot_vivarium_hud_water_places_pure.hpp  # where the water marks stand along the brooks and at every vessel with water without a Godot type (usecase:101440, EXT_2 13f, 133)
     include/ase/adp/godot/arc/types.hpp                 # the keys of the three arc ports and the names the arc's units share (usecase:101440, EXT.6)
     include/ase/adp/godot/godot_host_figure_view.hpp    # the figure view (PLAN_ASE_VIVARIUM_PHASE_07_FIGURE)
     include/ase/adp/godot/godot_host_fire_view.hpp      # the fire view of ase-survival

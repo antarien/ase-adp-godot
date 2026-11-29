@@ -45,6 +45,7 @@
 #include <ase/adp/godot/godot_vivarium_hud_bridge_read.hpp>
 #include <ase/adp/godot/godot_plant_brook.hpp>
 #include <ase/adp/godot/godot_host_current_view.hpp>
+#include <ase/adp/godot/godot_vivarium_hud_water_places_pure.hpp>
 #include <ase/adp/godot/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/math/math.hpp>
@@ -274,21 +275,13 @@ void VivariumView::bridge_water(SurvivalWaterFrame& water) {
         }
     }
     water.places.clear();
-    const double spacing = hud_state_.hud_water_spacing_m_;
+    std::vector<WaterSpot> spots;
     for (const VivariumStreamView& stream : resources_.get_streams()) {
-        const double run_x = stream.end_x - stream.x;
-        const double run_z = stream.end_z - stream.z;
-        const double length = ase::math::sqrt(run_x * run_x + run_z * run_z);
-        if (!(length > 0.0) || !(spacing > 0.0)) {
-            continue;
-        }
-        // A positive share truncates to its floor: the whole spacings the bed holds, and one mark more.
-        const int64_t gaps = static_cast<int64_t>(length / spacing);
-        const double first = (length - static_cast<double>(gaps) * spacing) * GODOT_HALF;
-        for (int64_t index = 0; index <= gaps; ++index) {
-            const double share = (first + static_cast<double>(index) * spacing) / length;
-            const double at_x = stream.x + run_x * share;
-            const double at_z = stream.z + run_z * share;
+        spots.clear();
+        brook_spots(stream.x, stream.z, stream.end_x, stream.end_z, hud_state_.hud_water_spacing_m_, spots);
+        for (const WaterSpot& spot : spots) {
+            const double at_x = spot.x;
+            const double at_z = spot.z;
             SurvivalWaterPlace place;
             if (!hud_state_.hud_ground_.surface(hud_state_.hud_anchor_, at_x, at_z, stream.depth_m, place.centre)) {
                 continue;
@@ -306,6 +299,19 @@ void VivariumView::bridge_water(SurvivalWaterFrame& water) {
             }
             place.hued = nearest != nullptr;
             place.turn = place.hued ? nearest->hue_deg / static_cast<double>(GODOT_WATER_HUE_TURN_DEG) : 0.0;
+            water.places.push_back(place);
+        }
+    }
+    // THE MARK AT THE VESSEL (EXT_2 row 133): every vessel of ase-equipment that holds water (HUB_EQP_ITEM_WATER_L on
+    // avatar.gear.v1) carries a mark where it is, at the body of the figure that bears it (avatar.body.v1), lifted
+    // to the height a carried vessel hangs at (hud_survival_water_vessel_lift_m), projected like the brook's places.
+    // Its water came from no current cell the port names, so the mark stands unhued, under the same grade gap.
+    spots.clear();
+    vessel_spots(resources_.get_figure_gear(), resources_.get_figures(), hud_state_.hud_water_vessel_lift_m_, spots);
+    for (const WaterSpot& spot : spots) {
+        SurvivalWaterPlace place;
+        const ::godot::Vector3 at(static_cast<float>(spot.x), static_cast<float>(spot.y), static_cast<float>(spot.z));
+        if (hud_state_.hud_anchor_.place(at, place.centre)) {
             water.places.push_back(place);
         }
     }
