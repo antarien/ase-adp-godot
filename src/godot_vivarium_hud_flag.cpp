@@ -95,7 +95,12 @@ void VivariumView::hud_flag_press(const VivariumHudHit& hit, const ::godot::Vect
     hud_state_.hud_press_point_ = point;
     // EXT_2 ROW 16: a press the HUD answers with nothing of its own (no element, or only the ground) and whose camera
     // ray meets a camp body or flame is a tap on the fire; any element of the HUD over the fire keeps the touch.
-    const bool on_world = hit.act == nullptr || std::string(hit.act) == VivariumHud::ACT_GROUND;
+    // cam.mode is a block the HUD draws above the world in every camera (FigureSwitch), but its tap belongs to
+    // figure_input, so the HUD's own hit names nothing there: a press on it is never beside a flag, and the open card
+    // stays across the change of camera and follows its thing into the other view (row 16a, run 20261129-204717)
+    const VivariumFigureControls& figure = figure_state_.figure_controls_;
+    const bool on_switch = figure.led_known && figure.cam_switch.hit(point);
+    const bool on_world = !on_switch && (hit.act == nullptr || std::string(hit.act) == VivariumHud::ACT_GROUND);
     const bool on_rest = acted(hit.act, GODOT_HUD_ACT_REST_CARD);
     const bool on_body = acted(hit.act, GODOT_HUD_ACT_BODY_ROW);
     const bool on_air = acted(hit.act, GODOT_HUD_ACT_AIR_MARK);
