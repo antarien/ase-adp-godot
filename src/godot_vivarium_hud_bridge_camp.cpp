@@ -315,6 +315,20 @@ void VivariumView::bridge_water(SurvivalWaterFrame& water) {
             water.places.push_back(place);
         }
     }
+    // A VESSEL THAT LIES WITH WATER (EXT_2 row 133): avatar.gear.v1 carries only the pieces a figure bears, so a vessel
+    // on the ground has no engine record. Its mark stands where the carry bridge lays and draws it
+    // (VivariumCarryBridge::ground_water, filled with the ground things); that place lies on the ground as it is now
+    // and not on the vessel's ase-physics body, so the gap of the body stays open with the key it waits for.
+    const std::vector<::godot::Vector3>& lying = hud_state_.hud_carry_.ground_water();
+    if (!lying.empty()) {
+        open_gap(VivariumCarryBridge::GAP_BODY, "ase-physics body place of a lying vessel (HUB_PHYS_BODY_Y)");
+    }
+    for (const ::godot::Vector3& at : lying) {
+        SurvivalWaterPlace place;
+        if (hud_state_.hud_anchor_.place(at, place.centre)) {
+            water.places.push_back(place);
+        }
+    }
 }
 
 }  // namespace ase::adp::godot

@@ -280,6 +280,10 @@ std::vector<GroundThing>& VivariumCarryBridge::ground_things() {
     return ground_things_;
 }
 
+const std::vector<::godot::Vector3>& VivariumCarryBridge::ground_water() const {
+    return ground_water_;
+}
+
 bool VivariumCarryBridge::rack_asked() const {
     return rack_asked_;
 }
@@ -330,6 +334,7 @@ void VivariumCarryBridge::fill(VivariumHudFrame& now, const ::godot::Vector3& pa
     pouch_things_.clear();
     rack_tools_.clear();
     ground_things_.clear();
+    ground_water_.clear();
     belt_first_ = BagThing{};
     belt_second_ = BagThing{};
     bool first = false;
@@ -419,6 +424,11 @@ void VivariumCarryBridge::fill(VivariumHudFrame& now, const ::godot::Vector3& pa
             }
             ground_things_.push_back(GroundThing{thing.key, facts.id, facts.tone, place, thing.angle,
                                                  facts.length_cm, thing.order, thing.rack});
+            // EXT_2 row 133: a vessel that lies with water carries a water mark where it lies, the same place
+            // the ground draws it at, its height under the same gap (GAP_BODY, N0487).
+            if (!thing.rack && facts.cap_l > 0.0 && thing.fill_l > 0.0) {
+                ground_water_.push_back(place);
+            }
             if (thing.rack) {
                 rack_tools_.push_back(RackTool{thing.key, facts.id, facts.id, thing.along, facts.verbs,
                                                facts.length_cm, facts.kg, facts.asset});

@@ -30,7 +30,9 @@ namespace ase::adp::godot {
 uint32_t brook_spots(double x, double z, double end_x, double end_z, double spacing, std::vector<WaterSpot>& out) {
     const double run_x = end_x - x;
     const double run_z = end_z - z;
-    const double length = ase::math::sqrt(run_x * run_x + run_z * run_z);
+    // ase::math::sqrt works in float: the bed's square is narrowed on purpose, its length in metres keeps
+    // far more than the centimetres a mark's place needs, and the root comes back as double
+    const double length = static_cast<double>(ase::math::sqrt(static_cast<float>(run_x * run_x + run_z * run_z)));
     if (!(length > 0.0) || !(spacing > 0.0)) {
         return 0u;
     }

@@ -136,6 +136,14 @@ TEST_CASE("EXT_2 row 133: a mark at every vessel that holds water, at the body o
     CHECK(holds(bridge, "vessel_spots(resources_.get_figure_gear(), resources_.get_figures(), "
                         "hud_state_.hud_water_vessel_lift_m_, spots);"));
     CHECK(holds(bridge, "if (hud_state_.hud_anchor_.place(at, place.centre)) {"));
+    // a vessel that lies with water: its mark at the place the carry bridge draws it, the body gap N0487 marked
+    CHECK(holds(bridge, "hud_state_.hud_carry_.ground_water();"));
+    CHECK(holds(bridge, "open_gap(VivariumCarryBridge::GAP_BODY, \"ase-physics body place of a lying vessel"));
+    const std::string carry = tree_text("src/godot_vivarium_hud_carry_frame.cpp");
+    REQUIRE(!carry.empty());
+    CHECK(holds(carry, "if (!thing.rack && facts.cap_l > 0.0 && thing.fill_l > 0.0) {\n                "
+                       "ground_water_.push_back(place);"));
+    CHECK(holds(carry, "ground_water_.clear();"));
     const std::string mark = tree_text("src/godot_hud_survival_water_mark.cpp");
     REQUIRE(!mark.empty());
     CHECK(holds(mark, "places_ = water.places;"));

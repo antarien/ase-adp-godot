@@ -86,6 +86,8 @@ public:
     ::godot::Vector3 rack_along() const;
     /** The things on the ground of the last fill, which the frame's world points at; lay_tools marks those it stands in 3D. */
     std::vector<GroundThing>& ground_things();
+    /** The world places of the vessels with water on the ground of the last fill (EXT_2 row 133), where they lie. */
+    const std::vector<::godot::Vector3>& ground_water() const;
 
     /** Marks that the view asked the host to lay the rack body. */
     void ask_rack();
@@ -337,6 +339,7 @@ private:
     HandThing hand_;
     std::vector<RackTool> rack_tools_;
     std::vector<GroundThing> ground_things_;
+    std::vector<::godot::Vector3> ground_water_;  // the places of the vessels with water on the ground, for their water marks
 };
 
 }  // namespace ase::adp::godot
