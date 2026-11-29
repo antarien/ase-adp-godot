@@ -78,9 +78,10 @@ TEST_CASE("EXT_2 rows 9, 9b, 9e: the flag CONFORTO is half as long, anchored at 
     // the bend is no token: the leader bends at 45° into the scale (UiFlag::bend, EXT_2 R2.1)
     token(theme, "hud-survival-comfort-leader-bend", found);
     CHECK(!found);
-    const double low = token(theme, "hud-survival-rail-comfort-low", found);
+    // the comfort zone is the figure's band, today the bridge's stand-in until survival.body.v1 carries it (T0449)
+    const double low = token(theme, "hud-bridge-survival-temp-good-low", found);
     REQUIRE(found);
-    const double high = token(theme, "hud-survival-rail-comfort-high", found);
+    const double high = token(theme, "hud-bridge-survival-temp-good-high", found);
     REQUIRE(found);
     const double tick = token(theme, "hud-survival-comfort-tick-size", found);
     REQUIRE(found);
@@ -331,10 +332,15 @@ TEST_CASE("EXT_2 row 9e: the leader of CONFORTO is blue in the cold, green in co
     REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
 
     bool found = false;
-    const double low = token(theme, "hud-survival-rail-comfort-low", found);
+    const double low = token(theme, "hud-bridge-survival-temp-good-low", found);
     REQUIRE(found);  // positive control
-    const double high = token(theme, "hud-survival-rail-comfort-high", found);
+    const double high = token(theme, "hud-bridge-survival-temp-good-high", found);
     REQUIRE(found);
+    // no fixed comfort zone stands beside the figure's band
+    token(theme, "hud-survival-rail-comfort-low", found);
+    CHECK(!found);
+    token(theme, "hud-survival-rail-comfort-high", found);
+    CHECK(!found);
     const double red = token(theme, "hud-survival-comfort-red", found);
     REQUIRE(found);
     // Jan 27.11. 17:31, SurvivalWarmthScale::tone: under low DOMAIN_SKY, from low to high DOMAIN_LIFE, over high
