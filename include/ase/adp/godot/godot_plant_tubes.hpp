@@ -4,15 +4,15 @@
  * ASE GODOT ADAPTER - BARK TUBES OF THE PLANTS
  *
  * @file        godot_plant_tubes.hpp
- * @brief       Lays the vertices of the bark port out into one mesh per body, the continuous tube of every axis
- * @description Register B0295 point 4: instead of one cylinder instance per internode the view draws one continuous
- *              tube per axis, whose knot rings parent and child share. ase-render-data builds the rings with
- *              parallel transported frames whenever a body ticked and ase-pl-flora files them on the bark port, one
- *              record per vertex with the next vertex on its ring and the vertex below it. tubes_by_body lays those
- *              records out per body: the place, the normal and (u around, v in metres along) as the port carried
- *              them, two triangles per quad between a ring and the ring below, and beside every vertex the bark
- *              share, the tiling and the sway slot of the internode its ring belongs to. Nothing is computed: no
- *              ring, no frame, no radius and no place - the view only draws.
+ * @brief       Lays the knots of the knot, foot and scar ports out into one mesh per body, the tube of every axis
+ * @description Register B0295 point 4, B0677: instead of one cylinder instance per internode the view draws one
+ *              continuous tube per axis, whose knot rings parent and child share. ase-render-data builds the knots
+ *              with parallel transported frames whenever a body ticked and ase-pl-flora files them on
+ *              flora.mesh.knot.v1, flora.mesh.foot.v1 and flora.mesh.scar.v1, one record per knot with its place,
+ *              radius, frame and v. tubes_by_body lays one template ring around every knot, two triangles per
+ *              corner between a ring and the ring below, and beside every vertex the bark share, the tiling and the
+ *              sway slot of the internode its ring belongs to. The bark shader sets every corner out by the frame
+ *              and the radius; no ring, frame, radius or place is computed here.
  *
  *              NO GODOT TYPE: plain numbers in, plain arrays out, so the host tests check it without a Godot
  *              process.
@@ -24,15 +24,14 @@
  * @usecase     usecase:101613 - show the plant bark tubes
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-13
- * @modified    2026-11-21
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-29
+ * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
-#include <ase/adp/godot/godot_host_bark_view.hpp>
 #include <ase/adp/godot/godot_host_organ_view.hpp>
 #include <ase/adp/godot/godot_plant_geometry.hpp>
 #include <ase/adp/godot/tube/godot_knot_resource_manager.hpp>
@@ -54,32 +53,13 @@ struct PlantBodyTube {
     PlantMeshArrays arrays;
     std::vector<float> custom0;  // per vertex: bark share, tiles around, tiles along per metre, base tiles per white tile
     std::vector<float> custom1;  // per vertex: sway slot, sway share at its ring, ring radius in metres, axis order
-    std::vector<float> custom2;  // per vertex of the knot form: the frame of its knot, qx, qy, qz, qw; empty in the vertex form
-    std::vector<float> custom3;  // per vertex of the knot form: the noise key of its axis, which the bark shader spreads to o_axis; empty in the vertex form
-    std::vector<float> tangents; // per vertex of the knot form: the template direction of growing u and the binormal sign; empty in the vertex form
+    std::vector<float> custom2;  // per vertex: the frame of its knot, qx, qy, qz, qw
+    std::vector<float> custom3;  // per vertex: the noise key of its axis, which the bark shader spreads to o_axis
+    std::vector<float> tangents; // per vertex: the template direction of growing u and the binormal sign
     std::vector<float> sway;     // per sway slot: frequency, mean x and z, gust x and z, share at base and top, one spare
     std::vector<int32_t> twig_indices;  // the same vertices closed on evenly spaced corners of every ring, the coarse tube of the twigs
-    std::vector<int32_t> scar_indices;  // the wood disks closing the tip ring of every stub a cut left; empty in the vertex form
+    std::vector<int32_t> scar_indices;  // the wood disks closing the tip ring of every stub a cut left
 };
-
-/**
- * Lays the records of the bark port out per body (usecase:101613 show the plant bark tubes). A vertex whose
- * internode the segment port does not show is not drawn: both ports are read in the same snapshot, and the
- * bark set the host still holds while a new one is filed page by page may name internodes that are gone. A
- * vertex with a ring below and a next vertex closes the quad (below, vertex, next) and (below, next, below of
- * next); a quad with a corner that is not drawn is left out. The tip ring of an internode takes the share of its
- * sway at the top, the foot ring of an axis the share at the base of its first internode. A tip ring that the
- * continuation child closes onto takes the radius of that child (the tip radius ase-render-data gave the cone);
- * a foot ring and the tip ring at the end of an axis keep the radius of their own internode.
- *
- * The coarse tube of the twigs (register B0317) closes the same vertices on fewer corners: a ring of n quads is
- * walked from its start - the vertex no `next` of its ring names - in steps of the largest divisor s of n that
- * leaves n / s >= GODOT_TWIG_LEAST_CORNERS, and every step closes the quad (below a, a, b, below b) to the vertex b
- * s links along. A ring whose n has no such divisor closes no surface and lays no twig quad. Which internodes the
- * fine and which the coarse tube shows decides the bark shader by the order on custom1 (OrderBudget::shown).
- */
-std::unordered_map<uint32_t, PlantBodyTube> tubes_by_body(const std::vector<VivariumBarkVertexView>& vertices,
-                                                          const std::vector<VivariumOrganView>& internodes);
 
 /**
  * Lays the knots of the knot and foot ports out per body (PLAN_ASE_VIVARIUM_TREEGEN T.6, usecase:101613 show the plant
@@ -96,9 +76,10 @@ std::unordered_map<uint32_t, PlantBodyTube> tubes_by_body(const std::vector<Viva
  * onto the ring of the knot `below` names, or onto its foot ring where `below` names the internode itself; a piece
  * whose lower ring is not drawn or stands in another body is left out. A foot ring takes the sway share at the base
  * of its internode and the radius of the foot record, a tip ring the share at the top and the radius of its knot,
- * which is already the tip radius the continuation child starts with. The coarse tube of the twigs closes the same
- * rings on every s-th corner, s the largest divisor of K that leaves at least
- * GODOT_TWIG_LEAST_CORNERS corners.
+ * which is already the tip radius the continuation child starts with. The coarse tube of the twigs (register B0317)
+ * closes the same rings on every s-th corner, s the largest divisor of K that leaves at least
+ * GODOT_TWIG_LEAST_CORNERS corners; which internodes the fine and which the coarse tube shows decides the bark shader
+ * by the order on custom1 (OrderBudget::shown).
  *
  * THE BEND (usecase:101643 ring the tubes by curvature): a knot whose `rings` is above 0 lays that many intermediate
  * rings between its lower ring and its tip ring, at most ceil(K / 2), the half turn at the step 2 pi / K that

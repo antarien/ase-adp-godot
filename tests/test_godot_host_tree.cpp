@@ -3,11 +3,12 @@
  *
  * @file        test_godot_host_tree.cpp
  * @design      DSGN_066
- * @brief       Pins the bark tube of a birch grown to MADURA as the bark port hands it to the view
- * @description Register B0295 point 4: one continuous tube per axis. A seed is poured, ase-time sets the clock
- *              of the host to the game hour ase-plant forecasts for MADURA, and the bark port is read as the
- *              view reads it (tubes_by_body takes the same records). The case walks the stem from ring to ring
- *              along the links of the port: every tip ring stands one internode length above the ring below it
+ * @brief       Pins the bark tube of a birch grown to MADURA as the knot ports hand it to the view
+ * @description Register B0295 point 4, B0677: one continuous tube per axis. A seed is poured, ase-time sets the
+ *              clock of the host to the game hour ase-plant forecasts for MADURA, and the knot and foot ports are
+ *              read as the view reads them (tubes_by_body takes the same records). The case walks the stem from
+ *              knot to knot along the lower ring each knot names: every tip ring stands one internode length above
+ *              the ring below it
  *              along that internode's own axis, every internode of the stem carries the one wave of its axis,
  *              and the share of the tip displacement grows from ring to ring up the stem as the deflection
  *              line of a beam does. A share that falls between two neighbouring rings swings them apart.
@@ -20,8 +21,8 @@
  * @usecase     usecase:101613 - show the plant bark tubes
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-13
- * @modified    2026-11-23
- * @version     00.00.28.00028 [init]
+ * @modified    2026-11-29
+ * @version     00.00.29.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -32,6 +33,7 @@
 
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
 #include <ase/adp/godot/port/types.hpp>
+#include <ase/adp/godot/tube/godot_knot_resource_manager.hpp>
 #include <ase/math/math.hpp>
 
 #include <cstdint>
@@ -109,68 +111,62 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
             break;
         }
     }
-    // the bark port pages its vertices: it stands when its size held over a whole Dissemination run and more
+    // the knot ports page their records (B0677): the set stands when its size held over a whole Dissemination run
+    const GodotKnotResourceManager& store = resources.knots();
     constexpr uint32_t kStillFrames = 16u;
-    std::size_t bark_size = 0u;
+    std::size_t knot_size = 0u;
     uint32_t still = 0u;
     for (uint32_t frame = 0u; frame < kBoundFrames && still < kStillFrames; ++frame) {
         advance_frames(resources, 1u);
-        const std::size_t size = resources.get_bark().size();
-        still = size == bark_size && size > 0u ? still + 1u : 0u;
-        bark_size = size;
+        const std::size_t size = store.get_knots().size();
+        still = size == knot_size && size > 0u ? still + 1u : 0u;
+        knot_size = size;
     }
     CAPTURE(mature_h);
     CAPTURE(frames);
-    CAPTURE(bark_size);  // 0: the bark port never paged a vertex after the jump; growing: it never held still
+    CAPTURE(knot_size);  // 0: the knot port never paged a knot after the jump; growing: it never held still
     CAPTURE(resources.get_organs(GODOT_ORGAN_SEGMENT).size());
     REQUIRE(still >= kStillFrames);
 
     const std::vector<VivariumOrganView>& internodes = resources.get_organs(GODOT_ORGAN_SEGMENT);
-    const std::vector<VivariumBarkVertexView>& bark = resources.get_bark();
+    const std::vector<VivariumKnotView>& knots = store.get_knots();
     std::unordered_map<uint32_t, const VivariumOrganView*> organ_of;
     for (const VivariumOrganView& organ : internodes) {
         organ_of.emplace(organ.object_id, &organ);
     }
-    std::unordered_map<uint32_t, const VivariumBarkVertexView*> vertex_of;
-    for (const VivariumBarkVertexView& vertex : bark) {
-        vertex_of.emplace(vertex.object_id, &vertex);
-    }
 
-    // the ring of every internode of the stem: its tip ring, and the foot ring of the first one
+    // the ring of every internode of the stem: the centre of its tip knot, and the foot knot of the first one; a
+    // knot names the internode whose knot is its lower ring, itself at the foot of its axis
     std::unordered_map<uint32_t, RingCentre> tip_of;
-    RingCentre foot;
     double top_y = 0.0;
-    for (const VivariumBarkVertexView& vertex : bark) {
-        if (vertex.body != cared) {
+    for (const VivariumKnotView& knot : knots) {
+        if (knot.body != cared) {
             continue;
         }
-        top_y = ase::math::max(top_y, vertex.y);
-        const auto organ = organ_of.find(vertex.organ);
+        top_y = ase::math::max(top_y, knot.y);
+        const auto organ = organ_of.find(knot.object_id);
         if (organ == organ_of.end() || organ->second->order != 0u) {
             continue;
         }
-        RingCentre& ring = vertex.below == GODOT_LINK_NONE ? foot : tip_of[vertex.organ];
-        ring.x += vertex.x;
-        ring.y += vertex.y;
-        ring.z += vertex.z;
-        ++ring.count;
-        if (vertex.below != GODOT_LINK_NONE) {
-            const auto below = vertex_of.find(vertex.below);
-            if (below != vertex_of.end() && below->second->organ != vertex.organ) {
-                ring.below_organ = below->second->organ;
-            }
+        RingCentre& ring = tip_of[knot.object_id];
+        ring.x = knot.x;
+        ring.y = knot.y;
+        ring.z = knot.z;
+        ring.count = 1u;
+        ring.below_organ = knot.below == knot.object_id ? GODOT_LINK_NONE : knot.below;
+    }
+    RingCentre foot;
+    for (const VivariumFootView& base : store.get_feet()) {
+        const auto ring = tip_of.find(base.object_id);
+        if (base.body == cared && ring != tip_of.end() && ring->second.below_organ == GODOT_LINK_NONE) {
+            foot.x = base.x;
+            foot.y = base.y;
+            foot.z = base.z;
+            foot.count = 1u;
         }
     }
     REQUIRE(foot.count > 0u);
     REQUIRE(!tip_of.empty());
-    for (auto& entry : tip_of) {
-        entry.second.x /= entry.second.count;
-        entry.second.y /= entry.second.count;
-        entry.second.z /= entry.second.count;
-    }
-    foot.x /= foot.count;
-    foot.y /= foot.count;
-    foot.z /= foot.count;
 
     // the stem from its first internode up: the internode whose ring below is the foot ring has no stem parent
     std::unordered_map<uint32_t, uint32_t> child_of;
@@ -237,11 +233,11 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
         const auto child = child_of.find(at);
         at = child == child_of.end() ? GODOT_LINK_NONE : child->second;
     }
-    const double height = top_y - patch_at(resources, 0u).y;
-    MESSAGE("stem internodes=" << links << " of " << tip_of.size() << " height_m=" << height
+    // a knot stands in metres above the ground at the stem base: its highest is the height of the plant
+    MESSAGE("stem internodes=" << links << " of " << tip_of.size() << " height_m=" << top_y
                                << " widest_radius_m=" << widest << " worst_offset_m=" << worst_offset
                                << " worst_kink_deg=" << worst_kink_deg << " wave_breaks=" << wave_breaks
-                               << " fallen_share=" << fallen_share << " bark_vertices=" << bark.size());
+                               << " fallen_share=" << fallen_share << " knots=" << knots.size());
     CHECK(links == tip_of.size());     // one chain: every stem ring hangs on the one below it
     CHECK(worst_offset < 1.0e-3);      // each tip ring stands along its own internode above the ring below
     CHECK(wave_breaks == 0u);          // the stem swings as one beam: one wave on every internode of the axis
