@@ -379,3 +379,39 @@ TEST_CASE("EXT_2 row 11f: ENERGIA reads \"99 %\" like every other share row, in 
     CHECK(token(theme, "hud-survival-rail-text-gap", found) > 0.0);  // the room kept between number and word
     CHECK(found);
 }
+
+TEST_CASE("EXT_2 rows 5a to 5c: the weather group keeps place and size and is lit, held and faded by its times") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    bool found = false;
+    const double rise = token(theme, "hud-band-weather-rise", found);
+    REQUIRE(found);  // positive control
+    const double hold = token(theme, "hud-band-weather-hold", found);
+    REQUIRE(found);
+    const double fade = token(theme, "hud-band-weather-fade", found);
+    REQUIRE(found);
+    // Jan 27.11. 18:47: on a change of the weather or the wind the group comes in with motion and goes out again,
+    // so it rises and fades over a time of its own (SkyBand::weather_opacity) and is shown longer than either
+    CHECK(rise > 0.0);
+    CHECK(fade > 0.0);
+    CHECK(hold > rise);
+    CHECK(hold > fade);
+
+    // cloud, temperature and wind stay exactly at their place, size unchanged: the values of theme.css before the
+    // times were written (sha-web-styles c77ea3f~1)
+    struct Kept {
+        const char* name;
+        double value;
+    };
+    for (const Kept& kept : {Kept{"hud-band-weather-x", 222.0}, Kept{"hud-band-weather-y", 128.0},
+                             Kept{"hud-band-weather-size", 13.0}, Kept{"hud-band-temp-x", 234.0},
+                             Kept{"hud-band-temp-y", 132.0}, Kept{"hud-band-temp-size", 10.0},
+                             Kept{"hud-band-wind-x", 275.0}, Kept{"hud-band-wind-y", 128.0},
+                             Kept{"hud-band-wind-size", 9.0}, Kept{"hud-band-wind-text-x", 283.0},
+                             Kept{"hud-band-wind-text-y", 131.5}, Kept{"hud-band-wind-text-size", 6.6}}) {
+        const double value = token(theme, kept.name, found);
+        REQUIRE_MESSAGE(found, kept.name);
+        CHECK_MESSAGE(value == doctest::Approx(kept.value), kept.name);
+    }
+}
