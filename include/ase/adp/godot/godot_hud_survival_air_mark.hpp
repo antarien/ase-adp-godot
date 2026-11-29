@@ -83,11 +83,11 @@ private:
     std::vector<UiSvgOutline> glyph_;   // hud_survival_fire_glyph_smoke: GL.smoke
     ::godot::Color alert_;              // DOMAIN_ALERT: glyph and word
     double glyph_x_ = 0.0;              // hud_survival_air_glyph_x
-    double glyph_y_ = 0.0;              // hud_survival_air_glyph_y
+    double glyph_y_ = 0.0;              // hud_band_weather_y + hud_survival_air_glyph_dy: moves with the weather row
     double glyph_size_ = 0.0;           // hud_survival_air_glyph_size: k
     double glyph_line_ = 0.0;           // hud_survival_air_glyph_line
     double word_x_ = 0.0;               // hud_survival_air_word_x
-    double word_y_ = 0.0;               // hud_survival_air_word_y
+    double word_y_ = 0.0;               // hud_band_weather_y + hud_survival_air_word_dy: moves with the weather row
     double word_size_ = 0.0;            // hud_survival_air_word_size
     bool toxic_ = false;                // st.air of this frame
     bool smoky_ = false;                // the plan's facet Rauch (T.8): soot hangs in the air of the seat's cell this frame

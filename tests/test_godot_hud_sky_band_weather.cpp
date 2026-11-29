@@ -54,6 +54,14 @@ double token(const std::string& theme, const std::string& name, bool& found) {
     return std::strtod(theme.c_str() + at + key.size(), nullptr);
 }
 
+// a place or size the weather group keeps: the theme still carries the token and its number is the one it had
+void check_kept(const std::string& theme, const char* name, double kept) {
+    bool found = false;
+    const double value = token(theme, name, found);
+    REQUIRE_MESSAGE(found, name);
+    CHECK_MESSAGE(value == doctest::Approx(kept), name);
+}
+
 }  // namespace
 
 TEST_CASE("EXT_2 rows 5a to 5c: the weather group keeps place and size and is lit, held and faded by its times") {
@@ -86,8 +94,31 @@ TEST_CASE("EXT_2 rows 5a to 5c: the weather group keeps place and size and is li
                              Kept{"hud-band-wind-x", 275.0}, Kept{"hud-band-wind-y", 128.0},
                              Kept{"hud-band-wind-size", 9.0}, Kept{"hud-band-wind-text-x", 283.0},
                              Kept{"hud-band-wind-text-y", 131.5}, Kept{"hud-band-wind-text-size", 6.6}}) {
-        const double value = token(theme, kept.name, found);
-        REQUIRE_MESSAGE(found, kept.name);
-        CHECK_MESSAGE(value == doctest::Approx(kept.value), kept.name);
+        check_kept(theme, kept.name, kept.value);
     }
+}
+
+TEST_CASE("EXT_2 row 132: the air mark AR TOXICO under the wind moves with the weather row and keeps its place") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+
+    bool found = false;
+    const double weather_y = token(theme, "hud-band-weather-y", found);
+    REQUIRE(found);  // positive control
+    const double glyph_dy = token(theme, "hud-survival-air-glyph-dy", found);
+    REQUIRE(found);
+    const double word_dy = token(theme, "hud-survival-air-word-dy", found);
+    REQUIRE(found);
+    // Jan 27.11. 19:43: standing in the band the mark moves with the weather row, so its heights are offsets below
+    // the row (SurvivalAirMark::bind) and no absolute height of its own is left that could stay behind
+    token(theme, "hud-survival-air-glyph-y", found);
+    CHECK_FALSE(found);
+    token(theme, "hud-survival-air-word-y", found);
+    CHECK_FALSE(found);
+    // the mark stands below the row, the word's baseline below the glyph's centre
+    CHECK(glyph_dy > 0.0);
+    CHECK(word_dy > glyph_dy);
+    // nothing moved: smoke at 148 and AR TOXICO at 151 as before the offsets were written (sha-web-styles theme.css)
+    CHECK(weather_y + glyph_dy == doctest::Approx(148.0));
+    CHECK(weather_y + word_dy == doctest::Approx(151.0));
 }

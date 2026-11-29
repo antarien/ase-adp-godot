@@ -297,7 +297,7 @@ TEST_CASE("EXT_2 rows 12, 12d: the card clears CORPO, the leader is a pearl chai
     REQUIRE(found);
     const double label = token(theme, "hud-focus-next-label-size", found);
     REQUIRE(found);
-    const double value = token(theme, "hud-focus-next-value-size", found);
+    const double value_size = token(theme, "hud-focus-next-value-size", found);
     REQUIRE(found);
 
     // half a diameter before and after every dot, as at row 10
@@ -315,8 +315,8 @@ TEST_CASE("EXT_2 rows 12, 12d: the card clears CORPO, the leader is a pearl chai
     CHECK(step > 2.0 * (cut + piece));
     // 12d: smaller than the mockup's 6.8 and 9, the other sizes stay
     CHECK(label < 6.8);
-    CHECK(value < 9.0);
-    CHECK(label / 6.8 == doctest::Approx(value / 9.0).epsilon(0.01));
+    CHECK(value_size < 9.0);
+    CHECK(label / 6.8 == doctest::Approx(value_size / 9.0).epsilon(0.01));
 }
 
 TEST_CASE("EXT_2 rows 14, 13d: the fan 21 lg further left, the growth number on the orbit of the water number") {
