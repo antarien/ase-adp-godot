@@ -178,12 +178,25 @@ public:
     /** BULK CLEANUP - drop both sets and every count of the reads; the generation grows, so the view drops its tubes. */
     void clear_all();
 
+    /**
+     * The host's own thread (P0749): lay the sets and the counts of the reads of `other` into this store, the way
+     * they stand now. The thread that ticks fills its own store and lays it into a fresh one for the hand-over.
+     */
+    void assign_from(const GodotKnotResourceManager& other);
+    /**
+     * The main thread takes the store the host's thread handed over: its sets and counts move into this store, and
+     * the generation stays above every generation this store has shown - a new host starts its own store at 0, the
+     * view compares generations and must still see a change.
+     */
+    void take_from(GodotKnotResourceManager& other);
+
 private:
     std::vector<VivariumKnotView> knots_;     // the tip knots of the last set
     std::vector<VivariumFootView> feet_;      // the foot knots of the last set
     std::vector<VivariumScarView> scars_;     // the cut faces of the last set
     uint64_t                     generation_ = 0;
-    uint64_t                      runs_ = 0;    // GODOT_ORGAN_SCHEDULE runs at the last new run the reads followed
+    uint64_t                      floor_ = 0;   // the generation of the last clear_all: what take_from adds to a handed-over generation
+    uint64_t                      runs_ = 0;   // GODOT_ORGAN_SCHEDULE runs at the last new run the reads followed
     uint64_t                      passes_ = 0;  // GODOT_KNOT_SCHEDULE passes at that run
     bool                          owed_ = false;  // a run's new set is not taken yet
 };

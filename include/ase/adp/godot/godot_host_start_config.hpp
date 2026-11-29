@@ -137,6 +137,10 @@ struct VivariumStartConfig {
     bool        start_fresh = false; // the start screen chose "offline, from the initial state": the
                                      // host starts without the last state of the owners
                                      // (KernelEmbeddedHost::set_start_fresh); false = resume from it
+    bool        host_thread = false; // the host is created and ticked on a thread of its own, so the frame never waits
+                                     // for a tick (P0749, host clock in the picture): advance() files the frame's
+                                     // seconds and hands back the views of the last finished tick; false = the host
+                                     // ticks on the thread that calls advance(), as the tests of the manager run it
     std::string patch_port;          // host port of the patches (ase-pl-flora: flora.patch.v1)
     std::string forecast_port;       // host port of the stage forecasts, one record per forecast patch (ase-pl-flora: flora.forecast.v1)
     std::string soil_port;           // host port of the soil water, one record per patch whose soil row stands (ase-pl-flora: flora.soil.v1, usecase:101340 - show the bed condition)

@@ -216,6 +216,9 @@ void VivariumView::boot_host(bool new_seeds) {
     VivariumStartConfig sown = start_;
     // offline from the initial state: the kernel reads no file of the last state (KernelEmbeddedHost::set_start_fresh)
     sown.start_fresh = start_mode_ == GODOT_START_MODE_OFFLINE_INITIAL;
+    // The host ticks on a thread of its own: the frame files its seconds and draws the views of the last finished
+    // tick, it never waits for one (P0749, host clock in the picture). host_usec is then the handover, tick_usec the tick.
+    sown.host_thread = true;
     for (VivariumPatchSpec& patch : sown.patches) {
         patch.seed = sown_seed(patch.seed, sowing);
     }

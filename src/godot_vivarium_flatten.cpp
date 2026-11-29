@@ -317,10 +317,11 @@ void VivariumView::report_ground_watch() {
     if (ground_watch_.units_ready) {
         // which unit spent the host's share of the watched frames: the cycle line over the span since the act
         std::string units_line;
-        resources_.measure_cycle(ground_watch_.units, units_line);
-        note(::godot::String(("ground_act_units op=" + ground_watch_.op +
-                              " begin_usec=" + std::to_string(ground_watch_.units_begin_usec) + " " + units_line)
-                                 .c_str()));
+        const std::string units_prefix =
+            "ground_act_units op=" + ground_watch_.op + " begin_usec=" + std::to_string(ground_watch_.units_begin_usec) + " ";
+        if (!resources_.measure_cycle_note(ground_watch_.units, units_prefix, units_line)) {
+            note(::godot::String((units_prefix + units_line).c_str()));
+        }
         ground_watch_.units_ready = false;
     }
     ground_watch_.op.clear();

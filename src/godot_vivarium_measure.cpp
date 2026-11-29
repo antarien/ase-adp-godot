@@ -127,6 +127,12 @@ void VivariumView::measure_frame(uint64_t frame_start_usec, uint64_t host_usec) 
         return;
     }
     measurement.host_usec.push_back(sample_of(host_usec));
+    // THE HOST'S TICK AS A SERIES OF ITS OWN (P0749): on its own thread the tick no longer stands inside host_usec, which
+    // is only the handover; every tick that finished since the last recorded frame adds its wall time here.
+    if (resources_.tick_serial() != measurement.tick_seen) {
+        measurement.tick_seen = resources_.tick_serial();
+        measurement.tick_usec.push_back(sample_of(resources_.last_tick_usec()));
+    }
     measurement.frame_usec.push_back(sample_of(interval));
     ::godot::RenderingServer* render = ::godot::RenderingServer::get_singleton();
     const ::godot::RID viewport = node_->get_viewport()->get_viewport_rid();
@@ -190,8 +196,9 @@ void VivariumView::measure_cycle() {
     // ends one cycle, whose line carries every run of the span.
     measurement_.cycle_dawns = dawns;
     std::string line;
-    resources_.measure_cycle(measurement_.cycles, line);
-    note("measure " + text_of(line));
+    if (!resources_.measure_cycle_note(measurement_.cycles, "measure ", line)) {
+        note("measure " + text_of(line));
+    }
 }
 
 void VivariumView::report_measurement() {
@@ -209,12 +216,15 @@ void VivariumView::report_measurement() {
     // measure begin and measure end and names the unit that took the frame when the rate falls under the floor.
     if (measurement.cycles_ready) {
         std::string line;
-        resources_.measure_cycle(measurement.cycles, line);
-        note("measure " + text_of(line));
+        if (!resources_.measure_cycle_note(measurement.cycles, "measure ", line)) {
+            note("measure " + text_of(line));
+        }
     }
     // ONE BLOCK, written when the recording is complete: nothing was logged per frame.
     note("measure host_usec frames=" + ::godot::String::num_uint64(measurement.host_usec.size()) + " " +
          series(measurement.host_usec));
+    note("measure tick_usec ticks=" + ::godot::String::num_uint64(measurement.tick_usec.size()) + " " +
+         series(measurement.tick_usec) + " threaded=" + ::godot::String::num_uint64(resources_.threaded() ? 1u : 0u));
     note("measure frame_usec frames=" + ::godot::String::num_uint64(measurement.frame_usec.size()) + " " +
          series(measurement.frame_usec) + " fps=" + ::godot::String::num(fps, GODOT_LOG_DECIMALS) +
          " recorded_s=" + ::godot::String::num(recorded_seconds, GODOT_LOG_DECIMALS));

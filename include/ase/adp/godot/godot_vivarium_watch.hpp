@@ -49,7 +49,9 @@ struct VivariumMeasurement {
     double                warmup_left = 0.0;    // seconds of warm-up still to run
     double                record_left = 0.0;    // seconds of recording still to run
     uint64_t              last_usec = 0;        // Time::get_ticks_usec of the previous frame, 0 = none
-    std::vector<uint32_t> host_usec;            // per recorded frame: advance + snapshots
+    std::vector<uint32_t> host_usec;            // per recorded frame: advance() on the main thread - the handover when the host ticks on its own thread
+    std::vector<uint32_t> tick_usec;            // per host tick finished in the recording: advance + snapshots, on the thread that ran it (P0749)
+    uint64_t              tick_seen = 0;        // GodotHostResourceManager::tick_serial at the last recorded frame
     std::vector<uint32_t> frame_usec;           // per recorded frame: the interval since the previous frame
     std::vector<uint32_t> render_cpu_usec;      // per recorded frame: the viewport's measured render time on the CPU
     std::vector<uint32_t> render_gpu_usec;      // per recorded frame: the viewport's measured render time on the GPU

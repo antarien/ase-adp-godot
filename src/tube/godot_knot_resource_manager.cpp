@@ -215,6 +215,27 @@ void GodotKnotResourceManager::clear_all() {
     passes_ = 0u;
     owed_ = false;
     generation_ += 1u;  // the view drops the tubes of the dropped set
+    floor_ = generation_;
+}
+
+void GodotKnotResourceManager::assign_from(const GodotKnotResourceManager& other) {
+    knots_ = other.knots_;
+    feet_ = other.feet_;
+    scars_ = other.scars_;
+    generation_ = other.generation_;
+    runs_ = other.runs_;
+    passes_ = other.passes_;
+    owed_ = other.owed_;
+}
+
+void GodotKnotResourceManager::take_from(GodotKnotResourceManager& other) {
+    knots_ = std::move(other.knots_);
+    feet_ = std::move(other.feet_);
+    scars_ = std::move(other.scars_);
+    generation_ = floor_ + other.generation_;
+    runs_ = other.runs_;
+    passes_ = other.passes_;
+    owed_ = other.owed_;
 }
 
 }  // namespace ase::adp::godot

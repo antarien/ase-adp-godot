@@ -224,6 +224,108 @@ struct VivariumSurvivalSmokeView {
 };
 
 class GodotKnotResourceManager;  // tube/godot_knot_resource_manager.hpp: the knots and feet of the bark tubes (N0543)
+struct GodotHostWorker;          // godot_host_resource_manager.cpp: the thread of the host and the hand it hands over by
+struct GodotHostHandover;        // godot_host_resource_manager.cpp: one finished tick - the views, the answers, the status
+struct GodotHostRequest;         // godot_host_resource_manager.cpp: one submit or one log line a front queued for the thread
+struct GodotHostMeasureJob;      // godot_host_resource_manager.cpp: one measure begin or cycle a front queued for the thread
+
+/**
+ * What the main thread asks of the host and the host's own thread answers between its ticks (P0749, host clock in the
+ * picture): the host refuses every call from a thread other than its creator's, so while the host ticks on a thread of
+ * its own the main thread never touches it - it reads these answers, which the host's thread reads after every tick
+ * and hands over with the views.
+ */
+struct GodotHostAnswers {
+    bool                  present = false;       // a host stands, running or kept stopped for its log
+    bool                  running = false;       // KernelEmbeddedHost::state() == HostStateRunning
+    uint32_t              system_count = 0;      // KernelEmbeddedHost::system_count
+    uint32_t              unit_count = 0;        // KernelEmbeddedHost::unit_count
+    bool                  ticked_known = false;  // ticked_seconds answered Ok
+    double                ticked_s = 0.0;        // KernelEmbeddedHost::ticked_seconds
+    std::vector<uint64_t> schedule_runs;         // runs of every schedule, index = KernelEmbeddedHost::schedule_name
+    std::vector<uint8_t>  schedule_known;        // 1 where schedule_runs answered Ok for that index
+    std::unordered_map<std::string, bool> ports; // has_port of every port the main thread may ask for, by name
+};
+
+/**
+ * THE HAND-OVER OF A TICK (P0749): the views of the last snapshots, their generation counters and the counters of the
+ * run, as one set the host's thread hands to the main thread. While the host ticks on a thread of its own, the manager
+ * the main thread holds is the FRONT and a second manager of the same class, owned by that thread, is the BACK. The
+ * back boots, ticks and reads the snapshots exactly as a manager always did; after every tick its members are laid
+ * into one of these sets (GodotHostResourceManager::visit_views names each member once, beside this one) and the set
+ * passes to the front by one pointer swap under a short lock; the front then takes it member by member with a move.
+ * The front never calls the host, the back never serves the main thread, and no member is read by one thread while
+ * the other writes it.
+ */
+struct GodotHostViews {
+    std::unordered_map<uint32_t, VivariumPatchView>  patches_;
+    std::unordered_map<uint32_t, uint32_t>           places_;      // place → object id of the last snapshot
+    std::unordered_map<uint32_t, double>             caps_;        // patch object id → cap radius in metres of the cap port, last read (usecase:101362 scale the organ templates)
+    std::unordered_map<uint32_t, double>             grow_shorts_; // patch object id → growing days the stand lacks to CRESCENDO (PLT_GROW_SHRT_D, forecast port, register D2676); a patch without an entry reaches it
+    std::unordered_map<uint32_t, VivariumLodView>    lods_;        // patch object id → graded level of its plant body of the level port, last read (usecase:101657 grade plants by picture height)
+    std::unordered_map<uint32_t, VivariumCnpyView>   cnpys_;       // patch object id → canopy of its raster cell of the canopy port, last read (usecase:100387 view the plant)
+    VivariumClockView                                clock_;
+    VivariumWeatherView                              weather_;     // the weather of the sky, last read (N0449)
+    VivariumArcView                                  arc_;         // the shares of now of the sky arc, read every frame (N0448)
+    VivariumAlmanacView                              almanac_;     // the occurrences of the set the arc's number names (N0448)
+    VivariumEventCodeView                            event_codes_; // the codes the calendar numbers kinds and rings with (N0448)
+    VivariumSapView                                  sap_;         // the birch's tap and bark vessel, last read (N0457)
+    VivariumLooseView                                loose_;       // the soil's looseness raster, last read (N0456)
+    std::vector<VivariumOrganView>                   organs_[GODOT_ORGAN_COUNT];  // index = GODOT_ORGAN_*
+    std::vector<VivariumOrganView>                   no_organs_;  // the answer for an unknown class: always empty
+    std::vector<VivariumInstanceView>                instances_[GODOT_DRAWN_COUNT];  // index = GODOT_ORGAN_* before the root
+    std::vector<VivariumInstanceView>                no_instances_;  // the answer for a class not drawn: always empty
+    uint64_t                                         organ_generation_ = 0;
+    uint64_t                                         organ_runs_ = 0;  // GODOT_ORGAN_SCHEDULE runs at the last organ read
+    uint32_t                                         organ_reads_due_ = 0;  // reads still owed for the last new run
+    std::vector<VivariumTerrainView>                 terrain_;  // the samples of the ground, last read
+    std::vector<VivariumGroundCellView>              ground_cells_;  // the cells of the ground, read with the samples
+    uint64_t                                         terrain_generation_ = 0;
+    uint64_t                                         terrain_runs_ = 0;  // GODOT_TERRAIN_SCHEDULE runs at the last terrain read
+    uint32_t                                         terrain_reads_due_ = 0;  // reads still owed for the last new run
+    std::vector<VivariumStreamView>                  streams_;  // the brooks with water, last read
+    uint64_t                                         stream_generation_ = 0;
+    std::vector<VivariumCurrentView>                 currents_;  // the river cells with flowing water, last read
+    uint64_t                                         current_generation_ = 0;
+    std::vector<VivariumPitView>                     pits_;      // the dug pits with their water, last read
+    uint64_t                                         pit_generation_ = 0;
+    std::vector<VivariumGroundwaterView>             groundwater_;  // the groundwater of every chunk, last read
+    uint64_t                                         groundwater_generation_ = 0;
+    std::vector<VivariumSaltView>                    salt_;      // the salt of every chunk, last read
+    uint64_t                                         salt_generation_ = 0;
+    GodotWaterKindsReader                            water_kinds_;  // the lakes, the sea and the glacier, last read (H.13)
+    std::vector<VivariumTemplateCornerView>          template_corners_;    // the corners of the organ templates, every code
+    std::vector<VivariumTemplateTriangleView>        template_triangles_;  // the triangles of the organ templates, every code
+    uint64_t                                         template_generation_ = 0;
+    VivariumSkyView                                  sky_;      // the sky and the light of the scene, last read
+    uint64_t                                         star_generation_ = 0;  // star sets read since the start, never reset
+    std::vector<VivariumSeedView>                    seeds_;    // the seed bodies, last read
+    std::vector<VivariumRackView>                    racks_;    // the tool rack bodies, last read
+    std::vector<VivariumSurvivalBodyView>            survival_bodies_;  // each figure's body of the survival body port, last read
+    std::vector<VivariumSurvivalRestView>            survival_rests_;   // each figure's rest of the survival rest port, last read
+    std::vector<VivariumSkillView>                   skills_;           // every learning entry of the skill port, last read
+    std::vector<VivariumSkillBarView>                skill_bars_;       // every time slice of the skill bar port, last read
+    std::vector<VivariumSurvivalFoodView>            survival_foods_;   // the spoil of each figure's food of the survival food port, last read
+    std::vector<VivariumSurvivalSmokeView>           survival_smokes_;  // the soot in the air of each figure's cell of the survival smoke port, last read
+    std::vector<VivariumSurvivalFireView>            survival_fires_;   // every fire cell of the fire port, last read
+    std::vector<VivariumCampBodyView>                camp_bodies_;      // every camp part body of ingle.body.v1, last read
+    std::vector<VivariumCampRefuelView>              camp_refuels_;     // every keeper laying wood of ingle.refuel.v1, last read
+    std::vector<VivariumFigureView>                  figures_;  // the figures of the body port, last read
+    VivariumFigureCameraView                         figure_camera_;  // the player camera of the camera port, last read
+    std::vector<VivariumFigureGearView>              figure_gear_;    // the pieces of the gear port, last read
+    VivariumFigureCodeView                           figure_code_;    // the codes of the code port, last read
+    std::vector<VivariumFigureBumpView>              figure_bumps_;   // the bumps of the boundary port, last read
+    std::vector<VivariumFigureStandView>             figure_stands_;  // the stands of the stand port, last read
+    const char*                                      failure_step_ = nullptr;
+    ase::kernel::HostStatus                          failure_status_ = ase::kernel::HostStatusOk;
+    double                                           elapsed_in_s_ = 0.0;
+    double                                           pending_s_ = 0.0;   // filed real seconds of a return not laid yet
+    double                                           return_real_s_ = 0.0;  // real position a long frame filed, 0 while no return is open
+    uint64_t                                         tick_count_ = 0;
+    uint32_t                                         last_steps_ = 0;
+    uint64_t                                         tick_serial_ = 0;   // host ticks run since boot, one per advance that reached the host (P0749)
+    uint64_t                                         tick_usec_ = 0;     // wall time of the last of them: advance + snapshots, on the thread that ran them
+};
 
 /**
  * @brief External resource manager for the embedded ASE host of one Vivarium view (NOT ECS!)
@@ -855,6 +957,26 @@ public:
      */
     [[nodiscard]] ase::kernel::HostStatus schedule_runs(const char* schedule, uint64_t* runs) const;
 
+    /**
+     * THE HOST'S OWN THREAD (P0749, host clock in the picture). true while the host ticks on a thread of its own
+     * (VivariumStartConfig::host_thread, set by boot()): advance() then files the frame's seconds and returns at once
+     * with the views of the last finished tick, and every other call that would reach the host is answered from what
+     * that thread handed over or is queued for it. false in every other case: advance() ticks on the caller's thread.
+     */
+    [[nodiscard]] bool threaded() const;
+    /** Ticks the host has run since boot (one per advance that reached it; on its own thread, per finished tick). */
+    [[nodiscard]] uint64_t tick_serial() const;
+    /** Wall time of the last tick in microseconds: advance + snapshots, measured on the thread that ran them. */
+    [[nodiscard]] uint64_t last_tick_usec() const;
+    /**
+     * The line of the cycle that just ended (godot_cycle_measure.hpp) written to the host's log as `prefix` + line,
+     * and the cursors moved on. Without a thread of its own the line is written now; with one the request is queued
+     * and the host's thread writes it between two ticks, from the cursors it set when measure_begin() was handed over
+     * for this very `measure` - the caller's struct is not touched. true when the line went to the host's log, now or
+     * by its thread; false when no host stands, and `line` then holds the refusal for the caller to print.
+     */
+    bool measure_cycle_note(CycleMeasure& measure, const std::string& prefix, std::string& line);
+
     /** Readable name of a HostStatus for the error panel and the log. */
     [[nodiscard]] static const char* status_name(ase::kernel::HostStatus status);
 
@@ -903,6 +1025,28 @@ private:
     ase::kernel::HostStatus lay_patches();
     ase::kernel::HostStatus lay_ground();
     ase::kernel::HostStatus lay_brooks();
+
+    // THE HOST'S OWN THREAD (P0749). The front manager (worker_ set) never calls the host: it hands the frame's
+    // seconds, its requests and its measure jobs to the back manager (worker_->back), which boots, ticks and reads
+    // on the thread that created the host, and takes the finished views, the bundle, the knots and the answers
+    // from it by a move. The back is a manager that runs as it always did (worker_ null, host_thread false).
+    ase::kernel::HostStatus boot_host();       // the boot of a manager that holds the host itself
+    ase::kernel::HostStatus boot_threaded();   // the boot of a front: starts the thread, waits for its boot
+    ase::kernel::HostStatus advance_span(double elapsed_s, double longest_s);  // the tick of the host's holder, timed
+    ase::kernel::HostStatus tick_host(double elapsed_s, double longest_s);     // the tick itself: advance, real position, snapshots
+    ase::kernel::HostStatus advance_handover(double elapsed_s);                // the frame of a front
+    ase::kernel::HostStatus submit_request(const char* port, const char* operation, const ase::kernel::KernelHostInput* input);
+    [[nodiscard]] bool port_offered(const char* name) const;  // has_port of the host, or its answer handed over
+    void host_main();                          // the thread: boot, then tick between requests until stopped
+    bool serve_hand(GodotHostWorker& hand);    // one turn of the thread: requests, measure jobs, the tick, the hand-over; false once stopped
+    void deliver_requests(std::vector<GodotHostRequest>& requests);                    // the requests a front queued, in order
+    void run_measures(GodotHostWorker& hand, std::vector<GodotHostMeasureJob>& jobs);  // the measure jobs a front queued, in order
+    void stop_host_thread();                   // stop, join and drop the thread of a front
+    void adopt(GodotHostHandover& handover);   // front: take what the thread handed over
+    [[nodiscard]] std::unique_ptr<GodotHostHandover> hand_over(ase::kernel::HostStatus status);  // back: what a finished tick hands over
+    [[nodiscard]] GodotHostAnswers read_answers() const;   // back: what the main thread may ask of the host
+    template <typename Visit>
+    void visit_views(GodotHostViews& views, Visit&& visit);  // every view of this manager beside the same view of `views`
     /** The string load_units takes for one library: its path under library_dir, or its bare name. */
     [[nodiscard]] std::string library_path(const std::string& library) const;
 
@@ -929,9 +1073,9 @@ private:
     VivariumSapView                                  sap_;         // the birch's tap and bark vessel, last read (N0457)
     VivariumLooseView                                loose_;       // the soil's looseness raster, last read (N0456)
     std::vector<VivariumOrganView>                   organs_[GODOT_ORGAN_COUNT];  // index = GODOT_ORGAN_*
-    const std::vector<VivariumOrganView>             no_organs_;  // the answer for an unknown class: always empty
+    std::vector<VivariumOrganView>                   no_organs_;  // the answer for an unknown class: always empty
     std::vector<VivariumInstanceView>                instances_[GODOT_DRAWN_COUNT];  // index = GODOT_ORGAN_* before the root
-    const std::vector<VivariumInstanceView>          no_instances_;  // the answer for a class not drawn: always empty
+    std::vector<VivariumInstanceView>                no_instances_;  // the answer for a class not drawn: always empty
     std::vector<ase::kernel::KernelHostRecord>       organ_records_;  // snapshot buffer of the organ ports
     uint64_t                                         organ_generation_ = 0;
     uint64_t                                         organ_runs_ = 0;  // GODOT_ORGAN_SCHEDULE runs at the last organ read
@@ -982,7 +1126,12 @@ private:
     double                                           return_real_s_ = 0.0;  // real position a long frame filed, 0 while no return is open
     uint64_t                                         tick_count_ = 0;
     uint32_t                                         last_steps_ = 0;
+    uint64_t                                         tick_serial_ = 0;   // host ticks run since boot, one per advance that reached the host (P0749)
+    uint64_t                                         tick_usec_ = 0;     // wall time of the last of them: advance + snapshots, on the thread that ran them
     std::unique_ptr<ase::kernel::KernelEmbeddedHost> host_;
+    std::unique_ptr<GodotHostResourceManager>        back_;     // a front: the manager that boots and ticks the host on the host's thread; lives as long as the front, so every generation counter only grows across boots
+    std::unique_ptr<GodotHostWorker>                 worker_;   // a front with a host: the thread and the hand it hands over by; null on a back, without a thread and between hosts
+    GodotHostAnswers                                 answers_;  // a front: what the thread handed over of the host's own state
 };
 
 }  // namespace ase::adp::godot
