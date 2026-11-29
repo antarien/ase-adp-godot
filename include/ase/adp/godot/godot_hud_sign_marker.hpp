@@ -122,7 +122,9 @@ struct BrookSight {
     ::godot::Vector3 eye;               // where it stood
     std::vector<float> water;           // the stations, x y z each, world metres
     uint32_t water_stations = 0;        // the stations with water seen
-    uint32_t bed_stations = 0;          // the stations of the bed, where the bank hid all the water
+    std::vector<float> bed;             // the stations of the bed the eye sees, x y z each, world metres
+    bool bed_laid = false;              // the bed was read for the stations above
+    uint32_t bed_stations = 0;          // the stations of the bed, read where no seen water lies over the surface
     uint32_t hidden = 0;                // the water points the ground hid
     ::godot::Vector3 point;             // the last of them
     ::godot::Vector3 over;              // the ground that hid it
@@ -165,8 +167,9 @@ public:
     /**
      * Lays the line of `stream`'s water as the camera sees it into `out` through lay_brook (B0285): the stations
      * of build_water_line over `ground`, only the water `land` lets the eye of `anchor` see over the bank,
-     * placed through `anchor` in mockup units. Where the bank hides all of the water, the line is that of the
-     * bed the eye sees (build_bed_line), which is then what the picture shows of the brook. `flank` is the
+     * placed through `anchor` in mockup units. Where the bank hides all of the water, or the water it lets the
+     * eye see lies wholly beside the columns from `left` to `right`, the line is that of the bed the eye sees
+     * (build_bed_line), which is then what the picture shows of the brook. `flank` is the
      * line's account (stations, points seen, the columns, the points), for the caller to tell when it changes.
      * `kept` holds the stations between frames: they are read again only when `revision` (the ground's
      * PlantGroundSurface::revision), the brook or the eye differ from the read it holds (P0692).

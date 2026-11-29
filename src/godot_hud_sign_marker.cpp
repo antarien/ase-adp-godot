@@ -225,9 +225,12 @@ void SignMarker::follow_brook(const VivariumStreamView& stream, const PlantMeshA
         // The bank hid all the water (run 20261113-d2309-tri: 1716 of 1716, the water 0.43 m under the lip, no
         // water colour in the picture): what the eye sees of the brook is its carved bed, and the sign lies on that.
         kept.water_stations = static_cast<uint32_t>(kept.water.size() / 3u);
+        kept.bed.clear();
+        kept.bed_laid = false;
         kept.bed_stations = 0u;
         if (kept.water.empty()) {
-            kept.bed_stations = build_bed_line(stream, ground, eyed ? sees : nullptr, &sight, kept.water);
+            kept.bed_stations = build_bed_line(stream, ground, eyed ? sees : nullptr, &sight, kept.bed);
+            kept.bed_laid = true;
         }
         kept.laid = true;
         kept.ground = revision;
@@ -239,17 +242,49 @@ void SignMarker::follow_brook(const VivariumStreamView& stream, const PlantMeshA
         kept.over = sight.over;
         kept.least = sight.least;
     }
-    const std::vector<float>& water = kept.water;
-    const uint32_t water_stations = kept.water_stations;
-    const uint32_t bed_stations = kept.bed_stations;
+    const auto place = [&anchor](const std::vector<float>& stations, std::vector<::godot::Vector2>& placed) {
+        for (size_t at = 0; at + 2 < stations.size(); at += 3) {
+            ::godot::Vector2 point;  // UiAnchor places in mockup units already
+            if (anchor.place(::godot::Vector3(stations[at], stations[at + 1], stations[at + 2]), point)) {
+                placed.push_back(point);
+            }
+        }
+    };
+    const auto over = [left, right](const ::godot::PackedVector2Array& line) {
+        for (int64_t at = 0; at < line.size(); ++at) {
+            if (line[at].x >= left && line[at].x <= right) {
+                return true;
+            }
+        }
+        return false;
+    };
     std::vector<::godot::Vector2> seen;
-    for (size_t at = 0; at + 2 < water.size(); at += 3) {
-        ::godot::Vector2 point;  // UiAnchor places in mockup units already
-        if (anchor.place(::godot::Vector3(water[at], water[at + 1], water[at + 2]), point)) {
-            seen.push_back(point);
+    place(kept.water, seen);
+    ::godot::PackedVector2Array chosen;
+    lay_brook(seen, left, right, chosen);
+    // THE SEEN WATER CAN LIE WHOLLY BESIDE THE SURFACE (runs rsm_20261129-195506 and rsm_20261129-195910): the bank
+    // hid all but 8 stations at the source end, x 24.7 to 27.75, and the camera placed them at x -459 to -245 of
+    // the columns 0 to 360, so lay_brook kept the whole line beside the picture, brook_place found no pixel and the
+    // mode water named no `debug place part=brook`, where the run of 12:40 the same day, all water hidden, laid the
+    // bed's 33 stations across the view. What the eye sees of the brook over the drawn surface is then its bed, as
+    // where the bank hides all of the water. The bed is read once per read of the water stations, only when needed.
+    if (!over(chosen)) {
+        if (!kept.bed_laid) {
+            kept.bed_stations = build_bed_line(stream, ground, eyed ? sees : nullptr, &sight, kept.bed);
+            kept.bed_laid = true;
+        }
+        std::vector<::godot::Vector2> bed_seen;
+        place(kept.bed, bed_seen);
+        ::godot::PackedVector2Array bed_line;
+        lay_brook(bed_seen, left, right, bed_line);
+        if (kept.water.empty() || over(bed_line)) {
+            chosen = bed_line;
+            seen = bed_seen;
         }
     }
-    lay_brook(seen, left, right, out);
+    out.append_array(chosen);
+    const uint32_t water_stations = kept.water_stations;
+    const uint32_t bed_stations = kept.bed_stations;
     // The flank of the line: the stations with water seen, the points the camera places in mockup units and the
     // columns the line is cut to, so a sign beside the water names which of the three put it there.
     flank = "hud brook line stations=" + std::to_string(water_stations) + " bed=" + std::to_string(bed_stations) +
