@@ -381,7 +381,11 @@ void VivariumView::draw_start_screen(const ::godot::Rect2& visible) {
             if (holding && list_now_ms >= start_hold_.hold_since_ms) {
                 held += list_now_ms - start_hold_.hold_since_ms;
             }
-            const bool reached = holding || held > 0u;
+            // start_hold_step returns the first step in bar order that is not done, so every step before the
+            // holding one is done, held or not; a step behind it that held before (render fell back to the
+            // pipelines) keeps its time
+            const bool done = start_hold_.step < GODOT_HOLD_STEPS && s < start_hold_.step;
+            const bool reached = holding || done || held > 0u;
             ::godot::String line = ::godot::String(start_hold_name(s));
             if (reached) {
                 line += "  " + ::godot::String::num_uint64(held) + " ms";

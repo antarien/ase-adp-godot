@@ -249,6 +249,8 @@ void VivariumView::follow_initialisation() {
     if (start_hold_.step < GODOT_HOLD_STEPS) {
         start_hold_.held_ms[start_hold_.step] += now_ms - start_hold_.hold_since_ms;
     }
+    // the span is booked: no later frame books it again (raise_jump_screen starts a new list)
+    start_hold_.step = GODOT_HOLD_STEPS;
     ::godot::String steps_ms;
     for (uint8_t s = 0u; s < GODOT_HOLD_STEPS; ++s) {
         steps_ms += ::godot::String(" ") + start_hold_name(s) + "_ms=" + ::godot::String::num_uint64(start_hold_.held_ms[s]);

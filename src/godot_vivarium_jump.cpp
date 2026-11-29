@@ -91,6 +91,14 @@ void VivariumView::raise_jump_screen() {
     // would measure the jump, never the clock. ase-time's constants stay; the step of the date entry needs them.
     initialised_ = false;
     start_hold_.render_frames = 0u;
+    // the time list under the bar measures the jump from its first frame on, never the play time before it
+    start_hold_.hold = ::godot::String();
+    start_hold_.hold_word = ::godot::String();
+    start_hold_.hold_since_ms = 0u;
+    start_hold_.step = GODOT_HOLD_STEPS;
+    for (uint64_t& held : start_hold_.held_ms) {
+        held = 0u;
+    }
     hour_length_.last_elapsed_s = -1.0;
     hour_length_.last_day = -1.0;
     hour_length_.last_hour = -1.0;
