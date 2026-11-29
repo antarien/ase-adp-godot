@@ -24,7 +24,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-21
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.01.00001 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -325,6 +325,29 @@ TEST_CASE("EXT_2 rows 11g and 11h: CANSAÇO is bad at both ends, SAÚDE shows on
     CHECK(token(theme, "hud-bridge-survival-health-bad-high", found) == doctest::Approx(full));
     CHECK(alert > 0.0);
     CHECK(alert < full);  // counter-check: an alert at full would paint the whole bar red
+}
+
+TEST_CASE("EXT_2 rule R1 point 3: an alarm opens no flag, it colours the pictogram and lets it pulse") {
+    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const auto text = [&adapter](const char* relative) {
+        return ase::fileio::read_text(ase::fileio::path_join(adapter, relative));
+    };
+    const std::string set = text("src/godot_hud_survival_body_rail.cpp");
+    const std::string draw = text("src/godot_hud_survival_body_rail_draw.cpp");
+    REQUIRE_MESSAGE(!set.empty(), "src/godot_hud_survival_body_rail.cpp");
+    REQUIRE_MESSAGE(!draw.empty(), "src/godot_hud_survival_body_rail_draw.cpp");
+    // the health row alarms under the rail's health alert, and the alarm alone gives it the alert tone
+    CHECK(set.find("health.alert = body.health.value * full < health_alert_;") != std::string::npos);
+    CHECK(set.find("health.tone = health.alert ? alert_ : life_;") != std::string::npos);
+    CHECK(set.find("!ring_.bind(theme, failed)") != std::string::npos);
+    // the pulse is drawn before the closed flag returns, so it stands at rest, and it touches no flag state
+    const std::size_t pulse = draw.find("ring_.pulse(canvas, centre, glyph_size_, tone, glyph_line_, elapsed, still);");
+    const std::size_t rest = draw.find("if (!opened_) {");
+    REQUIRE(pulse != std::string::npos);
+    REQUIRE(rest != std::string::npos);  // positive control: the branch that ends a closed row
+    CHECK(pulse < rest);
+    CHECK(draw.find("if (row.alert) {") < pulse);
+    CHECK(draw.find("opened_ = true", 0) == std::string::npos);  // the alarm never opens the flag
 }
 
 // The colours of CONFORTO, the leader by state (row 9e) and the three zones of its scale (rows 9 and 9b), are pinned in

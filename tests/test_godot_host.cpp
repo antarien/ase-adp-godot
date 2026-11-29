@@ -365,6 +365,17 @@ TEST_CASE("03.6: the cycle line counts the organs on the ports and the time the 
     CHECK(line.find(" time_us ") != std::string::npos);
     CHECK(line.find(" time_us_cycle=0 ") == std::string::npos);
     CHECK(line.find(" pss_kib=") != std::string::npos);
+    // The entity space follows the time: both words stand, born before gone, both before the memory, and
+    // a pair is named only with a change - never with =0.
+    const std::size_t born_at = line.find(" ent_born");
+    const std::size_t gone_at = line.find(" ent_gone");
+    CHECK(born_at != std::string::npos);
+    CHECK(gone_at != std::string::npos);
+    CHECK(born_at > line.find(" time_us_cycle="));
+    CHECK(born_at < gone_at);
+    CHECK(gone_at < line.find(" pss_kib="));
+    CHECK((line.substr(born_at, line.find(" pss_kib=") - born_at) + " ").find("=0 ") == std::string::npos);
+    CHECK(measure.seen_born.size() == measure.units.size() * measure.schedules.size());
     CHECK(measure.cycle == 1u);
     // Every named pair carries the passes that spent its time: <us>/<runs>, and a pair that took time
     // ran at least once - a pair with time and no pass would be a cursor that moved one total only.
@@ -386,6 +397,8 @@ TEST_CASE("03.6: the cycle line counts the organs on the ports and the time the 
     wrong.units.push_back("ase-not-in-the-bundle");
     wrong.seen_us.assign(wrong.units.size() * wrong.schedules.size(), 0u);
     wrong.seen_runs.assign(wrong.units.size() * wrong.schedules.size(), 0u);
+    wrong.seen_born.assign(wrong.units.size() * wrong.schedules.size(), 0u);
+    wrong.seen_gone.assign(wrong.units.size() * wrong.schedules.size(), 0u);
     CHECK(!resources.measure_cycle(wrong, line));
     CHECK(line.find("refused=time:ase-not-in-the-bundle@") != std::string::npos);
 }

@@ -74,6 +74,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_leader_line.hpp>
 #include <ase/adp/godot/godot_hud_ui_motion.hpp>
+#include <ase/adp/godot/godot_hud_ui_ring.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_path.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
@@ -174,6 +175,7 @@ private:
         bool changed = false;                // set() wrote a new number; draw() lights the bar on it
         bool lit = false;                    // the bar has lit once
         bool shown = false;                  // the quantity counts this frame
+        bool alert = false;                  // the row stands in DOMAIN_ALERT: its pictogram pulses, no flag opens (R1 point 3)
     };
 
     /**
@@ -207,6 +209,7 @@ private:
     const UiTheme* theme_ = nullptr;
     UiLeaderLine line_;              // the rail's line, the track and the line width hud_line
     UiMotion fade_;                  // hud_anim_fade: the rows' fade-in
+    UiRing ring_;                    // the pulse of an alerting row's pictogram, hud_anim_pulse (R1 point 3)
     UiTextBlock label_;              // survival.body.label, class t
     Row heat_;                       // VIT temp: MTB_EFFECTIVE_TEMP and MTB_TEMP_STRESS
     Row hunger_;                     // VIT hunger: MTB_HUNGER

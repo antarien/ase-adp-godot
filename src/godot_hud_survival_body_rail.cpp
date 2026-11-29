@@ -75,7 +75,7 @@ bool read_glyph(const UiTheme& theme, const char* name, std::vector<UiSvgOutline
 }  // namespace
 
 bool SurvivalBodyRail::bind(const UiTheme& theme, std::string& failed) {
-    if (!line_.bind(theme, failed) || !fade_.bind(theme, "hud_anim_fade", failed) ||
+    if (!line_.bind(theme, failed) || !fade_.bind(theme, "hud_anim_fade", failed) || !ring_.bind(theme, failed) ||
         !label_.bind_label(theme, failed)) {
         return false;
     }
@@ -302,7 +302,8 @@ bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, bool all, std::string&
     Row& health = health_;
     health.shown = body.health.counts;
     if (health.shown) {
-        health.tone = body.health.value * full < health_alert_ ? alert_ : life_;
+        health.alert = body.health.value * full < health_alert_;
+        health.tone = health.alert ? alert_ : life_;
         set_scale(health, body.health, 1.0);
         if (!set_number(health, hud_percent(body.health.value), failed)) {
             return false;

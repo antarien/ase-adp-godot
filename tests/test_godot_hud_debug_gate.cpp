@@ -129,6 +129,23 @@ TEST_CASE("EXT_2 row 122: the case line of the arrival trail stands only while d
     CHECK(holds(trail, "if (now.debug_on && now.level >= level_case_) {\n        put(row.cased"));
 }
 
+TEST_CASE("EXT_2 row 15 (U.0, F1313): show everything puts a verb into the hand before the reticle draws its op") {
+    const std::string act = tree_text("src/godot_hud_compose_act.cpp");
+    REQUIRE_MESSAGE(!act.empty(), "src/godot_hud_compose_act.cpp");
+    // the tab TUDO turns MODE_ALL on; with no tool in hand the reticle asked hud_verb__op and the frame failed
+    const std::size_t tudo = act.find("} else if (hit.debug.tab == GODOT_HUD_DEBUG_TAB_TUDO) {");
+    const std::size_t take = act.find("for (const VivariumHudThing& carried : now.things) {", tudo);
+    REQUIRE(tudo != std::string::npos);
+    REQUIRE(take != std::string::npos);
+    CHECK(act.find("if (!equip_verb(carried.id, failed)) {", take) != std::string::npos);
+    CHECK(act.find("for (const RackTool& racked : *now.rack.tools) {", take) != std::string::npos);
+    CHECK(act.find("verb_ = racked.verbs.front();", take) != std::string::npos);
+    // the verb comes from a ground tool of hud.items; the tools of hud.tools name none
+    const std::string start = tree_text("../../clients/avt-client-android/config/vivarium_start.json");
+    REQUIRE_MESSAGE(!start.empty(), "clients/avt-client-android/config/vivarium_start.json");
+    CHECK(holds(start, "\"verbs\": [\"furar\"]"));
+}
+
 TEST_CASE("EXT_2 row 272 (R4): the switch reaches every frame, every developer line hangs on it") {
     const std::string compose = tree_text("src/godot_hud_compose.cpp");
     REQUIRE_MESSAGE(!compose.empty(), "src/godot_hud_compose.cpp");

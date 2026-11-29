@@ -107,19 +107,24 @@ bool cycle_measure_begin(CycleMeasure& measure, const ase::kernel::KernelEmbedde
     const std::size_t pairs = measure.units.size() * measure.schedules.size();
     measure.seen_us.assign(pairs, 0u);
     measure.seen_runs.assign(pairs, 0u);
+    measure.seen_born.assign(pairs, 0u);
+    measure.seen_gone.assign(pairs, 0u);
     measure.cycle = 0u;
     for (std::size_t u = 0u; u < measure.units.size(); ++u) {
         for (std::size_t s = 0u; s < measure.schedules.size(); ++s) {
-            uint64_t total = 0u;
-            uint64_t runs = 0u;
-            if (host.unit_time(measure.units[u].c_str(), measure.schedules[s].c_str(), &total, &runs) !=
-                ase::kernel::HostStatusOk) {
+            const std::size_t at = u * measure.schedules.size() + s;
+            const char* unit = measure.units[u].c_str();
+            const char* schedule = measure.schedules[s].c_str();
+            if (host.unit_time(unit, schedule, &measure.seen_us[at], &measure.seen_runs[at]) !=
+                    ase::kernel::HostStatusOk ||
+                host.unit_entities(unit, schedule, &measure.seen_born[at], &measure.seen_gone[at]) !=
+                    ase::kernel::HostStatusOk) {
                 measure.seen_us.assign(pairs, 0u);
                 measure.seen_runs.assign(pairs, 0u);
+                measure.seen_born.assign(pairs, 0u);
+                measure.seen_gone.assign(pairs, 0u);
                 return false;
             }
-            measure.seen_us[u * measure.schedules.size() + s] = total;
-            measure.seen_runs[u * measure.schedules.size() + s] = runs;
         }
     }
     return true;
@@ -173,13 +178,18 @@ bool cycle_measure_line(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& 
     // COMPUTE TIME: the difference of every running total against its cursor. The cursors move
     // only once every read succeeded, so a refused read leaves the next line its whole cycle.
     const std::size_t pairs = measure.units.size() * measure.schedules.size();
-    if (measure.seen_us.size() != pairs || measure.seen_runs.size() != pairs) {
+    if (measure.seen_us.size() != pairs || measure.seen_runs.size() != pairs ||
+        measure.seen_born.size() != pairs || measure.seen_gone.size() != pairs) {
         line += " refused=begin";
         return false;
     }
     std::vector<uint64_t> now(pairs, 0u);
     std::vector<uint64_t> now_runs(pairs, 0u);
+    std::vector<uint64_t> now_born(pairs, 0u);
+    std::vector<uint64_t> now_gone(pairs, 0u);
     std::string times;
+    std::string born;
+    std::string gone;
     uint64_t cycle_us = 0u;
     for (std::size_t u = 0u; u < measure.units.size(); ++u) {
         for (std::size_t s = 0u; s < measure.schedules.size(); ++s) {
@@ -188,6 +198,20 @@ bool cycle_measure_line(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& 
                 ase::kernel::HostStatusOk) {
                 line += " refused=time:" + measure.units[u] + "@" + measure.schedules[s];
                 return false;
+            }
+            if (host.unit_entities(measure.units[u].c_str(), measure.schedules[s].c_str(), &now_born[at],
+                                   &now_gone[at]) != ase::kernel::HostStatusOk) {
+                line += " refused=entities:" + measure.units[u] + "@" + measure.schedules[s];
+                return false;
+            }
+            // ENTITY SPACE: one entry per pair that changed in this cycle, none for the quiet ones.
+            const uint64_t added = now_born[at] >= measure.seen_born[at] ? now_born[at] - measure.seen_born[at] : 0u;
+            const uint64_t removed = now_gone[at] >= measure.seen_gone[at] ? now_gone[at] - measure.seen_gone[at] : 0u;
+            if (added > 0u) {
+                born += " " + measure.units[u] + "@" + measure.schedules[s] + "=" + std::to_string(added);
+            }
+            if (removed > 0u) {
+                gone += " " + measure.units[u] + "@" + measure.schedules[s] + "=" + std::to_string(removed);
             }
             const uint64_t spent = now[at] >= measure.seen_us[at] ? now[at] - measure.seen_us[at] : 0u;
             const uint64_t ran =
@@ -201,8 +225,11 @@ bool cycle_measure_line(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& 
     }
     measure.seen_us = now;
     measure.seen_runs = now_runs;
+    measure.seen_born = now_born;
+    measure.seen_gone = now_gone;
     measure.cycle += 1u;
     line += " time_us" + times + " time_us_cycle=" + std::to_string(cycle_us);
+    line += " ent_born" + born + " ent_gone" + gone;
 
     uint64_t pss_kib = 0u;
     line += " pss_kib=" + (read_pss_kib(pss_kib) ? std::to_string(pss_kib) : std::string("unknown"));

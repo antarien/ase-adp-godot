@@ -54,6 +54,8 @@ struct CycleMeasure {
     std::vector<std::string> organ_ports;  // the port of each word, same order
     std::vector<uint64_t>    seen_us;      // cursor per (unit, schedule): row by unit, units x schedules
     std::vector<uint64_t>    seen_runs;    // cursor of the schedule passes per (unit, schedule), same layout
+    std::vector<uint64_t>    seen_born;    // cursor of the live entities the unit's systems added per (unit, schedule), same layout
+    std::vector<uint64_t>    seen_gone;    // cursor of the live entities the unit's systems removed per (unit, schedule), same layout
     uint64_t                 cycle = 0;    // lines written so far
 };
 
@@ -74,7 +76,9 @@ bool cycle_measure_begin(CycleMeasure& measure, const ase::kernel::KernelEmbedde
  * The line of the cycle that just ended, written into `line`, and the cursors moved on:
  *
  *   cycle=<n> organs <word>=<count>... orders <order>=<count>... nodes <order>=<count>...
- *   time_us <unit>@<schedule>=<us>/<runs>... time_us_cycle=<us> pss_kib=<kib|unknown>
+ *   time_us <unit>@<schedule>=<us>/<runs>... time_us_cycle=<us>
+ *   ent_born <unit>@<schedule>=<n>... ent_gone <unit>@<schedule>=<n>... pss_kib=<kib|unknown>
+ *   entities alive=<n> slots=<n> ceiling=<n> storages <type>=<n>...
  *
  * nodes counts the internodes per branching order: the organ records that carry the bark value
  * (GODOT_KEY_BARK), which only a segment record carries. The height of the shoot and its diameter at
@@ -84,6 +88,10 @@ bool cycle_measure_begin(CycleMeasure& measure, const ase::kernel::KernelEmbedde
  * <runs> is how many passes of the schedule ran the unit in this cycle, so <us> over <runs> is the cost
  * of one pass: a schedule of 1 Hz that spent 70000 us in two passes stalls a frame, one of 30 Hz that
  * spent the same in thirty does not.
+ * ent_born and ent_gone name the (unit, schedule) pairs whose systems left more, or fewer, live entities
+ * than they found in this cycle (KernelEmbeddedHost::unit_entities), one entry per pair that changed:
+ * the producer that fills the 20-bit entity space stands there by name (PLAN_ASE_VIVARIUM_PHASE_12_PERF,
+ * P1); entities alive= is the live count itself, once per line.
  * Answers false when the host refused a snapshot or a time read - the line then ends with
  * "refused=<what>" and the cursors stand where they stood.
  */

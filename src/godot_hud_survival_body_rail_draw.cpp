@@ -148,6 +148,12 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
         const ::godot::Vector2 centre(static_cast<float>(x_), static_cast<float>(y));
         stroke_glyph(canvas, frame, row.stem, centre, glyph_size_, tone, stem_line_, row.joined);
         stroke_glyph(canvas, frame, row.glyph, centre, glyph_size_, tone, glyph_line_, row.joined);
+        // AN ALARM OPENS NO FLAG (EXT_2 Anhang A R1 point 3): it colours the pictogram in the alert tone and lets it
+        // pulse, a ring of the glyph's own size and line on hud_anim_pulse, as an alerting sign pulses on SINAIS
+        if (row.alert) {
+            canvas.draw_set_transform_matrix(frame);
+            ring_.pulse(canvas, centre, glyph_size_, tone, glyph_line_, elapsed, still);
+        }
         // AT REST ONLY THE PICTOGRAM (EXT_2 Anhang A R1 point 1): no value text and no horizontal bar while the
         // rail's flag is closed; the glyph keeps its tone, so an alarm still colours it (R1 point 3)
         if (!opened_) {

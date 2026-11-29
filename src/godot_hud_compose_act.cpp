@@ -117,6 +117,32 @@ bool VivariumHud::act(const VivariumHudHit& hit, const ::godot::Vector2& point, 
             // EXT_2 U.0: the tab TUDO turns "show everything" on and off; the drawer folds, so it hides nothing below
             set_mode(mode_ == MODE_ALL ? std::string(GODOT_HUD_MODE_REST) : std::string(MODE_ALL));
             drawer_open_ = false;
+            // F1313: "show everything" lays the terrain reticle, which draws the op of the verb in hand; with no tool
+            // equipped verb_ stood empty and the frame failed on hud_verb__op. The tools of hud.tools (regador,
+            // podao, plantador, trado, cavilha) name no verb, only the ground tools of hud.items do
+            // (data/probes/hud_tools_verbs_probe.py: 0 of them bring one), so the hand takes, through the same
+            // equip_verb as useTool, the first ground tool the figure carries (flora.carry.v1) or the tool place
+            // holds (the rack), until one brings a verb.
+            for (const VivariumHudThing& carried : now.things) {
+                if (mode_ != MODE_ALL || !verb_.empty()) {
+                    break;
+                }
+                if (!equip_verb(carried.id, failed)) {
+                    return false;
+                }
+            }
+            if (mode_ == MODE_ALL && verb_.empty() && now.rack.tools != nullptr) {
+                for (const RackTool& racked : *now.rack.tools) {
+                    if (!racked.verbs.empty()) {
+                        verb_ = racked.verbs.front();
+                        break;
+                    }
+                }
+            }
+            if (mode_ == MODE_ALL && verb_.empty()) {
+                failed = "show everything: no carried or racked tool brings a ground verb for the reticle";
+                return false;
+            }
         } else if (hit.debug.tab != GODOT_HUD_DEBUG_NONE) {
             debug_tab_ = hit.debug.tab;
         } else if (hit.debug.view != GODOT_HUD_DEBUG_NONE) {
