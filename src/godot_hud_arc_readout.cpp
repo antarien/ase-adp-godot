@@ -55,6 +55,7 @@ bool ArcReadout::bind(const UiTheme& theme, const ArcSign& sign, std::string& fa
              {"hud_arc_next_decimals", &decimals_},
              {"hud_arc_fan_gap", &fan_gap_},
              {"hud_arc_fan_drop", &fan_drop_},
+             {"hud_arc_fan_run", &fan_run_},
              {"hud_arc_fan_column", &fan_column_},
              {"hud_arc_fan_word_gap", &fan_word_gap_},
              {"hud_arc_fan_line", &fan_line_},
@@ -268,21 +269,24 @@ double ArcReadout::fan_opacity(const SkyArcFrame& now) const {
 }
 
 void ArcReadout::draw_fan(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArcFrame& now, double opacity) {
-    // The leftmost arm runs deepest; the level runs end in one column right of the date and of every knee.
+    // The leftmost arm runs deepest; each step runs fan_run_ to the right and fan_drop_ down, steeper than 45 degrees,
+    // and the level runs end in one column right of the rightmost knee (EXT_2 row 3a, 29.11.: clear of the ACD word)
     const double top = date_y_ + fan_gap_;
-    double column = x_ + date_w_;
+    double column = fan_mid_[0] + static_cast<double>(GODOT_ARC_FAN_ARMS) * fan_run_;
     for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
-        const double depth = static_cast<double>(GODOT_ARC_FAN_ARMS - arm) * fan_drop_;
-        column = ase::math::max(column, fan_mid_[arm] + depth);
+        const double steps = static_cast<double>(GODOT_ARC_FAN_ARMS - arm);
+        column = ase::math::max(column, fan_mid_[arm] + steps * fan_run_);
     }
     column += fan_column_;
     ::godot::Color line = soft_;
     line.a = static_cast<float>(line.a * opacity);
     canvas.draw_set_transform_matrix(frame);
     for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
-        const double depth = static_cast<double>(GODOT_ARC_FAN_ARMS - arm) * fan_drop_;
+        const double steps = static_cast<double>(GODOT_ARC_FAN_ARMS - arm);
+        const double depth = steps * fan_drop_;
         const ::godot::Vector2 start(static_cast<float>(fan_mid_[arm]), static_cast<float>(top));
-        const ::godot::Vector2 knee(static_cast<float>(fan_mid_[arm] + depth), static_cast<float>(top + depth));
+        const ::godot::Vector2 knee(static_cast<float>(fan_mid_[arm] + steps * fan_run_),
+                                    static_cast<float>(top + depth));
         const ::godot::Vector2 end(static_cast<float>(column), static_cast<float>(top + depth));
         canvas.draw_line(start, knee, line, static_cast<float>(fan_line_), true);
         canvas.draw_line(knee, end, line, static_cast<float>(fan_line_), true);

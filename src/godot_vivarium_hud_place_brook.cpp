@@ -15,16 +15,23 @@
  *              set's count names place lines only, and the acceptance takes exactly that many), but part of the
  *              set's change, so it is written once on its change.
  *
+ *              THE SHARE IS THE FIRST CANDIDATE, NOT THE ONLY ONE. Where the near bank hides the water, the drawn
+ *              line is a chord over the hidden stretch, and the point its middle carries back to can lie beside
+ *              the window: run rsm_20261129-110448 placed the brook at x=-744 with no width, pick 26.25,22.25,
+ *              and the tap of the pour landed nowhere (register B1048). So the stations of the bed at steps of its
+ *              half width follow the share, the one nearest the middle of the line first, and only a station whose
+ *              water face lies within the drawn span of the line is searched.
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_067
  * @category    ecs/module
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
- * @register    carrier N0448
+ * @register    carrier N0448, B1048
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.39.00039 [init]
+ * @modified    2026-11-29
+ * @version     00.02.23.00123 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -80,33 +87,29 @@ bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::
     // line to the ground half_m behind it (the drawn width of the brook), each pixel resolved as a tap is
     // (the nearest projected sample within pick_px, a later one winning a tie), and it is the middle of
     // the longest run of pixels that land within half_m of the line, the pixel with the widest margin
-    // either way. One pass projects every sample once and keeps the nearest per pixel; `run=` names the
-    // margin, and a column without a landing pixel names itself in the set (`brook none`).
+    // either way. `run=` names the margin, and a column without a landing pixel names itself in the set
+    // (`brook none`).
     const float run_x = static_cast<float>(stream.end_x - stream.x);
     const float run_z = static_cast<float>(stream.end_z - stream.z);
     const float span = run_x * run_x + run_z * run_z;
-    const double across = span > 0.0f ? stream.half_m / static_cast<double>(ase::math::sqrt(span)) : 0.0;
-    ::godot::Vector2 face;
-    ::godot::Vector2 before;
-    ::godot::Vector2 behind;
-    if (!(span > 0.0f && ground.surface(anchor, at_x, at_z, stream.depth_m, face) &&
-          ground.surface(anchor, at_x - run_z * across, at_z + run_x * across, 0.0, before) &&
-          ground.surface(anchor, at_x + run_z * across, at_z - run_x * across, 0.0, behind))) {
+    if (!(span > 0.0f) || !(stream.half_m > 0.0)) {
         return false;
     }
-    const ::godot::Vector2 seen_face = frame.xform(face);
-    const float seen_before = frame.xform(before).y;
-    const float seen_behind = frame.xform(behind).y;
-    const float column_x = ase::math::floor(seen_face.x + GODOT_HALF);
-    const float top = ase::math::floor(ase::math::min(seen_face.y, ase::math::min(seen_before, seen_behind)));
-    const float foot = ase::math::ceil(ase::math::max(seen_face.y, ase::math::max(seen_before, seen_behind)));
-    const size_t count = static_cast<size_t>(foot - top) + 1;
-    std::vector<float> best_px(count, -1.0f);
-    std::vector<float> best_x(count, 0.0f);
-    std::vector<float> best_z(count, 0.0f);
+    const float length = ase::math::sqrt(span);
+    const double across = stream.half_m / static_cast<double>(length);
+
     // Each sample through the camera of this frame that UiAnchor::follow read once (P0694), back onto the
     // canvas through the HUD's frame: the same pixel Camera3D::unproject_position gives, without two calls
-    // across the extension boundary per sample.
+    // across the extension boundary per sample. Every candidate column reads these projections; none projects
+    // a sample again.
+    std::vector<float> canvas_x;
+    std::vector<float> canvas_y;
+    std::vector<float> sample_x;
+    std::vector<float> sample_z;
+    canvas_x.reserve(terrain.size());
+    canvas_y.reserve(terrain.size());
+    sample_x.reserve(terrain.size());
+    sample_z.reserve(terrain.size());
     for (const VivariumTerrainView& sample : terrain) {
         const ::godot::Vector3 place(static_cast<float>(sample.x), static_cast<float>(sample.height),
                                      static_cast<float>(sample.z));
@@ -115,55 +118,140 @@ bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::
             continue;
         }
         const ::godot::Vector2 on_canvas = frame.xform(framed);
-        if (ase::math::abs(on_canvas.x - column_x) > pick_px) {
-            continue;
+        canvas_x.push_back(on_canvas.x);
+        canvas_y.push_back(on_canvas.y);
+        sample_x.push_back(static_cast<float>(sample.x));
+        sample_z.push_back(static_cast<float>(sample.z));
+    }
+
+    // The drawn span of the line in mockup units: follow_brook cuts the line to the columns of the drawn surface,
+    // so its least and greatest x bound what the window shows of the brook.
+    float span_left = line[0].x;
+    float span_right = line[0].x;
+    for (int64_t at = 1; at < line.size(); ++at) {
+        span_left = ase::math::min(span_left, line[at].x);
+        span_right = ase::math::max(span_right, line[at].x);
+    }
+
+    // The candidates: the point the share carried back first, then every station of the bed at steps of its half
+    // width, from the head to the tail.
+    const auto stations = static_cast<size_t>(ase::math::ceil(length / static_cast<float>(stream.half_m)));
+    std::vector<double> candidate_x;
+    std::vector<double> candidate_z;
+    candidate_x.reserve(stations + 2);
+    candidate_z.reserve(stations + 2);
+    candidate_x.push_back(at_x);
+    candidate_z.push_back(at_z);
+    for (size_t station = 0; station <= stations; ++station) {
+        const double along = static_cast<double>(station) / static_cast<double>(stations);
+        candidate_x.push_back(stream.x + (stream.end_x - stream.x) * along);
+        candidate_z.push_back(stream.z + (stream.end_z - stream.z) * along);
+    }
+    // The face of each candidate in mockup units and its distance to the middle of the line; a candidate whose face
+    // is not placed or lies beside the drawn span is never searched (distance below zero).
+    std::vector<float> distance(candidate_x.size(), -1.0f);
+    for (size_t candidate = 0; candidate < candidate_x.size(); ++candidate) {
+        ::godot::Vector2 face;
+        if (ground.surface(anchor, candidate_x[candidate], candidate_z[candidate], stream.depth_m, face) &&
+            face.x >= span_left && face.x <= span_right) {
+            distance[candidate] = candidate == 0 ? 0.0f : ase::math::abs(face.x - middle.x);
         }
-        for (size_t k = 0; k < count; ++k) {
-            const float px = on_canvas.distance_to(::godot::Vector2(column_x, top + static_cast<float>(k)));
-            if (px <= pick_px && (best_px[k] < 0.0f || px <= best_px[k])) {
-                best_px[k] = px;
-                best_x[k] = static_cast<float>(sample.x);
-                best_z[k] = static_cast<float>(sample.z);
+    }
+
+    std::vector<bool> tried(candidate_x.size(), false);
+    for (size_t round = 0; round < candidate_x.size(); ++round) {
+        // the nearest candidate not yet tried; the share keeps distance 0 and goes first
+        size_t chosen = candidate_x.size();
+        for (size_t candidate = 0; candidate < candidate_x.size(); ++candidate) {
+            if (!tried[candidate] && !(distance[candidate] < 0.0f) &&
+                (chosen == candidate_x.size() || distance[candidate] < distance[chosen])) {
+                chosen = candidate;
             }
         }
-    }
-    size_t run_from = 0;
-    size_t run_length = 0;
-    size_t open_from = 0;
-    size_t open_length = 0;
-    for (size_t k = 0; k < count; ++k) {
-        bool lands = false;
-        if (!(best_px[k] < 0.0f)) {
-            const float along = ase::math::min(
-                1.0f, ase::math::max(0.0f, ((best_x[k] - static_cast<float>(stream.x)) * run_x +
-                                            (best_z[k] - static_cast<float>(stream.z)) * run_z) / span));
-            const float off_x = best_x[k] - (static_cast<float>(stream.x) + run_x * along);
-            const float off_z = best_z[k] - (static_cast<float>(stream.z) + run_z * along);
-            lands = static_cast<double>(ase::math::sqrt(off_x * off_x + off_z * off_z)) <= stream.half_m;
+        if (chosen == candidate_x.size()) {
+            break;
         }
-        open_from = lands && open_length == 0 ? k : open_from;
-        open_length = lands ? open_length + 1 : 0;
-        if (open_length > run_length) {
-            run_from = open_from;
-            run_length = open_length;
+        tried[chosen] = true;
+        const double point_x = candidate_x[chosen];
+        const double point_z = candidate_z[chosen];
+        ::godot::Vector2 face;
+        ::godot::Vector2 before;
+        ::godot::Vector2 behind;
+        if (!(ground.surface(anchor, point_x, point_z, stream.depth_m, face) &&
+              ground.surface(anchor, point_x - run_z * across, point_z + run_x * across, 0.0, before) &&
+              ground.surface(anchor, point_x + run_z * across, point_z - run_x * across, 0.0, behind))) {
+            continue;
         }
+        const ::godot::Vector2 seen_face = frame.xform(face);
+        const float seen_before = frame.xform(before).y;
+        const float seen_behind = frame.xform(behind).y;
+        const float column_x = ase::math::floor(seen_face.x + GODOT_HALF);
+        const float top = ase::math::floor(ase::math::min(seen_face.y, ase::math::min(seen_before, seen_behind)));
+        const float foot = ase::math::ceil(ase::math::max(seen_face.y, ase::math::max(seen_before, seen_behind)));
+        const size_t count = static_cast<size_t>(foot - top) + 1;
+        std::vector<float> best_px(count, -1.0f);
+        std::vector<float> best_x(count, 0.0f);
+        std::vector<float> best_z(count, 0.0f);
+        for (size_t sample = 0; sample < canvas_x.size(); ++sample) {
+            if (ase::math::abs(canvas_x[sample] - column_x) > pick_px) {
+                continue;
+            }
+            const ::godot::Vector2 on_canvas(canvas_x[sample], canvas_y[sample]);
+            for (size_t k = 0; k < count; ++k) {
+                const float px = on_canvas.distance_to(::godot::Vector2(column_x, top + static_cast<float>(k)));
+                if (px <= pick_px && (best_px[k] < 0.0f || px <= best_px[k])) {
+                    best_px[k] = px;
+                    best_x[k] = sample_x[sample];
+                    best_z[k] = sample_z[sample];
+                }
+            }
+        }
+        size_t run_from = 0;
+        size_t run_length = 0;
+        size_t open_from = 0;
+        size_t open_length = 0;
+        for (size_t k = 0; k < count; ++k) {
+            bool lands = false;
+            if (!(best_px[k] < 0.0f)) {
+                const float along = ase::math::min(
+                    1.0f, ase::math::max(0.0f, ((best_x[k] - static_cast<float>(stream.x)) * run_x +
+                                                (best_z[k] - static_cast<float>(stream.z)) * run_z) / span));
+                const float off_x = best_x[k] - (static_cast<float>(stream.x) + run_x * along);
+                const float off_z = best_z[k] - (static_cast<float>(stream.z) + run_z * along);
+                lands = static_cast<double>(ase::math::sqrt(off_x * off_x + off_z * off_z)) <= stream.half_m;
+            }
+            open_from = lands && open_length == 0 ? k : open_from;
+            open_length = lands ? open_length + 1 : 0;
+            if (open_length > run_length) {
+                run_from = open_from;
+                run_length = open_length;
+            }
+        }
+        if (run_length == 0) {
+            unplaced = "debug brook none column x=" + std::to_string(static_cast<int64_t>(column_x)) +
+                       " y=" + std::to_string(static_cast<int64_t>(top)) + ".." +
+                       std::to_string(static_cast<int64_t>(foot)) + " lands no pixel within half=" +
+                       std::to_string(stream.half_m) + " of the brook";
+            continue;
+        }
+        const size_t middle_k = run_from + run_length / 2;
+        // place_line cuts toward zero, so the rect stands half a pixel inside the tapped one and the round trip
+        // through the frame's inverse cannot fall to the pixel before it.
+        const ::godot::Vector2 pixel(column_x + GODOT_HALF, top + static_cast<float>(middle_k) + GODOT_HALF);
+        tap = ::godot::Rect2(frame.affine_inverse().xform(pixel), ::godot::Vector2());
+        unplaced.clear();
+        detail = " pick=" + std::to_string(best_x[middle_k]) + "," + std::to_string(best_z[middle_k]) +
+                 " run=" + std::to_string(run_length) + "/" + std::to_string(count) +
+                 " half=" + std::to_string(stream.half_m) + " candidate=" + std::to_string(chosen) + "/" +
+                 std::to_string(candidate_x.size());
+        return true;
     }
-    if (run_length == 0) {
-        unplaced = "debug brook none column x=" + std::to_string(static_cast<int64_t>(column_x)) +
-                   " y=" + std::to_string(static_cast<int64_t>(top)) + ".." +
-                   std::to_string(static_cast<int64_t>(foot)) + " lands no pixel within half=" +
-                   std::to_string(stream.half_m) + " of the brook";
-        return false;
+    if (unplaced.empty()) {
+        unplaced = "debug brook none: no station of the bed shows its face within the drawn span x=" +
+                   std::to_string(static_cast<int64_t>(span_left)) + ".." +
+                   std::to_string(static_cast<int64_t>(span_right));
     }
-    const size_t middle_k = run_from + run_length / 2;
-    // place_line cuts toward zero, so the rect stands half a pixel inside the tapped one and the round trip through
-    // the frame's inverse cannot fall to the pixel before it.
-    const ::godot::Vector2 pixel(column_x + GODOT_HALF, top + static_cast<float>(middle_k) + GODOT_HALF);
-    tap = ::godot::Rect2(frame.affine_inverse().xform(pixel), ::godot::Vector2());
-    detail = " pick=" + std::to_string(best_x[middle_k]) + "," + std::to_string(best_z[middle_k]) +
-             " run=" + std::to_string(run_length) + "/" + std::to_string(count) +
-             " half=" + std::to_string(stream.half_m);
-    return true;
+    return false;
 }
 
 }  // namespace ase::adp::godot

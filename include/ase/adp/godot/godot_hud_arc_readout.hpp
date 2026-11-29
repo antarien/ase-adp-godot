@@ -22,9 +22,10 @@
  *              THE MINI FAN (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 row 3a) names four numbers of the date: VEC under
  *              VECTUM, LUN under LUNBREX, TUM under TUMBRAE and HOR under HORAX (texts.hud.arc.fan.*), the parts the
  *              frame's year, month, month_day and hour carry from ase-calendar's date record. Each arm starts
- *              hud_arc_fan_gap under the middle of its number, runs down to the right at 45 degrees, the leftmost
- *              deepest and each one hud_arc_fan_drop deeper than the arm right of it, so no arm crosses another;
- *              then level to a common end hud_arc_fan_column right of the date and of the deepest knee, where its
+ *              hud_arc_fan_gap under the middle of its number and runs down to the right, the leftmost deepest: each
+ *              step hud_arc_fan_drop deeper and hud_arc_fan_run further right than the arm right of it, steeper than
+ *              45 degrees so the knees stay under the date, and no arm crosses another; then level to a common end
+ *              hud_arc_fan_column right of the rightmost knee, clear of the ACD word of the lower skill ring, where its
  *              word stands hud_arc_fan_word_gap after it, in the class t and the size of the next line (row 3b, the
  *              smallest face). Lines in OVERLAY_INK_SOFT at hud_arc_fan_line, words in OVERLAY_INK. The fan lights up
  *              when a number of the date changes and while a finger stands over the date, stays lit hud_arc_fan_hold
@@ -113,6 +114,7 @@ private:
     ::godot::Color soft_;       // OVERLAY_INK_SOFT: the arms of the fan
     double fan_gap_ = 0.0;      // hud_arc_fan_gap
     double fan_drop_ = 0.0;     // hud_arc_fan_drop
+    double fan_run_ = 0.0;      // hud_arc_fan_run
     double fan_column_ = 0.0;   // hud_arc_fan_column
     double fan_word_gap_ = 0.0; // hud_arc_fan_word_gap
     double fan_line_ = 0.0;     // hud_arc_fan_line
