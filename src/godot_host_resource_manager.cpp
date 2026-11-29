@@ -1791,6 +1791,15 @@ double read_value(KernelEmbeddedHost& host, const VivariumStartConfig& config, c
     return record == nullptr ? std::nan("") : record_value(*record, key.c_str());
 }
 
+/** The port a records count reads: the clock, the soil, an organ port by its word, else the patch port. */
+const std::string& record_port(const VivariumStartConfig& config, const std::string& record) {
+    const uint32_t organ_class = organ_class_of(record);
+    return record == GODOT_SELFTEST_RECORD_CLOCK ? config.clock_port
+           : record == GODOT_SELFTEST_RECORD_SOIL ? config.soil_port
+           : organ_class < GODOT_ORGAN_COUNT      ? config.organ_ports[organ_class]
+                                                  : config.patch_port;
+}
+
 /** The object id of the patch on `place`; GODOT_NO_OBJECT when the snapshot carries none. */
 uint32_t object_at(KernelEmbeddedHost& host, const VivariumStartConfig& config, int64_t place,
                    VivariumSelfTestState& state) {
@@ -2123,7 +2132,16 @@ bool run_action(KernelEmbeddedHost& host, const toml::table& action, const Vivar
 
     if (const toml::table* keep = action[GODOT_SELFTEST_KEY_REMEMBER].as_table()) {
         const std::string as = (*keep)[GODOT_SELFTEST_KEY_AS].value_or(std::string());
-        const double value = read_value(host, config, *keep, state);
+        // remember = { as, records = "<record>" } keeps the NUMBER of records on that port, so a later
+        // records check compares with what stood before instead of with a count fixed in the table:
+        // the plants a chunk sows join the patch port while the run goes on (FloraHubChnkPlntSyncSystem)
+        const std::string counted = (*keep)[GODOT_SELFTEST_KEY_RECORDS].value_or(std::string());
+        uint32_t counted_n = 0u;
+        const bool count_ok =
+            !counted.empty() &&
+            snapshot_all(host, record_port(config, counted), state.records, counted_n) == ase::kernel::HostStatusOk;
+        const double value = counted.empty() ? read_value(host, config, *keep, state)
+                                             : (count_ok ? static_cast<double>(counted_n) : std::nan(""));
         if (as.empty() || !std::isfinite(value)) {
             report_broken(label, GODOT_SELFTEST_KEY_REMEMBER, "needs `as` and a value the snapshot carries", result,
                           report);
@@ -2253,19 +2271,21 @@ bool run_action(KernelEmbeddedHost& host, const toml::table& action, const Vivar
         // With max_frames the comparison is awaited frame by frame - the organs of a sprout reach
         // their port a few frames after the stage that lets it sprout.
         const std::string record = (*count)[GODOT_SELFTEST_KEY_RECORD].value_or(std::string());
-        const int64_t expected = (*count)[GODOT_SELFTEST_KEY_COUNT].value_or(int64_t{-1});
+        const int64_t counted = (*count)[GODOT_SELFTEST_KEY_COUNT].value_or(int64_t{-1});
         const std::string op = (*count)[GODOT_SELFTEST_KEY_OP].value_or(std::string(GODOT_SELFTEST_OP_EQ));
         const int64_t bound = (*count)[GODOT_SELFTEST_KEY_MAX_FRAMES].value_or(int64_t{0});
-        const uint32_t organ_class = organ_class_of(record);
-        const std::string& port = record == GODOT_SELFTEST_RECORD_CLOCK   ? config.clock_port
-                                  : record == GODOT_SELFTEST_RECORD_SOIL   ? config.soil_port
-                                  : organ_class < GODOT_ORGAN_COUNT        ? config.organ_ports[organ_class]
-                                                                           : config.patch_port;
+        // `plus` adds a count kept by remember = { as, records } to count
+        const std::string plus = (*count)[GODOT_SELFTEST_KEY_PLUS].value_or(std::string());
+        const auto kept = plus.empty() ? state.remembered.end() : state.remembered.find(plus);
+        const bool plus_ok = plus.empty() || kept != state.remembered.end();
+        const int64_t expected =
+            counted + (plus.empty() || !plus_ok ? int64_t{0} : static_cast<int64_t>(kept->second));
+        const std::string& port = record_port(config, record);
         bool known = true;
         (void)holds(0.0, op, 0.0, 0.0, known);
-        if (expected < 0 || !known || bound < 0) {
-            report_broken(label, GODOT_SELFTEST_KEY_RECORDS, "records needs a count, a known op and no negative bound",
-                          result, report);
+        if (counted < 0 || !plus_ok || !known || bound < 0) {
+            report_broken(label, GODOT_SELFTEST_KEY_RECORDS,
+                          "records needs a count, a remembered plus, a known op and no negative bound", result, report);
             return false;
         }
         uint32_t written = 0u;
