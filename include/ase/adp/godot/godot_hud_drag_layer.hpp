@@ -165,6 +165,10 @@ public:
     /** Draws the ghost and the verdict while moved; false with the reason in `failed`. */
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, std::string& failed);
 
+    /** Appends the boxes of the ghost, its shadow and the verdict as last drawn, a context part a world sign never
+     *  covers. */
+    void places(std::vector<::godot::Rect2>& out) const;
+
     /**
      * Lets the thing go: tap, send, refusal or hold in `out`, the toast posted at `clock`; false with the
      * reason in `failed`. The layer is empty afterwards.
@@ -232,6 +236,7 @@ private:
     double ghost_k_ = 0.0;        // the ghost's scale as last aimed
     DragTarget target_;           // d.tg
     FitCheckFrame verdict_;       // the verdict for d.tg
+    std::vector<::godot::Rect2> drawn_;  // the boxes of ghost, shadow and verdict as last drawn
 };
 
 }  // namespace ase::adp::godot

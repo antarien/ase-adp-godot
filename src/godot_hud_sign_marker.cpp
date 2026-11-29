@@ -273,9 +273,20 @@ bool SignMarker::place(const Sign& sign, const SignMarkerFrame& now, ::godot::Ve
         out = ::godot::Vector2(static_cast<float>(sign.x), static_cast<float>(sign.y));
         return true;
     }
+    // EVERY SIGN ANCHORED IN THE WORLD STANDS ONLY ON A FREE AREA (EXT_2, context things only on free area): a marker
+    // whose tap square meets a static or context part of the HUD (SignMarkerFrame::taken) stands nowhere this frame.
+    const float reach = static_cast<float>(hit_radius_);
+    const auto clear_of_hud = [&](const ::godot::Vector2& centre) {
+        const ::godot::Rect2 square(centre - ::godot::Vector2(reach, reach), ::godot::Vector2(reach * 2.0f, reach * 2.0f));
+        for (const ::godot::Rect2& part : now.taken) {
+            if (part.intersects(square)) {
+                return false;
+            }
+        }
+        return true;
+    };
     // EXT_2 WEATHER SIGNS (Jan 27.11. 19:51): SE02 beside the sun, SE30 at the twinkling stars, SE24 at the fog
-    // swath, each the offset (x, y) from the place the view projected this frame. They appear only on a free area:
-    // a marker whose tap square meets a static part of the HUD (SignMarkerFrame::taken) stands nowhere this frame.
+    // swath, each the offset (x, y) from the place the view projected this frame.
     const bool sun = sign.at == GODOT_HUD_SIGN_AT_SUN;
     const bool stars = sign.at == GODOT_HUD_SIGN_AT_STARS;
     if (sun || stars || sign.at == GODOT_HUD_SIGN_AT_FOG) {
@@ -285,14 +296,7 @@ bool SignMarker::place(const Sign& sign, const SignMarkerFrame& now, ::godot::Ve
         }
         const ::godot::Vector2 base = sun ? now.sun : (stars ? now.stars : now.fog);
         out = base + ::godot::Vector2(static_cast<float>(sign.x), static_cast<float>(sign.y));
-        const float reach = static_cast<float>(hit_radius_);
-        const ::godot::Rect2 square(out - ::godot::Vector2(reach, reach), ::godot::Vector2(reach * 2.0f, reach * 2.0f));
-        for (const ::godot::Rect2& part : now.taken) {
-            if (part.intersects(square)) {
-                return false;
-            }
-        }
-        return true;
+        return clear_of_hud(out);
     }
     if (sign.at == GODOT_HUD_SIGN_AT_BROOK) {
         // The share x along the brook's line, whose points stand at equal steps of the share.
@@ -307,20 +311,20 @@ bool SignMarker::place(const Sign& sign, const SignMarkerFrame& now, ::godot::Ve
         const ::godot::Vector2 from = now.brook[index];
         const ::godot::Vector2 to = now.brook[index + 1];
         out = from + (to - from) * static_cast<float>(rest) + ::godot::Vector2(0.0f, static_cast<float>(sign.y));
-        return true;
+        return clear_of_hud(out);
     }
     if (!now.trunk_placed) {
         return false;
     }
     if (sign.at == GODOT_HUD_SIGN_AT_TRUNK) {
         out = now.trunk + ::godot::Vector2(static_cast<float>(sign.x), static_cast<float>(sign.y));
-        return true;
+        return clear_of_hud(out);
     }
     // crownPt(x, y): H = max(treeH(), hud_sign_crown_min_h), (TX + x * H * spread, TY() - H * y).
     const double high = now.height > crown_min_h_ ? now.height : crown_min_h_;
     out = now.trunk + ::godot::Vector2(static_cast<float>(sign.x * high * crown_spread_),
                                        static_cast<float>(-high * sign.y));
-    return true;
+    return clear_of_hud(out);
 }
 
 void SignMarker::draw_marker(UiPen& canvas, const ::godot::Transform2D& frame,

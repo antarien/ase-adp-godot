@@ -199,6 +199,8 @@ void VivariumHudPlaces::context_places(const VivariumHud& hud, std::vector<::god
     if (hud.shows(VivariumHud::LAYER_BODY)) {
         hud.survival_.mark_places(out);
     }
+    // the carried thing under the finger, its shadow and its verdict while a drag has moved
+    hud.drag_.places(out);
     // the calendar sheet over its dimmed ground while the mode sky shows it
     if (hud.shows(VivariumHud::LAYER_SKY) && hud.sheet_.ground().has_area()) {
         out.push_back(hud.sheet_.ground());

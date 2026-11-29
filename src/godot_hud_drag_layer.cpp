@@ -217,6 +217,7 @@ void DragLayer::judge(const DragLayerFrame& now) {
 }
 
 bool DragLayer::draw(UiPen& canvas, const ::godot::Transform2D& frame, std::string& failed) {
+    drawn_.clear();
     if (theme_ == nullptr) {
         failed = "hud.drag_layer.unbound";
         return false;
@@ -241,10 +242,28 @@ bool DragLayer::draw(UiPen& canvas, const ::godot::Transform2D& frame, std::stri
     place.silhouette = false;
     drawing->draw_scaled(canvas, frame, corner, ghost_k_, place);
     canvas.draw_set_transform_matrix(::godot::Transform2D());
-    if (!verdict_.where.empty() && !fit_.draw(canvas, frame, verdict_, failed)) {
-        return false;
+    // the ghost keeps the box of its drawing at its scale; the shadow the same box shadow_dy lower, widened by its blur
+    const ::godot::Rect2 ghost(corner, ::godot::Vector2(static_cast<float>(drawing->view_width() * ghost_k_),
+                                                        static_cast<float>(drawing->view_height() * ghost_k_)));
+    drawn_.push_back(ghost);
+    drawn_.push_back(::godot::Rect2(ghost.position + ::godot::Vector2(0.0f, static_cast<float>(shadow_dy_)), ghost.size)
+                         .grow(static_cast<float>(shadow_blur_)));
+    if (!verdict_.where.empty()) {
+        if (!fit_.draw(canvas, frame, verdict_, failed)) {
+            return false;
+        }
+        // the verdict keeps the box of its label as FitCheck drew it above the ghost
+        drawn_.push_back(fit_.drawn());
     }
     return true;
+}
+
+void DragLayer::places(std::vector<::godot::Rect2>& out) const {
+    for (const ::godot::Rect2& part : drawn_) {
+        if (part.has_area()) {
+            out.push_back(part);
+        }
+    }
 }
 
 bool DragLayer::free_spot(const DragLayerFrame& now, ::godot::Vector2& spot, std::string& failed) {

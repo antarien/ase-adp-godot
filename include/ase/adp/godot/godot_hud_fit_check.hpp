@@ -45,6 +45,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -78,8 +79,12 @@ public:
     /** The drop may land: the verdict names the place and refuses nothing. */
     static bool allowed(const FitCheckFrame& now) { return !now.where.empty() && now.code.empty(); }
 
+    /** The box of the label as last drawn. */
+    const ::godot::Rect2& drawn() const { return drawn_; }
+
 private:
     const UiTheme* theme_ = nullptr;
+    ::godot::Rect2 drawn_;       // the box of the label as last drawn
     double label_dy_ = 0.0;      // hud_ghost_label_dy
     double label_min_y_ = 0.0;   // hud_ghost_label_min_y
     double label_size_ = 0.0;    // hud_ghost_label_size

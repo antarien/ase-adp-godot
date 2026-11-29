@@ -81,6 +81,10 @@ bool FitCheck::draw(UiPen& canvas, const ::godot::Transform2D& frame, const FitC
     text.still = true;
     title_.draw(canvas, frame, text);
     canvas.draw_set_transform_matrix(::godot::Transform2D());
+    // the label keeps its box as drawn: its run about the anchor over the cap height above the baseline
+    const double wide = title_.width(canvas, frame, text.size);
+    drawn_ = ::godot::Rect2(static_cast<float>(text.at.x - wide * text.anchor), static_cast<float>(text.at.y - text.size),
+                            static_cast<float>(wide), static_cast<float>(text.size));
     return true;
 }
 
