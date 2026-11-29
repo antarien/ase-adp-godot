@@ -152,6 +152,7 @@ struct VivariumStartConfig {
     std::string brook_port;          // host port the brooks are laid through (ase-pl-water: water.brook.v1, H.8)
     std::string terrain_port;        // host port of the terrain samples (ase-pl-ptg: ptg.terrain.v1)
     std::string ground_cell_port;    // host port of the ground cells (ase-pl-ptg: ptg.ground.cell.v1)
+    std::string ground_mix_port;     // host port of the ground material mix per sample (ase-pl-ptg: ptg.ground.mix.v1), read once offered
     std::string sky_port;            // host port of the sky and the light of the scene (ase-pl-sky: sky.scene.v1)
     std::string stars_port;          // host port of the visible star set at its places on the celestial sphere (ase-pl-sky: sky.stars.v1)
     std::string seed_port;           // host port of the seed bodies of ase-physics (ase-pl-flora: flora.seed.v1)

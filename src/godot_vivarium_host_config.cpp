@@ -135,6 +135,13 @@ bool VivariumView::load_host_config(const ::godot::Dictionary& root) {
         return fail_config("ports.ground_cell");
     }
     start_.ground_cell_port = utf8_of(text);
+    // The material of the ground (PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.11): ase-render-data computes the shares of
+    // sand, grass and dirt per sample, ase-pl-ptg lays them on their own port under the sample's object id, since
+    // the terrain record holds no more values; the view joins them to the samples and splats without deriving.
+    if (!read_text(ports, "ground_mix", text)) {
+        return fail_config("ports.ground_mix");
+    }
+    start_.ground_mix_port = utf8_of(text);
     // The organ templates (usecase:101011 tessellate the organ templates): ase-render-data lays the corners and the
     // triangles of the fine and the coarse cylinder and of the unit leaf; the view builds its meshes from
     // them and computes no ring, no normal and no winding of its own.

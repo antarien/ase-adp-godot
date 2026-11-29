@@ -216,6 +216,10 @@ PlantSceneTemplate template_of(const VivariumAssetBinding& binding, const ::godo
     ground->set_shader_parameter(GODOT_GROUND_SOIL, ::godot::Color::hex(GODOT_COLOR_SOIL));
     ground->set_shader_parameter(GODOT_GROUND_BANK, ::godot::Color::hex(GODOT_COLOR_GROUND_BANK));
     ground->set_shader_parameter(GODOT_GROUND_BED, ::godot::Color::hex(GODOT_COLOR_GROUND_BED));
+    // the ground mix (PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.11): grass is the cover, dirt the bare soil, sand and rock
+    // their own colours; the shares come per vertex on CUSTOM0 (mix_ground)
+    ground->set_shader_parameter(GODOT_GROUND_SAND, ::godot::Color::hex(GODOT_COLOR_GROUND_SAND));
+    ground->set_shader_parameter(GODOT_GROUND_ROCK, ::godot::Color::hex(GODOT_COLOR_GROUND_ROCK));
     ground->set_shader_parameter(GODOT_GROUND_GRID, ::godot::Color::hex(GODOT_COLOR_GROUND_GRID));
     ground->set_shader_parameter(GODOT_GROUND_SLOPE_BANK, GODOT_GROUND_SLOPE_BANK_SHARE);
     ground->set_shader_parameter(GODOT_GROUND_SLOPE_STEEP, GODOT_GROUND_SLOPE_STEEP_SHARE);

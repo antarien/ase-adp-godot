@@ -44,6 +44,9 @@ struct VivariumTerrainView {
     double   nz = 0.0;        // unit normal of the ground, north share
     double   u = 0.0;         // texture coordinate, world metres east
     double   v = 0.0;         // texture coordinate, world metres north
+    double   sand = 0.0;      // share of sand in the ground material, 0..1 (ground mix port); NaN while no mix record names the sample
+    double   grass = 0.0;     // share of grass, 0..1; NaN while no mix record names the sample
+    double   dirt = 0.0;      // share of dirt, 0..1; NaN while no mix record names the sample
 };
 
 /**

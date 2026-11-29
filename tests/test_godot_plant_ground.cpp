@@ -414,7 +414,7 @@ TEST_CASE("03.8: the ground shader takes slope, marks and grid from its uniforms
                                 GODOT_GROUND_SLOPE_BANK, GODOT_GROUND_SLOPE_STEEP, GODOT_GROUND_GRID_STEP,
                                 GODOT_GROUND_GRID_MAJOR_KEY, GODOT_GROUND_CONTOUR, GODOT_GROUND_GRID_WEIGHT,
                                 GODOT_GROUND_MAJOR_WEIGHT, GODOT_GROUND_CONTOUR_WEIGHT, GODOT_GROUND_WET,
-                                GODOT_GROUND_ROUGH, GODOT_SHADER_SOIL_REL}) {
+                                GODOT_GROUND_ROUGH, GODOT_SHADER_SOIL_REL, GODOT_GROUND_SAND, GODOT_GROUND_ROCK}) {
         CHECK_MESSAGE(code.find(std::string(" ") + uniform + " ") != std::string::npos, uniform);
     }
     // the slope shares are 1 - cos of their angles, so the two numbers of types.hpp cannot drift apart

@@ -4,7 +4,7 @@
  * ASE GODOT ADAPTER - HUD SKY BAND
  *
  * @file        godot_hud_sky_band.hpp
- * @brief       The band at the top of the care view: clock, battery, the day's chain, weather, date, season, debug
+ * @brief       The band at the top of the care view: the sun or moon on the hour axis, weather, debug switch
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.4, block SkyBand (the mockup's band()).
  *
  *              NO STATUS LINE. The device's clock and its charge stand in the Android status bar, which
@@ -32,10 +32,6 @@
  *
  *              THE TOUCH. hit() names GODOT_HUD_ACT_DEBUG inside the square of hud_band_debug_hit round the
  *              switch and GODOT_HUD_ACT_SKY inside the rect hud_band_hit_*, the calendar sheet's opener.
- *
- *              THE WALL CLOCK. The mockup's status line reads 18:24 and never follows the simulation's hour;
- *              it is the device's clock, so the unit reads it from Godot's Time, never from the clock record.
- *              The battery is drawn as the mockup draws it: the level rect of its tokens.
  *
  *              BRIDGE GAP N0460. The clock's hour comes from the clock record, the night from the sky port's
  *              sun_y. The sun is always drawn in full from that frame: while a port files no record the bridge

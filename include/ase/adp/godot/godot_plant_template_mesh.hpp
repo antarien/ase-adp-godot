@@ -47,4 +47,13 @@ namespace ase::adp::godot {
  */
 ::godot::Ref<::godot::ArrayMesh> template_mesh_of(const PlantMeshArrays& arrays, const std::vector<float>& tangents);
 
+/**
+ * The arrays of the ground as an ArrayMesh, as mesh_of builds it, with `mix` - four floats per vertex, the ground
+ * mix mix_ground laid (sand, grass, dirt, 1 where known) - on ARRAY_CUSTOM0 as RGBA float, which plant_ground.gdshader
+ * splats by. The same header as the template tangents for the same reason: one surface alone fills the channel, and
+ * only the scene and the mesh source read it. An empty `mix` gives the mesh of mesh_of; a mix that is not four floats
+ * per vertex gives no mesh.
+ */
+::godot::Ref<::godot::ArrayMesh> ground_mesh_of(const PlantMeshArrays& arrays, const std::vector<float>& mix);
+
 }  // namespace ase::adp::godot

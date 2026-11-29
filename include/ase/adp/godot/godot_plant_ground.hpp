@@ -86,6 +86,7 @@ struct PlantGroundLayout {
     uint32_t color_offset = 0u;
     uint32_t uv_offset = 0u;
     uint32_t attribute_stride = 0u;
+    uint32_t custom0_offset = 0u;   // the ground mix in the attribute stream, four floats (ARRAY_CUSTOM0, RGBA float)
 };
 
 /** Bytes of one stream to hand to Godot, from `begin` up to `end`; begin == end hands nothing. */
@@ -101,6 +102,7 @@ struct PlantGroundSpan {
  */
 struct PlantGroundSurface {
     PlantMeshArrays                     arrays;
+    std::vector<float>                  mix;            // four floats per vertex: sand, grass, dirt, 1 where the mix port named the sample (mix_ground)
     std::vector<PlantGroundSlot>        slots;
     std::vector<VivariumGroundCellView> cells;
     PlantGroundLayout                   layout;
@@ -130,6 +132,33 @@ struct PlantGroundSurface {
 uint32_t build_ground(const std::vector<VivariumTerrainView>& samples,
                       const std::vector<VivariumGroundCellView>& cells, PlantMeshArrays& out,
                       std::vector<PlantGroundSlot>& slots);
+
+/**
+ * Lays the ground mix of every vertex of a ground build_ground built into `surface.mix`, four floats per vertex
+ * in the order of the vertices: the shares of sand, grass and dirt the ground mix port carried for the vertex's
+ * sample (ase-render-data, PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.11) and 1, or four zeros where no mix record
+ * named the sample. The view derives nothing: rock is what the three leave to one, in the shader.
+ *
+ * @return the vertices that carry a mix
+ */
+uint32_t mix_ground(const std::vector<VivariumTerrainView>& samples, PlantGroundSurface& surface);
+
+/**
+ * Lays the ground mix of `sample` on vertex `vertex` of `surface.mix` (godot_plant_ground_mix.cpp): its three shares
+ * and 1, or four zeros where the mix port named no share of it.
+ *
+ * @return true where a value of the vertex changed - mix_ground counts the mixed vertices by it, patch_ground the
+ *         attributes to write
+ */
+bool remix_ground(const VivariumTerrainView& sample, PlantGroundSurface& surface, uint32_t vertex);
+
+/**
+ * Writes the ground mix of vertex `vertex` into the attribute bytes of `surface` at its CUSTOM0 place, four floats as
+ * their four bytes each. A surface without a mix (`surface.mix` empty) writes nothing and holds.
+ *
+ * @return false where the mix or the bytes are too short for the vertex - nothing is written then
+ */
+bool encode_ground_mix(PlantGroundSurface& surface, uint32_t vertex);
 
 /**
  * Gives every vertex of a ground `out` built by build_ground its colour, which the ground shader reads as

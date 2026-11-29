@@ -297,6 +297,10 @@ bool encode_ground(PlantGroundSurface& surface, uint32_t vertex) {
         (v + 1u) * 2u > arrays.uvs.size()) {
         return false;
     }
+    // the ground mix where the surface carries it, on CUSTOM0 (encode_ground_mix): checked before anything is written
+    if (!encode_ground_mix(surface, vertex)) {
+        return false;
+    }
     // a stride of 8 carries the tangent Godot derived from the normal right behind it
     uint8_t* tangent = layout.normal_stride >= 8u ? surface.vertex_bytes.data() + normal + 4u : nullptr;
     code_vertex(arrays, vertex, surface.vertex_bytes.data() + place, surface.vertex_bytes.data() + normal, tangent,
@@ -313,6 +317,7 @@ bool ground_code_holds(const PlantGroundSurface& surface) {
     PlantGroundSurface probe;
     probe.layout = surface.layout;
     probe.arrays = surface.arrays;
+    probe.mix = surface.mix;  // the mix codes CUSTOM0 on the probe as on the surface, else its 16 bytes never match
     probe.vertex_bytes.assign(surface.vertex_bytes.size(), 0u);
     probe.attribute_bytes.assign(surface.attribute_bytes.size(), 0u);
     if (!encode_ground(probe, 0u)) {
@@ -331,7 +336,8 @@ bool ground_code_holds(const PlantGroundSurface& surface) {
     return same(surface.vertex_bytes, probe.vertex_bytes, layout.position_offset, 12u) &&
            same(surface.vertex_bytes, probe.vertex_bytes, layout.normal_offset, layout.normal_stride) &&
            same(surface.attribute_bytes, probe.attribute_bytes, layout.color_offset, 4u) &&
-           same(surface.attribute_bytes, probe.attribute_bytes, layout.uv_offset, 8u);
+           same(surface.attribute_bytes, probe.attribute_bytes, layout.uv_offset, 8u) &&
+           (surface.mix.empty() || same(surface.attribute_bytes, probe.attribute_bytes, layout.custom0_offset, 16u));
 }
 
 bool patch_ground(const std::vector<VivariumTerrainView>& samples, const std::vector<VivariumGroundCellView>& cells,
@@ -380,7 +386,9 @@ bool patch_ground(const std::vector<VivariumTerrainView>& samples, const std::ve
                               static_cast<float>(sample.u),  static_cast<float>(sample.v)};
         const bool moved = place[0] != now[0] || place[1] != now[1] || place[2] != now[2] || normal[0] != now[3] ||
                            normal[1] != now[4] || normal[2] != now[5];
-        const bool shifted = uv[0] != now[6] || uv[1] != now[7];
+        // the ground mix as the mix port carries it now (remix_ground): a share that moved is an attribute that changed
+        const bool remixed = remix_ground(sample, surface, vertex);
+        const bool shifted = remixed || uv[0] != now[6] || uv[1] != now[7];
         if (!moved && !shifted) {
             continue;
         }

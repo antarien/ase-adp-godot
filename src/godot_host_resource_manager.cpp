@@ -684,6 +684,25 @@ void quality_into(const KernelHostRecord& record, VivariumCurrentView& cell) {
     cell.hue_deg = record_value(record, KEY_HUE);
 }
 
+/**
+ * The material mix of one terrain sample, out of its record on the ground mix port (ase-pl-ptg, ptg.ground.mix.v1),
+ * into the view of the same sample. A share the vertex never carried is missing from the record and stays NaN; the
+ * view derives none of them, rock is what the three leave to one (PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.11).
+ */
+void mix_into(const KernelHostRecord& record, VivariumTerrainView& sample) {
+    constexpr const char* KEY_SAND = "sand";    // PTG_HOST_KEY_SAND: PtgInpGrndMixComponent.sand, 0..1
+    constexpr const char* KEY_GRASS = "grass";  // PTG_HOST_KEY_GRASS: PtgInpGrndMixComponent.grass, 0..1
+    constexpr const char* KEY_DIRT = "dirt";    // PTG_HOST_KEY_DIRT: PtgInpGrndMixComponent.dirt, 0..1
+    sample.sand = record_value(record, KEY_SAND);
+    sample.grass = record_value(record, KEY_GRASS);
+    sample.dirt = record_value(record, KEY_DIRT);
+}
+
+/** Whether two shares are the same share, a NaN (no mix record) equal to a NaN. */
+bool same_share(double a, double b) {
+    return (std::isnan(a) && std::isnan(b)) || a == b;
+}
+
 /** Whether two reads of the current port carry the same water, cell for cell in port order. */
 bool same_currents(const std::vector<VivariumCurrentView>& read, const std::vector<VivariumCurrentView>& held) {
     if (read.size() != held.size()) {
@@ -921,7 +940,8 @@ bool same_ground(const std::vector<VivariumTerrainView>& samples, const std::vec
         const VivariumTerrainView& a = samples[i];
         const VivariumTerrainView& b = held_samples[i];
         if (a.object_id != b.object_id || a.body != b.body || a.x != b.x || a.z != b.z || a.height != b.height ||
-            a.nx != b.nx || a.ny != b.ny || a.nz != b.nz || a.u != b.u || a.v != b.v) {
+            a.nx != b.nx || a.ny != b.ny || a.nz != b.nz || a.u != b.u || a.v != b.v ||
+            !same_share(a.sand, b.sand) || !same_share(a.grass, b.grass) || !same_share(a.dirt, b.dirt)) {
             return false;
         }
     }
@@ -4036,6 +4056,30 @@ HostStatus GodotHostResourceManager::read_terrain() {
                                  "ground cell incomplete or out of range");
         }
         cells.push_back(view);
+    }
+    // THE MATERIAL OF THE GROUND (03.11): ase-pl-ptg lays the shares of sand, grass and dirt of each sample on the
+    // ground mix port under the sample's object id, since the terrain record holds no more values. Joined here by
+    // object id, in one pass over each port, once the plugin offers the port; a sample without a mix record keeps
+    // NaN, so the ground shader splats only where ase-render-data computed a mix.
+    if (!config_.ground_mix_port.empty() && host_->has_port(config_.ground_mix_port.c_str())) {
+        std::unordered_map<uint32_t, std::size_t> sample_at;
+        sample_at.reserve(samples.size());
+        for (std::size_t i = 0u; i < samples.size(); ++i) {
+            sample_at.emplace(samples[i].object_id, i);
+        }
+        uint32_t mixed = 0u;
+        const HostStatus mix_read = snapshot_all(*host_, config_.ground_mix_port, organ_records_, mixed);
+        if (mix_read != ase::kernel::HostStatusOk) {
+            terrain_.clear();
+            ground_cells_.clear();
+            return mix_read;
+        }
+        for (uint32_t i = 0u; i < mixed; ++i) {
+            const auto found = sample_at.find(organ_records_[i].object_id);
+            if (found != sample_at.end()) {
+                mix_into(organ_records_[i], samples[found->second]);
+            }
+        }
     }
     // a read that carries the ground the view already holds is no change (same_ground)
     const bool changed = !same_ground(samples, cells, terrain_, ground_cells_);

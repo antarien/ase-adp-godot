@@ -96,6 +96,7 @@ void hold_ground_surface(const ::godot::Ref<::godot::ArrayMesh>& mesh, PlantGrou
     layout.normal_stride = server->mesh_surface_get_format_normal_tangent_stride(format, vertices);
     layout.color_offset = server->mesh_surface_get_format_offset(format, vertices, ::godot::RenderingServer::ARRAY_COLOR);
     layout.uv_offset = server->mesh_surface_get_format_offset(format, vertices, ::godot::RenderingServer::ARRAY_TEX_UV);
+    layout.custom0_offset = server->mesh_surface_get_format_offset(format, vertices, ::godot::RenderingServer::ARRAY_CUSTOM0);
     layout.attribute_stride = server->mesh_surface_get_format_attribute_stride(format, vertices);
 
     const ::godot::Dictionary held = server->mesh_get_surface(mesh->get_rid(), 0);

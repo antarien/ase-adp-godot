@@ -11,6 +11,10 @@
  *              - THE GROUND STATE PAINTS: the vertex colour mark_ground lays (godot_plant_geometry.hpp) - red where
  *                ase-terrain levelled the disc of a patch, which turns to bare soil, green where a brook's bed runs,
  *                which turns to wet gravel. A Nivelar the player taps changes the terrain port and with it the colour.
+ *              - THE GROUND MIX PAINTS (PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.11): CUSTOM0 carries per vertex the shares
+ *                of sand, grass and dirt the ground mix port ptg.ground.mix.v1 named (mix_ground) and 1 in alpha; grass
+ *                is the cover, dirt the bare soil, sand and rock their own colours, rock what the three leave to one.
+ *                Alpha 0 - no mix record named the sample - keeps the cover as it was.
  *              - THE GRID SHOWS THE SHAPE: thin lines along x and z at the distance of two height samples (the edges of
  *                the terrain cells), a stronger one every GODOT_GROUND_GRID_MAJOR cells, and contour lines every
  *                GODOT_GROUND_CONTOUR_M of height, so slopes, the levelled disc and the banks of the bed read as relief.
@@ -52,6 +56,8 @@ uniform vec2 cover_uv = vec2(1.0);
 uniform vec4 soil_color : source_color = vec4(1.0);
 uniform vec4 bank_color : source_color = vec4(1.0);
 uniform vec4 bed_color : source_color = vec4(1.0);
+uniform vec4 sand_color : source_color = vec4(1.0);
+uniform vec4 rock_color : source_color = vec4(1.0);
 uniform vec4 grid_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
 uniform float slope_bank = 0.0;
 uniform float slope_steep = 0.0;
@@ -85,6 +91,7 @@ global uniform vec4 ground_snow;
 instance uniform float soil_rel = -1.0;
 varying vec3 world_pos;
 varying vec3 world_normal;
+varying vec4 ground_mix;
 float grain_hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float grain_at(vec2 p) {
     vec2 i = floor(p);
@@ -100,6 +107,7 @@ float line_at(float c, float width) {
 void vertex() {
     world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
     world_normal = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;
+    ground_mix = CUSTOM0;
 }
 void fragment() {
     float slope = 1.0 - clamp(normalize(world_normal).y, 0.0, 1.0);
@@ -109,6 +117,12 @@ void fragment() {
     vec3 soil = mix(soil_color.rgb, ground_snow.rgb, ground_snow.a) * mix(0.85, 1.12, grain_at(world_pos.xz * 4.7));
     vec3 bank = mix(bank_color.rgb, ground_snow.rgb, ground_snow.a) * mix(0.85, 1.12, grain);
     vec3 bed = bed_color.rgb * mix(0.8, 1.1, grain_at(world_pos.xz * 9.0));
+    if (ground_mix.a > 0.5) {
+        vec3 sand = mix(sand_color.rgb, ground_snow.rgb, ground_snow.a) * mix(0.9, 1.08, grain_at(world_pos.xz * 5.3));
+        vec3 rock = mix(rock_color.rgb, ground_snow.rgb, ground_snow.a) * mix(0.8, 1.15, grain);
+        float rest = clamp(1.0 - ground_mix.r - ground_mix.g - ground_mix.b, 0.0, 1.0);
+        cover = sand * ground_mix.r + cover * ground_mix.g + soil * ground_mix.b + rock * rest;
+    }
     vec3 color = mix(cover, soil, smoothstep(slope_bank * 0.5, slope_bank, slope));
     color = mix(color, bank, smoothstep(slope_steep * 0.7, slope_steep, slope));
     color = mix(color, soil, COLOR.r);

@@ -186,6 +186,26 @@ namespace {
     return mesh;
 }
 
+::godot::Ref<::godot::ArrayMesh> ground_mesh_of(const PlantMeshArrays& arrays, const std::vector<float>& mix) {
+    if (mix.empty()) {
+        return mesh_of(arrays);
+    }
+    // four floats per vertex or the set is broken: a share shifted by one vertex would paint sand where rock lies
+    if (arrays.positions.empty() || arrays.indices.empty() || mix.size() % 4u != 0u ||
+        mix.size() / 4u != arrays.positions.size() / 3u) {
+        return ::godot::Ref<::godot::ArrayMesh>();
+    }
+    ::godot::Array surface = surface_of(arrays);
+    surface[::godot::Mesh::ARRAY_CUSTOM0] = floats_of(mix);
+    const int64_t format = static_cast<int64_t>(::godot::Mesh::ARRAY_CUSTOM_RGBA_FLOAT)
+                           << ::godot::Mesh::ARRAY_FORMAT_CUSTOM0_SHIFT;
+    ::godot::Ref<::godot::ArrayMesh> mesh;
+    mesh.instantiate();
+    mesh->add_surface_from_arrays(::godot::Mesh::PRIMITIVE_TRIANGLES, surface, ::godot::TypedArray<::godot::Array>(),
+                                  ::godot::Dictionary(), ::godot::BitField<::godot::Mesh::ArrayFormat>(format));
+    return mesh;
+}
+
 void fill_instances(::godot::MultiMeshInstance3D* node, const ::godot::Ref<::godot::Mesh>& shape,
                     const std::vector<float>& rows, const std::vector<float>* custom,
                     const ::godot::Ref<::godot::Material>& material, const std::vector<float>* sway) {

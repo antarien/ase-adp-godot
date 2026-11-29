@@ -187,11 +187,12 @@ void fill_plant_ground(::godot::Node3D* scene, const std::vector<VivariumTerrain
         surface.slots.clear();
         (void)build_ground(samples, cells, surface.arrays, surface.slots);
         (void)mark_ground(discs, beds, surface.arrays);
+        (void)mix_ground(samples, surface);  // the shares of the ground mix port on CUSTOM0 (03.11)
         surface.discs = discs;  // the marks of a later patch_ground follow only the discs and beds that changed since
         surface.beds = beds;
         surface.cells = cells;
         surface.revision += 1u;  // a ground built anew moves every place a reader derived from (P0692)
-        const ::godot::Ref<::godot::ArrayMesh> built = mesh_of(surface.arrays);
+        const ::godot::Ref<::godot::ArrayMesh> built = ground_mesh_of(surface.arrays, surface.mix);
         node->set_mesh(built);
         hold_ground_surface(built, surface);
     }

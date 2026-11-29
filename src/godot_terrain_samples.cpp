@@ -50,6 +50,10 @@ bool terrain_view_of(const ase::kernel::KernelHostRecord& record, VivariumTerrai
         return false;
     }
     out.body = static_cast<uint32_t>(body);
+    // the mix travels on its own port: until a record of it names this sample, the sample carries no shares
+    out.sand = std::nan("");
+    out.grass = std::nan("");
+    out.dirt = std::nan("");
     return true;
 }
 

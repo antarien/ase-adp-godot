@@ -93,6 +93,7 @@ add_library(ase-adp-godot-host STATIC
     src/godot_cap_scale.cpp          # the scale of a fruit body to its cap radius and the cap role and node of a species (usecase:101362 scale the organ templates, B0605)
     src/ground/godot_ground_tops.cpp  # the highest sample per tile of the ground and the sight line over it (usecase:101650 show the river water, P0733)
     src/godot_plant_ground.cpp       # the ground mesh and the marks of its shader (usecase:101339 show the ground around plant, 03.8)
+    src/godot_plant_ground_mix.cpp   # the shares of sand, grass and dirt per ground vertex on CUSTOM0 (usecase:101339, 03.11)
     src/godot_plant_water.cpp        # the water in every bed and its line for the brook's sign (usecase:100399 carry brook water, 03.11, B0285)
     src/godot_plant_water_ribbon.cpp # the ribbon of water along a course, build_water (usecase:100399 carry brook water, B0285)
     src/godot_plant_water_pit.cpp    # the water of every pit ase-hydro fills, pit_water_levels (usecase:101339 show the ground around plant, D2506)
