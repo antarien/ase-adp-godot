@@ -31,7 +31,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
- * @modified    2026-11-20
+ * @modified    2026-11-29
  * @version     00.00.25.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -125,14 +125,25 @@ void VivariumView::hud_input(const ::godot::Ref<::godot::InputEvent>& local) {
         // with nothing of its own (no element, or only the ground) and whose camera ray meets a camp body or flame
         // opens the card, the next such press closes it; any element of the HUD over the fire keeps the touch.
         // EXT_2 REST CARD: a press on the rest pictogram over the figure opens its flag, the next one closes it.
-        if (hit.act != nullptr && std::string(hit.act) == GODOT_HUD_ACT_REST_CARD) {
-            hud_state_.hud_rest_open_ = !hud_state_.hud_rest_open_;
-            note(::godot::String("hud rest card open=") + (hud_state_.hud_rest_open_ ? "1" : "0"));
-        }
+        // EXT_2 ANHANG A R1 POINT 2: at most one flag is open, a new one closes the old, and the flag of the rail
+        // CORPO closes on a tap beside its rows; every flag that opens starts the clock that closes it untouched.
+        const bool on_rest = hit.act != nullptr && std::string(hit.act) == GODOT_HUD_ACT_REST_CARD;
+        const bool on_body = hit.act != nullptr && std::string(hit.act) == GODOT_HUD_ACT_BODY_ROW;
         const bool on_world = hit.act == nullptr || std::string(hit.act) == VivariumHud::ACT_GROUND;
-        if (on_world && camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at)) {
-            hud_state_.hud_fire_open_ = !hud_state_.hud_fire_open_;
-            note(::godot::String("hud fire card open=") + (hud_state_.hud_fire_open_ ? "1" : "0"));
+        const bool on_fire = on_world && camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at);
+        if (on_rest || on_body || on_fire) {
+            const bool rest = on_rest && !hud_state_.hud_rest_open_;
+            const bool body = on_body && !hud_state_.hud_body_open_;
+            const bool fire = on_fire && !hud_state_.hud_fire_open_;
+            hud_state_.hud_rest_open_ = rest;
+            hud_state_.hud_body_open_ = body;
+            hud_state_.hud_fire_open_ = fire;
+            hud_state_.hud_flag_since_ = hud_state_.hud_clock_;
+            note(::godot::String("hud flag open rest=") + (rest ? "1" : "0") + " body=" + (body ? "1" : "0") +
+                 " fire=" + (fire ? "1" : "0"));
+        } else if (hud_state_.hud_body_open_) {
+            hud_state_.hud_body_open_ = false;
+            note(::godot::String("hud flag open body=0 by a tap beside"));
         }
         const std::string tap = "hud tap act=" + std::string(hit.act != nullptr ? hit.act : "none") +
                                 (hit.index != UINT32_MAX ? " index=" + std::to_string(hit.index) : std::string()) +

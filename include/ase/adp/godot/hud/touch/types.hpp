@@ -18,7 +18,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -51,6 +51,7 @@ constexpr const char* GODOT_HUD_CONTAINER_BELT_SECOND = "belt1";      // the rig
 constexpr const char* GODOT_HUD_ACT_NOOP = "noop";                    // an empty holster: takes the touch, does nothing
 constexpr const char* GODOT_HUD_ACT_REST = "rest";                    // the scrim of the tool rack's list: back to the mode rest
 constexpr const char* GODOT_HUD_ACT_REST_CARD = "restCard";           // the rest pictogram over the figure: the view opens its flag (EXT_2)
+constexpr const char* GODOT_HUD_ACT_BODY_ROW = "bodyRow";             // a row's pictogram on the rail CORPO: the view opens the rail's flag (EXT_2 Anhang A R1)
 constexpr const char* GODOT_HUD_ACT_SKY = "sky";                     // the sky band: opens the calendar sheet
 constexpr const char* GODOT_HUD_ACT_DEBUG = "dbg";                    // the sky band's debug switch: shows or hides the debug layer
 constexpr const char* GODOT_HUD_ITEM_ART_PACK = "ranzen";             // item_art.json: the drawing of the leather pack (BagIcon)

@@ -28,7 +28,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.01.00001 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -90,6 +90,10 @@ public:
 
     /** True when `point` meets the rest pictogram the layer body drew last (EXT_2 rest card: a tap opens its flag). */
     bool hit_rest(const ::godot::Vector2& point) const;
+
+    /** True when `point` meets a shown row of the rail CORPO the layer body drew last (EXT_2 Anhang A R1: a tap on a
+     *  row's pictogram opens the rail's flag, its bars, words and numbers). */
+    bool hit_body(const ::godot::Vector2& point) const;
 
     /** Appends the targets of the body rail's shown rows (CORPO), static parts a world sign never covers (EXT_2). */
     void body_places(std::vector<::godot::Rect2>& out) const;

@@ -165,7 +165,8 @@ bool SurvivalWarmthScale::set(const SurvivalBodyFrame& body, bool all, std::stri
         bounded_ = true;
     }
     const bool outside = felt_ < comfort_low_ || felt_ > comfort_high_;
-    shown_ = body.temp.counts && (outside || all);
+    // CONFORTO is a flag of the rail (EXT_2 Anhang A R1, R5): it stands only while the rail's flag is open
+    shown_ = body.temp.counts && ((outside && body.opened) || all);
     return true;
 }
 

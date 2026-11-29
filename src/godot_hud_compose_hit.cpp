@@ -20,7 +20,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-15
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -218,6 +218,12 @@ VivariumHudHit VivariumHud::hit_world(const ::godot::Vector2& point, const Vivar
     // its own act, which the view answers by opening or closing the flag (VivariumView::hud_input, figure_input).
     if (shows(LAYER_BODY) && survival_.hit_rest(point)) {
         out.act = GODOT_HUD_ACT_REST_CARD;
+        return out;
+    }
+    // EXT_2 ANHANG A R1: at rest the rail CORPO shows its pictograms alone; a tap on a row is its own act, which the
+    // view answers by opening or closing the rail's flag (VivariumView::hud_input, figure_input).
+    if (shows(LAYER_BODY) && survival_.hit_body(point)) {
+        out.act = GODOT_HUD_ACT_BODY_ROW;
         return out;
     }
     if (lays(HITS_WORLD)) {

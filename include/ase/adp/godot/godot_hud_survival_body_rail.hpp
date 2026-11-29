@@ -64,7 +64,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), N0530 (facets without a hub value), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -125,6 +125,7 @@ struct SurvivalBodyFrame {
     bool bleeding = false;     // TAG_MTB_BLEEDING
     bool emaciated = false;    // TAG_MTB_EMACIATED
     bool well_rested = false;  // TAG_MTB_WELL_RESTED
+    bool opened = false;       // EXT_2 Anhang A R1: a tap on a row's pictogram opened the flag; at rest only the pictograms show
 };
 
 /** The body rail CORPO at the right edge. */
@@ -249,6 +250,7 @@ private:
     double bar_blink_ = 0.0;         // hud_survival_rail_bar_blink: seconds of one blink at a bad end
     double bar_blink_low_ = 0.0;     // hud_survival_rail_bar_blink_low: the opacity of the blink's dark half
     bool all_ = false;               // the mode "show everything" this frame
+    bool opened_ = false;            // R1: the rail's flag is open this frame (or "show everything"): bars, words, numbers draw
     double fill_line_ = 0.0;         // hud_survival_rail_fill_line
     double name_x_ = 0.0;            // hud_survival_rail_name_x
     double name_size_ = 0.0;         // hud_survival_rail_name_size

@@ -18,7 +18,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-28
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -148,6 +148,13 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
         const ::godot::Vector2 centre(static_cast<float>(x_), static_cast<float>(y));
         stroke_glyph(canvas, frame, row.stem, centre, glyph_size_, tone, stem_line_, row.joined);
         stroke_glyph(canvas, frame, row.glyph, centre, glyph_size_, tone, glyph_line_, row.joined);
+        // AT REST ONLY THE PICTOGRAM (EXT_2 Anhang A R1 point 1): no value text and no horizontal bar while the
+        // rail's flag is closed; the glyph keeps its tone, so an alarm still colours it (R1 point 3)
+        if (!opened_) {
+            row.changed = false;
+            place += 1.0;
+            continue;
+        }
 
         // The bar is a scale of half the track's length (EXT_2 row 11, Jan 27.11. 18:25): the scale in --hud3, the
         // bad ranges at its ends in the alert tone, the comfort zone in the life tone, never laid over each other

@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.01.00001 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -90,6 +90,11 @@ bool SurvivalView::draw_body(UiPen& canvas, const ::godot::Transform2D& frame, c
 
 bool SurvivalView::hit_rest(const ::godot::Vector2& point) const {
     return rest_.hit(point);
+}
+
+bool SurvivalView::hit_body(const ::godot::Vector2& point) const {
+    int32_t index = 0;
+    return body_.hit_row(point, index);
 }
 
 void SurvivalView::body_places(std::vector<::godot::Rect2>& out) const {

@@ -36,7 +36,7 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-11-14
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -246,10 +246,18 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
             const bool world = worldly(over);
             // EXT_2 REST CARD: a press this function took never reached hud_input, where the rest pictogram toggles
             // its flag; the tap that ends it on the pictogram toggles it here, a press the HUD saw never twice.
+            // EXT_2 ANHANG A R1 POINT 2: the rows of the rail CORPO likewise, and at most one flag is open.
             if (taken && figure_state_.figure_view_shown_ && over.act != nullptr &&
-                std::string(over.act) == GODOT_HUD_ACT_REST_CARD) {
-                hud_state_.hud_rest_open_ = !hud_state_.hud_rest_open_;
-                note(::godot::String("hud rest card open=") + (hud_state_.hud_rest_open_ ? "1" : "0") + " by figure tap");
+                (std::string(over.act) == GODOT_HUD_ACT_REST_CARD || std::string(over.act) == GODOT_HUD_ACT_BODY_ROW)) {
+                const bool on_rest = std::string(over.act) == GODOT_HUD_ACT_REST_CARD;
+                const bool rest = on_rest && !hud_state_.hud_rest_open_;
+                const bool body = !on_rest && !hud_state_.hud_body_open_;
+                hud_state_.hud_rest_open_ = rest;
+                hud_state_.hud_body_open_ = body;
+                hud_state_.hud_fire_open_ = false;
+                hud_state_.hud_flag_since_ = hud_state_.hud_clock_;
+                note(::godot::String("hud flag open rest=") + (rest ? "1" : "0") + " body=" + (body ? "1" : "0") +
+                     " fire=0 by figure tap");
                 return true;
             }
             if (!world) {
@@ -285,8 +293,13 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
         // fixed view) was toggled there already and is never toggled twice.
         if (taken && figure_state_.figure_view_shown_ &&
             camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at)) {
+            // R1 point 2: the fire's flag that opens closes the others
             hud_state_.hud_fire_open_ = !hud_state_.hud_fire_open_;
-            note(::godot::String("hud fire card open=") + (hud_state_.hud_fire_open_ ? "1" : "0") + " by figure tap");
+            hud_state_.hud_rest_open_ = hud_state_.hud_rest_open_ && !hud_state_.hud_fire_open_;
+            hud_state_.hud_body_open_ = hud_state_.hud_body_open_ && !hud_state_.hud_fire_open_;
+            hud_state_.hud_flag_since_ = hud_state_.hud_clock_;
+            note(::godot::String("hud flag open rest=0 body=0 fire=") + (hud_state_.hud_fire_open_ ? "1" : "0") +
+                 " by figure tap");
             return true;
         }
         return taken;

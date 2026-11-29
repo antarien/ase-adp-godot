@@ -16,7 +16,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -237,6 +237,14 @@ bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, bool all, std::string&
     }
     shown_ = 0;
     all_ = all;
+    // EXT_2 Anhang A R1: at rest the rail draws its pictograms alone; bars, words and numbers are its flag, open only
+    // after a tap on a row (VivariumView::hud_input) or in the mode "show everything". The flag that opens lights
+    // every bar as a change of its value would, so the scales rise, hold and fade with the flag (bar_cover).
+    const bool opening = (body.opened || all) && !opened_;
+    opened_ = body.opened || all;
+    for (Row* row : {&heat_, &hunger_, &thirst_, &energy_, &fatigue_, &health_}) {
+        row->changed = row->changed || opening;
+    }
     const double full = level_full_;
     // heat: v.temp.stress > onset ? (v.temp.v < comfort_low ? sky : cut) : life, v.toFixed(1)+'°'; its bar is the
     // scale of CONFORTO, 0 to hud_survival_comfort_span degrees (EXT_2 row 11c, "Wohlfühlbereich wie CONFORTO")

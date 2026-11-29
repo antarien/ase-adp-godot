@@ -26,7 +26,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
- * @modified    2026-11-25
+ * @modified    2026-11-29
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -131,6 +131,9 @@ struct VivariumHudState {
     double                   hud_water_vessel_lift_m_ = 0.0;  // hud_survival_water_vessel_lift_m: metres above its bearer's body the mark of a carried vessel stands (EXT_2 133)
     bool                     hud_fire_open_ = false;          // EXT_2 row 16: a tap on the fire in the world opened the card FOGUEIRA, the next tap there closes it
     bool                     hud_rest_open_ = false;          // EXT_2 rest card: a tap on the rest pictogram opened its flag, the next tap closes it
+    bool                     hud_body_open_ = false;          // EXT_2 Anhang A R1: a tap on a row of the rail CORPO opened its flag, the next tap closes it
+    double                   hud_flag_since_ = 0.0;           // hud_clock_ when the open flag opened: R1 point 2 closes it after hud_flag_hold_s_
+    double                   hud_flag_hold_s_ = 0.0;          // hud_flag_hold_s of SHA: seconds an untouched flag stays open (R1 point 2)
     SurvivalRestFrame        hud_bridge_rest_;                // hud_bridge_survival_rest_*: the mockup's resting figure for the rest card (N0530)
     double                   hud_bridge_sap_l_ = 0.0;         // hud_bridge_patch_sap_l: litres in the vessel
     double                   hud_bridge_sap_cap_l_ = 0.0;     // hud_bridge_patch_sap_cap_l: litres the vessel holds
