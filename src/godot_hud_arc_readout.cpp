@@ -41,6 +41,12 @@ std::string part(double value) {
     return hud_whole(static_cast<int64_t>(value));
 }
 
+/** The depth of a fan arm `steps` steps from the right under the top of the fan: `drop` per step, and every arm
+ *  under the topmost one `lead` deeper on top (EXT_2 row 3a, 29.11.: TUM, LUN and VEC stand apart from HOR). */
+double arm_depth(double steps, double drop, double lead) {
+    return steps * drop + ase::math::min(steps - 1.0, 1.0) * lead;
+}
+
 }  // namespace
 
 bool ArcReadout::bind(const UiTheme& theme, const ArcSign& sign, std::string& failed) {
@@ -55,6 +61,7 @@ bool ArcReadout::bind(const UiTheme& theme, const ArcSign& sign, std::string& fa
              {"hud_arc_next_decimals", &decimals_},
              {"hud_arc_fan_gap", &fan_gap_},
              {"hud_arc_fan_drop", &fan_drop_},
+             {"hud_arc_fan_lead", &fan_lead_},
              {"hud_arc_fan_run", &fan_run_},
              {"hud_arc_fan_column", &fan_column_},
              {"hud_arc_fan_word_gap", &fan_word_gap_},
@@ -283,7 +290,7 @@ void ArcReadout::draw_fan(UiPen& canvas, const ::godot::Transform2D& frame, cons
     canvas.draw_set_transform_matrix(frame);
     for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
         const double steps = static_cast<double>(GODOT_ARC_FAN_ARMS - arm);
-        const double depth = steps * fan_drop_;
+        const double depth = arm_depth(steps, fan_drop_, fan_lead_);
         const ::godot::Vector2 start(static_cast<float>(fan_mid_[arm]), static_cast<float>(top));
         const ::godot::Vector2 knee(static_cast<float>(fan_mid_[arm] + steps * fan_run_),
                                     static_cast<float>(top + depth));
@@ -294,7 +301,7 @@ void ArcReadout::draw_fan(UiPen& canvas, const ::godot::Transform2D& frame, cons
             static_cast<float>(fan_line_ * GODOT_HALF)));
     }
     for (uint32_t arm = 0u; arm < GODOT_ARC_FAN_ARMS; ++arm) {
-        const double depth = static_cast<double>(GODOT_ARC_FAN_ARMS - arm) * fan_drop_;
+        const double depth = arm_depth(static_cast<double>(GODOT_ARC_FAN_ARMS - arm), fan_drop_, fan_lead_);
         UiTextPlace word;
         word.at = ::godot::Vector2(static_cast<float>(column + fan_word_gap_),
                                    static_cast<float>(top + depth + central_ * next_size_));

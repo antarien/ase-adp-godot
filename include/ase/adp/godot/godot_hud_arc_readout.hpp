@@ -24,7 +24,8 @@
  *              frame's year, month, month_day and hour carry from ase-calendar's date record. Each arm starts
  *              hud_arc_fan_gap under the middle of its number and runs down to the right, the leftmost deepest: each
  *              step hud_arc_fan_drop deeper and hud_arc_fan_run further right than the arm right of it, steeper than
- *              45 degrees so the knees stay under the date, and no arm crosses another; then level to a common end
+ *              45 degrees so the knees stay under the date, and no arm crosses another; every arm under the
+ *              topmost one (HOR) lies hud_arc_fan_lead deeper on top, so TUM, LUN and VEC stand apart from it; then level to a common end
  *              hud_arc_fan_column right of the rightmost knee, clear of the ACD word of the lower skill ring, where its
  *              word stands hud_arc_fan_word_gap after it, in the class t and the size of the next line (row 3b, the
  *              smallest face). Lines in OVERLAY_INK_SOFT at hud_arc_fan_line, words in OVERLAY_INK. The fan lights up
@@ -114,6 +115,7 @@ private:
     ::godot::Color soft_;       // OVERLAY_INK_SOFT: the arms of the fan
     double fan_gap_ = 0.0;      // hud_arc_fan_gap
     double fan_drop_ = 0.0;     // hud_arc_fan_drop
+    double fan_lead_ = 0.0;     // hud_arc_fan_lead
     double fan_run_ = 0.0;      // hud_arc_fan_run
     double fan_column_ = 0.0;   // hud_arc_fan_column
     double fan_word_gap_ = 0.0; // hud_arc_fan_word_gap
