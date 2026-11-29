@@ -163,6 +163,21 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     // a wide line stops at the greatest bar, 45 % of the picture
     CHECK(flag_run(400.0, 4.0, 48.0, 162.0) == doctest::Approx(162.0));
 
+    // content wider than the greatest bar breaks into lines below each other (R2.2)
+    using ase::adp::godot::flag_breaks;
+    using ase::adp::godot::flag_text_max;
+    CHECK(flag_text_max(4.0, 162.0) == doctest::Approx(154.0));
+    CHECK(flag_text_max(100.0, 162.0) == doctest::Approx(0.0));
+    CHECK(flag_breaks({}, 3.0, 154.0).empty());
+    // everything fits: one line
+    CHECK(flag_breaks({40.0, 50.0, 30.0}, 3.0, 154.0) == std::vector<std::size_t>{0});
+    // 60 + 3 + 70 = 133 fits, + 3 + 40 = 176 does not: the third word opens the second line
+    CHECK(flag_breaks({60.0, 70.0, 40.0, 50.0}, 3.0, 154.0) == std::vector<std::size_t>{0, 2});
+    // a word wider than the max stands alone, the next opens a line of its own
+    CHECK(flag_breaks({20.0, 200.0, 20.0}, 3.0, 154.0) == std::vector<std::size_t>{0, 1, 2});
+    // a line that fills the max exactly still holds its last word
+    CHECK(flag_breaks({75.0, 76.0}, 3.0, 154.0) == std::vector<std::size_t>{0});
+
     // the bounds stand in SHA, in theme units (half of lg): 8 lg, 96 lg, 324 lg
     const std::string theme = tree_text("../../clients/sha-client-web/sha-web-styles/src/theme.css");
     REQUIRE(!theme.empty());
@@ -171,10 +186,34 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     CHECK(holds(theme, "--ase-hud-flag-run-max: 162;"));
     CHECK(!holds(theme, "--ase-hud-sign-run:"));
 
+    // UiFlag (R2.6) binds the three bounds from SHA and breaks a line wider than text_max by flag_breaks
+    const std::string flag = tree_text("src/godot_hud_ui_flag.cpp");
+    REQUIRE(!flag.empty());
+    CHECK(holds(flag, "{\"hud_flag_pad\", &pad_}, {\"hud_flag_run_min\", &run_min_}, {\"hud_flag_run_max\", &run_max_}"));
+    CHECK(holds(flag, "if (whole <= limit) {"));
+    CHECK(holds(flag, "const std::vector<std::size_t> starts = flag_breaks(word_w, space_w, limit);"));
+
     // the sign flag measures title and sentence and runs its leader that far, never a fixed run
     const std::string sign = tree_text("src/godot_hud_sign_reading.cpp");
     REQUIRE(!sign.empty());
-    CHECK(holds(sign, "const double run = flag_run(ase::math::max(title_.width(canvas, frame, title_size_),"));
+    CHECK(holds(sign, "if (!measure(canvas, frame, now, sign, widest, failed)) {"));
+    CHECK(holds(sign, "const double run = flag_run(widest, flag_pad_, flag_run_min_, flag_run_max_);"));
+    // every line, the bar and the offer chip of the sign flag enter its reach before the leader is drawn
+    const std::string measure = tree_text("src/godot_hud_sign_reading_measure.cpp");
+    REQUIRE(!measure.empty());
+    for (const char* reach : {"title_.width(canvas, frame, title_size_)", "sentence_.width(canvas, frame, sentence_size_)",
+                              "widest = ::ase::math::max(widest, bar_w_);",
+                              "reading_.width(canvas, frame, numbers_size_)", "case_.width(canvas, frame, case_size_)",
+                              "offer_dx_ + (offer.thing ? offer_thing_radius_ : offer_glyph_radius_)",
+                              "word_from + offer_label_.width(canvas, frame, offer_label_size_)",
+                              "word_from + where_.width(canvas, frame, offer_where_size_)"}) {
+        CHECK_MESSAGE(holds(measure, reach), reach);
+    }
+    // the drawing sets no line anew: draw_numbers and draw_offer draw what measure set
+    CHECK(!holds(sign, "reading_.set("));
+    CHECK(!holds(sign, "offer_label_.set("));
+    CHECK(!holds(sign, "where_.set("));
+    CHECK(!holds(sign, "case_.set("));
     CHECK(holds(sign, "static_cast<float>(bx + dir * run)"));
     CHECK(!holds(sign, "hud_sign_run"));
 
@@ -183,6 +222,8 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     REQUIRE(!select.empty());
     CHECK(holds(select, "const double run = flag_run(widest, flag_pad_, flag_run_min_, flag_run_max_);"));
     CHECK(holds(select, "leader.push_back(at(lx + side * run, ey));"));
+    // the asset line of the debug view is part of the flag and enters its reach
+    CHECK(holds(select, "widest = ::ase::math::max(widest, data_text_.width(canvas, frame, asset_size_));"));
     CHECK(!holds(select, "hud_select_run"));
     CHECK(!holds(theme, "--ase-hud-select-run:"));
 }

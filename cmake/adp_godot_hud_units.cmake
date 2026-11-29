@@ -67,6 +67,7 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_ui_ring.cpp           # UiRing: ring, arc from start to end angle, stepped arc, pulse (usecase:101440, 06.3)
     src/godot_hud_ui_leader_line.cpp    # UiLeaderLine: polyline from anchor over knee to row, growing or dashed (usecase:101440, 06.3)
     src/godot_hud_ui_text_block.cpp     # UiTextBlock: one shaped line of t, tb or d with tracking, shadow and fade (usecase:101440, 06.3)
+    src/godot_hud_ui_flag.cpp           # UiFlag: the bounds and run of a flag's bar, content wider than the greatest bar in lines below each other (usecase:101440, EXT_2 R2.2, R2.6)
     src/godot_hud_ui_spine.cpp          # UiSpine: the focus column of rows with dot, tick, label, value, bar, pips (usecase:101440, 06.3)
     src/godot_hud_ui_hex_chip.cpp       # UiHexChip: the hexagon chip HX with a glyph and HXI around a thing, with tap target (usecase:101440, 06.3)
     src/godot_hud_ui_edge_rail.cpp      # UiEdgeRail: the rail of signs at the left edge with alert bar, pulse and system glyph (usecase:101440, 06.3)

@@ -27,6 +27,9 @@
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <cstddef>
+#include <vector>
+
 namespace ase::adp::godot {
 
 /**
@@ -34,5 +37,16 @@ namespace ase::adp::godot {
  * and `run_max`. A widest line below 0 counts as none, so an empty flag still carries the least bar.
  */
 double flag_run(double widest, double pad, double run_min, double run_max);
+
+/** The widest a line of a flag may run before it breaks: the greatest bar less the inner margin on both sides. */
+double flag_text_max(double pad, double run_max);
+
+/**
+ * Where the lines of a flag break (R2.2: content wider than the greatest bar is set in lines below each other): the
+ * index of the first word of every line, greedy from the first word on. `word_w` is the measured width of each word,
+ * `space_w` the width of the space between two words, `text_max` the widest a line may run (flag_text_max). A word
+ * wider than `text_max` stands alone on its line. No word gives no line.
+ */
+std::vector<std::size_t> flag_breaks(const std::vector<double>& word_w, double space_w, double text_max);
 
 }  // namespace ase::adp::godot

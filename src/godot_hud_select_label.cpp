@@ -202,6 +202,28 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     if (with_facts) {
         widest = ::ase::math::max(widest, data_text_.width(canvas, frame, facts_size_));
     }
+    // D.asset || D.phase04: the seeds have no asset yet and name what phase 04 draws them from. An asset name is a
+    // developer text (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 R4): only in the debug view, and then part of the flag.
+    const bool with_asset = now.debug_on && now.level >= level_asset_;
+    std::vector<HudRun> drawn_from;
+    if (with_asset) {
+        std::string asset;
+        std::vector<std::string> verbs;
+        std::string tone;
+        double view_w = 0.0;
+        double view_h = 0.0;
+        std::string phase04;
+        if (!theme_->item_thing(now.id, tone, asset, verbs, view_w, view_h) ||
+            !theme_->item_phase04(now.id, phase04)) {
+            failed = "hud.items." + now.id + ".asset, .phase04";
+            return false;
+        }
+        drawn_from.push_back(HudRun{asset.empty() ? phase04 : asset, std::string()});
+        if (!data_text_.set(drawn_from, failed)) {
+            return false;
+        }
+        widest = ::ase::math::max(widest, data_text_.width(canvas, frame, asset_size_));
+    }
     const double run = flag_run(widest, flag_pad_, flag_run_min_, flag_run_max_);
 
     canvas.draw_set_transform_matrix(frame);
@@ -235,22 +257,7 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
         return false;
     }
     yy += hint_step_;
-    if (now.debug_on && now.level >= level_asset_) {
-        // D.asset || D.phase04: the seeds have no asset yet and name what phase 04 draws them from. An asset name is
-        // a developer text (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 R4): only in the debug view.
-        std::string asset;
-        std::vector<std::string> verbs;
-        std::string tone;
-        double view_w = 0.0;
-        double view_h = 0.0;
-        std::string phase04;
-        if (!theme_->item_thing(now.id, tone, asset, verbs, view_w, view_h) ||
-            !theme_->item_phase04(now.id, phase04)) {
-            failed = "hud.items." + now.id + ".asset, .phase04";
-            canvas.draw_set_transform_matrix(::godot::Transform2D());
-            return false;
-        }
-        const std::vector<HudRun> drawn_from{HudRun{asset.empty() ? phase04 : asset, std::string()}};
+    if (with_asset) {
         if (!say(canvas, frame, data_text_, drawn_from, line_at(lx, yy, asset_size_, anchor, faint_, now), failed)) {
             canvas.draw_set_transform_matrix(::godot::Transform2D());
             return false;

@@ -114,6 +114,7 @@ target_sources(ase-adp-godot PRIVATE
     include/ase/adp/godot/godot_hud_ui_ring.hpp
     include/ase/adp/godot/godot_hud_ui_leader_line.hpp
     include/ase/adp/godot/godot_hud_ui_text_block.hpp
+    include/ase/adp/godot/godot_hud_ui_flag.hpp
     include/ase/adp/godot/godot_hud_ui_spine.hpp
     include/ase/adp/godot/godot_hud_ui_hex_chip.hpp
     include/ase/adp/godot/godot_hud_ui_edge_rail.hpp

@@ -34,4 +34,24 @@ double flag_run(double widest, double pad, double run_min, double run_max) {
     return ase::math::clamp(content, run_min, ase::math::max(run_min, run_max));
 }
 
+double flag_text_max(double pad, double run_max) {
+    return ase::math::max(run_max - pad - pad, 0.0);
+}
+
+std::vector<std::size_t> flag_breaks(const std::vector<double>& word_w, double space_w, double text_max) {
+    std::vector<std::size_t> starts;
+    double line = 0.0;
+    for (std::size_t word = 0; word < word_w.size(); ++word) {
+        const double wide = ase::math::max(word_w[word], 0.0);
+        // a line opens with the first word, and anew wherever the next word with its space would run past the max
+        if (starts.empty() || line + space_w + wide > text_max) {
+            starts.push_back(word);
+            line = wide;
+            continue;
+        }
+        line += space_w + wide;
+    }
+    return starts;
+}
+
 }  // namespace ase::adp::godot
