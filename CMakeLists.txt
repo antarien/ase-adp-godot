@@ -72,6 +72,7 @@ add_library(ase-adp-godot-host STATIC
     src/godot_host_record.cpp        # the value under a key of a port record (usecase:101344 carry host records to app)
     src/godot_hud_arc_pure.cpp       # the turn of a ring, the fade of its ends and the names of the calendar's codes, without a Godot type (usecase:101440 grow the interface with skills, EXT.6)
     src/godot_hud_spine_pure.cpp     # where the plant card's values end beside the body rail, without a Godot type (usecase:101440 grow the interface with skills, B0937)
+    src/godot_hud_figure_zoom_pure.cpp  # the zoom rail's pieces around its knob and the fade of its metres, without a Godot type (usecase:101440 grow the interface with skills, EXT_2 17b, 17d)
     src/godot_organ_records.cpp      # organ, bark, tile, sway and instance records as views (usecase:100974 lay out organ records)
     src/godot_terrain_samples.cpp    # terrain records as ground samples (usecase:100971 lay out terrain samples)
     src/godot_view_layout.cpp
@@ -138,6 +139,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_host_arc_view.hpp       # the sky arc views of the host: flora.arc.v1, flora.almanac.v1, flora.event_code.v1 (usecase:101440, EXT.6)
     include/ase/adp/godot/godot_hud_arc_pure.hpp        # the turn, the fade and the code names of the sky arc without a Godot type (usecase:101440, EXT.6)
     include/ase/adp/godot/godot_hud_spine_pure.hpp      # where the plant card's values end beside the body rail without a Godot type (usecase:101440, B0937)
+    include/ase/adp/godot/godot_hud_figure_zoom_pure.hpp  # the zoom rail's pieces around its knob and the fade of its metres without a Godot type (usecase:101440, EXT_2 17b, 17d)
     include/ase/adp/godot/arc/types.hpp                 # the keys of the three arc ports and the names the arc's units share (usecase:101440, EXT.6)
     include/ase/adp/godot/godot_host_figure_view.hpp    # the figure view (PLAN_ASE_VIVARIUM_PHASE_07_FIGURE)
     include/ase/adp/godot/godot_host_fire_view.hpp      # the fire view of ase-survival
