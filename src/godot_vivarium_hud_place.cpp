@@ -356,7 +356,9 @@ void VivariumView::note_hud_places() {
         ::godot::Rect2 tap;
         std::string detail;
         if (brook_place(hud_state_.hud_ground_, hud_state_.hud_anchor_, hud_state_.hud_frame_,
-                        camera->get_global_transform(), brook, streams.front(), resources_.get_terrain(),
+                        camera->get_global_transform(), brook, hud_state_.hud_now_.cover.surface.position.x,
+                        hud_state_.hud_now_.cover.surface.position.x + hud_state_.hud_now_.cover.surface.size.x,
+                        streams.front(), resources_.get_terrain(),
                         scene_state_.pick_px_, tap, detail, unplaced)) {
             lines.push_back(place_line("brook", UINT32_MAX, none, hud_state_.hud_frame_, tap) + detail);
         }

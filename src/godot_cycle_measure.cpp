@@ -8,10 +8,10 @@
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
- * @design      DSGN_024
+ * @design      DSGN_016
  * @category    process/validation/check
- * @usecase     usecase:6540 - generate plant organs
- * @actor       Organ Arrangement Generator (ORGAARRGEN)
+ * @usecase     usecase:101256 - run the vivarium self-test
+ * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-10-10
  * @modified    2026-11-13
  * @version     00.00.21.00021 [init]
@@ -206,6 +206,32 @@ bool cycle_measure_line(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& 
 
     uint64_t pss_kib = 0u;
     line += " pss_kib=" + (read_pss_kib(pss_kib) ? std::to_string(pss_kib) : std::string("unknown"));
+
+    // ENTITIES: the live count, the laid-out slots and the ceiling of the registry, every cycle, so a
+    // count that grows from line to line names its growth before the registry aborts at the ceiling
+    // (PLAN_ASE_VIVARIUM_PHASE_12_PERF, P1).
+    uint64_t alive = 0u;
+    uint64_t slots = 0u;
+    uint64_t ceiling = 0u;
+    if (host.entity_count(&alive, &slots, &ceiling) == ase::kernel::HostStatusOk) {
+        line += " entities alive=" + std::to_string(alive) + " slots=" + std::to_string(slots) +
+                " ceiling=" + std::to_string(ceiling);
+    } else {
+        line += " entities refused";
+    }
+    // THE LARGEST STORAGES NAME WHO FILLS THE REGISTRY: type and entity count, largest first.
+    char names[ase::kernel::KernelEmbeddedHost::HostStorageTopMax][ase::kernel::HostNameBytes] = {};
+    uint64_t sizes[ase::kernel::KernelEmbeddedHost::HostStorageTopMax] = {};
+    uint32_t filled = 0u;
+    if (host.storage_top(ase::kernel::KernelEmbeddedHost::HostStorageTopMax, names, sizes, &filled) ==
+        ase::kernel::HostStatusOk) {
+        line += " storages";
+        for (uint32_t row = 0u; row < filled; ++row) {
+            line += " " + std::string(names[row]) + "=" + std::to_string(sizes[row]);
+        }
+    } else {
+        line += " storages refused";
+    }
     return true;
 }
 

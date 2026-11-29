@@ -183,18 +183,15 @@ void VivariumHandBridge::stab(bool lifts, const ::godot::Vector2& at, const ::go
     // same point digs the same hole deeper. The terrain pick takes the sample projected nearest, with the height
     // after the last stab: under the camera's low look the lowered samples slide down the screen and another one is
     // nearest (run 20261124-163113-h3-pit: ten taps at 359,700 lowered z 20.38, 16.0, 20.12 and 18.62).
+    // Which ground it acts on is stab_hold's (godot_vivarium_hud_stab_pure.cpp), so a test without Godot pins it;
+    // only the place, the canvas point and the camera, is compared here with their Godot types.
     if (!lifts) {
         return;
     }
-    if (stabbed_ && at.is_equal_approx(stab_at_) && eye.is_equal_approx(stab_eye_)) {
-        x = stab_x_;
-        z = stab_z_;
-    }
-    stabbed_ = true;
+    const bool same_place = at.is_equal_approx(stab_at_) && eye.is_equal_approx(stab_eye_);
+    stab_hold(stab_, lifts, same_place, x, z);
     stab_at_ = at;
     stab_eye_ = eye;
-    stab_x_ = x;
-    stab_z_ = z;
 }
 
 void VivariumHandBridge::ground(HandSlotFrame& hand, const GroundReticleFrame& reticle) const {

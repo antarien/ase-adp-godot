@@ -25,10 +25,10 @@
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
- * @design      DSGN_024
+ * @design      DSGN_016
  * @category    process/validation/check
- * @usecase     usecase:6540 - generate plant organs
- * @actor       Organ Arrangement Generator (ORGAARRGEN)
+ * @usecase     usecase:101256 - run the vivarium self-test
+ * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-10-10
  * @modified    2026-11-13
  * @version     00.00.21.00021 [init]

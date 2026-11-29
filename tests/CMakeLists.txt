@@ -184,7 +184,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure camera cap l
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground groundmix figlayout figswitch figzoom bagstate prunemarks debuggate waterfire flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops framerate stand binding ground groundmix figlayout figswitch figzoom bagstate prunemarks debuggate waterfire flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -287,6 +287,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_activity_bars.cpp)  # usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5: the order, the places and the hit of the activity bars
     elseif(_adp_godot_pure_test STREQUAL "jumpeclipse")
         set(_adp_godot_pure_source test_godot_jump_eclipse.cpp)  # usecase:101120 clock the growth cycle, D2256: an eclipse jump stands, searches on to the next prediction or ends as no_eclipse
+    elseif(_adp_godot_pure_test STREQUAL "handstab")
+        set(_adp_godot_pure_source test_godot_hud_hand_stab.cpp)  # usecase:101440 grow the interface with skills, B0941: ten lowers at one finger point act on one ground
     else()
         set(_adp_godot_pure_source test_godot_asset_showcase.cpp)
     endif()

@@ -80,6 +80,7 @@ inline void add_figure_ports(VivariumStartConfig& config) {
     config.figure_area_port = "avatar.area.v1";
     config.figure_code_port = "avatar.code.v1";
     config.figure_boundary_port = "avatar.boundary.v1";  // 07.13: the bumps against the chunk edge
+    config.figure_stand_port = "avatar.stand.v1";        // usecase:101588: whether ase-physics holds each figure on its ground
     config.skill_port = "avatar.skill.v1";               // MIG_ASE_SKILL_RSM B3: the learning entries of each figure
     config.skill_qnt_port = "avatar.skill.qnt.v1";       // the running time slice of each entry
     config.skill_bar_port = "avatar.skill.bar.v1";       // every booked time slice

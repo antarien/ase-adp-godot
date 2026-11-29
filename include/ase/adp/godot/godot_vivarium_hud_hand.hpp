@@ -78,6 +78,7 @@
 #include <ase/adp/godot/godot_hud_hand_mode.hpp>
 #include <ase/adp/godot/godot_hud_root_cut.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
+#include <ase/adp/godot/godot_vivarium_hud_stab_pure.hpp>
 
 #include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
@@ -165,11 +166,9 @@ private:
     double zone_m_ = 0.0;        // the root zone of the patch in the last frame: its record's root_m, 0 without one
     double slope_step_m_ = 0.0;  // hud_bridge_hand_slope_step_m: slopeAt's e of the mockup's field
     bool pouring_ = false;       // a held can pours since its press
-    bool stabbed_ = false;       // a lower or raise was tapped, and stab_at_, stab_eye_, stab_x_ and stab_z_ name it
+    StabHold stab_;                 // whether a lower or raise was tapped and the ground it acted on (stab_hold)
     ::godot::Vector2 stab_at_;      // the canvas point the last lower or raise was tapped at
     ::godot::Transform3D stab_eye_; // the camera it was tapped under
-    float stab_x_ = 0.0f;        // the ground it acted on, world metres east
-    float stab_z_ = 0.0f;        // the ground it acted on, world metres north
     uint32_t measures_ = 0;      // the measures the held can asked since its press
     double soil_start_ = 0.0;    // the soil water at the press, 0..1
     uint32_t cut_skip_ = 0;      // hud_bridge_hand_cut_skip: TREE.cand's k >= 2

@@ -49,8 +49,9 @@
 namespace ase::adp::godot {
 
 bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::Transform2D& frame,
-                 const ::godot::Transform3D& eye, const ::godot::PackedVector2Array& line,
-                 const VivariumStreamView& stream, const std::vector<VivariumTerrainView>& terrain, float pick_px,
+                 const ::godot::Transform3D& eye, const ::godot::PackedVector2Array& line, float surface_left,
+                 float surface_right, const VivariumStreamView& stream, const std::vector<VivariumTerrainView>& terrain,
+                 float pick_px,
                  ::godot::Rect2& tap, std::string& detail, std::string& unplaced) {
     detail.clear();
     unplaced.clear();
@@ -132,6 +133,12 @@ bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::
         span_left = ase::math::min(span_left, line[at].x);
         span_right = ase::math::max(span_right, line[at].x);
     }
+    // THE LINE IS NO BOUND WHERE IT LIES BESIDE THE SURFACE. SignMarker::lay_brook keeps the whole line when none of
+    // it lies over the surface, so its span can lie wholly outside the window: run rsm_20261129-121733 drew the
+    // points -459..-280 beside the columns 0..360, and the share's face was tapped at x=-744, where no finger lands
+    // and no draw is asked (register B1048). So the span is cut to the surface's columns as well.
+    span_left = ase::math::max(span_left, surface_left);
+    span_right = ase::math::min(span_right, surface_right);
 
     // The candidates: the point the share carried back first, then every station of the bed at steps of its half
     // width, from the head to the tail.

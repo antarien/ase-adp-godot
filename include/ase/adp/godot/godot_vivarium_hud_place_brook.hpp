@@ -47,10 +47,12 @@ namespace ase::adp::godot {
 /** The place a tap fills the can at in the brook `stream` drawn as `line`: true with the tapped pixel in `tap`
  *  (mockup units, a rect of no size) and " pick=x,z run=n/m half=h" in `detail`; false where the brook's ends do not
  *  stand on the ground (both outputs empty) or where its column lands no pixel in the bed (the column in `unplaced`).
- *  `eye` is the camera's global transform of this frame, `pick_px` the logical pixels a tap reaches a sample in. */
+ *  `eye` is the camera's global transform of this frame, `pick_px` the logical pixels a tap reaches a sample in.
+ *  `surface_left` and `surface_right` are the columns of the drawn surface in mockup units: the line keeps its
+ *  whole length where none of it lies over the surface (SignMarker::lay_brook), so it alone never bounds a tap. */
 bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::Transform2D& frame,
-                 const ::godot::Transform3D& eye, const ::godot::PackedVector2Array& line,
-                 const VivariumStreamView& stream, const std::vector<VivariumTerrainView>& terrain, float pick_px,
+                 const ::godot::Transform3D& eye, const ::godot::PackedVector2Array& line, float surface_left,
+                 float surface_right, const VivariumStreamView& stream, const std::vector<VivariumTerrainView>& terrain, float pick_px,
                  ::godot::Rect2& tap, std::string& detail, std::string& unplaced);
 
 }  // namespace ase::adp::godot
