@@ -191,12 +191,6 @@ constexpr uint32_t GODOT_SWAY_TEXELS = 2u;                    // texels of one i
 constexpr uint32_t GODOT_SWAY_TEXEL_VALUES = 4u;              // values of one texel of the sway data texture (RGBA)
 constexpr uint32_t GODOT_SWAY_VALUES = GODOT_SWAY_TEXELS * GODOT_SWAY_TEXEL_VALUES;  // values of one instance: the seven of its record and one spare
 constexpr uint32_t GODOT_SWAY_ROW_INSTANCES = 1024u;          // instances in one row of the sway data texture: the row count stays far below every texture limit
-// The bark tube of every axis (register B0295 point 4, usecase:101613 show the plant bark tubes): one record per
-// vertex on the bark port, its object id the vertex row; ase-render-data built the tube with frames carried by
-// parallel transport, ase-pl-flora lays it out page by page (FLORA_HOST_PORT_BARK, FLORA_HOST_KEY_NEXT/BELOW/ORGAN,
-// repeated here because the adapter reads the port and never links the plugin). A record carries body, x, y, z
-// (plant-local), nx, ny, nz, u (0..1 around the ring) and v (metres along the axis from its foot ring), and the
-// three links below; the view closes the quad strip between two rings by object id and builds no geometry.
 constexpr const char* GODOT_KEY_NEXT = "next";                // bark record: object id of the next vertex on the same knot ring, InvalidEntityId after the closing one
 constexpr const char* GODOT_KEY_BELOW = "below";              // bark record: object id of the vertex at the same place on the ring below, InvalidEntityId on a foot ring
 constexpr const char* GODOT_KEY_ORGAN = "organ";              // bark record: object id of the internode whose knot ring the vertex belongs to (a segment record)

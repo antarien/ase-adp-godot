@@ -2,24 +2,24 @@
  * ASE GODOT ADAPTER - BARK TUBES OF THE PLANTS
  *
  * @file        godot_plant_tubes.cpp
- * @brief       Lays the vertices of the bark port out into one mesh per body, the continuous tube of every axis
+ * @brief       Lays the knots of the knot, foot and scar ports out into one mesh per body, the tube of every axis
  * @description See godot_plant_tubes.hpp.
  *
- *              THE RINGS ARE THE PORT'S: every vertex arrives with the place, the normal and the texture
- *              coordinates ase-render-data computed (render_data_cyl_vtx_calc_sys.cpp), the tip ring of one
- *              internode being the foot ring of the next. The quads are closed by the links the port carried -
- *              the next vertex on the ring and the vertex below - so no ring is searched by place and no seam is
- *              guessed: two internodes that share a knot ring share its vertices.
+ *              THE KNOTS ARE THE PORT'S: every knot arrives with the place, the radius, the frame and v that
+ *              ase-render-data computed, the tip knot of one internode being the foot knot of the next. One
+ *              template ring stands around every knot, the intermediate rings of a bent piece between two knots
+ *              (usecase:101643 - ring the tubes by curvature), so no ring is searched by place and no seam is
+ *              guessed: two internodes that share a knot share its ring.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_066
  * @category    render/pipeline/stage
- * @usecase     usecase:101613 - show the plant bark tubes
- * @actor       Worldkeeper Perception Relay (WORLPERREL)
+ * @usecase     usecase:101643 - ring the tubes by curvature
+ * @actor       Tube Ring Divider (TUBERINDIV)
  * @created     2026-11-13
- * @modified    2026-11-21
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-29
+ * @version     00.02.09.00109 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
