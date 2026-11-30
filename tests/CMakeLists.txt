@@ -24,7 +24,7 @@ The same form as plugins/ase-pl-vegetation/tests.
                               03.11): the organ templates of ase-render-data, the sky, the ground and
                               the stem bases.
   ase-adp-godot-tree-test     A birch the clock jumped to MADURA, its stem on the bark port (B0295 point 4,
-                              usecase:101613 show the plant bark tubes): the rings meet along each internode,
+                              usecase:101613 lay bark tubes): the rings meet along each internode,
                               one wave on the whole axis, a share that never falls up the stem.
   ase-adp-godot-figure-test   The figure ports of ase-pl-avatar on a game host of its own
                               (PLAN_ASE_VIVARIUM_PHASE_07_FIGURE 07.8, 07.10, usecase:101625 carry a tool
@@ -68,6 +68,10 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-grndbatch-test append_grnd_rst_batch and store_batch: tiles in order, a restart, the band, the
                               chunk edge and the reach of every level ride with the batch, a window laid from its
                               reach (usecase:101339 show the ground around plant, T.7b). Pure computation.
+  ase-adp-godot-grndmic-test  GodotGrndMicReader::assemble: the 16 micro parts of a chunk laid into one tile of the
+                              finest level, a negative key, the hole bytes of a part's own cells, a held chunk's
+                              drop taken out, a dropped part dropping the tile unless the raster port laid it again
+                              (usecase:101339 show the ground around plant, P.6 point 7). Pure computation.
   ase-adp-godot-grndclip-test GodotGrndClipGrid: the full grid of the finest level, the ring of every coarser one,
                               the cell diagonal, the closed rim of every hole, the origin by whole chunks
                               (usecase:101339 show the ground around plant, T.7b). Pure computation.
@@ -216,7 +220,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -228,13 +232,13 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
     elseif(_adp_godot_pure_test STREQUAL "bend")
         set(_adp_godot_pure_source test_godot_plant_bend.cpp)  # usecase:6540 generate plant organs, TREEGEN T.6
     elseif(_adp_godot_pure_test STREQUAL "tubes")
-        set(_adp_godot_pure_source test_godot_plant_tubes.cpp)  # usecase:101613 show the plant bark tubes
+        set(_adp_godot_pure_source test_godot_plant_tubes.cpp)  # usecase:101613 lay bark tubes
     elseif(_adp_godot_pure_test STREQUAL "ring")
         set(_adp_godot_pure_source test_godot_tube_ring.cpp)  # usecase:101644 count ring corners by size
     elseif(_adp_godot_pure_test STREQUAL "stroke")
         set(_adp_godot_pure_source test_godot_stroke_mesh.cpp)  # usecase:101440 grow the interface with skills, T0357
     elseif(_adp_godot_pure_test STREQUAL "knots")
-        set(_adp_godot_pure_source test_godot_knot_store.cpp)  # usecase:101613 show the plant bark tubes, N0543
+        set(_adp_godot_pure_source test_godot_knot_store.cpp)  # usecase:101613 lay bark tubes, N0543
     elseif(_adp_godot_pure_test STREQUAL "impostor")
         set(_adp_godot_pure_source test_godot_plant_impostor.cpp)  # usecase:101613, the card of a far body
     elseif(_adp_godot_pure_test STREQUAL "level")
@@ -249,6 +253,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_grnd_rst_store.cpp)  # usecase:101339 show the ground around plant, T.7b: the window store of the ground skin raster
     elseif(_adp_godot_pure_test STREQUAL "grndbatch")
         set(_adp_godot_pure_source test_godot_grnd_rst_batch.cpp)  # usecase:101339 show the ground around plant, T.7b: the batch between the host's thread and the window store
+    elseif(_adp_godot_pure_test STREQUAL "grndmic")
+        set(_adp_godot_pure_source test_godot_grnd_mic_reader.cpp)  # usecase:101339 show the ground around plant, P.6 point 7: the micro parts laid into one tile per chunk
     elseif(_adp_godot_pure_test STREQUAL "grndclip")
         set(_adp_godot_pure_source test_godot_grnd_clip_grid.cpp)  # usecase:101339 show the ground around plant, T.7b: the fixed ring grid of every drawing level
     elseif(_adp_godot_pure_test STREQUAL "grndplace")

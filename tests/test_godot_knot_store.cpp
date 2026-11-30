@@ -6,7 +6,7 @@
  * @brief       Pins the read rules of GodotKnotResourceManager: a new organ run owes a read, a differing read is a
  *              new set, an equal read ends the debt only once the passes cover the run and its pages and the knots
  *              name exactly the internodes of the segment port
- * @description PLAN_ASE_VIVARIUM_TREEGEN T.6 (usecase:101613 show the plant bark tubes, register N0543): ase-pl-flora
+ * @description PLAN_ASE_VIVARIUM_TREEGEN T.6 (usecase:101613 lay bark tubes, register N0543): ase-pl-flora
  *              files the knots, feet and cut faces page by page (GODOT_KNOT_ROWS_PER_PASS per GODOT_KNOT_SCHEDULE
  *              pass), and the host keeps the old set until the pass that files the last page. The manager decides
  *              from the counts alone whether the view lays the tubes anew, so these rules are checked here on plain
@@ -15,7 +15,7 @@
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @category    process/validation/check
- * @usecase     usecase:101613 - show the plant bark tubes
+ * @usecase     usecase:101613 - lay bark tubes
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-21
  * @modified    2026-11-21
@@ -93,7 +93,7 @@ uint64_t covered_pass() {
 
 }  // namespace
 
-TEST_CASE("show the plant bark tubes (N0543): a fresh manager owes a read, and the first set moves the generation") {
+TEST_CASE("lay bark tubes (N0543): a fresh manager owes a read, and the first set moves the generation") {
     GodotKnotResourceManager knots;
     CHECK(knots.get_generation() == 0u);
     CHECK(knots.due(kRun, kPass));
@@ -107,7 +107,7 @@ TEST_CASE("show the plant bark tubes (N0543): a fresh manager owes a read, and t
     CHECK_FALSE(knots.due(kRun, kPass + 1u));
 }
 
-TEST_CASE("show the plant bark tubes (N0543): an equal read after a new run ends the debt only once the passes cover "
+TEST_CASE("lay bark tubes (N0543): an equal read after a new run ends the debt only once the passes cover "
           "the run and its page") {
     GodotKnotResourceManager knots;
     REQUIRE(knots.due(kRun, kPass));
@@ -128,7 +128,7 @@ TEST_CASE("show the plant bark tubes (N0543): an equal read after a new run ends
     CHECK(knots.get_generation() == 1u);
 }
 
-TEST_CASE("show the plant bark tubes (N0543): an equal read that names other internodes is the old set and keeps the "
+TEST_CASE("lay bark tubes (N0543): an equal read that names other internodes is the old set and keeps the "
           "debt") {
     GodotKnotResourceManager knots;
     REQUIRE(knots.due(kRun, kPass));
@@ -141,7 +141,7 @@ TEST_CASE("show the plant bark tubes (N0543): an equal read that names other int
     CHECK(knots.get_generation() == 1u);
 }
 
-TEST_CASE("show the plant bark tubes (N0543): a differing read is the new set, and clear_all drops it") {
+TEST_CASE("lay bark tubes (N0543): a differing read is the new set, and clear_all drops it") {
     GodotKnotResourceManager knots;
     REQUIRE(knots.due(kRun, kPass));
     knots.store_read(stem_knots(2.0), stem_feet(), {}, kPass, internodes_of({kStem, kUpper}));

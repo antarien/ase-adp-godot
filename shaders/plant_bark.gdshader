@@ -3,7 +3,7 @@
  *
  * @file        plant_bark.gdshader
  * @brief       The bark of the birch, white above and dark at the base
- * @description The bark of the continuous tube of every axis (usecase:101613 show the plant bark tubes, usecase:100395
+ * @description The bark of the continuous tube of every axis (usecase:101613 lay bark tubes, usecase:100395
  *              age the bark, DSGN_024): one mesh per plant whose knot rings parent and child share, laid out by
  *              ase-render-data. It mixes the white bark with the stem-base bark by the share every vertex carries
  *              (CUSTOM0.r, GODOT_BARK_CUSTOM_VALUES). Its uniforms take the colour, the albedo, normal and roughness
@@ -45,7 +45,7 @@
  * @layer      5 (Adapter)
  * @design     DSGN_066
  * @category   render/pipeline/stage
- * @usecase    usecase:101613 - show the plant bark tubes
+ * @usecase    usecase:101613 - lay bark tubes
  * @actor      Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-11
  * @modified    2026-11-21

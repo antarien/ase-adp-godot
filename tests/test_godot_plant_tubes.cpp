@@ -14,7 +14,7 @@
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @category    process/validation/check
- * @usecase     usecase:101613 - show the plant bark tubes
+ * @usecase     usecase:101613 - lay bark tubes
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-13
  * @modified    2026-11-29
@@ -100,7 +100,7 @@ VivariumFootView foot(uint32_t object_id, uint32_t body, double radius) {
 
 }  // namespace
 
-TEST_CASE("usecase:101613 show the plant bark tubes: the knot form lays one template ring per knot and closes every piece onto the ring below") {
+TEST_CASE("usecase:101613 lay bark tubes: the knot form lays one template ring per knot and closes every piece onto the ring below") {
     const std::vector<VivariumFootView> feet = {foot(kFirst, kBody, 0.05)};
     const std::vector<VivariumKnotView> knots = {knot(kFirst, kFirst, kBody, 2.0, 0.04),
                                                  knot(kSecond, kFirst, kBody, 3.0, 0.02)};
@@ -196,7 +196,7 @@ TEST_CASE("usecase:101613 show the plant bark tubes: the knot form lays one temp
     CHECK(tube.twig_indices[4u * 6u + 1u] == static_cast<int32_t>(2u * kKnotRingSize));
 }
 
-TEST_CASE("usecase:101613 show the plant bark tubes: the knot form draws no knot of a gone internode and no piece without its lower ring") {
+TEST_CASE("usecase:101613 lay bark tubes: the knot form draws no knot of a gone internode and no piece without its lower ring") {
     const std::vector<VivariumFootView> feet = {foot(kFirst, kBody, 0.05), foot(kGone, kOtherBody, 0.05)};
     const std::vector<VivariumKnotView> knots = {knot(kFirst, kFirst, kBody, 2.0, 0.04),
                                                  knot(kSecond, kGone, kBody, 3.0, 0.02),
@@ -214,7 +214,7 @@ TEST_CASE("usecase:101613 show the plant bark tubes: the knot form draws no knot
     CHECK(tube.scar_indices.empty());
 }
 
-TEST_CASE("usecase:101613 show the plant bark tubes: the cut face of a stub closes its tip ring with a disk of wood facing out along the axis") {
+TEST_CASE("usecase:101613 lay bark tubes: the cut face of a stub closes its tip ring with a disk of wood facing out along the axis") {
     const std::vector<VivariumFootView> feet = {foot(kFirst, kBody, 0.05)};
     const std::vector<VivariumKnotView> knots = {knot(kFirst, kFirst, kBody, 2.0, 0.04),
                                                  knot(kSecond, kFirst, kBody, 3.0, 0.02)};

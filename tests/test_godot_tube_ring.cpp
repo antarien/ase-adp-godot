@@ -116,7 +116,7 @@ TEST_CASE("usecase:101644 count ring corners by size: a foot record carries the 
     CHECK_FALSE(foot_view_of(gap, view));
 }
 
-TEST_CASE("usecase:101613 show the plant bark tubes: a foot record carries the noise key of its axis in [0, 1]") {
+TEST_CASE("usecase:101613 lay bark tubes: a foot record carries the noise key of its axis in [0, 1]") {
     VivariumFootView view;
     REQUIRE(foot_view_of(foot_record(5.0), view));
     CHECK(view.noise == doctest::Approx(kNoise));

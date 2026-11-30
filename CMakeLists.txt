@@ -84,7 +84,7 @@ add_library(ase-adp-godot-host STATIC
     src/godot_view_layout.cpp
     src/godot_plant_geometry.cpp
     src/godot_plant_instances.cpp    # the instance buffers of the plants (usecase:101348 hand organ instances to app, 03.11)
-    src/godot_plant_tubes.cpp        # the bark tube of every axis per body (usecase:101613 show the plant bark tubes, B0295 point 4)
+    src/godot_plant_tubes.cpp        # the bark tube of every axis per body (usecase:101613 lay bark tubes, B0295 point 4)
     src/tube/godot_knot_resource_manager.cpp  # the knots and feet of the tubes from the knot and foot ports (usecase:101613, PLAN_ASE_VIVARIUM_TREEGEN T.6)
     src/tube/godot_tube_bend.cpp     # the intermediate rings of a bent piece on the Hermite curve (usecase:101643 ring the tubes by curvature)
     src/tube/godot_tube_ring.cpp     # one ring with the corners K of its axis and the K a knot walks down to (usecase:101644 count ring corners by size)
@@ -96,6 +96,7 @@ add_library(ase-adp-godot-host STATIC
     src/ground/godot_grnd_rst_resource_manager.cpp  # the window store of the ground skin raster per drawing level (usecase:101339 show the ground around plant, T.7b)
     src/ground/godot_grnd_clip_grid.cpp  # the fixed ring grid of every drawing level of the ground skin (usecase:101339 show the ground around plant, T.7b)
     src/ground/godot_grnd_rst_reader.cpp  # the changed tiles of the raster port of the host into the window store (usecase:101339 show the ground around plant, T.7b)
+    src/ground/godot_grnd_mic_reader.cpp  # the micro parts of the finest level laid into one tile per chunk of the batch (usecase:101339 show the ground around plant, P.6 point 7)
     src/ground/godot_grnd_clip_place.cpp  # where every ring of the ground skin stands around the figure's chunk and what it leaves open (usecase:101339 show the ground around plant, T.7b)
     src/ground/godot_grnd_rst_pick.cpp  # the first place a ray meets the ground skin, from the heights of the window store (usecase:101339 show the ground around plant, T.7b)
     src/ground/godot_grnd_rst_mark.cpp  # the levelled discs and brook beds the skin shader paints, judged on the window store (usecase:101339 show the ground around plant, T.7b)
@@ -233,6 +234,8 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/ground/godot_grnd_rst_resource_manager.hpp  # GodotGrndRstResourceManager, the raster tiles per drawing level without a Godot type (usecase:101339 show the ground around plant, T.7b)
     include/ase/adp/godot/ground/godot_grnd_clip_grid.hpp  # GodotGrndClipGrid, the node numbers and triangles of one level without a Godot type (usecase:101339 show the ground around plant, T.7b)
     include/ase/adp/godot/ground/godot_grnd_rst_reader.hpp  # GodotGrndRstReader, the revision of the raster port and its read buffers (usecase:101339 show the ground around plant, T.7b)
+    include/ase/adp/godot/ground/godot_grnd_mic_reader.hpp  # GodotGrndMicReader, the micro parts of the finest level per chunk (usecase:101339 show the ground around plant, P.6 point 7)
+    include/ase/adp/godot/ground_micro/types.hpp  # the parts per chunk edge and the level of the micro parts (usecase:101339 show the ground around plant, P.6 point 7)
     include/ase/adp/godot/ground/godot_grnd_clip_place.hpp  # GodotGrndClipPlace, the place of every ring around the figure's chunk without a Godot type (usecase:101339 show the ground around plant, T.7b)
     include/ase/adp/godot/ground/godot_grnd_rst_pick.hpp  # pick_raster, the ray and its hit on the ground skin without a Godot type (usecase:101339 show the ground around plant, T.7b)
     include/ase/adp/godot/ground/godot_grnd_rst_mark.hpp  # mark_raster and GodotGrndRstMarks, the marks of the ground state without a Godot type (usecase:101339 show the ground around plant, T.7b)

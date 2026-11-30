@@ -25,8 +25,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
- * @modified    2026-11-29
- * @version     00.00.02.00002 [seed]
+ * @modified    2026-11-30
+ * @version     00.00.03.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -101,6 +101,7 @@
 #include <ase/adp/godot/godot_host_weather_view.hpp>
 #include <ase/adp/godot/godot_water_kinds_reader.hpp>
 #include <ase/adp/godot/ground/godot_grnd_rst_reader.hpp>            // GodotGrndRstReader, GodotGrndRstBatch: the raster port of the ground skin (T.7b)
+#include <ase/adp/godot/ground/godot_grnd_mic_reader.hpp>            // GodotGrndMicReader: the micro raster port of the ground skin (P.6 point 7)
 #include <ase/adp/godot/ground/godot_grnd_rst_resource_manager.hpp>  // GodotGrndRstResourceManager: its window store (T.7b)
 #include <ase/adp/godot/port/types.hpp>
 #include <ase/adp/godot/lod/godot_host_lod_view.hpp>  // VivariumLodView, the level of a graded plant body (usecase:101657)
@@ -1162,6 +1163,7 @@ private:
     // The ground skin raster (usecase:101339 show the ground around plant, T.7b) is no member of GodotHostViews: the
     // store is never copied with a tick, only the batch of the tiles it changed travels in GodotHostHandover.
     GodotGrndRstReader                               grnd_rst_reader_;  // the revision of the raster port, held where the host ticks
+    GodotGrndMicReader                               grnd_mic_reader_;  // the revision of the micro raster port and the tile its parts lay per chunk, held where the host ticks
     GodotGrndRstBatch                                grnd_rst_batch_;   // the tiles read since the last hand-over (or, without a thread, since the last ground_raster)
     GodotGrndRstResourceManager                      grnd_rst_;         // the window store the view draws, laid down from the batches
     GodotHostAnswers                                 answers_;  // a front: what the thread handed over of the host's own state

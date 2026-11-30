@@ -224,7 +224,7 @@ bool instance_view_of(const KernelHostRecord& record, VivariumInstanceView& out)
 }
 
 /**
- * usecase:101613 show the plant bark tubes (PLAN_ASE_VIVARIUM_TREEGEN T.6). The knot port writes all twelve keys of
+ * usecase:101613 lay bark tubes (PLAN_ASE_VIVARIUM_TREEGEN T.6). The knot port writes all twelve keys of
  * every internode (FloraHostCylNodeExptSystem), so a gap is a broken port - never a ring laid around a knot nobody
  * carried. below is an object id, a whole number up to UINT32_MAX; the radius is never negative. rings is the count
  * of intermediate rings ase-render-data gave the piece by the turn of its tangent (usecase:101643 - ring the tubes
@@ -260,7 +260,7 @@ bool knot_view_of(const KernelHostRecord& record, VivariumKnotView& out) {
 }
 
 /**
- * usecase:101613 show the plant bark tubes (PLAN_ASE_VIVARIUM_TREEGEN T.6). The foot port writes all twelve keys of
+ * usecase:101613 lay bark tubes (PLAN_ASE_VIVARIUM_TREEGEN T.6). The foot port writes all twelve keys of
  * every internode that starts an axis (FloraHostCylNodeExptSystem, in the pass of its knot), so a gap is a broken
  * port - never an axis opened on a ring nobody carried. sides is the corner count K ase-render-data laid every ring
  * of the axis with (usecase:101644 - count ring corners by size), a whole number from GODOT_TUBE_SIDE_MIN to
@@ -300,7 +300,7 @@ bool foot_view_of(const KernelHostRecord& record, VivariumFootView& out) {
 }
 
 /**
- * usecase:101613 show the plant bark tubes (PLAN_ASE_VIVARIUM_TREEGEN T.6, cut face). The scar port writes the
+ * usecase:101613 lay bark tubes (PLAN_ASE_VIVARIUM_TREEGEN T.6, cut face). The scar port writes the
  * body of every stub knot (FloraHostCylNodeExptSystem step 5b), its object the internode, so a missing body is a
  * broken port - never a disk laid on a tip nobody cut.
  */

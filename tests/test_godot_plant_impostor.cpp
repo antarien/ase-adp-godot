@@ -12,7 +12,7 @@
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @category    process/validation/check
- * @usecase     usecase:101613 - show the plant bark tubes
+ * @usecase     usecase:101613 - lay bark tubes
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-13
  * @modified    2026-11-13

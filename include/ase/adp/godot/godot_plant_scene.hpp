@@ -141,7 +141,7 @@ void fill_instances(::godot::MultiMeshInstance3D* node, const ::godot::Ref<::god
                     const ::godot::Ref<::godot::Material>& material, const std::vector<float>* sway);
 
 /**
- * Puts the bark tube of one body on `node` (usecase:101613 show the plant bark tubes): one mesh with CUSTOM0 and
+ * Puts the bark tube of one body on `node` (usecase:101613 lay bark tubes): one mesh with CUSTOM0 and
  * CUSTOM1 beside every vertex as tubes_by_body laid them, closed by `indices` - the fine tube (arrays.indices) or
  * the coarse tube of the twigs (twig_indices, register B0317) - and a material of its own, made from `material`,
  * with the sway data texture of its internodes, `shown_orders` (GODOT_BARK_SHOWN_ORDERS) and `coarse`

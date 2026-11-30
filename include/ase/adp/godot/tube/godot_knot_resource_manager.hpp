@@ -5,7 +5,7 @@
  *
  * @file        godot_knot_resource_manager.hpp
  * @brief       GodotKnotResourceManager - holds the knots and feet of the bark tubes as the knot and foot ports showed them
- * @description PLAN_ASE_VIVARIUM_TREEGEN T.6 (usecase:101613 show the plant bark tubes): ase-render-data carries one
+ * @description PLAN_ASE_VIVARIUM_TREEGEN T.6 (usecase:101613 lay bark tubes): ase-render-data carries one
  *              knot per internode - centre, radius, frame, v - and ase-pl-flora files them page by page on the knot
  *              port (flora.mesh.knot.v1), the knot at the foot of every axis on the foot port (flora.mesh.foot.v1).
  *              No vertex crosses a port. This manager holds the last complete read of both, decides when the ports
@@ -24,7 +24,7 @@
  * @layer       5 (Adapter)
  * @design      DSGN_066
  * @category    ecs/module
- * @usecase     usecase:101613 - show the plant bark tubes
+ * @usecase     usecase:101613 - lay bark tubes
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-21
  * @modified    2026-11-29
