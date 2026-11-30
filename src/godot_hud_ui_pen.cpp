@@ -74,6 +74,41 @@ void lay_polygon(::godot::CanvasItem& canvas, const ::godot::PackedVector2Array&
     }
 }
 
+// THE ENDS MOVE IN ON THE RUN ITSELF (P0768, run 1130zm: draw_polyline 15.7 % of the main thread, the lattice rows a
+// quarter of its canvas draws). Godot lays the end feather past the last point; half of it is the coverage the
+// browser's butt end lacks. Every index and every set() of a packed array is a call over the GDExtension border, and
+// the first set() of a shared array copies it whole: one pointer reads the four end points, and only a run whose end
+// moves is written, through one pointer, in place when the run is the caller's own.
+void trim_run(::godot::PackedVector2Array& run, float core) {
+    const int64_t count = run.size();
+    const ::godot::Vector2* at = run.ptr();
+    if (count < 2 || at[0].is_equal_approx(at[count - 1])) {
+        return;  // a closed run has no ends
+    }
+    const float cut = pen_feather(core) * 0.5f;
+    if (cut <= 0.0f) {
+        return;
+    }
+    // both ends are read before either is written: a run of two points shares them
+    const ::godot::Vector2 head = at[0];
+    const ::godot::Vector2 next = at[1];
+    const ::godot::Vector2 prev = at[count - 2];
+    const ::godot::Vector2 tail = at[count - 1];
+    const float first = (next - head).length();
+    const float last = (tail - prev).length();
+    const float reach = count == 2 ? cut * 2.0f : cut;
+    if (first <= reach && last <= reach) {
+        return;
+    }
+    ::godot::Vector2* to = run.ptrw();
+    if (first > reach) {
+        to[0] = head + (next - head) / first * cut;
+    }
+    if (last > reach) {
+        to[count - 1] = tail - (tail - prev) / last * cut;
+    }
+}
+
 }  // namespace
 
 UiPen::UiPen(::godot::CanvasItem& canvas) : canvas_(canvas) {
@@ -136,25 +171,9 @@ float UiPen::pixels(float width) const {
 }
 
 ::godot::PackedVector2Array UiPen::trimmed(const ::godot::PackedVector2Array& points, float core) const {
-    const int64_t count = points.size();
-    if (count < 2 || points[0].is_equal_approx(points[count - 1])) {
-        return points;  // a closed run has no ends
-    }
-    // Godot lays the end feather past the last point; half of it is the coverage the browser's butt end lacks.
-    const float cut = pen_feather(core) * 0.5f;
-    if (cut <= 0.0f) {
-        return points;
-    }
+    // the copy shares the caller's points until trim_run writes an end
     ::godot::PackedVector2Array out = points;
-    const float first = (points[1] - points[0]).length();
-    const float last = (points[count - 1] - points[count - 2]).length();
-    const float reach = count == 2 ? cut * 2.0f : cut;
-    if (first > reach) {
-        out.set(0, points[0] + (points[1] - points[0]) / first * cut);
-    }
-    if (last > reach) {
-        out.set(count - 1, points[count - 1] - (points[count - 1] - points[count - 2]) / last * cut);
-    }
+    trim_run(out, core);
     return out;
 }
 
@@ -231,7 +250,8 @@ void UiPen::draw_polyline(const ::godot::PackedVector2Array& points, const ::god
     (void)antialiased;
     plain();
     const float drawn = pen_core(pixels(width));
-    const ::godot::PackedVector2Array run = trimmed(moved(points), drawn);
+    ::godot::PackedVector2Array run = moved(points);  // the pen's own run: its ends move in place
+    trim_run(run, drawn);
     gather(run, drawn * 0.5f);
     canvas_.draw_polyline(run, tinted(color), drawn, true);
 }
@@ -250,7 +270,8 @@ void UiPen::draw_polyline_colors(const ::godot::PackedVector2Array& points, cons
     for (int64_t index = 0; index < colors.size(); ++index) {
         to[index] = tinted(from[index]);
     }
-    const ::godot::PackedVector2Array run = trimmed(moved(points), drawn);
+    ::godot::PackedVector2Array run = moved(points);  // the pen's own run: its ends move in place
+    trim_run(run, drawn);
     gather(run, drawn * 0.5f);
     canvas_.draw_polyline_colors(run, shades, drawn, true);
 }
