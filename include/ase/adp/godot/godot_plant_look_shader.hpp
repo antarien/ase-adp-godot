@@ -46,6 +46,12 @@ constexpr const char* GODOT_BARK_COARSE = "coarse";              // uniform of t
 constexpr const char* GODOT_BARK_CUT_FACE = "cut_face";          // uniform of the bark shader: true on the wood disk of a cut stub, whose UV is sampled once over the disk instead of by the tiles of the bark
 constexpr const char* GODOT_BARK_LEAST_PIXELS = "least_pixels";  // uniform of the bark shader: screen pixels a ring of the own tube is held at when it is narrower (view.least_ring_px)
 constexpr const char* GODOT_GROUND_SHADER_FILE = "res://shaders/plant_ground.gdshader";      // the ground of one soil
+// The Godot shaders of SHA (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.25a): sha-web-shader/godot/ reaches the package through
+// public/shaders/godot/ of SHA's distribution, and the stage of the client lays it under this directory. The adapter
+// knows only these paths, never sha-web-shader.
+constexpr const char* GODOT_SHA_SHADER_DIR = "res://shaders/sha/";                                        // the Godot shaders of SHA in the package
+constexpr const char* GODOT_GROUND_PAINT_UNIFORMS_FILE = "res://shaders/sha/ground_paint_uniforms.gdshaderinc";  // the uniforms of the paint of every ground
+constexpr const char* GODOT_GROUND_PAINT_FILE = "res://shaders/sha/ground_paint.gdshaderinc";             // the paint of every ground, set into fragment()
 
 // The swing of a branch (usecase:101335 animate the branch sway): the two uniforms of sway_uniforms.gdshaderinc,
 // set on every swinging material by fill_instances and fill_tube (godot_plant_scene_mesh.cpp).

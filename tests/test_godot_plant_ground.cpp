@@ -403,12 +403,21 @@ TEST_CASE("P0690: a dig patches only the vertices that moved and the marks that 
 }
 
 TEST_CASE("03.8: the ground shader takes slope, marks and grid from its uniforms, never a number of its own") {
-    // every uniform the look binds is declared in the shader, so a renamed key fails here, not in the window
-    // the file as the stage copies it: shaders/ beside this tests/ folder, the name the look loads it by
+    // every uniform the look binds is declared in the paint the shader includes, so a renamed key fails here, not in
+    // the window. The shader as the stage copies it: shaders/ beside this tests/ folder, the name the look loads it by.
+    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
     const std::string file = std::string(GODOT_GROUND_SHADER_FILE).substr(std::string("res://").size());
-    const std::string code =
-        ase::fileio::read_text(ase::fileio::path_join(ase::fileio::parent_of(ase::fileio::parent_of(__FILE__)), file));
-    REQUIRE_MESSAGE(!code.empty(), file);
+    const std::string shader = ase::fileio::read_text(ase::fileio::path_join(adapter, file));
+    REQUIRE_MESSAGE(!shader.empty(), file);
+    CHECK(shader.find(std::string("#include \"") + GODOT_GROUND_PAINT_UNIFORMS_FILE + "\"") != std::string::npos);
+    CHECK(shader.find(std::string("#include \"") + GODOT_GROUND_PAINT_FILE + "\"") != std::string::npos);
+    // The paint as SHA keeps it (T.25a): res://shaders/sha/<name> is sha-web-shader/godot/<name> of the tree.
+    const std::string sha = ase::fileio::path_join(ase::fileio::parent_of(ase::fileio::parent_of(adapter)),
+                                                   "clients/sha-client-web/sha-web-shader/godot");
+    const std::string uniforms_name =
+        std::string(GODOT_GROUND_PAINT_UNIFORMS_FILE).substr(std::string(GODOT_SHA_SHADER_DIR).size());
+    const std::string code = ase::fileio::read_text(ase::fileio::path_join(sha, uniforms_name));
+    REQUIRE_MESSAGE(!code.empty(), uniforms_name);
     for (const char* uniform : {GODOT_GROUND_COVER_COLOR, GODOT_GROUND_COVER_ALBEDO, GODOT_GROUND_COVER_UV,
                                 GODOT_GROUND_SOIL, GODOT_GROUND_BANK, GODOT_GROUND_BED, GODOT_GROUND_GRID,
                                 GODOT_GROUND_SLOPE_BANK, GODOT_GROUND_SLOPE_STEEP, GODOT_GROUND_GRID_STEP,

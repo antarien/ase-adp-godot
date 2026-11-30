@@ -58,6 +58,9 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-groundtops-test GroundTops against the march of every step over a carved bed: the same first
                               place and ground on every line, fewer heights asked (usecase:101650 show the river
                               water, P0733). Pure computation.
+  ase-adp-godot-grndclip-test GodotGrndClipGrid: the full grid of the finest level, the ring of every coarser one,
+                              the cell diagonal, the closed rim of every hole, the origin by whole chunks
+                              (usecase:101339 show the ground around plant, T.7b). Pure computation.
   ase-adp-godot-framerate-test HudFrameRate: the frames per second of a window, the floor of the frame budget,
                               one edge each way, the time away no frame (usecase:101440 grow the interface with
                               skills). Pure computation.
@@ -188,7 +191,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure camera cap l
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst framerate stand binding ground groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndclip framerate stand binding ground groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -219,6 +222,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_ground_tops.cpp)  # usecase:101650 show the river water, P0733
     elseif(_adp_godot_pure_test STREQUAL "grndrst")
         set(_adp_godot_pure_source test_godot_grnd_rst_store.cpp)  # usecase:101339 show the ground around plant, T.7b: the window store of the ground skin raster
+    elseif(_adp_godot_pure_test STREQUAL "grndclip")
+        set(_adp_godot_pure_source test_godot_grnd_clip_grid.cpp)  # usecase:101339 show the ground around plant, T.7b: the fixed ring grid of every drawing level
     elseif(_adp_godot_pure_test STREQUAL "framerate")
         set(_adp_godot_pure_source test_godot_hud_frame_rate.cpp)  # usecase:101440 grow the interface with skills
     elseif(_adp_godot_pure_test STREQUAL "stand")
