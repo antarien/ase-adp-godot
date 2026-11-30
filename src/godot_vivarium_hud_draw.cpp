@@ -20,7 +20,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-20
  * @modified    2026-11-30
- * @version     00.00.24.00024 [init]
+ * @version     00.00.25.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -201,6 +201,13 @@ void VivariumView::draw_hud() {
         note(::godot::String((now_line ? line + " draw_cpu_usec=" + std::to_string(arc_cpu_usec) : line).c_str()));
     }
     const uint64_t cpu_noted = thread_cpu_usec();
+    // the parts of every frame for the long frame line (follow_long_frame), not only in the frames a ground act watches
+    long_frame_.last_hud_place_usec = cpu_placed - cpu_begin;
+    long_frame_.last_hud_fill_usec = cpu_filled - cpu_placed;
+    long_frame_.last_hud_resolve_usec = cpu_resolved - cpu_filled;
+    long_frame_.last_hud_compose_usec = cpu_drawn - cpu_resolved;
+    long_frame_.last_hud_clouds_usec = cpu_clouded - cpu_drawn;
+    long_frame_.last_hud_places_usec = cpu_noted - cpu_clouded;
     if (!ground_watch_.op.empty()) {
         // only in the GODOT_GROUND_WATCH_FRAMES frames a ground act watches, beside its ground_frame lines; the draw
         // share is followed by the share of each step of VivariumHud::draw (HudDrawShare), so the line names the step

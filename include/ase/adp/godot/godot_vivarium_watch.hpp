@@ -22,7 +22,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-13
  * @modified    2026-11-30
- * @version     00.00.23.00023 [refine]
+ * @version     00.00.24.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -140,6 +140,15 @@ struct VivariumLongFrameWatch {
     uint32_t sink_lines = 0;      // the host lines the sink wrote then
     uint64_t last_sink_usec = 0;  // the sink's time read at the start of the _process running now, set before the interval it closes is judged
     uint32_t last_sink_lines = 0; // the host lines of that read
+    // run 1130zb and 1130ze: hud_draw_cpu_usec 38967 to 291490 in the longest frames while the steps of VivariumHud::draw
+    // named a few ms; the parts of VivariumView::draw_hud around it name where the rest went
+    std::string hud_parts;              // that frame's draw_hud by part, " hud_<part>_cpu_usec=<n>" for place, fill, resolve, compose, clouds, places
+    uint64_t last_hud_place_usec = 0;   // place_hud of the last draw_hud, CPU
+    uint64_t last_hud_fill_usec = 0;    // fill_hud, CPU
+    uint64_t last_hud_resolve_usec = 0; // VivariumHud::resolve, CPU
+    uint64_t last_hud_compose_usec = 0; // VivariumHud::draw and the figure's controls, CPU
+    uint64_t last_hud_clouds_usec = 0;  // the cloud banks laid into the sky, CPU
+    uint64_t last_hud_places_usec = 0;  // note_hud_places and the arc flank lines, CPU
 };
 
 /**

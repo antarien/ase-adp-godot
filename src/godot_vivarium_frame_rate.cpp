@@ -27,7 +27,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
  * @modified    2026-11-30
- * @version     00.00.06.00006 [refine]
+ * @version     00.00.07.00007 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -128,6 +128,13 @@ void VivariumView::follow_long_frame(uint64_t interval_usec, uint64_t cpu_usec, 
             // what the host sink's writes cost since the _process before: the time at the stdout lock and the lines
             watch.sink_usec = watch.last_sink_usec;
             watch.sink_lines = watch.last_sink_lines;
+            // the parts of draw_hud in the frame this interval closed (godot_vivarium_hud_draw.cpp)
+            watch.hud_parts = " hud_place_cpu_usec=" + std::to_string(watch.last_hud_place_usec) +
+                              " hud_fill_cpu_usec=" + std::to_string(watch.last_hud_fill_usec) +
+                              " hud_resolve_cpu_usec=" + std::to_string(watch.last_hud_resolve_usec) +
+                              " hud_compose_cpu_usec=" + std::to_string(watch.last_hud_compose_usec) +
+                              " hud_clouds_cpu_usec=" + std::to_string(watch.last_hud_clouds_usec) +
+                              " hud_places_cpu_usec=" + std::to_string(watch.last_hud_places_usec);
             watch.draw_steps.clear();
             for (const HudDrawShare& share : hud_state_.hud_.shares()) {
                 watch.draw_steps += " draw_" + share.step + "_cpu_usec=" + std::to_string(share.cpu_usec);
@@ -158,7 +165,7 @@ void VivariumView::follow_long_frame(uint64_t interval_usec, uint64_t cpu_usec, 
              " render_gpu_usec=" + ::godot::String::num_uint64(watch.render_gpu_usec) +
              " sink_usec=" + ::godot::String::num_uint64(watch.sink_usec) +
              " sink_lines=" + ::godot::String::num_uint64(watch.sink_lines) +
-             ::godot::String::utf8(watch.draw_steps.c_str()));
+             ::godot::String::utf8(watch.hud_parts.c_str()) + ::godot::String::utf8(watch.draw_steps.c_str()));
     }
     watch = VivariumLongFrameWatch();
 }
