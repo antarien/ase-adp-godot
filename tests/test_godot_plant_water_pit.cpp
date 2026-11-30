@@ -16,8 +16,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-11-22
- * @modified    2026-11-22
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -108,6 +108,35 @@ TEST_CASE("the water of a pit goes to its own arrays, the brook's to the river's
     CHECK(build_water_table({bed_brook()}, {}, table_mesh(pit_ground(), pit_cells()), bed_only, no_pit) == 2u);
     CHECK(no_pit.positions.empty());
     CHECK(bed_only.indices.size() == 12u);
+}
+
+TEST_CASE("among many dry pits the wet ones still find their cell, the deepest of one cell wins (Phase 12 PERF)") {
+    // the records of a raster in their order: dry and unanswered pits all around, east of and west of the wet one
+    std::vector<VivariumPitView> pits;
+    for (int i = 0; i < 500; ++i) {
+        VivariumPitView dry = dug_pit(i % 2 == 0 ? 0.0 : std::nan(""));
+        dry.x = -40.0 + static_cast<double>(i) * 0.17;
+        pits.push_back(dry);
+    }
+    VivariumPitView placeless = dug_pit(0.3);
+    placeless.x = std::nan("");
+    pits.push_back(placeless);
+    pits.push_back(dug_pit(0.1));
+    pits.push_back(dug_pit(0.5));  // a second record on the same cell: its level stands higher and wins
+    for (int i = 0; i < 500; ++i) {
+        VivariumPitView dry = dug_pit(0.0);
+        dry.x = 40.0 - static_cast<double>(i) * 0.13;
+        pits.push_back(dry);
+    }
+    PlantMeshArrays arrays;
+    REQUIRE(build_water_table({bed_brook()}, pits, table_mesh(pit_ground(), pit_cells()), arrays) == 4u);
+    CHECK(water_at(arrays, 1.0f, 2.0f) == doctest::Approx(1.8f));  // the floor 1.3 plus the deeper 0.5
+    CHECK(water_at(arrays, 1.0f, 0.0f) == doctest::Approx(1.2f));  // the bed unchanged
+    // only dry records: the hollow stays dry as without any record
+    std::vector<VivariumPitView> all_dry(pits.begin(), pits.begin() + 500);
+    PlantMeshArrays dry;
+    CHECK(build_water_table({bed_brook()}, all_dry, table_mesh(pit_ground(), pit_cells()), dry) == 2u);
+    CHECK(std::isnan(water_at(dry, 1.0f, 2.0f)));
 }
 
 TEST_CASE("pit_water_levels lays nothing past the vertices its caller sized (D2506)") {
