@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-20
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -351,6 +351,17 @@ void SurvivalRestCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     word.at = at(bx + word_dx_, ey + warmth_word_dy_);
     warmth_.draw(canvas, frame, word);
     keep(warmth_, word);
+}
+
+bool SurvivalRestCard::tap_place(::godot::Rect2& out) const {
+    if (theme_ == nullptr || !shown_ || !placed_) {
+        return false;
+    }
+    // The square inscribed in hit()'s disc: its half side is the radius over the root of two.
+    const ::godot::Vector2 pin = figure_ + at(0.0, pin_dy_);
+    const float half = static_cast<float>(hit_radius_) / ase::math::sqrt(2.0f);
+    out = ::godot::Rect2(pin.x - half, pin.y - half, half + half, half + half);
+    return true;
 }
 
 void SurvivalRestCard::places(std::vector<::godot::Rect2>& out) const {

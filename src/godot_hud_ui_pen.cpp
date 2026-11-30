@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-11
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -411,7 +411,8 @@ void UiPen::draw_texture_rect_region(const ::godot::Ref<::godot::Texture2D>& tex
 void UiPen::draw_string(const ::godot::Ref<::godot::Font>& font, const ::godot::Vector2& at,
                         const ::godot::String& text, ::godot::HorizontalAlignment alignment, float width,
                         int32_t font_size, const ::godot::Color& color) {
-    const int32_t size = static_cast<int32_t>(ase::math::round(static_cast<float>(font_size) * scale_));
+    // The smallest whole pixel size not below the given one, as hud_raster takes it: never drawn smaller (T04).
+    const int32_t size = static_cast<int32_t>(ase::math::ceil(static_cast<float>(font_size) * scale_));
     mark_line(font, at, text, alignment, width, font_size);
     if (uniform_ && !upright_ && scale_ > 0.0f) {
         // A turned line: the canvas takes only the turn into screen pixels, its axes cut to length 1, and the font

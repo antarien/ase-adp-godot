@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-11-30
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -26,8 +26,9 @@
 
 namespace ase::adp::godot {
 
-FigureZoomPieces figure_zoom_pieces(double top, double foot, double knob_y, double radius, double gap_radii) {
-    const double reach = radius * (1.0 + gap_radii);
+FigureZoomPieces figure_zoom_pieces(double top, double foot, double knob_y, double radius, double gap_radii, double cap) {
+    // the round end of the stroke reaches `cap` past the piece's end: the ink, not the axis, keeps the gap (B1130)
+    const double reach = radius * (1.0 + gap_radii) + cap;
     FigureZoomPieces pieces;
     pieces.upper.from = top;
     pieces.upper.to = ase::math::min(foot, knob_y - reach);

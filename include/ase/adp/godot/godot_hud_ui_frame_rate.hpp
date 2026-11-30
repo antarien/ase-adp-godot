@@ -6,9 +6,10 @@
  * @file        godot_hud_ui_frame_rate.hpp
  * @brief       The small number of the frames per second in the upper right corner, its place, ink and tone
  * @description Operator order 2026-11-24: the frames per second stand in a corner of the screen as a very small number
- *              that can still be read. UiFrameRate holds the count (HudFrameRate) and draws it. Since
- *              PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 row 1c it is a developer text: the view hands a scale only while
- *              debug is on (godot_vivarium_frame_rate.cpp), and the count goes on without one.
+ *              that can still be read. UiFrameRate holds the count (HudFrameRate) and draws it. Operator order
+ *              2026-11-30, newer than row 1c of PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2: it stands also when no debug view
+ *              is on; the view hands a scale whenever the layout is placed (godot_vivarium_frame_rate.cpp), and the
+ *              count goes on without one.
  *
  *              THE PLACE IS THE NUMBER'S OWN, IN THE TOP BAND: from hud_band_rate_x to the edge of the mockup's frame
  *              (hud_frame_width), centred on the line hud_band_rate_y, in hud_band_rate_size. The clock and the
@@ -30,8 +31,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
- * @modified    2026-11-28
- * @version     00.00.01.00001 [init]
+ * @modified    2026-11-30
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -57,7 +58,7 @@ namespace ase::adp::godot {
 class UiFrameRate {
 public:
     /**
-     * Binds the measures, colours and the face of the theme, the window of hud_refresh_ms and the floor of
+     * Binds the measures, colours and the face of the theme, the window of hud_band_rate_window_ms and the floor of
      * `frame_budget_ms`. False with `failed` naming what is missing or cannot judge.
      */
     bool bind(const UiTheme& theme, double frame_budget_ms, std::string& failed);
@@ -79,6 +80,11 @@ public:
 
     /** The number's place grown by hud_band_rate_clear, mockup units of the band zone: kept free of the band (1c). */
     const ::godot::Rect2& keep() const { return keep_; }
+
+    /** The number as drawn, in the units of the canvas it is laid on: its font size in `size` and the ink height of
+     *  its first digit in `digit`, the floor of every number of the HUD (EXT_2 T04, plan line 405). False while the
+     *  number is hidden or holds no digit. */
+    bool drawn(float& size, float& digit) const;
 
 private:
     void lay(::godot::Node& parent);                              // the label under the view's node, once

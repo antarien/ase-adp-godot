@@ -26,8 +26,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-12
- * @modified    2026-11-12
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,6 +39,7 @@
 #include <godot_cpp/variant/rect2.hpp>
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ase::adp::godot {
@@ -111,6 +112,55 @@ struct VivariumHudPlaces {
     static void rail_places(const VivariumHud& hud, std::vector<SignMarkerPlace>& out);
     static void event_places(const VivariumHud& hud, std::vector<SignMarkerPlace>& out);
     static void ground_places(const VivariumHud& hud, std::vector<GroundThingPlace>& out);
+
+    /** The place a tap opens and closes the rest flag through (mockup units): the square inside the disc round the
+     *  rest pictogram over the resting figure, which hit_world() asks first while the layer body shows, else true
+     *  in `hidden` (EXT_2 rest card, row Z131). */
+    static void rest_place(const VivariumHud& hud, ::godot::Rect2& rest, bool& hidden);
+
+    /** The weather glyph of the sky band (mockup units, on the top band as the switch) while the group drew at the
+     *  last draw, `key` the weather it shows (SkyBand::weather_place), else true in `hidden` (EXT_2 row 5a, T07). */
+    static void weather_place(const VivariumHud& hud, ::godot::Rect2& weather, std::string& key, bool& hidden);
+
+    /** The SURA date of the sky arc (mockup units, on the top band as the arc) a finger over it lights the fan
+     *  through, true in `date_hidden` while the arc layer is out; while the fan drew at the last draw its box in
+     *  `fan` and in `key` what lit it (ArcReadout::fan_place), else true in `fan_hidden` (EXT_2 row 3a, T06). */
+    static void date_fan_place(const VivariumHud& hud, ::godot::Rect2& date, bool& date_hidden, ::godot::Rect2& fan,
+                               std::string& key, bool& fan_hidden);
+
+    /** The box between the two ends of every ring of the sky arc (mockup units, on the top band as the arc), index
+     *  GODOT_ARC_SLOT_*, whether the room round the frames per second ended it in `kept`, and that room in `keep`;
+     *  true in `hidden` while the arc layer is out (SkyArc::end_place, keep_place; EXT_2 row 2a, T05). */
+    static void ring_end_places(const VivariumHud& hud, ::godot::Rect2 (&ends)[GODOT_ARC_RINGS],
+                                bool (&kept)[GODOT_ARC_RINGS], ::godot::Rect2& keep, bool& hidden);
+
+    /** The pearl chains as last drawn (mockup units, T03, EXT_2 rows 10, 11, 12): every line piece in `lines` and
+     *  every pearl box in `beads`, keyed `<chain>_<n>` with chain rail (SINAIS, UiEdgeRail), body (CORPO,
+     *  SurvivalBodyRail) or focus (the focus card's leader, FocusCluster), each only while its layer shows. */
+    static void chain_places(const VivariumHud& hud, std::vector<std::pair<std::string, ::godot::Rect2>>& lines,
+                             std::vector<std::pair<std::string, ::godot::Rect2>>& beads);
+
+    /** The body card CONFORTO as last drawn (mockup units) and whether the scale judged the felt temperature outside
+     *  the comfort band (SurvivalView::warmth_place, EXT_2 row 9, T08); false while the body layer or the card is
+     *  hidden. */
+    static bool warmth_place(const VivariumHud& hud, ::godot::Rect2& card, bool& outside);
+
+    /** The plant card as last drawn (mockup units, T09, EXT_2 rows 12 and 13d), while the focus layer shows: every
+     *  box of the card without the ring in `card` (FocusCluster::card), the leader's knee in `knee`
+     *  (FocusCluster::knee), and in `water` and `growth` the text middles of both ring numbers with `numbers` true
+     *  when the ring drew them (FocusRing::numbers); false while the layer is hidden or no leader was drawn. */
+    static bool focus_detail(const VivariumHud& hud, std::vector<::godot::Rect2>& card, ::godot::Vector2& knee,
+                             ::godot::Vector2& water, ::godot::Vector2& growth, bool& numbers);
+
+    /** The world-anchored marks as last drawn (mockup units, T10, EXT_2 rows 16, 13f, 133): every box of the camp
+     *  fire's card in `fire` (empty while no tap opened it, SurvivalFireCard::places) and every water mark in `water`
+     *  while the layer body draws them (SurvivalView::water_places). */
+    static void world_marks(const VivariumHud& hud, std::vector<::godot::Rect2>& fire,
+                            std::vector<::godot::Rect2>& water);
+
+    /** The skill rings DCD and ACD as last drawn, each square with its word (mockup units, shifted onto the top band
+     *  as arc_place() shifts the arc, T13, EXT_2 row 204), while the layer skill shows (SkillRings::places). */
+    static void skill_ring_places(const VivariumHud& hud, std::vector<::godot::Rect2>& out);
 
     /** The places of the open windows (mockup units, the raw point hit() asks them with), while the bag layer
      *  shows: every thing of the pack and of the pouch (key = the thing key, VivariumHudThing::key), a tap

@@ -43,7 +43,7 @@
  *   Host log sink (any thread)             │
  *   ┌────────────────┐                     │
  *   │ queue_log_line │ ────────────────────┘
- *   │                │   under log_mutex_, drained by the node
+ *   │                │   written at once: logcat or the console
  *   └────────────────┘   .get_patch(selected_id)
  *
  * USAGE:
@@ -108,9 +108,9 @@
 #include <ase/kernel/kernel_host_port.hpp>
 #include <ase/kernel/kernel_types.hpp>
 
+#include <atomic>
 #include <cstdint>
 #include <memory>
-#include <mutex>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -335,8 +335,8 @@ struct GodotHostViews {
  * This class lives OUTSIDE every registry. Its owner is the VivariumView of one AseVivariumView
  * object; the App inside the host is reached only through the host facade.
  *
- * Thread-safe where a second thread exists: the log queue is protected by log_mutex_, because
- * the host's sink may run on a logging worker. Every other method runs on the thread that
+ * Thread-safe where a second thread exists: the host's sink may run on a logging worker, writes
+ * under the stdio lock of stdout and counts its cost into atomics. Every other method runs on the thread that
  * booted the host - the host itself refuses calls from any other.
  *
  * NOTE: Implementations are in godot_host_resource_manager.cpp to avoid
@@ -770,6 +770,11 @@ public:
      */
     GodotGrndRstResourceManager& ground_raster();
     /**
+     * The window store of the ground skin raster as the last ground_raster of the frame laid it down, for the queries
+     * of the view that read the ground height (picking, PLAN_ASE_VIVARIUM_PHASE_11_TERR T.7b point 5). It takes no batch.
+     */
+    [[nodiscard]] const GodotGrndRstResourceManager& get_ground_raster() const;
+    /**
      * The corners of the organ templates as the template corner port showed them, every code together
      * (usecase:101011 tessellate the organ templates). ase-render-data builds the templates once when the host
      * starts, so the ports are read with every snapshot until both carry a set, and not again until a
@@ -905,16 +910,22 @@ public:
     [[nodiscard]] bool figure_offered() const;
 
     /**
-     * LOG LINES - any thread in, the node's thread out
+     * LOG LINES - written at once by the thread that logged them
      *
-     * On Android the line goes straight to logcat (__android_log_write, tag GODOT_LOG_SOURCE)
-     * from the thread that wrote it and is NOT queued: logcat is the platform's console, and a
-     * line held for the next frame would be lost with a process that never reaches it. Elsewhere
-     * it waits in the queue for the node, which prints it to Godot's output.
+     * On Android the line goes straight to logcat (__android_log_write, tag GODOT_LOG_SOURCE),
+     * elsewhere to stdout under its stdio lock, both from the thread that wrote it and never
+     * queued: a line held for the next frame would be lost with a process that never reaches it,
+     * and a queue printed by the node put every burst onto the main thread. What the write cost
+     * is counted: the microseconds from asking for the stdout lock to releasing it (the wait for
+     * Godot's own print included) and the lines, summed until take_sink_cost reads them.
      */
     void store_log_line(const char* line, uint32_t len, int level);
-    /** Move every queued line into `out` (appended); returns how many were moved. */
-    uint32_t remove_log_lines(std::vector<std::string>& out);
+    /**
+     * The sink's cost since the last call, this manager's and the host thread's (back_) summed,
+     * and both counters back to zero: `usec` the time at and under the stdout lock, `lines` the
+     * lines written. The long frame watch reads it once per _process (P0762).
+     */
+    void take_sink_cost(uint64_t& usec, uint32_t& lines);
 
     /**
      * STATE AND MEASUREMENT
@@ -1066,10 +1077,11 @@ private:
     /** The string load_units takes for one library: its path under library_dir, or its bare name. */
     [[nodiscard]] std::string library_path(const std::string& library) const;
 
-    // The log queue is declared BEFORE the host: members die in reverse order, so the host - and
-    // the logger it owns, whose sink writes into this queue - is gone before the queue is.
-    std::mutex                                       log_mutex_;
-    std::vector<std::string>                         log_lines_;
+    // The sink's cost counters are declared BEFORE the host: members die in reverse order, so the
+    // host - and the logger it owns, whose sink counts into them - is gone before they are. The
+    // logging worker writes them, the main thread takes them: atomics, no lock of their own.
+    std::atomic<uint64_t>                            sink_usec_{0u};
+    std::atomic<uint32_t>                            sink_lines_{0u};
 
     VivariumStartConfig                              config_;
     VivariumBundleInfo                               bundle_;

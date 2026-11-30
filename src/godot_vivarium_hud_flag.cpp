@@ -36,6 +36,7 @@
  */
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
+#include <ase/adp/godot/hud/hand/types.hpp>
 #include <ase/adp/godot/hud/touch/types.hpp>
 
 #include <godot_cpp/classes/viewport.hpp>
@@ -49,6 +50,12 @@ namespace {
 /** True when the hit `act` names the act `name`. */
 bool acted(const char* act, const char* name) {
     return act != nullptr && std::string(act) == name;
+}
+
+/** True when the HUD answers a tap on the ground itself, as VivariumHud::act does under ACT_GROUND
+ *  (godot_hud_compose_act.cpp): a choice to drop, the planter's ASK_SOW, the can's ASK_BROOK at the brook. */
+bool answers_ground(const VivariumHud& hud) {
+    return !hud.selected().empty() || hud.mode() == GODOT_HUD_MODE_SOW || hud.mode() == GODOT_HUD_MODE_WATER;
 }
 
 /** "1" for an open flag, "0" for a closed one, the form of the "hud flag" lines. */
@@ -100,7 +107,10 @@ void VivariumView::hud_flag_press(const VivariumHudHit& hit, const ::godot::Vect
     // stays across the change of camera and follows its thing into the other view (row 16a, run 20261129-204717)
     const VivariumFigureControls& figure = figure_state_.figure_controls_;
     const bool on_switch = figure.led_known && figure.cam_switch.hit(point);
-    const bool on_world = !on_switch && (hit.act == nullptr || std::string(hit.act) == VivariumHud::ACT_GROUND);
+    // a ground tap the HUD answers itself (the can's draw at the brook, the planter, a dropped choice) is its own act,
+    // never also a tap on the fire behind it (B1147: one tap asked the brook and opened the fire card)
+    const bool on_ground = hit.act != nullptr && std::string(hit.act) == VivariumHud::ACT_GROUND;
+    const bool on_world = !on_switch && (hit.act == nullptr || (on_ground && !answers_ground(hud_state_.hud_)));
     const bool on_rest = acted(hit.act, GODOT_HUD_ACT_REST_CARD);
     const bool on_body = acted(hit.act, GODOT_HUD_ACT_BODY_ROW);
     const bool on_air = acted(hit.act, GODOT_HUD_ACT_AIR_MARK);
@@ -108,6 +118,12 @@ void VivariumView::hud_flag_press(const VivariumHudHit& hit, const ::godot::Vect
     const bool on_fire = on_world && camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at);
     if (on_rest || on_body || on_air || on_water || on_fire) {
         hud_flag_toggle(on_rest, on_body, on_air, on_water, on_fire);
+        return;
+    }
+    // EXT_2 R1.2 and R1.6 (row 142): the bag is a flag of its own, opened by a tap on its pictogram; the new flag
+    // closes the old, so a tap on the bag closes every survival flag that stands open beside it
+    if (acted(hit.act, GODOT_HUD_ACT_PACK_CLOSE) && hud_flagged()) {
+        hud_flags_close("by the bag window");
         return;
     }
     if (on_world && hud_flagged()) {

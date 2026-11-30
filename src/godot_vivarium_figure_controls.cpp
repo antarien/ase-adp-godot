@@ -37,6 +37,7 @@
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_figure_scene.hpp>
+#include <ase/adp/godot/godot_hud_compose_place.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_path.hpp>
@@ -373,6 +374,8 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
         now.led_self = controls.led_self;
         now.elapsed = hud_state_.hud_clock_ - controls.focus_since;
         now.still = hud_state_.hud_still_;
+        // the context parts of this frame (the plant card, the fan, the cards at the fire): the soul keeps off them
+        VivariumHudPlaces::context_places(hud_state_.hud_, now.taken);
         controls.focus.lay(now);
         if (controls.focus_open) {
             std::string failed;

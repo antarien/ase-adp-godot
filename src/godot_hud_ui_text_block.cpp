@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -48,6 +48,15 @@ constexpr float GODOT_TEXT_OUTLINE_PER_PX = 4.0f;
     return out;
 }
 
+/**
+ * `size`, raised to hud_text_floor_size where it lies below: no HUD line is drawn smaller than the smallest font,
+ * 3b at 11.2 lg (Jan 27.11. 18:49, EXT_2 T04). bind_face refused a theme without the token, so it is always read.
+ */
+double floored(const UiTheme& theme, double size) {
+    double floor = 0.0;
+    return theme.measure("hud_text_floor_size", floor) ? ase::math::max(size, floor) : size;
+}
+
 }  // namespace
 
 bool UiTextBlock::bind_label(const UiTheme& theme, std::string& failed) {
@@ -76,6 +85,11 @@ bool UiTextBlock::bind_face(const UiTheme& theme, const ::godot::Ref<::godot::Fo
     }
     if (!theme.measure("hud_text_size", size_) || size_ <= 0.0) {
         failed = "hud_text_size";
+        return false;
+    }
+    double floor_size = 0.0;
+    if (!theme.measure("hud_text_floor_size", floor_size) || floor_size <= 0.0) {
+        failed = "hud_text_floor_size";
         return false;
     }
     if (!theme.measure("hud_text_shadow_width", shadow_width_) || shadow_width_ < 0.0) {
@@ -208,7 +222,7 @@ double UiTextBlock::width(const UiPen& canvas, const ::godot::Transform2D& frame
     // The glyphs stand unscaled in screen pixels: one raster pixel is one screen pixel, so the advance in the
     // mockup's units is the pixel advance over the device scale.
     const ::godot::Transform2D device = canvas.screen() * frame;
-    const int64_t raster = hud_raster(device, size);
+    const int64_t raster = hud_raster(device, floored(*theme_, size));  // never below the floor (T04)
     shape(raster);
     const double pixel = static_cast<double>(ase::math::abs(device.get_scale().x));
     return pixel > 0.0 ? advance_ / pixel : 0.0;
@@ -232,7 +246,8 @@ void UiTextBlock::draw(UiPen& canvas, const ::godot::Transform2D& frame, const U
     if (pixel <= 0.0) {
         return;
     }
-    const int64_t raster = hud_raster(device, place.size);
+    // NO LINE BELOW THE SMALLEST FONT (EXT_2 T04, Jan 27.11. 18:49): a size under hud_text_floor_size draws at it.
+    const int64_t raster = hud_raster(device, floored(*theme_, place.size));
     shape(raster);
     // A glyph is never scaled: it is rastered at the whole screen pixel size and drawn 1:1 with oversampling 1,
     // its baseline start on a whole screen pixel. Scaling a rastered glyph resamples it, and that is the blur of
@@ -281,7 +296,18 @@ void UiTextBlock::draw(UiPen& canvas, const ::godot::Transform2D& frame, const U
         }
     }
     if (inked) {
-        canvas.mark(ink.grow(static_cast<float>(stroke)));
+        // stroke is the text server's outline size, GODOT_TEXT_OUTLINE_PER_PX per screen pixel of radius (B1112): the
+        // ink grows by that radius in the raster pixels the canvas carries, never by the size itself. The mark carries
+        // the raster size, the font size in those pixels, and the first digit a run holds with the face it is drawn in,
+        // whose ink height the pen measures as the height of the line's digits (EXT_2 T04, plan line 405).
+        char32_t digit = 0;
+        for (const HudRun& run : runs_) {
+            for (const char letter : run.text) {
+                digit = digit == 0 && letter >= '0' && letter <= '9' ? static_cast<char32_t>(letter) : digit;
+            }
+        }
+        canvas.mark_text(ink.grow(static_cast<float>(stroke) / GODOT_TEXT_OUTLINE_PER_PX), static_cast<float>(raster),
+                         ::godot::Ref<::godot::Font>(face_), digit);
     }
     if (stroke > 0) {
         for (const UiTextGlyph& glyph : glyphs_) {
@@ -320,7 +346,7 @@ void UiTextBlock::warm(const UiPen& canvas, const ::godot::Transform2D& frame, d
     if (pixel <= 0.0) {
         return;
     }
-    const int64_t raster = hud_raster(device, size);
+    const int64_t raster = hud_raster(device, floored(*theme_, size));  // never below the floor (T04)
     if (warmed_raster_ == raster) {
         return;
     }

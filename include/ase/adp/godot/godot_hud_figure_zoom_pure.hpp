@@ -22,8 +22,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-11-30
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -45,10 +45,12 @@ struct FigureZoomPieces {
 };
 
 /**
- * The rail from `top` to `foot` around the knob at `knob_y` of `radius`: the upper piece ends `gap_radii` radii
- * before the knob's edge, the lower begins as far after it; neither leaves the rail.
+ * The rail from `top` to `foot` around the knob at `knob_y` of `radius`: the ink of the upper piece ends `gap_radii`
+ * radii before the knob's edge, the ink of the lower begins as far after it; neither leaves the rail. `cap` is how far
+ * the stroke's round end reaches past a piece's end (half the line), so each piece ends that much earlier at the knob
+ * (T03: no line pixel within half a diameter of it).
  */
-FigureZoomPieces figure_zoom_pieces(double top, double foot, double knob_y, double radius, double gap_radii);
+FigureZoomPieces figure_zoom_pieces(double top, double foot, double knob_y, double radius, double gap_radii, double cap);
 
 /**
  * The share of the metres' opacity `since` seconds after the slider last moved: 1 up to `hold`, falling linearly to 0

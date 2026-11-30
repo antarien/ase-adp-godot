@@ -27,8 +27,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-18
- * @modified    2026-11-18
- * @version     00.00.23.00023 [init]
+ * @modified    2026-11-30
+ * @version     00.00.26.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -66,12 +66,31 @@ constexpr double kFigureDragYaw = 0.1;
 /** The test patch the figure is bound to for the rim: the plate whose anchor the figure walks on. */
 constexpr uint32_t kFigureRimPlace = 1u;
 /**
- * Slack of the place on the rim, metres: the figure stands within the margin ase-player keeps from a chunk border
- * (PLR_AREA_EDGE_M, 0.35 m) plus one frame of rounding, never beyond the border ase-physics touched.
+ * Slack of a held place, metres: a figure held on a rim stands within the margin ase-player keeps from a chunk
+ * border (PLR_AREA_EDGE_M, 0.35 m) plus one frame of rounding, and half a cell farther in where no raster lies
+ * beyond (T0292); a frame that leaves the figure still this close to the border ahead counts as held.
  */
 constexpr double kFigureRimSlack = 0.75;
-/** Frames the stick leads the figure towards a chunk border: a quarter second each, at run speed 2 m a frame. */
-constexpr uint32_t kFigureRimFrames = 64u;
+/** The side of a chunk of the loaded raster, metres (TER_CONST_CHUNK_SIZE 32): every border lies on a multiple. */
+constexpr double kFigureChunkSideM = 32.0;
+/** The step below which a frame moved the figure not at all, metres (PLR_AREA_RIM_M, one rounding step). */
+constexpr double kFigureStillM = 0.01;
+/**
+ * Frames the stick leads the figure east. The walkable ground grows with the figure (PLAN_ASE_VIVARIUM_PHASE_11_TERR
+ * T.3): ase-terrain gives every generated chunk of the streaming hull to the area (TerrainHubAreaPubSystem,
+ * HUB_TERN_AREA), so the rim moves ahead of the step and a walk never meets it (A-4, register T0467). The figure of
+ * place 1 starts at x = 16.5 and covers 8 m/s in steps of 1/30 s (0.27 m a frame) after about 12 frames of fall
+ * onto the ground and 13 of ramp-up; 120 frames carry it to about x = 42, past the border at 32 m (kFigureChunkSideM)
+ * a rim of the first chunk would have stood on. Every frame farther streams, seeds and levels a column of the hull,
+ * the cost a ctest bound counts.
+ */
+constexpr uint32_t kFigureRimFrames = 120u;
+/**
+ * The stick of the walk: sideways to the east. With the course of the camera at yaw 0 the forward axis leads
+ * along -z, and ase-player turns the sideways axis into move_x = strafe * cos(yaw) (player_ctrl_mov_sys.cpp,
+ * measured: move_x = -1 for a strafe of -1), so a strafe of +1 leads along +x.
+ */
+constexpr double kFigureRimStrafe = 1.0;
 
 /** Frames advance until the camera port carries the record of the active player camera; a bounded number. */
 bool player_camera_known(GodotHostResourceManager& resources) {
@@ -95,15 +114,32 @@ bool camera_known_is(GodotHostResourceManager& resources, bool known) {
     return false;
 }
 
-/** Frames advance until the camera record carries the rim of the followed figure; a bounded number. */
-bool rim_marked(GodotHostResourceManager& resources) {
+/** What one walk of kFigureRimFrames frames saw of the rim: the frames whose camera record carried it, and more. */
+struct RimWalk {
+    uint32_t marked = 0u;   // frames whose camera record carried edge
+    uint32_t unknown = 0u;  // frames whose camera port carried no record of the player camera
+    uint32_t held = 0u;     // frames that left the figure still on the slack before the chunk border ahead
+    uint32_t lost = 0u;     // frames whose body port carried no record of the figure
+};
+
+/** Frames advance one at a time under the held stick; each frame is read on the camera and on the body port. */
+RimWalk rim_walk(GodotHostResourceManager& resources, uint32_t object_id, double start_x) {
+    RimWalk walk;
+    double last_x = start_x;
     for (uint32_t frame = 0u; frame < kFigureRimFrames; ++frame) {
-        if (resources.get_figure_camera().known && resources.get_figure_camera().edge) {
-            return true;
-        }
         advance_frames(resources, 1u);
+        walk.unknown += resources.get_figure_camera().known ? 0u : 1u;
+        walk.marked += resources.get_figure_camera().edge ? 1u : 0u;
+        const VivariumFigureView* now = figure_of(resources, object_id);
+        if (now == nullptr) {
+            ++walk.lost;
+            continue;
+        }
+        const double ahead = std::ceil(now->x / kFigureChunkSideM) * kFigureChunkSideM - now->x;
+        walk.held += std::fabs(now->x - last_x) < kFigureStillM && ahead <= kFigureRimSlack ? 1u : 0u;
+        last_x = now->x;
     }
-    return resources.get_figure_camera().edge;
+    return walk;
 }
 
 /** The distance from the eye of the player camera to its aim, metres, as the camera port carries it now. */
@@ -166,7 +202,7 @@ TEST_CASE("07.6 cam.zoom: a zoom towards the figure shortens the distance of the
     CHECK(before - after > -kFigureZoomStep * kFigureZoomShare);
 }
 
-TEST_CASE("07-G RAND DES AREALS: a bound figure led against a chunk border stops on the raster rim and the camera carries edge") {
+TEST_CASE("07-G RAND DES AREALS: a bound figure led east through the first chunk borders never meets the rim, the area grows with it") {
     AdapterEnvironment& env = figure_environment();
     REQUIRE(env.booted == ase::kernel::HostStatusOk);
     GodotHostResourceManager& resources = env.resources;
@@ -187,53 +223,39 @@ TEST_CASE("07-G RAND DES AREALS: a bound figure led against a chunk border stops
           ase::kernel::HostStatusOk);
 
     // Bound to the plate of place 1, the figure walks inside the chunk borders of the loaded ase-gis raster
-    // (HUB_GIS_GRND, CAUSA_ASE_GIS B0541). The stick leads it forward at run speed; at the border ase-physics holds
-    // the walking body and files the bump, ase-player sets the figure back onto the rim (PlayerSimBndySystem), and
-    // the mark reaches the camera record.
+    // (HUB_GIS_GRND, CAUSA_ASE_GIS B0541), and the area grows with it: ase-terrain gives every generated chunk of
+    // the hull around the figure to the area (TerrainHubAreaPubSystem, PLAN_ASE_VIVARIUM_PHASE_11_TERR T.3), so the
+    // rim stays ahead of the step. The stick leads it east at run speed (kFigureRimStrafe) through the borders of the
+    // first chunks; no frame carries edge, ase-physics files no bump for it, and no frame leaves it held before the
+    // border ahead (A-4). Where no chunk lies beyond, the owners hold and mark the rim in their own tests:
+    // test_player.cpp ("the rim sets a figure back inside the chunk borders"), test_physics_ground.cpp ("the figure
+    // is held at the edge of the area"), test_avatar.cpp ("the rim mark of the followed figure reaches the camera
+    // record as edge 1").
     const VivariumPatchView* plate = resources.get_patch_at(kFigureRimPlace);
     REQUIRE(plate != nullptr);
+    const VivariumFigureView* start = figure_of(resources, object_id);
+    REQUIRE(start != nullptr);
+    const double start_x = start->x;
     CHECK(resources.bind_figure_area(object_id, plate->object_id) == ase::kernel::HostStatusOk);
-    CHECK(resources.steer_figure(object_id, 1.0, 0.0, 1.0, 0.0) == ase::kernel::HostStatusOk);
-    REQUIRE(rim_marked(resources));
-    CHECK(resources.get_figure_camera().figure == object_id);
-
-    // The bump names the edge: its outward normal is one axis of the raster, never a direction around a centre.
-    const VivariumFigureBumpView* bump = nullptr;
-    for (const VivariumFigureBumpView& candidate : resources.get_figure_bumps()) {
-        if (candidate.object_id == object_id) {
-            bump = &candidate;
-        }
-    }
-    REQUIRE(bump != nullptr);
-    CHECK(bump->bumps > 0u);
-    CHECK(std::fabs(bump->normal_x) + std::fabs(bump->normal_z) == doctest::Approx(1.0));
-
-    // In the frame of the mark ase-physics holds the walking body where it stood: the step that would cross the border
-    // is refused, so the figure reads one run step short of the rim (2 m a frame, never beyond the touch). ase-player
-    // takes the answer of ase-physics in the Reception of the next tick (PlayerHubStndSyncSystem, CAUSA_ASE_PHYSICS)
-    // and only then sets the figure onto the rim (PlayerSimBndySystem, PlayerWalkRplcTag); the body port carries that
-    // place one frame later. The views of both ports are copies the next frame replaces, so the touch is kept first.
-    const VivariumFigureView* held = figure_of(resources, object_id);
-    REQUIRE(held != nullptr);
-    const double touch_x = bump->touch_x;
-    const double touch_z = bump->touch_z;
-    const double normal_x = bump->normal_x;
-    const double normal_z = bump->normal_z;
-    const double held_inward = (touch_x - held->x) * normal_x + (touch_z - held->z) * normal_z;
-    MESSAGE("07-G rim · touch " << touch_x << " " << touch_z << " · normal " << normal_x << " " << normal_z
-                                << " · held figure " << held->x << " " << held->z << " · inward " << held_inward);
-    CHECK(held_inward >= 0.0);  // the held body never crossed the touched border
-
-    // On the axis of that edge the set-back figure stands inside the touched border, within the margin of the rim;
-    // the stick still pushes, so it never crossed it.
-    advance_frames(resources, 1u);
-    const VivariumFigureView* set_back = figure_of(resources, object_id);
-    REQUIRE(set_back != nullptr);
-    const double inward = (touch_x - set_back->x) * normal_x + (touch_z - set_back->z) * normal_z;
-    MESSAGE("07-G rim · set back · figure " << set_back->x << " " << set_back->z << " · inward " << inward);
-    CHECK(inward >= 0.0);
-    CHECK(inward <= kFigureRimSlack);
+    CHECK(resources.steer_figure(object_id, 0.0, kFigureRimStrafe, 1.0, 0.0) == ase::kernel::HostStatusOk);
+    const RimWalk walk = rim_walk(resources, object_id, start_x);
     CHECK(resources.steer_figure(object_id, 0.0, 0.0, 0.0, 0.0) == ase::kernel::HostStatusOk);
+    const VivariumFigureView* end = figure_of(resources, object_id);
+    REQUIRE(end != nullptr);
+    uint32_t bumps = 0u;
+    for (const VivariumFigureBumpView& candidate : resources.get_figure_bumps()) {
+        bumps += candidate.object_id == object_id ? candidate.bumps : 0u;
+    }
+    MESSAGE("07-G area · start x " << start_x << " · end x " << end->x << " · edge frames " << walk.marked
+                                   << " · held frames " << walk.held << " · unknown camera " << walk.unknown
+                                   << " · lost figure " << walk.lost << " · bumps " << bumps);
+    CHECK(resources.get_figure_camera().figure == object_id);
+    CHECK(end->x > kFigureChunkSideM);  // past the east border of the first chunk, where the rim stood (D2530)
+    CHECK(walk.marked == 0u);
+    CHECK(walk.held == 0u);
+    CHECK(walk.unknown == 0u);
+    CHECK(walk.lost == 0u);
+    CHECK(bumps == 0u);
 }
 
 }  // namespace ase::adp::godot

@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.27.00027 [init]
+ * @modified    2026-11-30
+ * @version     00.00.28.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -208,6 +208,16 @@ bool ArcRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, const ArcRi
     place.fade = fade_;
     place.elapsed = elapsed;
     place.still = still;
+    // The marks of this ring where they stand this frame, so each word clears every mark but its own (EXT_2 T02).
+    reaches_.clear();
+    for (const ArcLaidSign& sign : signs_) {
+        ArcSignReach reach;
+        reach.sign = &sign;
+        reach.degrees = arc_disc_angle(sign.share, now.now, half_deg_);
+        reach.reach = sign_->reach_of(sign, ring_);
+        reaches_.push_back(reach);
+    }
+    place.reaches = &reaches_;
     for (ArcLaidSign& sign : signs_) {
         sign_->draw(canvas, frame, place, sign, flank);
     }

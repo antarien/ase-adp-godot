@@ -17,13 +17,16 @@
  *              word (row 8a) are gone: the sky arc's day ring, the SURA date and the year ring show them, and
  *              their place stays free.
  *
- *              THE WEATHER. The glyph texts.hud.weather_glyph.<kind>.day or .night in DOMAIN_SKY centred at
- *              (hud_band_weather_x, hud_band_weather_y), size hud_band_weather_size. From perception
- *              levels[1] on texts.hud.band_temp with the temperature to hud_band_decimals in class d at
- *              (hud_band_temp_x, hud_band_temp_y), size hud_band_temp_size; from levels[2] on the glyph
- *              texts.hud.band_wind_glyph in DOMAIN_FLOW at (hud_band_wind_x, hud_band_wind_y), size
- *              hud_band_wind_size, and texts.hud.band_wind with the wind to hud_band_decimals in class d at
- *              (hud_band_wind_text_x, hud_band_wind_text_y), size hud_band_wind_text_size, in DOMAIN_FLOW.
+ *              THE WEATHER. The group stands left of the sky arc's needle as the time stands right of it
+ *              (operator 2026-11-30): its right edge is hud_arc_needle_x - (hud_arc_readout_x - hud_arc_needle_x),
+ *              and every text is right aligned to that edge. From perception levels[1] on texts.hud.band_temp
+ *              with the temperature to hud_band_decimals in class d on the date line of the time
+ *              (hud_arc_date_y, size hud_arc_date_size); from levels[2] on texts.hud.band_wind with the wind on
+ *              the time's second line (hud_arc_next_y, size hud_arc_next_size), in DOMAIN_FLOW. Left of each
+ *              text its glyph, texts.hud.weather_glyph.<kind>.day or .night in DOMAIN_SKY and
+ *              texts.hud.band_wind_glyph in DOMAIN_FLOW, at the text size times hud_band_weather_glyph_scale,
+ *              its centre lifted by hud_band_weather_glyph_lift of that size above the baseline and half a
+ *              glyph clear of the text, placed from the text's width read at every draw.
  *
  *              THE DEBUG SWITCH. The glyph texts.hud.band_debug_glyph centred at (hud_band_debug_x,
  *              hud_band_debug_y), size hud_band_debug_size: while the debug layer is on in DEBUG_INK_ON over a
@@ -52,8 +55,8 @@
  * @actor       Sky Watch Guide (SKYWATGUI)
  * @register    N0460 (flora.day.v1: light hours, season; flora.phase.v1: phase starts), N0449 (sky.weather.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -130,6 +133,12 @@ public:
      *  or moon, and the weather group while it was lit, parts a world sign never covers. */
     void places(std::vector<::godot::Rect2>& out) const;
 
+    /** The square of the weather glyph (mockup units, unshifted by the band) while the group drew at the last draw,
+     *  and in `key` the weather it shows as `<kind>_<wind as written>`; false while the group is out. The acceptance
+     *  reads it as the place line part=weather (EXT_2 row 5a, T07): the line comes with a change and goes after
+     *  hud_band_weather_rise + _hold + _fade, and a new key names the change that lit it again. */
+    bool weather_place(::godot::Rect2& out, std::string& key) const;
+
 private:
     /** Keeps the box of `block` as drawn at `place`: its run from the anchor over the cap height. */
     void keep_word(const UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,
@@ -154,9 +163,9 @@ private:
     /** The cover of the weather group at `now`: rising, whole, fading or 0 after the last change lit it. */
     double weather_opacity(const SkyBandFrame& now) const;
 
-    double weather_x_ = 0.0;            // hud_band_weather_x
-    double weather_y_ = 0.0;            // hud_band_weather_y
-    double weather_size_ = 0.0;         // hud_band_weather_size
+    double weather_x_ = 0.0;            // centre of the weather glyph, set at draw from the temperature's width
+    double weather_y_ = 0.0;            // hud_arc_date_y lifted by hud_band_weather_glyph_lift
+    double weather_size_ = 0.0;         // hud_arc_date_size times hud_band_weather_glyph_scale
     double weather_rise_ = 0.0;         // hud_band_weather_rise: the group rises over this many seconds
     double weather_hold_ = 0.0;         // hud_band_weather_hold: then stays whole
     double weather_fade_ = 0.0;         // hud_band_weather_fade: then fades out
@@ -165,15 +174,16 @@ private:
     std::string wind_seen_;             // the wind it last showed, as written
     bool weather_lit_ = false;          // a change lit the group at least once
     double weather_lit_at_ = 0.0;       // the band's clock when it was lit last
-    double temp_x_ = 0.0;               // hud_band_temp_x
-    double temp_y_ = 0.0;               // hud_band_temp_y
-    double temp_size_ = 0.0;            // hud_band_temp_size
-    double wind_x_ = 0.0;               // hud_band_wind_x
-    double wind_y_ = 0.0;               // hud_band_wind_y
-    double wind_size_ = 0.0;            // hud_band_wind_size
-    double wind_text_x_ = 0.0;          // hud_band_wind_text_x
-    double wind_text_y_ = 0.0;          // hud_band_wind_text_y
-    double wind_text_size_ = 0.0;       // hud_band_wind_text_size
+    bool weather_shown_ = false;        // the group drew at the last draw: its cover stood above 0
+    double temp_x_ = 0.0;               // the group's right edge, left of hud_arc_needle_x as the readout is right
+    double temp_y_ = 0.0;               // hud_arc_date_y
+    double temp_size_ = 0.0;            // hud_arc_date_size
+    double wind_x_ = 0.0;               // centre of the wind glyph, set at draw from the wind's width
+    double wind_y_ = 0.0;               // hud_arc_next_y lifted by hud_band_weather_glyph_lift
+    double wind_size_ = 0.0;            // hud_arc_next_size times hud_band_weather_glyph_scale
+    double wind_text_x_ = 0.0;          // the group's right edge, the same edge as temp_x_
+    double wind_text_y_ = 0.0;          // hud_arc_next_y
+    double wind_text_size_ = 0.0;       // hud_arc_next_size
     double hit_x_ = 0.0;                // hud_band_hit_x
     double hit_y_ = 0.0;                // hud_band_hit_y
     double hit_w_ = 0.0;                // hud_band_hit_w

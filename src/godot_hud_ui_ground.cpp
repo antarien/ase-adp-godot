@@ -2,7 +2,7 @@
  * ASE GODOT ADAPTER - HUD UI GROUND
  *
  * @file        godot_hud_ui_ground.cpp
- * @brief       The ground as the terrain port laid it, read at a world place: its height and its point on the HUD
+ * @brief       The ground as the raster store holds the skin, read at a world place: its height and its point on the HUD
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.3, see godot_hud_ui_ground.hpp.
  *
  * @module      ase-adp-godot
@@ -12,8 +12,8 @@
  * @usecase     usecase:100389 - level the ground
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-11-24
- * @version     00.00.22.00022 [init]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -32,28 +32,37 @@
 
 namespace ase::adp::godot {
 
-void UiGround::follow(const std::vector<VivariumTerrainView>& samples, const VivariumGroundSpec& square,
-                      uint64_t generation) {
-    samples_ = &samples;
-    if (followed_ && generation == generation_) {
+void UiGround::follow(const GodotGrndRstResourceManager& skin, const VivariumGroundSpec& square) {
+    const uint64_t revision = skin.get_revision();
+    if (followed_ && revision == revision_) {
         return;
     }
     followed_ = true;
-    generation_ = generation;
+    revision_ = revision;
     step_ = square.step_m;
     origin_x_ = square.x - square.half_m;
     origin_z_ = square.z - square.half_m;
     side_ = step_ > 0.0 ? static_cast<int64_t>(::godot::Math::round((square.half_m + square.half_m) / step_)) + 1 : 0;
-    index_.assign(static_cast<size_t>(side_ * side_), GODOT_HUD_GROUND_NO_SAMPLE);
+    const auto points = static_cast<size_t>(side_ * side_);
+    heights_.assign(points, 0.0);
+    held_.assign(points, 0u);
     tops_.lay(side_);
-    for (size_t sample = 0; sample < samples.size(); ++sample) {
-        const int64_t column = lattice(samples[sample].x, origin_x_);
-        const int64_t row = lattice(samples[sample].z, origin_z_);
-        if (column < 0 || row < 0 || column >= side_ || row >= side_) {
-            continue;
+    // the heights of the skin as its CPU copy holds them (T.7b point 5): the same bytes the clip shader lifts the
+    // grid with, on its triangles; a chunk without a tile or an open cell gives no height
+    const auto chunk_m = static_cast<double>(skin.get_chunk_m());
+    for (int64_t row = 0; row < side_; ++row) {
+        for (int64_t column = 0; column < side_; ++column) {
+            const double x = origin_x_ + static_cast<double>(column) * step_;
+            const double z = origin_z_ + static_cast<double>(row) * step_;
+            double ground = 0.0;
+            if (!skin.get_height(x, z, chunk_m, ground)) {
+                continue;
+            }
+            const auto point = static_cast<size_t>(row * side_ + column);
+            heights_[point] = ground;
+            held_[point] = 1u;
+            tops_.add(column, row, ground);
         }
-        index_[static_cast<size_t>(row * side_ + column)] = static_cast<int64_t>(sample);
-        tops_.add(column, row, samples[sample].height);
     }
 }
 
@@ -65,15 +74,16 @@ int64_t UiGround::lattice(double world, double origin) const {
     return static_cast<int64_t>(::godot::Math::round((world - origin) / step_));
 }
 
-const VivariumTerrainView* UiGround::at(int64_t column, int64_t row) const {
-    if (samples_ == nullptr || column < 0 || row < 0 || column >= side_ || row >= side_) {
-        return nullptr;
+bool UiGround::at(int64_t column, int64_t row, double& out) const {
+    if (column < 0 || row < 0 || column >= side_ || row >= side_) {
+        return false;
     }
-    const int64_t sample = index_[static_cast<size_t>(row * side_ + column)];
-    if (sample == GODOT_HUD_GROUND_NO_SAMPLE || static_cast<size_t>(sample) >= samples_->size()) {
-        return nullptr;
+    const auto point = static_cast<size_t>(row * side_ + column);
+    if (point >= held_.size() || held_[point] == 0u) {
+        return false;
     }
-    return &(*samples_)[static_cast<size_t>(sample)];
+    out = heights_[point];
+    return true;
 }
 
 bool UiGround::height(double x, double z, double& out) const {
@@ -91,21 +101,21 @@ bool UiGround::lattice_height(double fx, double fz, double& out) const {
     // On the far edge the last cell carries the place: its share there is 1, not 0 of a cell off the square.
     const auto column = ase::math::min(static_cast<int64_t>(::godot::Math::floor(fx)), side_ - 2);
     const auto row = ase::math::min(static_cast<int64_t>(::godot::Math::floor(fz)), side_ - 2);
-    const VivariumTerrainView* sw = at(column, row);
-    const VivariumTerrainView* se = at(column + 1, row);
-    const VivariumTerrainView* nw = at(column, row + 1);
-    const VivariumTerrainView* ne = at(column + 1, row + 1);
-    if (sw == nullptr || se == nullptr || nw == nullptr || ne == nullptr) {
+    double sw = 0.0;
+    double se = 0.0;
+    double nw = 0.0;
+    double ne = 0.0;
+    if (!at(column, row, sw) || !at(column + 1, row, se) || !at(column, row + 1, nw) || !at(column + 1, row + 1, ne)) {
         return false;
     }
     const double ax = fx - static_cast<double>(column);
     const double az = fz - static_cast<double>(row);
-    // build_ground draws the cell as the triangles (sw, se, ne) and (sw, ne, nw): the place lies on the first
-    // east of the diagonal from sw to ne, on the second north of it, and each is a plane through its corners.
+    // the skin draws the cell as the triangles (sw, se, ne) and (sw, ne, nw): the place lies on the first east of
+    // the diagonal from sw to ne, on the second north of it, and each is a plane through its corners.
     if (ax >= az) {
-        out = sw->height + (se->height - sw->height) * ax + (ne->height - se->height) * az;
+        out = sw + (se - sw) * ax + (ne - se) * az;
     } else {
-        out = sw->height + (ne->height - nw->height) * ax + (nw->height - sw->height) * az;
+        out = sw + (ne - nw) * ax + (nw - sw) * az;
     }
     return true;
 }

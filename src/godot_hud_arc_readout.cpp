@@ -183,6 +183,7 @@ bool ArcReadout::set_next(const SkyArcFrame& now, std::string& line, std::string
 bool ArcReadout::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArcFrame& now,
                       std::vector<std::string>& flank, std::string& failed) {
     drawn_.clear();
+    fan_shown_ = false;
     std::string changed;
     const std::string before = next_line_;
     const std::string date_before = date_line_;
@@ -210,6 +211,7 @@ bool ArcReadout::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Sk
     date.still = now.still;
     date_.draw(canvas, frame, date);
     keep_word(canvas, frame, date_, date);
+    date_box_ = drawn_.back();
     if (!next_line_.empty()) {
         UiTextPlace next = date;
         next.at = ::godot::Vector2(static_cast<float>(x_), static_cast<float>(next_y_));
@@ -223,7 +225,9 @@ bool ArcReadout::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Sk
     }
     light_fan(now, flank);
     const double opacity = fan_opacity(now);
-    if (opacity > 0.0) {
+    fan_from_ = static_cast<uint32_t>(drawn_.size());
+    fan_shown_ = opacity > 0.0;
+    if (fan_shown_) {
         draw_fan(canvas, frame, now, opacity);
     }
     return true;
@@ -257,6 +261,7 @@ void ArcReadout::light_fan(const SkyArcFrame& now, std::vector<std::string>& fla
         flank.push_back(std::string(GODOT_ARC_LINE_FAN) + " by=" + (changed_ ? "change" : "finger") +
                         " text=" + date_line_);
     }
+    fan_by_ = changed_ ? "change" : "finger";
     changed_ = false;
     lit_ = true;
     lit_at_ = now.elapsed;
@@ -349,6 +354,19 @@ void ArcReadout::places(std::vector<::godot::Rect2>& out) const {
             out.push_back(part);
         }
     }
+}
+
+bool ArcReadout::fan_place(::godot::Rect2& date, ::godot::Rect2& fan, std::string& by) const {
+    date = date_box_;
+    if (!fan_shown_ || fan_from_ >= drawn_.size()) {
+        return false;
+    }
+    fan = drawn_[fan_from_];
+    for (uint32_t part = fan_from_ + 1u; part < drawn_.size(); ++part) {
+        fan = fan.merge(drawn_[part]);
+    }
+    by = fan_by_;
+    return true;
 }
 
 }  // namespace ase::adp::godot

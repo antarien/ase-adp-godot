@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-29
- * @version     00.00.22.00022 [init]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -165,6 +165,7 @@ bool SurvivalWarmthScale::set(const SurvivalBodyFrame& body, bool all, std::stri
         bounded_ = true;
     }
     const bool outside = felt_ < comfort_low_ || felt_ > comfort_high_;
+    outside_ = body.temp.counts && outside;  // the verdict the place line names (T08)
     // CONFORTO is a flag of the rail (EXT_2 Anhang A R1, R5): it stands only while the rail's flag is open
     shown_ = body.temp.counts && ((outside && body.opened) || all);
     return true;

@@ -79,14 +79,27 @@ bool UiAnchor::lift(const ::godot::Vector2& at, const ::godot::Vector3& depth_of
     return true;
 }
 
-bool UiAnchor::ground(const ::godot::Vector2& at, float level, ::godot::Vector3& out) const {
+bool UiAnchor::ray(const ::godot::Vector2& at, ::godot::Vector3& from, ::godot::Vector3& along,
+                   double& reach_m) const {
     if (camera_ == nullptr || !framed_) {
         return false;
     }
-    // The ray the camera sees the canvas point along, met with the level plane y = level.
+    // The canvas point of `at`, and the ray the camera sees it along up to its far plane.
     const ::godot::Vector2 seen = forth_.xform(at);
-    const ::godot::Vector3 from = camera_->project_ray_origin(seen);
-    const ::godot::Vector3 along = camera_->project_ray_normal(seen);
+    from = camera_->project_ray_origin(seen);
+    along = camera_->project_ray_normal(seen);
+    reach_m = camera_->get_far();
+    return true;
+}
+
+bool UiAnchor::ground(const ::godot::Vector2& at, float level, ::godot::Vector3& out) const {
+    // The ray the camera sees the canvas point along, met with the level plane y = level.
+    ::godot::Vector3 from;
+    ::godot::Vector3 along;
+    double reach_m = 0.0;
+    if (!ray(at, from, along, reach_m)) {
+        return false;
+    }
     if (::godot::Math::is_zero_approx(along.y)) {
         return false;  // the ray runs level and never meets the plane
     }

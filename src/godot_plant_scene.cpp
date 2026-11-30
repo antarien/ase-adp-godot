@@ -27,8 +27,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-11
- * @modified    2026-11-25
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -68,6 +68,7 @@
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
+#include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/core/memory.hpp>
 #include <godot_cpp/variant/node_path.hpp>
@@ -181,20 +182,39 @@ void fill_plant_ground(::godot::Node3D* scene, const std::vector<VivariumTerrain
     }
     const ::godot::Ref<::godot::ArrayMesh> held = node->get_mesh();
     if (held.is_valid() && patch_ground(samples, cells, discs, beds, surface)) {
+        surface.hold_usec = 0u;  // a patch holds nothing: the scene ground line names the steps of a full build only
+        surface.held_back = false;
+        surface.build_usec = 0u;
+        surface.mark_usec = 0u;
+        surface.mesh_usec = 0u;
+        surface.set_usec = 0u;
         send_ground_patch(held, surface);
     } else {
+        // B1157, P0760: every step of a full build keeps its share of fill_usec, so the scene ground line names
+        // the one to cut (the hold, read back from the GPU or coded here, is held_back)
+        const ::godot::Time* ticks = ::godot::Time::get_singleton();
+        const uint64_t build_start_usec = ticks->get_ticks_usec();
         surface.arrays = PlantMeshArrays();
         surface.slots.clear();
         (void)build_ground(samples, cells, surface.arrays, surface.slots);
+        const uint64_t mark_start_usec = ticks->get_ticks_usec();
         (void)mark_ground(discs, beds, surface.arrays);
         (void)mix_ground(samples, surface);  // the shares of the ground mix port on CUSTOM0 (03.11)
         surface.discs = discs;  // the marks of a later patch_ground follow only the discs and beds that changed since
         surface.beds = beds;
         surface.cells = cells;
         surface.revision += 1u;  // a ground built anew moves every place a reader derived from (P0692)
+        const uint64_t mesh_start_usec = ticks->get_ticks_usec();
         const ::godot::Ref<::godot::ArrayMesh> built = ground_mesh_of(surface.arrays, surface.mix);
+        const uint64_t set_start_usec = ticks->get_ticks_usec();
         node->set_mesh(built);
+        const uint64_t hold_start_usec = ticks->get_ticks_usec();
         hold_ground_surface(built, surface);
+        surface.hold_usec = ticks->get_ticks_usec() - hold_start_usec;
+        surface.build_usec = mark_start_usec - build_start_usec;
+        surface.mark_usec = mesh_start_usec - mark_start_usec;
+        surface.mesh_usec = set_start_usec - mesh_start_usec;
+        surface.set_usec = hold_start_usec - set_start_usec;
     }
     shade_plant_ground(scene, step_m, material);
 }

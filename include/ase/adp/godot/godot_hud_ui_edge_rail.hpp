@@ -38,8 +38,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -117,8 +117,14 @@ public:
     /** Appends the line's pieces and the turned word as last drawn (mockup units), parts a world sign never covers. */
     void places(std::vector<::godot::Rect2>& out) const;
 
+    /** Appends the pearl chain as last drawn (mockup units, T03): every piece of the line to `lines`, the box of every
+     *  pearl it breaks for (sign, state, system glyph) to `beads`. */
+    void chain(std::vector<::godot::Rect2>& lines, std::vector<::godot::Rect2>& beads) const;
+
 private:
     std::vector<::godot::Rect2> drawn_;  // the line's pieces and the word as last drawn
+    std::vector<::godot::Rect2> chain_lines_;  // the line's pieces as last drawn
+    std::vector<::godot::Rect2> chain_beads_;  // the box of every pearl the line broke for, last drawn
     const UiTheme* theme_ = nullptr;
     UiLeaderLine line_;             // the rail's line and the pulse's line width
     UiRing ring_;                   // the dots and the pulse

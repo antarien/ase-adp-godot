@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
- * @modified    2026-11-28
- * @version     00.00.01.00001 [init]
+ * @modified    2026-11-30
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -22,6 +22,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_frame_rate.hpp>
 #include <ase/adp/godot/godot_hud_arc_pure.hpp>
+#include <ase/adp/godot/godot_hud_ui_ink.hpp>
 #include <ase/adp/godot/scene/types.hpp>
 
 #include <ase/math/math.hpp>
@@ -43,7 +44,7 @@ int32_t pixels(double units, float scale) {
 }  // namespace
 
 bool UiFrameRate::bind(const UiTheme& theme, double frame_budget_ms, std::string& failed) {
-    double refresh_ms = 0.0;
+    double window_ms = 0.0;
     double frame_w = 0.0;
     double rate_x = 0.0;
     double rate_y = 0.0;
@@ -52,7 +53,7 @@ bool UiFrameRate::bind(const UiTheme& theme, double frame_budget_ms, std::string
         const char* token;
         double*     out;
     } measures[] = {
-        {"hud_refresh_ms", &refresh_ms},  {"hud_frame_width", &frame_w},       {"hud_band_rate_x", &rate_x},
+        {"hud_band_rate_window_ms", &window_ms},  {"hud_frame_width", &frame_w},  {"hud_band_rate_x", &rate_x},
         {"hud_band_rate_y", &rate_y},     {"hud_band_rate_size", &size_},      {"hud_band_rate_clear", &clear},
         {"hud_text_shadow_width", &outline_},
     };
@@ -89,7 +90,9 @@ bool UiFrameRate::bind(const UiTheme& theme, double frame_budget_ms, std::string
                           static_cast<float>(own.right - own.left), static_cast<float>(own.bottom - own.top));
     keep_ = ::godot::Rect2(static_cast<float>(kept.left), static_cast<float>(kept.top),
                            static_cast<float>(kept.right - kept.left), static_cast<float>(kept.bottom - kept.top));
-    if (!rate_.configure(refresh_ms / GODOT_MS_PER_SECOND, frame_budget_ms)) {
+    // the number is counted over a window of its own (operator order 2026-11-30: the number jumped over the 250 ms of
+    // hud_refresh_ms), so it reads calm; a stall longer than the window is still a window of its own
+    if (!rate_.configure(window_ms / GODOT_MS_PER_SECOND, frame_budget_ms)) {
         failed = "view.frame_budget_ms";
         return false;
     }
@@ -150,6 +153,28 @@ void UiFrameRate::place(const ::godot::Vector2& origin, float scale) {
     label_->set_size(gap_.size * scale);
     origin_ = origin;
     scale_ = scale;
+}
+
+bool UiFrameRate::drawn(float& size, float& digit) const {
+    if (label_ == nullptr || !label_->is_visible() || !(scale_ > 0.0f) || face_.is_null()) {
+        return false;
+    }
+    // The label draws its text in the face at the size place() set, in the units of the canvas it hangs on: the
+    // height of a digit is the ink of the first digit it shows, measured as the pen measures a line's digit (T04).
+    const ::godot::String text = label_->get_text();
+    char32_t shown = 0;
+    for (int64_t at_char = 0; at_char < text.length() && shown == 0; ++at_char) {
+        shown = text[at_char] >= U'0' && text[at_char] <= U'9' ? text[at_char] : 0;
+    }
+    const int32_t font_size = pixels(size_, scale_);
+    ::godot::Rect2 ink;
+    float advance = 0.0f;
+    if (shown == 0 || !hud_text_ink(face_, ::godot::String::chr(shown), font_size, ::godot::Vector2(), ink, advance)) {
+        return false;
+    }
+    size = static_cast<float>(font_size);
+    digit = ink.size.y;
+    return true;
 }
 
 }  // namespace ase::adp::godot

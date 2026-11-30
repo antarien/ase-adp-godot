@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-28
+ * @modified    2026-11-30
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -22,6 +22,8 @@
  */
 
 #include <ase/adp/godot/godot_hud_ui_arc_fade.hpp>
+
+#include <ase/math/math.hpp>
 
 #include <cstdint>
 
@@ -61,8 +63,10 @@ bool UiArcFade::bind(const UiTheme& theme, uint32_t ring, std::string& failed) {
         failed = "hud_frame_width, " + radius_token + ", hud_arc_end_step or hud_arc_end_fade";
         return false;
     }
-    end_ = arc_ring_end(cx_, cy, radius, frame_width_,
-                        arc_rate_keep(rate_x, rate_y, rate_size, rate_clear, frame_width_), step);
+    cy_ = cy;
+    radius_ = radius;
+    keep_ = arc_rate_keep(rate_x, rate_y, rate_size, rate_clear, frame_width_);
+    end_ = arc_ring_end(cx_, cy, radius, frame_width_, keep_, step);
     for (uint32_t stop = 0u; stop < GODOT_ARC_FADE_STOPS; ++stop) {
         const std::string place = "hud_arc_fade_" + std::to_string(stop);
         const std::string alpha = place + "_alpha";
@@ -86,6 +90,20 @@ double UiArcFade::opacity(double x) const {
     ::godot::Color out = color;
     out.a = static_cast<float>(static_cast<double>(color.a) * opacity);
     return out;
+}
+
+::godot::Rect2 UiArcFade::end_place() const {
+    // the ends stand where the lower arc reaches cx +- half: cy + sqrt(r^2 - half^2), as arc_ring_end walks it
+    const double half = end_.half;
+    const double square = radius_ * radius_ - half * half;
+    const double rise = square > 0.0 ? static_cast<double>(ase::math::sqrt(static_cast<float>(square))) : 0.0;
+    return ::godot::Rect2(static_cast<float>(cx_ - half), static_cast<float>(cy_ + rise),
+                          static_cast<float>(half + half), static_cast<float>(radius_ - rise));
+}
+
+::godot::Rect2 UiArcFade::keep_place() const {
+    return ::godot::Rect2(static_cast<float>(keep_.left), static_cast<float>(keep_.top),
+                          static_cast<float>(keep_.right - keep_.left), static_cast<float>(keep_.bottom - keep_.top));
 }
 
 }  // namespace ase::adp::godot

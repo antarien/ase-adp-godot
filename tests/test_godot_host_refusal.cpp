@@ -52,6 +52,7 @@
 namespace ase::adp::godot {
 
 using test::any_line_carries;
+using test::take_log_lines;
 using test::vivarium_config;
 
 namespace {
@@ -297,7 +298,7 @@ TEST_CASE("L8: a bundle without one unit fails at load_units, loudly and without
     // The stopped host is kept, so its log carries the cause.
     CHECK(resources.has_host());
     std::vector<std::string> lines;
-    CHECK(resources.remove_log_lines(lines) > 0u);
+    CHECK(take_log_lines(lines) > 0u);
     CHECK(any_line_carries(lines, std::string("failed at ") + GODOT_STEP_LOAD));
 }
 

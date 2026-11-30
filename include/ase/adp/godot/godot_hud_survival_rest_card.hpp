@@ -40,7 +40,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), N0530 (survival facets without a value), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-21
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -90,6 +90,11 @@ public:
 
     /** True when `point` (mockup units) lies within hud_survival_rest_hit of the pictogram drawn this frame. */
     bool hit(const ::godot::Vector2& point) const;
+
+    /** The square a tap opens the flag through (mockup units): inscribed in the disc of hud_survival_rest_hit round
+     *  the pictogram drawn this frame, the disc hit() asks, so every point of it opens the flag; false while the
+     *  card is not shown or not placed (EXT_2 row Z131, the place line `rest`). */
+    bool tap_place(::godot::Rect2& out) const;
 
     /** Appends the boxes of the pictogram and, while open, of the flag as last drawn, a context part a world sign
      *  never covers. */

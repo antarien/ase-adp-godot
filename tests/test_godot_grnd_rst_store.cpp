@@ -5,13 +5,13 @@
  * @design      DSGN_066
  * @brief       Holds GodotGrndRstResourceManager against the tiles of the raster port: layers, window, drops, heights
  * @description usecase:101339 show the ground around plant, PLAN_ASE_VIVARIUM_PHASE_11_TERR T.7b points 1 and 5. A tile
- *              of the port finds its layer by wrapping its chunk into the window of its level; a tile outside the
- *              window or before a centre is refused. The bytes of a tile land unchanged and the layer is listed once
- *              as changed. A centre that moves empties the layers whose chunk left; a head with side 0 removes its
- *              tile; a tile of another side lays the level anew. The height of a place is read on the south-west to
- *              north-east triangles from the finest level that holds the chunk, and an open cell answers no height.
- *              A batch of the host's thread keeps an earlier tick in front of a later one, and the store lays a batch
- *              down in that order, stopping at a head whose nodes are missing.
+ *              of the port finds its layer by wrapping its chunk into the window of its level and is laid whatever the
+ *              centre; the centre decides only what is drawn. The bytes of a tile land unchanged and the layer is
+ *              listed once as changed. A centre that moves lists the held layers whose chunk left or entered the
+ *              window and keeps their tiles; a head with side 0 removes its tile; a tile of another side lays the
+ *              level anew. The height of a place is read on the south-west to north-east triangles from the finest
+ *              level that holds the chunk, and an open cell answers no height. The batch of the host's thread and
+ *              its lay into the store stand in test_godot_grnd_rst_batch.cpp.
  *              The heights of the cases are quarters and halves a float holds exactly, so a copied height compares
  *              equal; a height read on a triangle is compared within kNear.
  *
@@ -22,7 +22,7 @@
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
  * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -31,7 +31,8 @@
 
 #include <doctest/doctest.h>
 
-#include <ase/adp/godot/ground/godot_grnd_rst_reader.hpp>
+#include "test_godot_grnd_rst_tiles.hpp"
+
 #include <ase/adp/godot/ground/godot_grnd_rst_resource_manager.hpp>
 #include <ase/adp/godot/ground_raster/types.hpp>
 #include <ase/kernel/kernel_host_raster.hpp>
@@ -41,46 +42,19 @@
 
 namespace ase::adp::godot {
 
+using test_tiles::kChunkM;
+using test_tiles::kLargeSide;
+using test_tiles::kSmallSide;
+using test_tiles::make_tile;
+using test_tiles::store;
+using test_tiles::take_all;
+using test_tiles::Tile;
+
 namespace {
 
-constexpr uint32_t kSmallSide = 3u;     // nodes per side of a small tile: two cells per side
-constexpr uint32_t kLargeSide = 5u;     // nodes per side of a tile of another side
-constexpr double kChunkM = 4.0;         // metres per chunk edge in these cases: 2 m between two nodes of a small tile
 constexpr double kNear = 1.0e-9;        // relative difference two heights may show and count as equal
 constexpr float kSlopeEast = 0.5f;      // metres of rise per metre east of the plane case
 constexpr float kSlopeNorth = 0.25f;    // metres of rise per metre north of the plane case
-constexpr uint32_t kTakeCapacity = 16u; // layers one take may name in these cases
-
-/** One tile as the port read gives it: head, heights, normal bytes, hole bytes. */
-struct Tile {
-    ase::kernel::KernelHostRasterTile head{};
-    std::vector<float> heights;
-    std::vector<uint8_t> normals;
-    std::vector<uint8_t> holes;
-};
-
-uint32_t key_of(int32_t chunk) {
-    return static_cast<uint32_t>(chunk) & GODOT_GRND_RST_KEY_MASK;
-}
-
-Tile make_tile(uint32_t level, int32_t chunk_x, int32_t chunk_z, uint32_t side, float base) {
-    Tile tile;
-    tile.head.chunk_hi = key_of(chunk_x);
-    tile.head.chunk_lo = key_of(chunk_z);
-    tile.head.level = level;
-    tile.head.side = side;
-    const uint32_t nodes = side * side;
-    tile.heights.resize(nodes);
-    tile.normals.resize(static_cast<size_t>(nodes) * ase::kernel::HostRasterNormalBytes);
-    tile.holes.assign(nodes, 0u);
-    for (uint32_t node = 0u; node < nodes; ++node) {
-        tile.heights[node] = base + static_cast<float>(node);
-    }
-    for (size_t part = 0u; part < tile.normals.size(); ++part) {
-        tile.normals[part] = static_cast<uint8_t>(part + 1u);
-    }
-    return tile;
-}
 
 /** A small tile whose nodes lie on the plane height = kSlopeEast x east + kSlopeNorth x north inside its chunk. */
 Tile plane_tile(uint32_t level, int32_t chunk_x, int32_t chunk_z) {
@@ -93,17 +67,6 @@ Tile plane_tile(uint32_t level, int32_t chunk_x, int32_t chunk_z) {
         }
     }
     return tile;
-}
-
-uint32_t store(GodotGrndRstResourceManager& skin, const Tile& tile) {
-    return skin.store_tile(tile.head, tile.heights.data(), tile.normals.data(), tile.holes.data());
-}
-
-uint32_t take_all(GodotGrndRstResourceManager& skin, uint32_t level, std::vector<uint32_t>& out) {
-    out.assign(kTakeCapacity, GODOT_GRND_RST_LAYER_NONE);
-    const uint32_t taken = skin.take_changed(level, out.data(), kTakeCapacity);
-    out.resize(taken);
-    return taken;
 }
 
 }  // namespace
@@ -128,17 +91,23 @@ TEST_CASE("the 16-bit key of the port carries the chunk with its sign") {
     CHECK(GodotGrndRstResourceManager::get_chunk_of_key(0xFFFFu) == -1);
     CHECK(GodotGrndRstResourceManager::get_chunk_of_key(0x8000u) == -32768);
     CHECK(GodotGrndRstResourceManager::get_chunk_of_key(0x7FFFu) == 32767);
-    CHECK(GodotGrndRstResourceManager::get_chunk_of_key(key_of(-7)) == -7);
+    CHECK(GodotGrndRstResourceManager::get_chunk_of_key(test_tiles::key_of(-7)) == -7);
 }
 
-TEST_CASE("a chunk finds its layer by wrapping, inside the window only and only after a centre") {
+TEST_CASE("a chunk finds its layer by wrapping; a tile before a centre or outside the window is laid, not drawn") {
     GodotGrndRstResourceManager skin;
     REQUIRE(skin.lay_level(1u, 1u));
     const Tile early = make_tile(1u, 0, 0, kSmallSide, 0.0f);
-    CHECK(store(skin, early) == GODOT_GRND_RST_LAYER_NONE);
+    CHECK(store(skin, early) == 0u);
     CHECK(skin.get_layer(1u, 0, 0) == GODOT_GRND_RST_LAYER_NONE);
+    CHECK_FALSE(skin.has_tile(1u, 0, 0));
+    CHECK(skin.get_heights(1u, 0u) == nullptr);
 
-    skin.set_centre(0, 0);
+    // The centre draws the tile that waited: its layer is listed as entering the window.
+    CHECK(skin.set_centre(0, 0) == 1u);
+    CHECK(skin.has_tile(1u, 0, 0));
+    REQUIRE(skin.get_heights(1u, 0u) != nullptr);
+    CHECK(skin.get_heights(1u, 0u)[0] == early.heights[0]);
     CHECK(skin.get_layer(1u, 0, 0) == 0u);
     CHECK(skin.get_layer(1u, 1, -1) == 1u + 2u * 3u);
     CHECK(skin.get_layer(1u, -1, 1) == 2u + 1u * 3u);
@@ -156,9 +125,16 @@ TEST_CASE("a chunk finds its layer by wrapping, inside the window only and only 
         }
     }
 
+    // A tile outside the window lands on the layer its chunk wraps to and waits there undrawn: 2 wraps to 2 in a
+    // window of 3, the place of -1.
     const Tile outside = make_tile(1u, 2, 0, kSmallSide, 0.0f);
-    CHECK(store(skin, outside) == GODOT_GRND_RST_LAYER_NONE);
+    CHECK(store(skin, outside) == 2u);
     CHECK_FALSE(skin.has_tile(1u, 2, 0));
+    CHECK_FALSE(skin.has_tile(1u, -1, 0));
+    CHECK(skin.get_heights(1u, 2u) == nullptr);
+
+    // A level without a window takes no tile.
+    CHECK(store(skin, make_tile(0u, 0, 0, kSmallSide, 0.0f)) == GODOT_GRND_RST_LAYER_NONE);
 }
 
 TEST_CASE("a tile lands byte for byte and its layer is listed once until the drawing takes it") {
@@ -216,7 +192,7 @@ TEST_CASE("a tile without its blocks or with a side out of bounds is refused") {
     CHECK(take_all(skin, 0u, taken) == 0u);
 }
 
-TEST_CASE("a centre that moves empties the layers whose chunk left the window, and only those") {
+TEST_CASE("a centre that moves lists the held layers whose chunk left or entered the window and keeps their tiles") {
     GodotGrndRstResourceManager skin;
     REQUIRE(skin.lay_level(1u, 1u));
     skin.set_centre(0, 0);
@@ -227,6 +203,7 @@ TEST_CASE("a centre that moves empties the layers whose chunk left the window, a
     std::vector<uint32_t> taken;
     REQUIRE(take_all(skin, 1u, taken) == 2u);
 
+    // West leaves the window: its layer is listed and drawn as open ground, its tile stays.
     CHECK(skin.set_centre(1, 0) == 1u);
     CHECK_FALSE(skin.has_tile(1u, -1, 0));
     CHECK(skin.has_tile(1u, 0, 0));
@@ -234,14 +211,25 @@ TEST_CASE("a centre that moves empties the layers whose chunk left the window, a
     REQUIRE(take_all(skin, 1u, taken) == 1u);
     CHECK(taken[0] == west);
 
-    // The chunk that entered takes the freed layer: 2 wraps to the place of -1 in a window of 3.
+    // The figure walks back: the kept tile is drawn again without a new one from the port.
+    CHECK(skin.set_centre(0, 0) == 1u);
+    REQUIRE(skin.has_tile(1u, -1, 0));
+    REQUIRE(skin.get_heights(1u, west) != nullptr);
+    CHECK(skin.get_heights(1u, west)[0] == 1.0f);
+    REQUIRE(take_all(skin, 1u, taken) == 1u);
+    CHECK(taken[0] == west);
+
+    // A chunk that wraps to the same layer replaces the tile: 2 wraps to the place of -1 in a window of 3.
+    CHECK(skin.set_centre(1, 0) == 1u);
     CHECK(skin.get_layer(1u, 2, 0) == west);
     CHECK_FALSE(skin.has_tile(1u, 2, 0));
     CHECK(store(skin, make_tile(1u, 2, 0, kSmallSide, 3.0f)) == west);
     CHECK(skin.has_tile(1u, 2, 0));
+    CHECK(skin.set_centre(0, 0) == 1u);
+    CHECK_FALSE(skin.has_tile(1u, -1, 0));
 
-    // A centre that stays empties nothing.
-    CHECK(skin.set_centre(1, 0) == 0u);
+    // A centre that stays lists nothing.
+    CHECK(skin.set_centre(0, 0) == 0u);
 }
 
 TEST_CASE("a head with side 0 removes its tile and lists the layer") {
@@ -350,96 +338,6 @@ TEST_CASE("the height comes from the finest level that holds the chunk") {
     CHECK(height == doctest::Approx(3.0).epsilon(kNear));
 }
 
-TEST_CASE("a batch keeps the tiles of an earlier tick in front of a later one and the store lays them in that order") {
-    GodotGrndRstResourceManager skin;
-    REQUIRE(skin.lay_level(0u, 1u));
-    skin.set_centre(0, 0);
-
-    // The earlier tick writes chunk 0,0 and chunk 1,0; the later one drops 1,0 and writes 0,0 anew.
-    GodotGrndRstBatch older;
-    GodotGrndRstBatch newer;
-    const Tile first = make_tile(0u, 0, 0, kSmallSide, 1.0f);
-    const Tile east = make_tile(0u, 1, 0, kSmallSide, 20.0f);
-    const Tile again = make_tile(0u, 0, 0, kSmallSide, 40.0f);
-    for (const Tile* tile : {&first, &east}) {
-        older.heads.push_back(tile->head);
-        older.heights.insert(older.heights.end(), tile->heights.begin(), tile->heights.end());
-        older.normals.insert(older.normals.end(), tile->normals.begin(), tile->normals.end());
-        older.holes.insert(older.holes.end(), tile->holes.begin(), tile->holes.end());
-    }
-    ase::kernel::KernelHostRasterTile dropped = east.head;
-    dropped.side = 0u;
-    newer.heads.push_back(dropped);
-    newer.heads.push_back(again.head);
-    newer.heights = again.heights;
-    newer.normals = again.normals;
-    newer.holes = again.holes;
-
-    append_grnd_rst_batch(older, newer);
-    CHECK(older.heads.size() == 4u);
-    CHECK(older.holes.size() == 3u * kSmallSide * kSmallSide);
-    CHECK(older.normals.size() == older.holes.size() * ase::kernel::HostRasterNormalBytes);
-    CHECK(newer.heads.empty());
-    CHECK(newer.heights.empty());
-
-    CHECK(skin.store_batch(older) == 4u);
-    CHECK_FALSE(skin.has_tile(0u, 1, 0));
-    REQUIRE(skin.has_tile(0u, 0, 0));
-    const float* heights = skin.get_heights(0u, skin.get_layer(0u, 0, 0));
-    REQUIRE(heights != nullptr);
-    CHECK(heights[0] == 40.0f);
-    CHECK(heights[kSmallSide * kSmallSide - 1u] == 40.0f + static_cast<float>(kSmallSide * kSmallSide - 1u));
-}
-
-TEST_CASE("a batch whose blocks end before its heads stops at the first head without its nodes") {
-    GodotGrndRstResourceManager skin;
-    REQUIRE(skin.lay_level(0u, 1u));
-    skin.set_centre(0, 0);
-    const Tile whole = make_tile(0u, 0, 0, kSmallSide, 0.0f);
-    GodotGrndRstBatch batch;
-    batch.heads.push_back(whole.head);
-    batch.heads.push_back(make_tile(0u, 1, 0, kSmallSide, 0.0f).head);
-    batch.heights = whole.heights;
-    batch.normals = whole.normals;
-    batch.holes = whole.holes;
-    CHECK(skin.store_batch(batch) == 1u);
-    CHECK(skin.has_tile(0u, 0, 0));
-    CHECK_FALSE(skin.has_tile(0u, 1, 0));
-}
-
-TEST_CASE("a batch of a restarted host empties the store first and replaces an earlier batch whole") {
-    GodotGrndRstResourceManager skin;
-    REQUIRE(skin.lay_level(0u, 1u));
-    skin.set_centre(0, 0);
-    REQUIRE(store(skin, make_tile(0u, 0, 0, kSmallSide, 0.0f)) != GODOT_GRND_RST_LAYER_NONE);
-
-    GodotGrndRstBatch older;
-    const Tile stale = make_tile(0u, -1, 0, kSmallSide, 5.0f);
-    older.heads.push_back(stale.head);
-    older.heights = stale.heights;
-    older.normals = stale.normals;
-    older.holes = stale.holes;
-    GodotGrndRstBatch restarted;
-    restarted.reset = true;
-    const Tile fresh = make_tile(0u, 1, 0, kSmallSide, 9.0f);
-    restarted.heads.push_back(fresh.head);
-    restarted.heights = fresh.heights;
-    restarted.normals = fresh.normals;
-    restarted.holes = fresh.holes;
-
-    append_grnd_rst_batch(older, restarted);
-    CHECK(older.reset);
-    CHECK_FALSE(restarted.reset);
-    REQUIRE(older.heads.size() == 1u);
-    CHECK(older.heights.size() == kSmallSide * kSmallSide);
-
-    CHECK(skin.store_batch(older) == 1u);
-    CHECK_FALSE(skin.has_tile(0u, 0, 0));
-    CHECK_FALSE(skin.has_tile(0u, -1, 0));
-    CHECK(skin.has_tile(0u, 1, 0));
-    CHECK(skin.get_window(0u) == 3u);
-}
-
 TEST_CASE("clear_all empties every window and forgets the centre") {
     GodotGrndRstResourceManager skin;
     REQUIRE(skin.lay_level(0u, 1u));
@@ -451,8 +349,28 @@ TEST_CASE("clear_all empties every window and forgets the centre") {
     CHECK_FALSE(skin.has_tile(0u, 0, 0));
     double height = 0.0;
     CHECK_FALSE(skin.get_height(1.0, 1.0, kChunkM, height));
-    REQUIRE(skin.lay_level(0u, 1u));
+    CHECK(skin.get_chunk_m() == 0.0f);
     CHECK(store(skin, make_tile(0u, 0, 0, kSmallSide, 0.0f)) == GODOT_GRND_RST_LAYER_NONE);
+    REQUIRE(skin.lay_level(0u, 1u));
+    CHECK(store(skin, make_tile(0u, 0, 0, kSmallSide, 0.0f)) == 0u);
+    CHECK_FALSE(skin.has_tile(0u, 0, 0));
+}
+
+TEST_CASE("the store holds ground once a tile of the level landed, before any centre, and not after its removal") {
+    GodotGrndRstResourceManager skin;
+    REQUIRE(skin.lay_level(0u, 1u));
+    REQUIRE(skin.lay_level(1u, 1u));
+    CHECK_FALSE(skin.holds_tiles(0u));
+    CHECK_FALSE(skin.holds_tiles(ase::kernel::HostRasterLevelsMax));
+    CHECK(store(skin, make_tile(1u, 0, 0, kSmallSide, 0.0f)) != GODOT_GRND_RST_LAYER_NONE);
+    CHECK_FALSE(skin.holds_tiles(0u));  // a coarse tile alone lays no ground of the finest level
+    CHECK(skin.holds_tiles(1u));
+    CHECK(store(skin, make_tile(0u, 1, -1, kSmallSide, 0.0f)) != GODOT_GRND_RST_LAYER_NONE);
+    CHECK(skin.holds_tiles(0u));        // no centre set: the tile is laid, not drawn, and counts
+    Tile gone = make_tile(0u, 1, -1, kSmallSide, 0.0f);
+    gone.head.side = 0u;
+    CHECK(skin.store_tile(gone.head, nullptr, nullptr, nullptr) != GODOT_GRND_RST_LAYER_NONE);
+    CHECK_FALSE(skin.holds_tiles(0u));
 }
 
 }  // namespace ase::adp::godot

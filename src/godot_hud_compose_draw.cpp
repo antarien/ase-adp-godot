@@ -21,8 +21,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-29
- * @version     00.00.22.00022 [init]
+ * @modified    2026-11-30
+ * @version     00.00.25.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -85,12 +85,16 @@ bool VivariumHud::draw(UiPen& canvas, const ::godot::Transform2D& frame, Vivariu
         if (debug_on_) {
             canvas.tally_open();
         }
-        HudDrawnLayer drawn{layer, ::godot::Rect2(), {}};
+        // The body layer closes the tally of CORPO itself (draw_layer) and leaves the tally of its context parts open.
+        HudDrawnLayer drawn{
+            layer == LAYER_BODY ? HudDrawnPart::BODY_CONTEXT : layer, ::godot::Rect2(), {}, {}, {}, {}, {}};
         if (!draw_layer(canvas, frame, layer, now, failed)) {
-            canvas.tally_close(drawn.whole, drawn.marks);  // a failed layer leaves no tally open on the pen
+            // a failed layer leaves no tally open on the pen
+            canvas.tally_close(drawn.whole, drawn.marks, drawn.frames, drawn.sizes, drawn.numerals, drawn.outlines);
             return false;
         }
-        if (debug_on_ && canvas.tally_close(drawn.whole, drawn.marks)) {
+        if (debug_on_ &&
+            canvas.tally_close(drawn.whole, drawn.marks, drawn.frames, drawn.sizes, drawn.numerals, drawn.outlines)) {
             drawn_.push_back(std::move(drawn));
         }
         share(layer);
@@ -161,7 +165,22 @@ bool VivariumHud::draw_layer(UiPen& canvas, const ::godot::Transform2D& frame, c
         return survival_.draw_states(canvas, frame, body, failed);
     }
     if (layer == LAYER_BODY) {
-        return survival_.draw_body(canvas, frame, survival(now), failed);
+        const SurvivalViewFrame body = survival(now);
+        if (!survival_.draw_body(canvas, frame, body, failed)) {
+            return false;
+        }
+        // THE TALLY OF CORPO IS CORPO (EXT_2 T02): R6 judges the rail CORPO by its own drawn rectangle. The water
+        // marks stand at the brook's projected places across and beyond the screen (run 20261130-054849: x -858 to
+        // 1577), so one tally of the whole layer would make CORPO span the screen.
+        if (debug_on_) {
+            HudDrawnLayer rail{LAYER_BODY, ::godot::Rect2(), {}, {}, {}, {}, {}};
+            if (canvas.tally_close(rail.whole, rail.marks, rail.frames, rail.sizes, rail.numerals, rail.outlines)) {
+                drawn_.push_back(std::move(rail));
+            }
+            canvas.tally_open();
+        }
+        survival_.draw_context(canvas, frame, body);
+        return true;
     }
     if (layer == LAYER_MARKERS) {
         return signs_.draw(canvas, frame, now.signs, failed);

@@ -89,33 +89,74 @@ bool flag_segment_meets(double x0, double y0, double x1, double y1, double left,
 void flag_keep_clear(double ax, double ay, double run, double top_dy, double depth, double keep_left, double keep_top,
                      double keep_right, double keep_bottom, double room_left, double room_top, double room_right,
                      double room_bottom, double& dir, double& ey, double& column) {
-    if (keep_right <= keep_left || keep_bottom <= keep_top) {
-        return;  // keep has no area
+    const std::vector<double> keeps = {keep_left, keep_top, keep_right, keep_bottom};
+    flag_keep_clear_all(ax, ay, run, top_dy, depth, keeps, room_left, room_top, room_right, room_bottom, dir, ey,
+                        column);
+}
+
+void flag_keep_clear_all(double ax, double ay, double run, double top_dy, double depth, const std::vector<double>& keeps,
+                         double room_left, double room_top, double room_right, double room_bottom, double& dir,
+                         double& ey, double& column) {
+    // the places with area, four values each; the bar's heights to try: the flag's own, then above and below each
+    std::vector<double> areas;
+    std::vector<double> heights = {ey};
+    for (std::size_t at = 0; at + 3 < keeps.size(); at += 4) {
+        if (keeps[at + 2] <= keeps[at] || keeps[at + 3] <= keeps[at + 1]) {
+            continue;  // this place has no area
+        }
+        areas.insert(areas.end(), keeps.begin() + static_cast<std::ptrdiff_t>(at),
+                     keeps.begin() + static_cast<std::ptrdiff_t>(at + 4));
+        heights.push_back(keeps[at + 1] - depth);   // the bar's height that puts the card's foot on the place's top
+        heights.push_back(keeps[at + 3] - top_dy);  // the bar's height that puts the card's head on the place's foot
     }
-    // whether the card and the bar of the flag at height `at` towards `side` meet keep
+    if (areas.empty()) {
+        return;  // no place has area
+    }
+    // nearest to the flag's own height first; a stable order keeps above before below at the same distance
+    for (std::size_t next = 2; next < heights.size(); ++next) {
+        const double height = heights[next];
+        std::size_t slot = next;
+        while (slot > 1 && ase::math::abs(heights[slot - 1] - ey) > ase::math::abs(height - ey)) {
+            heights[slot] = heights[slot - 1];
+            --slot;
+        }
+        heights[slot] = height;
+    }
+    // whether the card and the bar of the flag at height `at` towards `side` meet one of the places
     const auto meets = [&](double at, double side) {
         const double bend = flag_bend(ax, ay, at, side);
         const double from = flag_fit(bend, side, run, room_left, room_right);
         const double end = from + side * run;
         const double low = ase::math::min(from, end);
         const double high = ase::math::max(from, end);
-        // the heights compare against the same bounds `up` and `down` are, so a card set on keep's edge stays off it
-        const bool card = high > keep_left && low < keep_right && at > keep_top - depth && at < keep_bottom - top_dy;
-        return card || flag_segment_meets(bend, at, end, at, keep_left, keep_top, keep_right, keep_bottom);
+        for (std::size_t place = 0; place < areas.size(); place += 4) {
+            const double keep_left = areas[place];
+            const double keep_top = areas[place + 1];
+            const double keep_right = areas[place + 2];
+            const double keep_bottom = areas[place + 3];
+            // the heights compare against the same bounds the tried heights are, so a card set on an edge stays off
+            const bool card =
+                high > keep_left && low < keep_right && at > keep_top - depth && at < keep_bottom - top_dy;
+            if (card || flag_segment_meets(bend, at, end, at, keep_left, keep_top, keep_right, keep_bottom)) {
+                return true;
+            }
+        }
+        return false;
     };
-    // how long the leader's slant from the anchor to the bend at height `at` towards `side` runs inside keep
+    // how long the leader's slant from the anchor to the bend at height `at` towards `side` runs inside the places
     const auto slant = [&](double at, double side) {
-        return flag_segment_inside(ax, ay, flag_bend(ax, ay, at, side), at, keep_left, keep_top, keep_right,
-                                   keep_bottom);
+        const double bend = flag_bend(ax, ay, at, side);
+        double through = 0.0;
+        for (std::size_t place = 0; place < areas.size(); place += 4) {
+            through += flag_segment_inside(ax, ay, bend, at, areas[place], areas[place + 1], areas[place + 2],
+                                           areas[place + 3]);
+        }
+        return through;
     };
-    const double up = keep_top - depth;      // the bar's height that puts the card's foot on keep's top edge
-    const double down = keep_bottom - top_dy;  // the bar's height that puts the card's head on keep's foot
-    const bool up_first = ey - up <= down - ey;
-    const double heights[3] = {ey, up_first ? up : down, up_first ? down : up};
     const double sides[2] = {dir, -dir};
-    // the first place in order whose card, bar and slant all miss keep; else, for an anchor from which every slant
-    // crosses keep (inside it, or beneath it where no card fits below the anchor), the place whose card and bar miss
-    // keep and whose slant runs the shortest way through it
+    // the first place in order whose card, bar and slant all miss the places; else, for an anchor from which every
+    // slant crosses one (inside it, or beneath it where no card fits below the anchor), the place whose card and bar
+    // miss them and whose slants run the shortest way through them
     bool found = false;
     double best_ey = ey;
     double best_dir = dir;

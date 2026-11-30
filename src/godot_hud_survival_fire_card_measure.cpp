@@ -66,10 +66,11 @@ double SurvivalFireCard::depth() const {
 }
 
 void SurvivalFireCard::keep_clear(double run, double& dir, double& ey, double& column) const {
-    // EXT_2 row 15 (Jan 27.11. 20:30): the flag of the fire keeps 16 lg off the resting stick; keep_ is the stick's
-    // place already grown by that distance, and flag_keep_clear keeps leader, bend, bar and card off it: the other
-    // side first, then above or below it
-    flag_.clear(keep_, fire_, run, title_dy_ - title_size_, depth(), dir, ey, column);
+    // EXT_2 row 15 (Jan 27.11. 20:30): the flag of the fire keeps 16 lg off the resting stick; the first of keeps_ is
+    // the stick's place already grown by that distance, and flag_keep_clear_all keeps leader, bend, bar and card off
+    // it: the other side first, then above or below it. Context stands only on free ground (R6, T02, B1111): the
+    // chips of the action fan that follow in keeps_ are kept clear the same way
+    flag_.clear(keeps_, fire_, run, title_dy_ - title_size_, depth(), dir, ey, column);
 }
 
 void SurvivalFireCard::place(double fx, double fy, double run, double elbow_y, double& dir, double& ey,

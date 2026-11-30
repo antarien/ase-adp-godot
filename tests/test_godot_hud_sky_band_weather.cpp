@@ -3,10 +3,11 @@
  *
  * @file        test_godot_hud_sky_band_weather.cpp
  * @design      DSGN_071
- * @brief       Holds that the weather group of the sky band keeps place and size and is lit, held and faded by its times
- * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 rows 5a to 5c (Jan 27.11. 18:47), host test
- *              ase-adp-godot-skyweather-test. Cloud, temperature and wind of the sky band (SkyBand::draw_weather) stay
- *              exactly at their place, size unchanged, and are not shown for good: a change of the weather's kind or of
+ * @brief       Holds where the weather group of the sky band stands and that it is lit, held and faded by its times
+ * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 rows 5 and 5a to 5c (Jan 27.11. 18:47, operator 2026-11-30), host
+ *              test ase-adp-godot-skyweather-test. Cloud, temperature and wind of the sky band (SkyBand::draw_weather)
+ *              stand left of the calendar's needle, right aligned to it, on the lines and in the sizes of the needle's
+ *              readout (SkyBand::bind), and are not shown for good: a change of the weather's kind or of
  *              the shown wind lights the group, it rises, is held and fades out over the times of SHA's theme.css
  *              (SkyBand::weather_opacity). Every measure is read from theme.css in the tree, the one source the stage
  *              turns into design_tokens.json, so a moved token fails here and never only in the window. Pure
@@ -18,8 +19,8 @@
  * @usecase     usecase:5606 - observe the sky
  * @actor       Sky Watch Guide (SKYWATGUI)
  * @created     2026-11-28
- * @modified    2026-11-28
- * @version     00.00.01.00001 [init]
+ * @modified    2026-11-30
+ * @version     00.00.03.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -64,7 +65,7 @@ void check_kept(const std::string& theme, const char* name, double kept) {
 
 }  // namespace
 
-TEST_CASE("EXT_2 rows 5a to 5c: the weather group keeps place and size and is lit, held and faded by its times") {
+TEST_CASE("EXT_2 rows 5a to 5c: the weather group is lit, held and faded by its times") {
     const std::string theme = theme_text();
     REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
 
@@ -82,35 +83,75 @@ TEST_CASE("EXT_2 rows 5a to 5c: the weather group keeps place and size and is li
     CHECK(hold > rise);
     CHECK(hold > fade);
 
-    // cloud, temperature and wind stay exactly at their place, size unchanged: the values of theme.css before the
-    // times were written (sha-web-styles c77ea3f~1)
+}
+
+TEST_CASE("operator 2026-11-30: the weather group stands left of the needle, right aligned, in the time's sizes") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const std::string band = ase::fileio::read_text(ase::fileio::path_join(adapter, "src/godot_hud_sky_band.cpp"));
+    REQUIRE_MESSAGE(!band.empty(), "src/godot_hud_sky_band.cpp");
+
+    // the lines are the readout's of the calendar's needle, read by SkyBand::bind and never set a second time
+    for (const char* name : {"hud_arc_needle_x", "hud_arc_readout_x", "hud_arc_date_y", "hud_arc_date_size",
+                             "hud_arc_next_y", "hud_arc_next_size", "hud_band_weather_glyph_scale",
+                             "hud_band_weather_glyph_lift"}) {
+        CHECK_MESSAGE(band.find(std::string("{\"") + name + "\", &") != std::string::npos, name);
+    }
+    CHECK(band.find("temp_x_ = needle_x - (readout_x - needle_x);") != std::string::npos);
+    CHECK(band.find("temp_text.anchor = GODOT_TEXT_ANCHOR_END;") != std::string::npos);
+    CHECK(band.find("text.anchor = GODOT_TEXT_ANCHOR_START;") == std::string::npos);
+    // no place of the group of its own is left in the theme that could stand apart from the needle
+    bool found = false;
+    for (const char* gone : {"hud-band-weather-x", "hud-band-weather-y", "hud-band-weather-size", "hud-band-temp-x",
+                             "hud-band-temp-y", "hud-band-temp-size", "hud-band-wind-x", "hud-band-wind-y",
+                             "hud-band-wind-size", "hud-band-wind-text-x", "hud-band-wind-text-y",
+                             "hud-band-wind-text-size"}) {
+        token(theme, gone, found);
+        CHECK_FALSE_MESSAGE(found, gone);
+    }
+
+    // the right edge stands as far left of the needle as the time starts right of it
+    const double needle = token(theme, "hud-arc-needle-x", found);
+    REQUIRE(found);  // positive control
+    const double readout = token(theme, "hud-arc-readout-x", found);
+    REQUIRE(found);
+    CHECK(readout > needle);
+    CHECK(needle - (readout - needle) == doctest::Approx(175.0));
+
+    // the glyphs keep the pairing the group had before (13 to 10, the centre 4 above the baseline)
     struct Kept {
         const char* name;
         double value;
     };
-    for (const Kept& kept : {Kept{"hud-band-weather-x", 222.0}, Kept{"hud-band-weather-y", 128.0},
-                             Kept{"hud-band-weather-size", 13.0}, Kept{"hud-band-temp-x", 234.0},
-                             Kept{"hud-band-temp-y", 132.0}, Kept{"hud-band-temp-size", 10.0},
-                             Kept{"hud-band-wind-x", 275.0}, Kept{"hud-band-wind-y", 128.0},
-                             Kept{"hud-band-wind-size", 9.0}, Kept{"hud-band-wind-text-x", 283.0},
-                             Kept{"hud-band-wind-text-y", 131.5}, Kept{"hud-band-wind-text-size", 6.6}}) {
+    for (const Kept& kept : {Kept{"hud-band-weather-glyph-scale", 1.3}, Kept{"hud-band-weather-glyph-lift", 0.4}}) {
         check_kept(theme, kept.name, kept.value);
     }
 }
 
-TEST_CASE("EXT_2 row 132: the air mark AR TOXICO under the wind moves with the weather row and keeps its place") {
+TEST_CASE("operator 2026-11-30: a change of the wind never takes the cover of a shown weather group back") {
+    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const std::string band = ase::fileio::read_text(ase::fileio::path_join(adapter, "src/godot_hud_sky_band.cpp"));
+    REQUIRE_MESSAGE(!band.empty(), "src/godot_hud_sky_band.cpp");
+    // the light starts where the cover stands: a shown group holds again and updates its values, it never blinks
+    CHECK(band.find("const double before = weather_opacity(now);") != std::string::npos);
+    CHECK(band.find("weather_lit_at_ = now.elapsed - before * weather_rise_;") != std::string::npos);
+    CHECK(band.find("weather_lit_at_ = now.elapsed;") == std::string::npos);
+}
+
+TEST_CASE("EXT_2 row 132: the air mark AR TOXICO stands below its own row and keeps its place") {
     const std::string theme = theme_text();
     REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
 
     bool found = false;
-    const double weather_y = token(theme, "hud-band-weather-y", found);
+    const double row_y = token(theme, "hud-survival-air-row-y", found);
     REQUIRE(found);  // positive control
     const double glyph_dy = token(theme, "hud-survival-air-glyph-dy", found);
     REQUIRE(found);
     const double word_dy = token(theme, "hud-survival-air-word-dy", found);
     REQUIRE(found);
-    // Jan 27.11. 19:43: standing in the band the mark moves with the weather row, so its heights are offsets below
-    // the row (SurvivalAirMark::bind) and no absolute height of its own is left that could stay behind
+    // Jan 27.11. 19:43: the mark's heights are offsets below its row (SurvivalAirMark::bind), no absolute height of
+    // its own is left that could stay behind; its row is its own since the weather group stands left of the needle
     token(theme, "hud-survival-air-glyph-y", found);
     CHECK_FALSE(found);
     token(theme, "hud-survival-air-word-y", found);
@@ -118,7 +159,7 @@ TEST_CASE("EXT_2 row 132: the air mark AR TOXICO under the wind moves with the w
     // the mark stands below the row, the word's baseline below the glyph's centre
     CHECK(glyph_dy > 0.0);
     CHECK(word_dy > glyph_dy);
-    // nothing moved: smoke at 148 and AR TOXICO at 151 as before the offsets were written (sha-web-styles theme.css)
-    CHECK(weather_y + glyph_dy == doctest::Approx(148.0));
-    CHECK(weather_y + word_dy == doctest::Approx(151.0));
+    // nothing moved: smoke at 148 and AR TOXICO at 151 as before the weather group went left of the needle
+    CHECK(row_y + glyph_dy == doctest::Approx(148.0));
+    CHECK(row_y + word_dy == doctest::Approx(151.0));
 }

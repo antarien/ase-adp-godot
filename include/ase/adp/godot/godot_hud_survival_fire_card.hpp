@@ -47,7 +47,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), B0657 (camp state port), B0662 (smoke grade), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -96,7 +96,7 @@ struct SurvivalFireFrame {
     bool placed = false;     // the fire's fuel body (HUB_FIRE_CELL_BODY on ingle.body.v1) was projected this frame (EXT_2 row 16)
     ::godot::Vector2 fire;   // that projected place in mockup units: the card hangs on it and moves with it
     bool opened = false;     // EXT_2 row 16: a tap on the fire opened the card; without it nothing of the card shows
-    ::godot::Rect2 keep;     // EXT_2 row 15: the HUD place the card keeps clear of, the resting stick grown by 16 lg (no area: none)
+    std::vector<::godot::Rect2> keeps;  // EXT_2 row 15 and R6 (T02): the HUD places the card keeps clear of, the resting stick grown by 16 lg and the chips of the action fan as it last laid them (no area: none)
     static constexpr const char* GAP_LEFT = "E0257";   // the bridge gap while the host offers no ingle.left.v1 (IngleHostLeftExptSystem lays ash_kg and burn_left)
 };
 
@@ -161,9 +161,10 @@ private:
     double depth() const;
 
     /**
-     * Keeps the whole flag of the card off keep_, the resting stick grown by 16 lg (EXT_2 row 15), through
-     * UiFlag::clear: the leader from the fire, its bend, the bar of `run` and the card; the other side first, then
-     * above or below keep_; `dir`, `ey` and `column` come back as placed.
+     * Keeps the whole flag of the card off every place in keeps_, the resting stick grown by 16 lg (EXT_2 row 15) and
+     * the chips of the action fan (R6, T02), through UiFlag::clear: the leader from the fire, its bend, the bar of
+     * `run` and the card; the other side first, then above or below them; `dir`, `ey` and `column` come back as
+     * placed.
      */
     void keep_clear(double run, double& dir, double& ey, double& column) const;
 
@@ -198,7 +199,7 @@ private:
     ::godot::Color ground_;             // DOMAIN_GROUND: the fuel's fill
     ::godot::Color flow_;               // DOMAIN_FLOW: the air
     ::godot::Color alert_;              // DOMAIN_ALERT: the smoke of toxic air
-    ::godot::Rect2 keep_;               // SurvivalFireFrame::keep as set() last took it
+    std::vector<::godot::Rect2> keeps_; // SurvivalFireFrame::keeps as set() last took it
     double anchor_y_ = 0.0;             // hud_survival_fire_anchor_y: the mockup's fire, the origin of the bar's height
     double elbow_y_ = 0.0;              // hud_survival_fire_elbow_y: the baseline ey
     double title_dy_ = 0.0;             // hud_survival_fire_title_dy

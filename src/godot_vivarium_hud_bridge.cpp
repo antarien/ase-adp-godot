@@ -39,8 +39,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -276,6 +276,21 @@ void VivariumView::bridge_patch(FocusClusterFrame& focus, const VivariumPatchVie
         // ase-plant: PLT_GROW_AT_H and PLT_MTUR_AT_H of the forecast port; Broto carries none.
         open_gap(GODOT_HUD_GAP_PATCH, "forecast.due_h");
         focus.next_days = (1.0 - focus.growth_share) / (hud_state_.hud_bridge_grow_per_hour_ * hours);
+    }
+    // THE HOUR OF EVERY STAGE A JUMP LANDS ON (register B1177): a stage jump reads stage_due_h(patch, jump.stage)
+    // (godot_vivarium_jump.cpp), the gap above names only stage + 1. A seedling before its shoot carries only the
+    // mature hour (FloraHubStndSyncSystem STEP 5), so run 20261130-052349 held forecast.due_h open at stage=1 while
+    // the Madura hour stood. Each later stage names its own edge, forecast.stage<N>.due_h, read by the same
+    // stage_due_h the jump reads, so the log says when the hour of the stage a jump lands on stands.
+    if (patch != nullptr && !patch->dead) {
+        for (uint32_t position = next; position < GODOT_STAGE_COUNT; ++position) {
+            const std::string act = "forecast.stage" + std::to_string(position) + ".due_h";
+            if (resources_.stage_due_h(*patch, static_cast<uint8_t>(position)) >= 0.0) {
+                close_gap(GODOT_HUD_GAP_PATCH, act.c_str());
+            } else {
+                open_gap(GODOT_HUD_GAP_PATCH, act.c_str());
+            }
+        }
     }
     // The next stage's mark on the year ring: the stage after this one and the share of the year of the day it is
     // reached, as ase-calendar places it; flora.patch.v1 files no such share yet, so it is the mockup's

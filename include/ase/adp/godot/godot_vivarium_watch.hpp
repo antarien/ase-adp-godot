@@ -21,8 +21,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-13
- * @modified    2026-11-13
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -104,6 +104,42 @@ struct VivariumGroundWatch {
     uint64_t    cpu_at_max_usec = 0;  // the main thread's CPU time inside the longest watched interval
     uint64_t    draw_cpu_max_usec = 0; // the most CPU time one HUD canvas drawing took among the watched frames
     uint64_t    last_draw_cpu_usec = 0; // the CPU time of the HUD canvas drawing since the previous frame's start
+    uint64_t    last_host_usec = 0;   // the host advance of the previous frame, in every frame, 0 = none
+    uint64_t    last_follow_usec = 0; // the follow_* steps before the scene of the previous frame, 0 = none
+    uint64_t    last_scene_usec = 0;  // follow_scene up to the HUD of the previous frame, 0 = none
+    uint64_t    last_hud_usec = 0;    // tick_hud of the previous frame, 0 = none
+};
+
+/**
+ * The longest frame over the floor's budget in each second (Phase 12 PERF, a walk across chunk borders): every
+ * interval is summed into the second running now, an interval longer than one frame of the frame rate's floor
+ * counts as over, and the longest of them keeps its shares - the main thread's CPU time, the previous _process with
+ * its host advance, follow steps, scene and HUD, the rest after it, the HUD canvas drawing, the host's last tick on
+ * its own thread and the viewport's render time. A second with at least one frame over writes ONE line, so a dip of
+ * the frame_rate line names which share filled its longest frame without a profiler; a second without one writes
+ * nothing.
+ */
+struct VivariumLongFrameWatch {
+    uint64_t window_usec = 0;     // the intervals summed in the second running now
+    uint32_t frames = 0;          // intervals counted in it
+    uint32_t over = 0;            // intervals in it longer than the floor's budget
+    uint64_t interval_usec = 0;   // the longest interval over the budget in it, 0 = none
+    uint64_t cpu_usec = 0;        // the main thread's CPU time inside that interval
+    uint64_t process_usec = 0;    // the whole _process of the frame before it
+    uint64_t host_usec = 0;       // that _process's host advance - the handover when the host ticks on its own thread
+    uint64_t follow_usec = 0;     // that _process's follow steps before the scene
+    uint64_t scene_usec = 0;      // that _process's scene, figure, camp and ground skin
+    uint64_t hud_usec = 0;        // that _process's tick_hud
+    uint64_t draw_usec = 0;       // the HUD canvas drawing inside that interval
+    uint64_t draw_cpu_usec = 0;   // its CPU time
+    uint64_t tick_usec = 0;       // the host's last finished tick when that interval ended
+    uint64_t render_cpu_usec = 0; // the viewport's measured render time on the CPU when that interval ended
+    uint64_t render_gpu_usec = 0; // the viewport's measured render time on the GPU when that interval ended
+    std::string draw_steps;       // the CPU time of each step of that frame's HUD draw (HudDrawShare), " draw_<step>_cpu_usec=<n>"
+    uint64_t sink_usec = 0;       // the host sink's time at and under the stdout lock, read at the start of the _process that closed that interval (P0762)
+    uint32_t sink_lines = 0;      // the host lines the sink wrote then
+    uint64_t last_sink_usec = 0;  // the sink's time read at the start of the _process running now, set before the interval it closes is judged
+    uint32_t last_sink_lines = 0; // the host lines of that read
 };
 
 /**

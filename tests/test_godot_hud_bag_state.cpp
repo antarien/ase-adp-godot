@@ -274,6 +274,24 @@ TEST_CASE("EXT_2 row 142: an open bag window closes every other flag, a sign's r
     const std::string branch = act.substr(tree, next - tree);
     CHECK(branch.find("window_.toggle_pack();") != std::string::npos);
     CHECK(branch.find("window_.close_pouch();") != std::string::npos);
+    // the view's own flags close with a tap on the bag (B1146): body, rest, fire, air and water are no mode of the
+    // composition, so the press of the view closes them when the tap names the bag; the bag tap itself runs on
+    const std::string flag = tree_text("src/godot_vivarium_hud_flag.cpp");
+    REQUIRE_MESSAGE(!flag.empty(), "src/godot_vivarium_hud_flag.cpp");
+    const std::size_t press = flag.find("void VivariumView::hud_flag_press(");
+    REQUIRE(press != std::string::npos);
+    const std::string pressed = flag.substr(press, flag.find("\n}\n", press) - press);
+    CHECK(pressed.find("if (acted(hit.act, GODOT_HUD_ACT_PACK_CLOSE) && hud_flagged()) {\n"
+                       "        hud_flags_close(\"by the bag window\");") != std::string::npos);
+    // the positive control: the close beside the flags stands in the same body
+    CHECK(pressed.find("hud_flags_close(\"by a tap beside\");") != std::string::npos);
+    // B1147: a ground tap the HUD answers itself (the can at the brook, the planter, a dropped choice) is no tap on
+    // the fire; the view names the same three branches act() takes under ACT_GROUND
+    CHECK(pressed.find("(on_ground && !answers_ground(hud_state_.hud_))") != std::string::npos);
+    CHECK(flag.find("return !hud.selected().empty() || hud.mode() == GODOT_HUD_MODE_SOW || "
+                    "hud.mode() == GODOT_HUD_MODE_WATER;") != std::string::npos);
+    CHECK(act.find("} else if (mode_ == GODOT_HUD_MODE_WATER) {\n            ask.kind = VivariumHudRequest::ASK_BROOK;") !=
+          std::string::npos);
 }
 
 TEST_CASE("EXT_2 row 16a: a flag keeps across cam.mode, a release the figure took never fires the HUD's long press") {

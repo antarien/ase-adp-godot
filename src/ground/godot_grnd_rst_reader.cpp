@@ -7,7 +7,9 @@
  *              the batch: the blocks grow by HostRasterSideMax squared nodes, the host writes side x side of them, and
  *              the rest is cut off again. The revision moves forward only after every listed tile was taken; a status
  *              the reader cannot pass over leaves it where it was, so the next tick reads the same tiles again. See
- *              godot_grnd_rst_reader.hpp (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.7b point 1).
+ *              godot_grnd_rst_reader.hpp (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.7b point 1). A port without its first
+ *              tile answers NotFound and reads as an empty skin; a list wider than its places answers Capacity and
+ *              reads its places now and the rest in the next tick. Neither ends the run.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -17,7 +19,7 @@
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
  * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -41,6 +43,24 @@ void append_grnd_rst_batch(GodotGrndRstBatch& older, GodotGrndRstBatch& newer) {
         older.reset = true;
     }
     newer.reset = false;
+    // The band of a later tick replaces an earlier one; a tick that read none keeps the earlier
+    if (newer.morph_m > 0.0f) {
+        older.morph_m = newer.morph_m;
+    }
+    newer.morph_m = 0.0f;
+    // The chunk edge and the reach of every level the same: a later one replaces, a tick that read none keeps
+    if (newer.chunk_m > 0.0f) {
+        older.chunk_m = newer.chunk_m;
+    }
+    newer.chunk_m = 0.0f;
+    older.reaches.resize(ase::kernel::HostRasterLevelsMax, GODOT_GRND_RST_REACH_NONE);
+    const auto named = static_cast<uint32_t>(newer.reaches.size());
+    for (uint32_t level = 0u; level < named && level < ase::kernel::HostRasterLevelsMax; ++level) {
+        if (newer.reaches[level] != GODOT_GRND_RST_REACH_NONE) {
+            older.reaches[level] = newer.reaches[level];
+        }
+        newer.reaches[level] = GODOT_GRND_RST_REACH_NONE;
+    }
     older.heads.insert(older.heads.end(), newer.heads.begin(), newer.heads.end());
     older.heights.insert(older.heights.end(), newer.heights.begin(), newer.heights.end());
     older.normals.insert(older.normals.end(), newer.normals.begin(), newer.normals.end());
@@ -60,6 +80,11 @@ HostStatus GodotGrndRstReader::read(ase::kernel::KernelEmbeddedHost& host, const
     }
     uint32_t revision = 0u;
     const HostStatus asked = host.raster_revision(port.c_str(), &revision);
+    if (asked == ase::kernel::HostStatusNotFound) {
+        // The raster port opens with its first tile (kernel_host_raster.hpp): a port the manifest declares and no
+        // tile reached yet is the empty skin of the first ticks, never a failed run (register B1106).
+        return ase::kernel::HostStatusOk;
+    }
     if (asked != ase::kernel::HostStatusOk) {
         return asked;
     }
@@ -74,7 +99,9 @@ HostStatus GodotGrndRstReader::read(ase::kernel::KernelEmbeddedHost& host, const
     uint32_t required = 0u;
     const HostStatus listed = host.raster_changes(port.c_str(), revision_, heads_.data(),
                                                   static_cast<uint32_t>(heads_.size()), &written, &required);
-    if (listed != ase::kernel::HostStatusOk) {
+    // Capacity names more changed tiles than the list holds: the listed ones are read now, and the revision stays
+    // for the next tick (required > written below), so no tile is lost and the run goes on.
+    if (listed != ase::kernel::HostStatusOk && listed != ase::kernel::HostStatusCapacity) {
         return listed;
     }
     const uint32_t capacity = ase::kernel::HostRasterSideMax * ase::kernel::HostRasterSideMax;

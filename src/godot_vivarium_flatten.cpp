@@ -19,8 +19,8 @@
  * @usecase     usecase:5939 - adapt area terrain
  * @actor       Game Areal Plate (AREAL)
  * @created     2026-10-25
- * @modified    2026-11-13
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -58,9 +58,9 @@ uint64_t thread_cpu_usec() {
 }
 
 bool VivariumView::can_flatten() const {
-    // A running host and a ground to tap on.
+    // A running host and a ground to tap on: the skin the tap is picked on (pick_ground, pick_raster).
     return resources_.running() && failure_text_.is_empty() && scene_state_.scene_ != nullptr &&
-           !resources_.get_terrain().empty();
+           resources_.get_ground_raster().holds_tiles(0u);
 }
 
 void VivariumView::toggle_flattening() {
@@ -213,6 +213,8 @@ void VivariumView::watch_ground_frame(uint64_t frame_start_usec) {
     const uint64_t draw_cpu_usec = ground_watch_.last_draw_cpu_usec;
     ground_watch_.last_draw_usec = 0;
     ground_watch_.last_draw_cpu_usec = 0;
+    // every interval, with or without an act: the longest over the floor's budget per second (godot_vivarium_frame_rate.cpp)
+    follow_long_frame(interval_usec, cpu_usec, process_usec, draw_usec, draw_cpu_usec);
     if (!ground_watch_.op.empty() && draw_usec > ground_watch_.draw_max_usec) {
         ground_watch_.draw_max_usec = draw_usec;
     }
@@ -269,7 +271,8 @@ void VivariumView::watch_ground_frame(uint64_t frame_start_usec) {
 
 void VivariumView::watch_ground_host(uint64_t host_usec) {
     // The host advance of a frame lies inside the interval the next frame measures; while a watch runs it is the
-    // share of the host's tick in the frames after the act.
+    // share of the host's tick in the frames after the act. In every frame it is kept for the next frame's interval.
+    ground_watch_.last_host_usec = host_usec;
     if (!ground_watch_.op.empty() && host_usec > ground_watch_.host_max_usec) {
         ground_watch_.host_max_usec = host_usec;
     }
@@ -280,6 +283,9 @@ void VivariumView::watch_ground_phases(uint64_t follow_usec, uint64_t scene_usec
     // The view's own steps of a frame; the whole _process is kept for the next frame, whose interval holds it, so
     // the share after it - drawing and rendering - is that interval minus this _process.
     ground_watch_.last_process_usec = process_usec;
+    ground_watch_.last_follow_usec = follow_usec;
+    ground_watch_.last_scene_usec = scene_usec;
+    ground_watch_.last_hud_usec = hud_usec;
     if (ground_watch_.op.empty()) {
         return;
     }

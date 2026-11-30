@@ -62,8 +62,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.39.00039 [core]
+ * @modified    2026-11-30
+ * @version     00.00.41.00041 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -142,6 +142,21 @@ public:
     /** Appends the boxes of the focus drawn last: the ring with its ticks and numbers, the leader and texts of the
      *  head, every row and the forecast, a context part a world sign never covers. */
     void places(std::vector<::godot::Rect2>& out) const;
+
+    /** Appends the pearl chain of the leader as last drawn (mockup units, T03): every upright piece of the leader to
+     *  `lines`, the box of every row dot on its column to `beads`. */
+    void chain(std::vector<::godot::Rect2>& lines, std::vector<::godot::Rect2>& beads) const;
+
+    /** Appends the boxes of the card drawn last, without the ring (mockup units, T09): the spine's rows and the
+     *  leader, texts and forecast of the head, the parts that never touch CORPO (EXT_2 row 12). */
+    void card(std::vector<::godot::Rect2>& out) const;
+
+    /** The leader's knee drawn last (mockup units, T09): where it turns from forty-five degrees to upright on the
+     *  card's column, the point no row dot sits on (EXT_2 row 12); false while no leader was drawn. */
+    bool knee(::godot::Vector2& out) const {
+        out = knee_;
+        return knee_drawn_;
+    }
 
 private:
     /**
@@ -231,6 +246,10 @@ private:
     UiTextBlock next_label_;     // class t: texts.hud.next_stage
     UiTextBlock next_value_;     // class t
     std::vector<::godot::Rect2> parts_;  // the boxes of head and forecast as drawn last
+    std::vector<::godot::Rect2> chain_lines_;  // the leader's upright pieces as last drawn
+    std::vector<::godot::Rect2> chain_beads_;  // the box of every row dot on the leader's column, last drawn
+    ::godot::Vector2 knee_;                    // the leader's knee as last drawn
+    bool knee_drawn_ = false;                  // draw_head laid the leader
 };
 
 }  // namespace ase::adp::godot

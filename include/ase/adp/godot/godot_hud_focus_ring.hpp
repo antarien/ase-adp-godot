@@ -50,8 +50,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -114,6 +114,14 @@ public:
      *  sign never covers. */
     void places(std::vector<::godot::Rect2>& out) const;
 
+    /** The text middles of the water number and the growth number drawn last (mockup units), both on one orbit
+     *  about centre() (EXT_2 row 13d, T09); false while the numbers were not drawn. */
+    bool numbers(::godot::Vector2& water, ::godot::Vector2& growth) const {
+        water = water_middle_;
+        growth = growth_middle_;
+        return drawn_ && numbers_drawn_;
+    }
+
 private:
     /** The disc, the circle and the ticks. */
     void draw_ticks(UiPen& canvas, const ::godot::Transform2D& frame) const;
@@ -167,6 +175,9 @@ private:
     ::godot::Vector2 centre_;    // the ring drawn last
     bool drawn_ = false;         // a ring was drawn, so hit() has a centre
     std::vector<::godot::Rect2> parts_;  // the boxes of ticks and numbers as drawn last
+    ::godot::Vector2 water_middle_;      // the water number's text middle, drawn last
+    ::godot::Vector2 growth_middle_;     // the growth number's text middle, drawn last
+    bool numbers_drawn_ = false;         // the last draw set both numbers (perception levels[2])
 };
 
 }  // namespace ase::adp::godot

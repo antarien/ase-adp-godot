@@ -6,7 +6,7 @@
  * @design      DSGN_066
  * @description PLAN_ASE_VIVARIUM_PHASE_01_INTEG 01.3/01.4. THE LOG IS ONE STREAM. The host's logger (ase-log inside
  *              the runtime library) writes the file under user://logs and hands every line to the resource manager;
- *              the view prints them once per frame (drain_log; on Android the manager writes them to logcat itself).
+ *              the manager writes each at once from the thread that logged it (logcat on Android, stdout elsewhere).
  *              The view's own lines go through the SAME logger via KernelEmbeddedHost::note (note), never around it.
  *              Nothing is logged per render frame.
  *
@@ -144,16 +144,6 @@ void VivariumView::follow_stages() {
 }
 
 // THE STREAM
-
-void VivariumView::drain_log() {
-    log_lines_.clear();
-    if (resources_.remove_log_lines(log_lines_) == 0u) {
-        return;
-    }
-    for (const std::string& line : log_lines_) {
-        ::godot::UtilityFunctions::print(text_of(line));
-    }
-}
 
 void VivariumView::note(const ::godot::String& line) {
     const ::godot::CharString text = line.utf8();

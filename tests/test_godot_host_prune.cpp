@@ -1,0 +1,174 @@
+/**
+ * ASE ADAPTER TESTS - GODOT HOST CUT OF THE FIGURE
+ *
+ * @file        test_godot_host_prune.cpp
+ * @design      DSGN_074
+ * @brief       Pins what the prune port of one game host does with the tap of the led figure: a branch falls, the stem stands
+ * @description usecase:100411 learn skills by experience, MIG_ASE_SKILL_RSM B2 step 12, against the real bundle with
+ *              the configuration of test_godot_host_support.hpp and the figure ports of the client's start
+ *              configuration (test_godot_host_figure_support.hpp). The prune port takes the organ and the figure of
+ *              the seat; ase-phytomer fells the branch and books the cut on the count of work of that figure (the
+ *              booking itself is pinned in modules/ase-phytomer/tests/test_phytomer_bok.cpp, the port that carries
+ *              the count to the client is B3). Here: a tap of the led figure on a branch internode fells it, a tap on
+ *              the stem leaves it standing.
+ *
+ *              ONE GAME HOST PER RUN, in its own executable beside test_godot_host_figure.cpp (the body, the gear
+ *              and the motion of the figure, the dig and the heap) and test_godot_host_vessel.cpp (the vessel of the
+ *              figure): the shoot has to grow, jump to MADURA and pass its days before a branch stands, and ctest
+ *              bounds each executable at TEST_TIMEOUT_S of clients/avt-client-android/build.sh (register B1074).
+ *
+ * @module      ase-adp-godot
+ * @layer       5 (Adapter)
+ * @category    process/validation/check
+ * @usecase     usecase:100411 - learn skills by experience
+ * @actor       Skill Measurement Tracker (SKILMEATRA)
+ * @created     2026-11-29
+ * @modified    2026-11-30
+ * @version     00.00.02.00002 [init]
+ *
+ * Copyright (c) Jan Ohlmann. All rights reserved.
+ * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
+ * SPDX-License-Identifier: LicenseRef-ASE-LIC
+ */
+
+#include "test_godot_host_figure_support.hpp"
+
+#include <ase/adp/godot/godot_host_resource_manager_class.hpp>
+#include <ase/adp/godot/host/types.hpp>
+#include <ase/kernel/kernel_embedded_host.hpp>
+
+#include <cstdint>
+#include <string>
+
+namespace ase::adp::godot {
+
+using test::AdapterEnvironment;
+using test::advance_frames;
+using test::figure_environment;
+using test::frames_carry;
+using test::the_figure;
+
+TEST_CASE("usecase:100411 learn skills by experience: the led figure cuts a branch through the prune port, a tap on the stem fells nothing") {
+    AdapterEnvironment& env = figure_environment();
+    REQUIRE(env.booted == ase::kernel::HostStatusOk);
+    GodotHostResourceManager& resources = env.resources;
+    const VivariumFigureView* first = the_figure(resources);
+    REQUIRE(first != nullptr);
+    const uint32_t figure = first->object_id;
+
+    // THE CASE NEEDS A FOUNDER THAT BEARS LATERAL BUDS (register B1012). The founder operator of ase-genetics shifts
+    // every gene by its mutation strength (GeneticsIniPlntIndvSystem, PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN T.2); on
+    // PLT_SPEC_LAT_BUT_COUNT (0..100, arosaruebe 3) that is up to 10 buds either way, and the founder of place 0
+    // (seed 1) lands on 0: its shoot never branches. Measured 2026-11-27 (data/probes/runs/founder_lat_buds_1127.txt,
+    // the same formula holds the line of PhytomerSideIniSystem for seed 1): place 2 (seed 3) bears 3.9 buds per node
+    // of its stem, the nearest to the catalog value of the four places.
+    constexpr uint32_t kBranchingPlace = 2u;
+    // Its seed grows before the camera, as the tree case lets it (test_godot_host_tree.cpp, B0295 point 4)
+    advance_frames(resources, 8u);
+    const VivariumPatchView& seen = test::patch_at(resources, kBranchingPlace);
+    const uint32_t cared = seen.object_id;
+    REQUIRE(resources.view(seen.x, seen.y + 3.0, seen.z + 6.0, seen.x, seen.y, seen.z) == ase::kernel::HostStatusOk);
+    constexpr uint32_t kSoilBoundFrames = 32u;
+    REQUIRE(test::await_soil_class(resources, kSoilBoundFrames));
+    const double amount_mm = test::vivarium_config(env.bundle).irrigate_amount_mm;
+    const double capacity_mm = test::patch_at(resources, kBranchingPlace).capacity_mm;
+    constexpr uint32_t kBoundFrames = 256u;
+    for (double poured_mm = amount_mm;
+         poured_mm < capacity_mm + amount_mm && resources.get_organs(GODOT_ORGAN_SEGMENT).empty();
+         poured_mm += amount_mm) {
+        REQUIRE(resources.irrigate(cared, amount_mm) == ase::kernel::HostStatusOk);
+        for (uint32_t frame = 0u; frame < kBoundFrames && resources.get_organs(GODOT_ORGAN_SEGMENT).empty(); ++frame) {
+            advance_frames(resources, 1u);
+        }
+    }
+    REQUIRE(!resources.get_organs(GODOT_ORGAN_SEGMENT).empty());
+
+    // The jump to the hour of MADURA: a grown shoot carries branches (order 1 and above) beside its stem (order 0)
+    for (uint32_t frame = 0u; frame < kBoundFrames && !(test::patch_at(resources, kBranchingPlace).mtur_at_h > 0.0);
+         ++frame) {
+        advance_frames(resources, 1u);
+    }
+    const double mature_h = test::patch_at(resources, kBranchingPlace).mtur_at_h;
+    REQUIRE(mature_h > 0.0);
+    REQUIRE(resources.seek(1.0, mature_h, GODOT_SEEK_FORM_NONE, GODOT_SEEK_FORM_NONE) == ase::kernel::HostStatusOk);
+    // The clock reaches the hour of the jump first, as in the tree case (test_godot_host_tree.cpp, B0295 point 4),
+    // then the organ port pages the grown shoot: it stands when its size held over a whole run and more
+    const uint32_t frames = test::await_hour(resources, mature_h);
+    std::string growth_steps;
+    uint32_t still = test::await_still_shoot(resources, growth_steps);
+    REQUIRE(still >= test::kShootStillFrames);
+    // The days after the jump (B0988): measured 2026-11-25, the shoot stood still right after the jump with 57
+    // internodes all of order 0 (data/probes/runs/figure_prune_1125.txt). Its buds burst in the cycles of the days
+    // after the jump, as the birch of test_phytomer.cpp bears 10 main internodes two days past its jump (B0299,
+    // data/probes/runs/phytomer_jump_branches_1125.txt); each day is a seek of one game day ahead.
+    // Those days lie in summer, as the days of B0299 do: the hour of MADURA measured 2026-11-27 (3.2485e6 h) lands on
+    // year day 3737, HALITRIX, where the leaves fall (growth_steps 1 → 0 leaves); one seek carries the clock to the
+    // first day of IGNIX first (register T0415).
+    const bool branched = test::shoot_branched(resources);  // the summer and the days run only without a branch (B1012)
+    CAPTURE(branched);
+    double seq = 2.0;
+    const double summer_h = test::hours_to_summer(resources.get_clock());
+    CAPTURE(summer_h);
+    REQUIRE(summer_h >= 0.0);
+    if (!branched && summer_h > 0.0) {
+        const VivariumClockView& clock = resources.get_clock();
+        REQUIRE(clock.seconds_per_hour > 0.0);
+        const double target_h = clock.elapsed_s / clock.seconds_per_hour + summer_h;
+        REQUIRE(resources.seek(seq, GODOT_SEEK_FORM_NONE, summer_h, GODOT_SEEK_FORM_NONE) == ase::kernel::HostStatusOk);
+        seq += 1.0;
+        (void)test::await_hour(resources, target_h);
+        growth_steps += "|summer ";
+        still = test::await_still_shoot(resources, growth_steps);
+    }
+    for (uint32_t day = 1u; !branched && day <= test::kDaysAfterJump; ++day) {
+        const VivariumClockView& clock = resources.get_clock();
+        REQUIRE(clock.seconds_per_hour > 0.0);
+        REQUIRE(clock.hours_per_day > 0.0);
+        const double target_h = clock.elapsed_s / clock.seconds_per_hour + clock.hours_per_day;
+        REQUIRE(resources.seek(seq, GODOT_SEEK_FORM_NONE, clock.hours_per_day, GODOT_SEEK_FORM_NONE) ==
+                ase::kernel::HostStatusOk);
+        seq += 1.0;
+        (void)test::await_hour(resources, target_h);
+        growth_steps += "| ";
+        still = test::await_still_shoot(resources, growth_steps);
+    }
+    uint32_t branch = 0u;
+    uint32_t stem = 0u;
+    for (const VivariumOrganView& organ : resources.get_organs(GODOT_ORGAN_SEGMENT)) {
+        if (organ.order >= 1.0 && branch == 0u) branch = organ.object_id;
+        if (organ.order < 1.0 && stem == 0u) stem = organ.object_id;
+    }
+    CAPTURE(mature_h);
+    CAPTURE(frames);
+    CAPTURE(growth_steps);  // frame:internodes/leaves/o<top order> at every change, "|" before each day after the jump
+    CAPTURE(resources.get_organs(GODOT_ORGAN_LEAF).size());
+    CAPTURE(resources.get_organs(GODOT_ORGAN_SEGMENT).size());  // growing: the shoot never held still on the last day
+    REQUIRE(still >= test::kShootStillFrames);
+    REQUIRE(branch != 0u);
+    REQUIRE(stem != 0u);
+
+    const auto carries_organ = [&resources](uint32_t object_id) {
+        for (const VivariumOrganView& organ : resources.get_organs(GODOT_ORGAN_SEGMENT)) {
+            if (organ.object_id == object_id) return true;
+        }
+        return false;
+    };
+
+    // The tap of the figure on the branch: the request goes out with the figure, the branch falls off the port
+    CHECK(resources.prune(branch, figure) == ase::kernel::HostStatusOk);
+    CHECK(frames_carry(resources, "cut at organ"));
+    for (uint32_t frame = 0u; frame < kBoundFrames && carries_organ(branch); ++frame) {
+        advance_frames(resources, 1u);
+    }
+    CHECK_FALSE(carries_organ(branch));
+
+    // The tap on the stem: the stem is no branch, it stands on. The wait ends on the refusal of PhytomerHubPrneSystem
+    // (STEP 3), not on a fixed run of frames: measured 2026-11-30 (data/probes/runs/prune_alone_1130.txt), the fixed
+    // kFigureBoundFrames were 32 of the 117 frames of this case, and a frame of this host is what bounds it inside
+    // TEST_TIMEOUT_S (register T0486). The line also says the port read the cut, which a standing stem alone does not.
+    CHECK(resources.prune(stem, figure) == ase::kernel::HostStatusOk);
+    CHECK(frames_carry(resources, "which is no branch; nothing is cut"));
+    CHECK(carries_organ(stem));
+}
+
+}  // namespace ase::adp::godot

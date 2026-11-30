@@ -27,8 +27,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-10-26
- * @modified    2026-11-25
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -118,6 +118,16 @@ struct PlantGroundSurface {
     uint64_t                            revision = 0;   // counts every write that moved a vertex's place (P0692)
     std::vector<PlantGroundDisc>        discs;          // the levelled discs the marks were last laid over
     std::vector<PlantGroundBed>         beds;           // the brook beds the marks were last laid over
+    uint64_t                            coded_format = 0;  // the surface format whose streams code_ground_streams made byte for byte as Godot did
+    bool                                coded = false;     // that proof stands: a full build of the same format codes its streams itself (B1157)
+    bool                                held_back = false; // the last hold_ground_surface read the streams back from the GPU
+    uint64_t                            hold_usec = 0;     // the main thread's time of the last hold_ground_surface
+    // P0760: the other steps of the last full build, so the scene ground line splits fill_usec (run 1130w: 41376 to
+    // 63951 us with the hold at about 6000 us); 0 after a patch
+    uint64_t                            build_usec = 0;    // build_ground: the vertices of every cell
+    uint64_t                            mark_usec = 0;     // mark_ground and mix_ground: the marks of discs and beds, the mix shares
+    uint64_t                            mesh_usec = 0;     // ground_mesh_of: the ArrayMesh from the arrays (the upload)
+    uint64_t                            set_usec = 0;      // MeshInstance3D::set_mesh of the new mesh
 };
 
 /**
@@ -189,6 +199,17 @@ bool encode_ground(PlantGroundSurface& surface, uint32_t vertex);
  * is 4 or 8 and every byte agrees - a patch is written in Godot's code or not at all.
  */
 bool ground_code_holds(const PlantGroundSurface& surface);
+
+/**
+ * Codes both streams of a ground of `vertices` vertices as Godot lays them out in `surface.layout`: sizes the
+ * vertex stream to the end of its last place and normal and the attribute stream to `vertices` strides, zeroes
+ * them and writes every vertex with encode_ground. hold_ground_surface holds the result once against the bytes
+ * Godot made; while that proof stands for the format, a full build takes these bytes and reads nothing back
+ * from the GPU (B1157: every chunk entry stalled the frame in mesh_get_surface).
+ *
+ * @return false where a vertex did not fit - the streams are then not Godot's
+ */
+bool code_ground_streams(PlantGroundSurface& surface, uint32_t vertices);
 
 /**
  * Brings `surface` to the samples, cells, discs and beds of this frame by writing only what changed: the place,

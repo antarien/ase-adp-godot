@@ -12,8 +12,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -140,6 +140,7 @@ bool FocusRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Foc
     const float reach = static_cast<float>(radius_ + ase::math::max(tick_outer_, tick_outer_major_) +
                                            hair_ * static_cast<double>(GODOT_HALF));
     parts_.clear();
+    numbers_drawn_ = false;
     parts_.push_back(::godot::Rect2(centre_ - ::godot::Vector2(reach, reach), ::godot::Vector2(reach, reach) * 2.0f));
 
     // Two arcs from perception levels[1] on, one plain ring below it.
@@ -205,6 +206,9 @@ bool FocusRing::draw_numbers(UiPen& canvas, const ::godot::Transform2D& frame,
     text.anchor = GODOT_TEXT_ANCHOR_MIDDLE;
     text.color = life_;
     growth_number_.draw(canvas, frame, text);
+    water_middle_ = water_middle;
+    growth_middle_ = growth_middle;
+    numbers_drawn_ = true;
     // each number keeps its run about its anchor over the font size above its baseline
     const double growth_width = growth_number_.width(canvas, frame, number_size_);
     parts_.push_back(::godot::Rect2(static_cast<float>(water_middle.x - water_width * static_cast<double>(GODOT_HALF)),

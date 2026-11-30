@@ -13,8 +13,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -205,13 +205,24 @@ bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double d
     canvas.draw_set_transform_matrix(frame);
     // THE LINE IS A PEARL CHAIN (EXT_2 row 17b, Jan 27.11. 19:29): it ends half a diameter before the knob and begins
     // half a diameter after it, no line runs through the knob, and the gap moves with it
-    const FigureZoomPieces pieces = figure_zoom_pieces(top_, top_ + length_, knob_y, knob_radius, pearl_gap_);
+    // draw_capsule closes each piece with a half circle of half the line: the pieces end that much earlier (B1130)
+    const FigureZoomPieces pieces =
+        figure_zoom_pieces(top_, top_ + length_, knob_y, knob_radius, pearl_gap_, line_ * GODOT_HALF);
+    chain_lines_.clear();
+    chain_beads_.clear();
+    const float cap = static_cast<float>(line_ * GODOT_HALF);
     for (const FigureZoomPiece& piece : {pieces.upper, pieces.lower}) {
         if (piece.to > piece.from) {
             draw_capsule(canvas, ::godot::Vector2(x, static_cast<float>(piece.from)),
                          ::godot::Vector2(x, static_cast<float>(piece.to)), line_, rail_);
+            // the capsule's ink: the axis and a half circle of the cap at each end
+            chain_lines_.push_back(::godot::Rect2(x - cap, static_cast<float>(piece.from) - cap, cap + cap,
+                                                  static_cast<float>(piece.to - piece.from) + cap + cap));
         }
     }
+    chain_beads_.push_back(::godot::Rect2(x - static_cast<float>(knob_radius), static_cast<float>(knob_y - knob_radius),
+                                          static_cast<float>(knob_radius + knob_radius),
+                                          static_cast<float>(knob_radius + knob_radius)));
     ::godot::Color knob = ink_;
     knob.a *= static_cast<float>(knob_alpha_);
     canvas.draw_circle(::godot::Vector2(x, static_cast<float>(knob_y)), static_cast<float>(knob_radius), knob, true);
@@ -312,6 +323,11 @@ void FigureZoom::rest() {
 bool FigureZoom::hit(const ::godot::Vector2& point) const {
     const double y = static_cast<double>(point.y);
     return static_cast<double>(point.x) >= hit_x_ && y >= top_ - hit_pad_ && y <= top_ + length_ + hit_pad_;
+}
+
+void FigureZoom::chain(std::vector<::godot::Rect2>& lines, std::vector<::godot::Rect2>& beads) const {
+    lines.insert(lines.end(), chain_lines_.begin(), chain_lines_.end());
+    beads.insert(beads.end(), chain_beads_.begin(), chain_beads_.end());
 }
 
 ::godot::Rect2 FigureZoom::place() const {

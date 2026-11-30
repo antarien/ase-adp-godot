@@ -42,8 +42,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-29
- * @version     00.00.39.00039 [core]
+ * @modified    2026-11-30
+ * @version     00.00.40.00040 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -117,6 +117,9 @@ public:
 
     /** How far a line stops from a dot's centre: its radius and hud_focus_pearl_gap radii (EXT_2 row 12). */
     double cut() const { return dot_radius_ * (1.0 + pearl_gap_); }
+
+    /** The radius of a row's dot, hud_focus_row_dot_radius: the pearl the leader breaks for (T03). */
+    double dot_radius() const { return dot_radius_; }
 
     /** How far a dot keeps from the leader's knee: the cut and a piece of line, hud_focus_pearl_piece. */
     double clear() const { return cut() + pearl_piece_; }

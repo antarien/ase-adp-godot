@@ -156,7 +156,6 @@ void VivariumView::ready() {
             note(text_of(line));
         }
         selftest_report_.clear();
-        drain_log();
     }
     node_->set_process(true);
     node_->queue_redraw();
@@ -178,7 +177,7 @@ void VivariumView::exit_tree() {
     // unreference freed a material on a server Godot had already torn down (signal 11 in ~PlantSceneLook at the
     // close of figure-20261129-190447, figure_touch_godot.log)
     scene_state_.scene_look_ = PlantSceneLook();
-    drain_log();
+    clear_ground_skin();  // the skin's arrays and material go with the scene's, while the rendering server stands
 }
 
 // HOST LIFECYCLE
@@ -188,6 +187,7 @@ void VivariumView::boot_host(bool new_seeds) {
     selected_place_ = GODOT_NO_PLACE;
     water_pending_.place = GODOT_NO_PLACE;
     restart_camp(camp_);  // the new host lays the camp anew (T.3)
+    clear_ground_skin();  // and the skin of the ground, from the reach and chunk edge its ptg files anew (T.7b)
     scene_state_.pruning_ = false;
     scene_state_.bedding_ = false;
     scene_state_.bed_started_ = false;
@@ -232,7 +232,6 @@ void VivariumView::boot_host(bool new_seeds) {
         failure_text_ = texts_.error + ": " + resources_.failure_step() + " (" +
                         GodotHostResourceManager::status_name(status) + ")";
         ::godot::UtilityFunctions::push_error(failure_text_);
-        drain_log();
         return;
     }
 
@@ -269,7 +268,6 @@ void VivariumView::boot_host(bool new_seeds) {
         note(text_of(asset_missing_line(missing)));
     }
     announce_patches();
-    drain_log();
 }
 
 void VivariumView::restart() {
@@ -280,7 +278,6 @@ void VivariumView::restart() {
     // The new host boots at the default pace of its clock: a time lapse and a jump end with the old one.
     debug_.factor = GODOT_PACE_NONE;
     debug_.jump = VivariumJump{};
-    drain_log();
     if (!configured_) {
         configured_ = load_config();
     }
@@ -349,7 +346,11 @@ void VivariumView::process(double delta) {
     // (ase/utils/boot_clock.hpp, PLAN 01.3 point 4). Godot's clock still times the frame itself
     // for the measuring mode - a span within one waking period, which is what it is right for.
     (void)delta;
-    drain_log();
+    // THE HOST'S LINES ARE WRITTEN BY THE THREAD THAT LOGGED THEM, never printed here (run 1130w: a burst of 99210
+    // lines in one second, printed on the main thread, made frames of 210408 to 1056224 us). What that write cost
+    // since the last _process - the time at and under the stdout lock, which Godot's own print takes too, and the
+    // lines - goes to the long frame watch, so its line shows whether a long frame waited on the console (P0762).
+    resources_.take_sink_cost(long_frame_.last_sink_usec, long_frame_.last_sink_lines);
     // A surface of another size than the one the last frame was placed on - a resized window, a
     // folded handset - needs a new placement.
     const ::godot::Vector2 visible = node_->get_viewport_rect().size;
@@ -392,6 +393,7 @@ void VivariumView::process(double delta) {
         follow_scene(elapsed_s);
         follow_figure(elapsed_s);  // after the scene: the player camera overrides the fixed view's aim of this frame (07.6)
         follow_camp();             // the camp fire's parts and wood through ase-pl-ingle, drawn in the scene (T.3, T.7)
+        follow_ground_skin();      // after the figure: the skin's windows centre on the chunk of the figure led this frame (T.7b)
         follow_initialisation();
         const uint64_t hud_start_usec = clock->get_ticks_usec();
         tick_hud(elapsed_s);  // the HUD's clock: long presses, held pours (godot_vivarium_hud_input.cpp)

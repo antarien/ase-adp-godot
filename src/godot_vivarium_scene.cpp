@@ -24,8 +24,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0487 (the stem base as a body its owner reports through its port), carrier N0448
  * @created     2026-10-18
- * @modified    2026-11-28
- * @version     00.00.36.00036 [refine]
+ * @modified    2026-11-30
+ * @version     00.00.37.00037 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -102,8 +102,14 @@ void VivariumView::follow_scene(double elapsed_s) {
         fill_ground();
         const uint64_t fill_usec = ticks->get_ticks_usec() - fill_start_usec;
         // an event: the terrain port changed (a levelling, a carved bed), never once per frame
+        // B1157: the hold of a full build inside fill_usec, and whether it read the streams back from the GPU
         note("scene ground " + scene_counts(resources_, scene_state_.scene_) + " fill_usec=" + ::godot::String::num_uint64(fill_usec) +
-             " " + measure(GODOT_NO_PLACE));
+             " build_usec=" + ::godot::String::num_uint64(scene_state_.ground_surface_.build_usec) +
+             " mark_usec=" + ::godot::String::num_uint64(scene_state_.ground_surface_.mark_usec) +
+             " mesh_usec=" + ::godot::String::num_uint64(scene_state_.ground_surface_.mesh_usec) +
+             " set_usec=" + ::godot::String::num_uint64(scene_state_.ground_surface_.set_usec) +
+             " hold_usec=" + ::godot::String::num_uint64(scene_state_.ground_surface_.hold_usec) +
+             " held_back=" + (scene_state_.ground_surface_.held_back ? "1" : "0") + " " + measure(GODOT_NO_PLACE));
     }
     // the water of the brooks (usecase:100399 carry brook water): in every bed at its bed plus the depth ase-hydro
     // gives it, and in every pit ase-hydro fills at its floor plus the depth of its record (build_water_table,
@@ -220,7 +226,7 @@ void VivariumView::follow_scene(double elapsed_s) {
     // that height as long as the migration proof of R015 for this block is not accepted (register N0487); both
     // heights agree while the foot follows the ground. This is a bridge, never evidence that the plant stands on
     // the ground; its edge is logged once
-    hud_state_.hud_ground_.follow(resources_.get_terrain(), start_.ground, resources_.terrain_generation());
+    hud_state_.hud_ground_.follow(resources_.get_ground_raster(), start_.ground);
     if (!origins.empty()) {
         open_gap(VivariumCarryBridge::GAP_BODY, "flora.stem.v1.base_y");  // stem base as the owner's body (N0487)
     }
@@ -442,19 +448,15 @@ void VivariumView::fill_ground() {
         discs.push_back(PlantGroundDisc{static_cast<float>(patch->x), static_cast<float>(patch->z),
                                         static_cast<float>(spec.half_m), static_cast<float>(patch->y)});
     }
-    // a disc the player levelled stands at the height of the ground at its centre: the sample nearest it
+    // a disc the player levelled stands at the height of the ground at its centre, read from the window store of the
+    // skin (T.7b point 5); no ground there yet marks nothing
+    const GodotGrndRstResourceManager& skin = resources_.get_ground_raster();
+    const auto chunk_m = static_cast<double>(skin.get_chunk_m());
     for (const PlantGroundDisc& flat : scene_state_.player_flats_) {
-        float best = -1.0f;
-        PlantGroundDisc disc = flat;
-        for (const VivariumTerrainView& sample : resources_.get_terrain()) {
-            const float dx = static_cast<float>(sample.x) - flat.x;
-            const float dz = static_cast<float>(sample.z) - flat.z;
-            if (best < 0.0f || dx * dx + dz * dz < best) {
-                best = dx * dx + dz * dz;
-                disc.height = static_cast<float>(sample.height);
-            }
-        }
-        if (best >= 0.0f) {
+        double ground = 0.0;
+        if (skin.get_height(static_cast<double>(flat.x), static_cast<double>(flat.z), chunk_m, ground)) {
+            PlantGroundDisc disc = flat;
+            disc.height = static_cast<float>(ground);
             discs.push_back(disc);
         }
     }
@@ -468,6 +470,9 @@ void VivariumView::fill_ground() {
     }
     fill_plant_ground(scene_state_.scene_, resources_.get_terrain(), resources_.get_ground_cells(), discs, beds,
                       static_cast<float>(start_.ground.step_m), ground_material(), scene_state_.ground_surface_);
+    // the ground state the skin marks every frame on the heights of its window store (follow_ground_skin)
+    scene_state_.ground_discs_ = discs;
+    scene_state_.ground_beds_ = beds;
 }
 
 }  // namespace ase::adp::godot

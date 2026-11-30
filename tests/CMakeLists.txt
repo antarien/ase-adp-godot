@@ -30,6 +30,13 @@ The same form as plugins/ase-pl-vegetation/tests.
                               (PLAN_ASE_VIVARIUM_PHASE_07_FIGURE 07.8, 07.10, usecase:101625 carry a tool
                               in hand): the figure of the seat at its spawn place, hold and drop filed as
                               put-on and put-down requests, every gear piece at the right hand of a figure.
+  ase-adp-godot-vessel-test   The vessel the figure bears on a game host of its own (07.14, usecase:100367
+                              water a patch, usecase:100399 carry brook water): the litres of ase-equipment on
+                              the gear port, the fill and drain requests, a fill never lowers the litres.
+  ase-adp-godot-prune-test    The cut of the led figure on a game host of its own (usecase:100411 learn skills
+                              by experience): the shoot grows to MADURA and its days, a tap on a branch fells
+                              it, a tap on the stem leaves it. Apart from the figure test: ctest bounds each
+                              executable at TEST_TIMEOUT_S, every figure case on one host ran past it (B1074).
   ase-adp-godot-camera-test   The camera ports of ase-pl-avatar on a game host of its own
                               (PLAN_ASE_VIVARIUM_PHASE_07_FIGURE 07.5, 07.6, 07-A, 07-G, usecase:101588 move
                               player figure over ground): cam.mode there and back to the fixed view, the drag
@@ -58,9 +65,20 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-groundtops-test GroundTops against the march of every step over a carved bed: the same first
                               place and ground on every line, fewer heights asked (usecase:101650 show the river
                               water, P0733). Pure computation.
+  ase-adp-godot-grndbatch-test append_grnd_rst_batch and store_batch: tiles in order, a restart, the band, the
+                              chunk edge and the reach of every level ride with the batch, a window laid from its
+                              reach (usecase:101339 show the ground around plant, T.7b). Pure computation.
   ase-adp-godot-grndclip-test GodotGrndClipGrid: the full grid of the finest level, the ring of every coarser one,
                               the cell diagonal, the closed rim of every hole, the origin by whole chunks
                               (usecase:101339 show the ground around plant, T.7b). Pure computation.
+  ase-adp-godot-grndplace-test clip_place_of: origin, cells, coarser neighbour and blend of every drawing level around
+                              the figure's chunk (usecase:101339 show the ground around plant, T.7b). Pure computation.
+  ase-adp-godot-grndpick-test pick_raster: a ray down and an oblique one onto flat ground, the hit on a slope at the
+                              height get_height gives, no hit upward, too short, without a chunk edge or on open
+                              cells (usecase:101339 show the ground around plant, T.7b). Pure computation.
+  ase-adp-godot-grndmark-test mark_raster: a disc whose centre the store holds at its height is marked, one not
+                              levelled yet or without ground is not, every bed is, past the arrays of the shader
+                              counted (usecase:101339 show the ground around plant, T.7b). Pure computation.
   ase-adp-godot-framerate-test HudFrameRate: the frames per second of a window, the floor of the frame budget,
                               one edge each way, the time away no frame (usecase:101440 grow the interface with
                               skills). Pure computation.
@@ -108,6 +126,9 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-waterfire-test The water marks along every brook and at every vessel with water, the fire card
                               on the fire, opened by a tap or a fire skill (EXT_2 rows 13f, 133, 16, 16a).
                               Pure computation and text.
+  ase-adp-godot-crumbs-test   The loosened soil as a layer of the ground material: every global GroundCrumbs::paint
+                              hands over is declared by SHA's paint and defaulted by project.godot, and paint
+                              draws on no canvas (HUD row N08, B1096). Pure text.
   ase-adp-godot-focuslayout-test The plant card and the action fan of the focus: clearance, pearl leader, next
                               sizes, fan places, read from SHA's theme.css (EXT_2 rows 12, 12d, 14, 13d). Pure
                               computation.
@@ -160,7 +181,7 @@ endif()
 # manager it drives: a .cpp whose name carries resource_manager is a resource manager implementation
 # (file_types.json, resource_mgr_impl). Each target writes its own log file - ABSOLUTE, like the
 # user:// path the node hands over - so no run rotates the file of another.
-foreach(_adp_godot_bundle_test host clock refusal scene tree figure camera cap lod skill short)
+foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune camera cap lod skill short)
     if(_adp_godot_bundle_test STREQUAL "host")
         set(_adp_godot_bundle_source test_godot_host.cpp)
     else()
@@ -191,7 +212,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure camera cap l
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndclip framerate stand binding ground groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndclip grndplace grndpick grndmark framerate stand binding ground groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -222,8 +243,16 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_ground_tops.cpp)  # usecase:101650 show the river water, P0733
     elseif(_adp_godot_pure_test STREQUAL "grndrst")
         set(_adp_godot_pure_source test_godot_grnd_rst_store.cpp)  # usecase:101339 show the ground around plant, T.7b: the window store of the ground skin raster
+    elseif(_adp_godot_pure_test STREQUAL "grndbatch")
+        set(_adp_godot_pure_source test_godot_grnd_rst_batch.cpp)  # usecase:101339 show the ground around plant, T.7b: the batch between the host's thread and the window store
     elseif(_adp_godot_pure_test STREQUAL "grndclip")
         set(_adp_godot_pure_source test_godot_grnd_clip_grid.cpp)  # usecase:101339 show the ground around plant, T.7b: the fixed ring grid of every drawing level
+    elseif(_adp_godot_pure_test STREQUAL "grndplace")
+        set(_adp_godot_pure_source test_godot_grnd_clip_place.cpp)  # usecase:101339 show the ground around plant, T.7b: the place of every drawing level around the figure's chunk
+    elseif(_adp_godot_pure_test STREQUAL "grndpick")
+        set(_adp_godot_pure_source test_godot_grnd_rst_pick.cpp)  # usecase:101339 show the ground around plant, T.7b: the first place a ray meets the ground skin
+    elseif(_adp_godot_pure_test STREQUAL "grndmark")
+        set(_adp_godot_pure_source test_godot_grnd_rst_mark.cpp)  # usecase:101339 show the ground around plant, T.7b: the marks of the ground state on the skin
     elseif(_adp_godot_pure_test STREQUAL "framerate")
         set(_adp_godot_pure_source test_godot_hud_frame_rate.cpp)  # usecase:101440 grow the interface with skills
     elseif(_adp_godot_pure_test STREQUAL "stand")
@@ -250,6 +279,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_rule_bounds.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rules R1 point 3 and R3
     elseif(_adp_godot_pure_test STREQUAL "waterfire")
         set(_adp_godot_pure_source test_godot_hud_water_fire.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rows 13f, 133, 16, 16a
+    elseif(_adp_godot_pure_test STREQUAL "crumbs")
+        set(_adp_godot_pure_source test_godot_hud_ground_crumbs.cpp)  # usecase:101339 show the ground around plant, HUD row N08 (B1096)
     elseif(_adp_godot_pure_test STREQUAL "flagkeep")
         set(_adp_godot_pure_source test_godot_hud_flag_keep.cpp)  # usecase:101440 grow the interface with skills, EXT_2 row 15: the whole fire flag off the resting stick
     elseif(_adp_godot_pure_test STREQUAL "warmth")
@@ -321,6 +352,7 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
        OR _adp_godot_pure_test STREQUAL "window" OR _adp_godot_pure_test STREQUAL "figzoom"
        OR _adp_godot_pure_test STREQUAL "bagstate" OR _adp_godot_pure_test STREQUAL "prunemarks"
        OR _adp_godot_pure_test STREQUAL "debuggate" OR _adp_godot_pure_test STREQUAL "waterfire"
+       OR _adp_godot_pure_test STREQUAL "crumbs"
        OR _adp_godot_pure_test STREQUAL "warmth" OR _adp_godot_pure_test STREQUAL "rulebounds")
         # the rulebounds test reads the body rail's sources, SHA's theme.css and vivarium_start.json: the alarm pulse
         # of a closed row and the regions of the flags (usecase:101440, EXT_2 rules R1 point 3 and R3)
@@ -330,6 +362,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         # (usecase:101440, EXT_2 rows 1c, 122 and 272)
         # the waterfire test reads the bridge, the water mark, the fire card and SHA's theme.css: the marks and the
         # card stand in the world (usecase:101440, EXT_2 rows 13f, 133, 16 and 16a)
+        # the crumbs test reads the crumbs drawer, SHA's ground paint and project.godot: the loosened soil is a layer
+        # of the ground material, never an ellipse over the picture (usecase:101339, HUD row N08, B1096)
         # the bagstate test reads SHA's theme.css and godot_hud_survival_spoil_ring.cpp: the red spoil arc as thick as
         # the FocusRing's arcs and the word ESTRAGO 12 lg higher (usecase:101440, EXT_2 row 19b), and
         # vivarium_start.json with the composition: an open bag window closes every other flag (EXT_2 row 142)

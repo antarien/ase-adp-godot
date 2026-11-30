@@ -25,7 +25,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-28
+ * @modified    2026-11-30
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -37,6 +37,7 @@
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
 
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 
 #include <cstdint>
 #include <string>
@@ -58,6 +59,13 @@ public:
     /** Where the ring ends to each side of the centre (read by the debug view and the host test). */
     const ArcRingEnd& end() const { return end_; }
 
+    /** The box of the ring between its two ends, in the mockup's units of the frame: cx - half to cx + half, from
+     *  the height of the ends down to the ring's low point (EXT_2 row 2a, T05). */
+    ::godot::Rect2 end_place() const;
+
+    /** The room kept round the frames per second 1c, hud_band_rate_clear round its number, where a ring ends. */
+    ::godot::Rect2 keep_place() const;
+
     /** `color` with its alpha multiplied by `opacity`. */
     static ::godot::Color faded(const ::godot::Color& color, double opacity);
 
@@ -65,6 +73,9 @@ private:
     ArcFadeStops stops_;       // hud_arc_fade_<n> and hud_arc_fade_<n>_alpha
     double frame_width_ = 0.0;  // hud_frame_width
     double cx_ = 0.0;           // hud_arc_cx
+    double cy_ = 0.0;           // hud_arc_cy
+    double radius_ = 0.0;       // hud_arc_<ring>_r
+    ArcKeep keep_;              // the room round the frames per second, from arc_rate_keep at bind
     double end_fade_ = 0.0;     // hud_arc_end_fade: the share of the reach over which a kept end fades out
     ArcRingEnd end_;            // where the ring ends, from arc_ring_end at bind
 };

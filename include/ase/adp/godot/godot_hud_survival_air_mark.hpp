@@ -28,8 +28,8 @@
  *              stands while soot of GIS_LOCAL_SOOT hangs in the seat's cell, the facet Rauch), N0593 (the cell's soot
  *              is never carried off by the wind, so the smoke facet stays on once laid), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-23
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -88,11 +88,11 @@ private:
     std::vector<UiSvgOutline> glyph_;   // hud_survival_fire_glyph_smoke: GL.smoke
     ::godot::Color alert_;              // DOMAIN_ALERT: glyph and word
     double glyph_x_ = 0.0;              // hud_survival_air_glyph_x
-    double glyph_y_ = 0.0;              // hud_band_weather_y + hud_survival_air_glyph_dy: moves with the weather row
+    double glyph_y_ = 0.0;              // hud_survival_air_row_y + hud_survival_air_glyph_dy: its own row under the band
     double glyph_size_ = 0.0;           // hud_survival_air_glyph_size: k
     double glyph_line_ = 0.0;           // hud_survival_air_glyph_line
     double word_x_ = 0.0;               // hud_survival_air_word_x
-    double word_y_ = 0.0;               // hud_band_weather_y + hud_survival_air_word_dy: moves with the weather row
+    double word_y_ = 0.0;               // hud_survival_air_row_y + hud_survival_air_word_dy: its own row under the band
     double word_size_ = 0.0;            // hud_survival_air_word_size
     bool toxic_ = false;                // st.air of this frame
     bool smoky_ = false;                // the plan's facet Rauch (T.8): soot hangs in the air of the seat's cell this frame

@@ -3,14 +3,16 @@
  *
  * @file        test_godot_hud_debug_gate.cpp
  * @design      DSGN_067
- * @brief       Pins that the frame rate, the case line of the arrival trail and every other developer text of the HUD
- *              stand only while the debug switch is on, that the switch itself is missing only in the release build and
+ * @brief       Pins that the frame rate stands with and without the debug switch (operator 2026-11-30), that the case
+ *              line of the arrival trail and every other developer text of the HUD stand only while the debug switch
+ *              is on, that the switch itself is missing only in the release build and
  *              that the mini fan of the SURA date names its numbers, as PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 rows 1c,
  *              3a, 6, 122 and 272 (R4) order them
  * @description Host test ase-adp-godot-debuggate-test. The one switch is VivariumHud::debug_on_; the composition hands
  *              it to every frame that draws a developer text (band, hand, window, rack, trail, sheet, signs), the
  *              focus column takes it from VivariumHud::debug_on() and the figure's zoom rail as its name_shown. Each
- *              drawer guards its developer line on that flag: the frame rate (row 1c), the case line of the trail
+ *              drawer guards its developer line on that flag, the frame rate (row 1c) excepted, which every player
+ *              sees since the operator order of 2026-11-30: the case line of the trail
  *              (row 122), the case of a sign, the case line of the hand, the calendar case, the asset after the
  *              bag's opening, the asset line of the select label and the tool rack, the port source of the spine and
  *              the zone name of the zoom rail (R4, row 272). The test reads the drawers' sources in the tree, so a
@@ -22,8 +24,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.02.00002 [init]
+ * @modified    2026-11-30
+ * @version     00.00.03.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -54,11 +56,12 @@ bool holds(const std::string& source, const char* needle) {
 
 }  // namespace
 
-TEST_CASE("EXT_2 row 1c: the frame rate shows only in the debug view") {
+TEST_CASE("EXT_2 row 1c (operator 2026-11-30): the frame rate stands with and without the debug view") {
     const std::string rate = tree_text("src/godot_vivarium_frame_rate.cpp");
     REQUIRE_MESSAGE(!rate.empty(), "src/godot_vivarium_frame_rate.cpp");
-    // without debug no scale: UiFrameRate::frame hides the label and goes on counting for the log edge
-    CHECK(holds(rate, "if (hud_state_.hud_.debug_on() && placement_.scale > 0.0f"));
+    // the placed layout alone gives the scale; the debug switch takes no part in it
+    CHECK(holds(rate, "if (placement_.scale > 0.0f && hud_state_.hud_.theme().zone(\"band\", head)) {"));
+    CHECK(!holds(rate, "debug_on() && placement_.scale"));
     CHECK(holds(rate, "hud_state_.frame_rate_.frame(*node_, elapsed_s, origin, scale)"));
 }
 

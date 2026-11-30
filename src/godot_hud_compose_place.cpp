@@ -18,8 +18,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-12
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -30,7 +30,10 @@
 
 #include <ase/math/math.hpp>
 
+#include <cstddef>
 #include <cstdint>
+#include <string>
+#include <utility>
 #include <vector>
 
 namespace ase::adp::godot {
@@ -271,6 +274,39 @@ void VivariumHudPlaces::ground_places(const VivariumHud& hud, std::vector<Ground
     }
 }
 
+void VivariumHudPlaces::rest_place(const VivariumHud& hud, ::godot::Rect2& rest, bool& hidden) {
+    // hit_world() asks the rest pictogram before every other part of the world, while the layer body shows.
+    hidden = !hud.shows(VivariumHud::LAYER_BODY) || !hud.survival_.rest_place(rest);
+}
+
+void VivariumHudPlaces::weather_place(const VivariumHud& hud, ::godot::Rect2& weather, std::string& key,
+                                      bool& hidden) {
+    hidden = !hud.band_.weather_place(weather, key);
+    weather.position.y += static_cast<float>(hud.cover_.head);  // the group sits in the sky band, on the top band
+}
+
+void VivariumHudPlaces::date_fan_place(const VivariumHud& hud, ::godot::Rect2& date, bool& date_hidden,
+                                       ::godot::Rect2& fan, std::string& key, bool& fan_hidden) {
+    // the readout stands under the needle on the top band, shifted as arc_place() shifts the arc
+    date_hidden = !hud.shows(VivariumHud::LAYER_ARC);
+    fan_hidden = !hud.arc_.fan_place(date, fan, key) || date_hidden;
+    date.position.y += static_cast<float>(hud.cover_.head);
+    fan.position.y += static_cast<float>(hud.cover_.head);
+}
+
+void VivariumHudPlaces::ring_end_places(const VivariumHud& hud, ::godot::Rect2 (&ends)[GODOT_ARC_RINGS],
+                                        bool (&kept)[GODOT_ARC_RINGS], ::godot::Rect2& keep, bool& hidden) {
+    // the rings and the room round the frames per second stand in the arc's units, shifted as arc_place() shifts it
+    hidden = !hud.shows(VivariumHud::LAYER_ARC);
+    const float head = static_cast<float>(hud.cover_.head);
+    for (uint32_t ring = 0u; ring < GODOT_ARC_RINGS; ++ring) {
+        ends[ring] = hud.arc_.end_place(ring, kept[ring]);
+        ends[ring].position.y += head;
+    }
+    keep = hud.arc_.keep_place();
+    keep.position.y += head;
+}
+
 void VivariumHudPlaces::window_places(const VivariumHud& hud, std::vector<BagThingPlace>& pack,
                                       std::vector<BagThingPlace>& pouch, ::godot::Rect2& pack_close,
                                       bool& pack_hidden, ::godot::Rect2& pouch_close, bool& pouch_hidden) {
@@ -304,6 +340,81 @@ void VivariumHudPlaces::grip_places(const VivariumHud& hud, ::godot::Rect2& pack
 bool VivariumHudPlaces::rack_place(const VivariumHud& hud, ::godot::Rect2& box) {
     // hit_world() answers ACT_RACK only while the mode lays the world's hits, and only off the things lying there.
     return hud.lays(VivariumHud::HITS_WORLD) && hud.world_.rack_place(box);
+}
+
+void VivariumHudPlaces::chain_places(const VivariumHud& hud, std::vector<std::pair<std::string, ::godot::Rect2>>& lines,
+                                     std::vector<std::pair<std::string, ::godot::Rect2>>& beads) {
+    lines.clear();
+    beads.clear();
+    // each chain in the units its other places stand in (context_places, taken_places), keyed by chain and number
+    const auto keep = [&](const char* chain, const std::vector<::godot::Rect2>& found_lines,
+                          const std::vector<::godot::Rect2>& found_beads) {
+        for (size_t index = 0; index < found_lines.size(); ++index) {
+            lines.emplace_back(std::string(chain) + "_" + std::to_string(index), found_lines[index]);
+        }
+        for (size_t index = 0; index < found_beads.size(); ++index) {
+            beads.emplace_back(std::string(chain) + "_" + std::to_string(index), found_beads[index]);
+        }
+    };
+    std::vector<::godot::Rect2> found_lines;
+    std::vector<::godot::Rect2> found_beads;
+    if (hud.shows(VivariumHud::LAYER_RAIL)) {
+        hud.rail_.chain(found_lines, found_beads);
+        keep("rail", found_lines, found_beads);
+    }
+    if (hud.shows(VivariumHud::LAYER_BODY)) {
+        found_lines.clear();
+        found_beads.clear();
+        hud.survival_.body_chain(found_lines, found_beads);
+        keep("body", found_lines, found_beads);
+    }
+    if (hud.shows(VivariumHud::LAYER_FOCUS)) {
+        found_lines.clear();
+        found_beads.clear();
+        hud.focus_.chain(found_lines, found_beads);
+        keep("focus", found_lines, found_beads);
+    }
+}
+
+bool VivariumHudPlaces::warmth_place(const VivariumHud& hud, ::godot::Rect2& card, bool& outside) {
+    outside = false;
+    return hud.shows(VivariumHud::LAYER_BODY) && hud.survival_.warmth_place(card, outside);
+}
+
+bool VivariumHudPlaces::focus_detail(const VivariumHud& hud, std::vector<::godot::Rect2>& card,
+                                     ::godot::Vector2& knee, ::godot::Vector2& water, ::godot::Vector2& growth,
+                                     bool& numbers) {
+    card.clear();
+    numbers = false;
+    if (!hud.shows(VivariumHud::LAYER_FOCUS) || !hud.focus_.knee(knee)) {
+        return false;
+    }
+    hud.focus_.card(card);
+    numbers = hud.focus_.ring().numbers(water, growth);
+    return true;
+}
+
+void VivariumHudPlaces::world_marks(const VivariumHud& hud, std::vector<::godot::Rect2>& fire,
+                                    std::vector<::godot::Rect2>& water) {
+    // as context_places gathers them: the fire's card at the projected fire while a tap opened it, the water marks
+    // while the layer body draws them
+    fire.clear();
+    water.clear();
+    hud.survival_.fire_places(fire);
+    if (hud.shows(VivariumHud::LAYER_BODY)) {
+        hud.survival_.water_places(water);
+    }
+}
+
+void VivariumHudPlaces::skill_ring_places(const VivariumHud& hud, std::vector<::godot::Rect2>& out) {
+    out.clear();
+    if (!hud.shows(VivariumHud::LAYER_SKILL)) {
+        return;
+    }
+    hud.rings_.places(out);
+    for (::godot::Rect2& ring : out) {
+        ring.position.y += static_cast<float>(hud.cover_.head);  // the rings stand on the top band, as the arc does
+    }
 }
 
 }  // namespace ase::adp::godot

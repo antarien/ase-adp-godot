@@ -23,8 +23,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-11-30
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -142,25 +142,51 @@ TEST_CASE("EXT_2 row 17b: the zoom rail is a pearl chain whose gap moves with th
     using ase::adp::godot::figure_zoom_pieces;
     using ase::adp::godot::FigureZoomPieces;
     // the knob in the middle: the line ends 2 radii above its centre and goes on 2 radii under it
-    const FigureZoomPieces middle = figure_zoom_pieces(470.0, 594.0, 530.0, 5.5, gap);
+    const FigureZoomPieces middle = figure_zoom_pieces(470.0, 594.0, 530.0, 5.5, gap, 0.0);
     CHECK(middle.upper.from == doctest::Approx(470.0));
     CHECK(middle.upper.to == doctest::Approx(519.0));
     CHECK(middle.lower.from == doctest::Approx(541.0));
     CHECK(middle.lower.to == doctest::Approx(594.0));
     // held, the knob is larger and the gap with it
-    const FigureZoomPieces held = figure_zoom_pieces(470.0, 594.0, 530.0, 7.0, gap);
+    const FigureZoomPieces held = figure_zoom_pieces(470.0, 594.0, 530.0, 7.0, gap, 0.0);
     CHECK(held.upper.to == doctest::Approx(516.0));
     CHECK(held.lower.from == doctest::Approx(544.0));
     // the gap moves with the knob: at the near end no upper piece is drawn, at the far end no lower one
-    const FigureZoomPieces near = figure_zoom_pieces(470.0, 594.0, 470.0, 5.5, gap);
+    const FigureZoomPieces near = figure_zoom_pieces(470.0, 594.0, 470.0, 5.5, gap, 0.0);
     CHECK_FALSE(near.upper.to > near.upper.from);
     CHECK(near.lower.from == doctest::Approx(481.0));
-    const FigureZoomPieces far = figure_zoom_pieces(470.0, 594.0, 594.0, 5.5, gap);
+    const FigureZoomPieces far = figure_zoom_pieces(470.0, 594.0, 594.0, 5.5, gap, 0.0);
     CHECK_FALSE(far.lower.to > far.lower.from);
     CHECK(far.upper.to == doctest::Approx(583.0));
     // counter-check: without a gap the line would touch the knob's edge
-    const FigureZoomPieces touching = figure_zoom_pieces(470.0, 594.0, 530.0, 5.5, 0.0);
+    const FigureZoomPieces touching = figure_zoom_pieces(470.0, 594.0, 530.0, 5.5, 0.0, 0.0);
     CHECK(touching.upper.to == doctest::Approx(524.5));
+}
+
+TEST_CASE("EXT_2 row 17b and T03, B1130: the round end of the stroke keeps the gap, not only the axis") {
+    const std::string theme = theme_text();
+    REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
+    bool found = false;
+    const double gap = token(theme, "hud-figure-zoom-pearl-gap", found);
+    REQUIRE(found);
+    const double line = token(theme, "hud-figure-zoom-line", found);
+    REQUIRE(found);
+    const double radius = token(theme, "hud-figure-zoom-knob-radius", found);
+    REQUIRE(found);
+    REQUIRE(line > 0.0);
+
+    using ase::adp::godot::figure_zoom_pieces;
+    using ase::adp::godot::FigureZoomPieces;
+    const double cap = line * 0.5;  // draw_capsule's half circle at each end of a piece
+    const double knob_y = 530.0;
+    const FigureZoomPieces kept = figure_zoom_pieces(470.0, 594.0, knob_y, radius, gap, cap);
+    // the ink ends where the axis ends plus the cap: half a diameter (gap radii) before the knob's edge, and after it
+    CHECK(kept.upper.to + cap == doctest::Approx(knob_y - radius * (1.0 + gap)));
+    CHECK(kept.lower.from - cap == doctest::Approx(knob_y + radius * (1.0 + gap)));
+    // counter-check: the pieces of the axis alone (cap 0) let the round end reach into the gap
+    const FigureZoomPieces axis = figure_zoom_pieces(470.0, 594.0, knob_y, radius, gap, 0.0);
+    CHECK(axis.upper.to + cap > knob_y - radius * (1.0 + gap));
+    CHECK(axis.lower.from - cap < knob_y + radius * (1.0 + gap));
 }
 
 TEST_CASE("EXT_2 row 17d: the metres stand only while the slider moves and are gone 3 to 4 s after it") {

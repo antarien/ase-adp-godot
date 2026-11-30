@@ -28,8 +28,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-11-30
+ * @version     00.00.04.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -85,12 +85,26 @@ public:
     bool draw_states(UiPen& canvas, const ::godot::Transform2D& frame, const SurvivalViewFrame& now,
                      std::string& failed);
 
-    /** The layer body: the rail CORPO and the marks that hang on it, in the order of render(); false with the reason. */
+    /**
+     * The layer body, first part: every mark of `now` set, then the rail CORPO and its scale CONFORTO drawn, the
+     * static part at the right edge; false with the reason. draw_context() draws the rest of the layer after it.
+     */
     bool draw_body(UiPen& canvas, const ::godot::Transform2D& frame, const SurvivalViewFrame& now,
                    std::string& failed);
 
+    /**
+     * The layer body, second part, in the order of render() after CONFORTO: the fire card, the rest card, the air
+     * mark, the spoil ring and the water marks at the brook's projected places, the parts that stand at their
+     * thing in the world. The view tallies them apart from CORPO (EXT_2 T02, R6 rows 292 to 299).
+     */
+    void draw_context(UiPen& canvas, const ::godot::Transform2D& frame, const SurvivalViewFrame& now);
+
     /** True when `point` meets the rest pictogram the layer body drew last (EXT_2 rest card: a tap opens its flag). */
     bool hit_rest(const ::godot::Vector2& point) const;
+
+    /** The square a tap opens the rest flag through (mockup units), the place line `rest`; false while the card is
+     *  not drawn (SurvivalRestCard::tap_place). */
+    bool rest_place(::godot::Rect2& out) const;
 
     /** True when `point` meets a shown row of the rail CORPO the layer body drew last (EXT_2 Anhang A R1: a tap on a
      *  row's pictogram opens the rail's flag, its bars, words and numbers). */
@@ -105,11 +119,19 @@ public:
     /** Appends the targets of the body rail's shown rows (CORPO), static parts a world sign never covers (EXT_2). */
     void body_places(std::vector<::godot::Rect2>& out) const;
 
+    /** Appends the body rail's pearl chain as last drawn (SurvivalBodyRail::chain, T03): its line pieces and the
+     *  boxes of the symbols the line breaks for. */
+    void body_chain(std::vector<::godot::Rect2>& lines, std::vector<::godot::Rect2>& beads) const;
+
     /** Appends the squares of the states placed on the rail SINAIS this frame, static parts a world sign never covers. */
     void state_places(std::vector<::godot::Rect2>& out) const;
 
     /** Appends the box of the body card CONFORTO while it shows, a part a world sign never covers. */
     void warmth_places(std::vector<::godot::Rect2>& out) const;
+
+    /** The box of the body card CONFORTO as last drawn and the scale's verdict whether the felt temperature lies
+     *  outside the comfort band (T08); false while the card is hidden. */
+    bool warmth_place(::godot::Rect2& card, bool& outside) const;
 
     /** Appends the boxes of the camp fire's card as last drawn at the projected fire, a context part a world sign never
      *  covers. */
@@ -118,6 +140,10 @@ public:
     /** Appends the boxes of the rest card at the projected figure, the air mark, the spoil ring and the water marks at
      *  the brook as last drawn, context parts a world sign never covers. */
     void mark_places(std::vector<::godot::Rect2>& out) const;
+
+    /** Appends the boxes of the water marks alone as last drawn, at the vessels and every hud_survival_water_spacing_m
+     *  along the brook (EXT_2 rows 13f and 133, T10). */
+    void water_places(std::vector<::godot::Rect2>& out) const;
 
 private:
     SurvivalBodyRail body_;     // the body rail CORPO at the right edge (U01, mockup VIVARIUM_PHASE_08 S1)

@@ -83,11 +83,18 @@ public:
      * the camera's ray through that point (Camera3D::project_ray_origin, project_ray_normal) meets the plane.
      * place of it gives `at` again. A mark the mockup lays flat on the ground (the tree's shade, the seed mound,
      * PLAN_ASE_VIVARIUM_PHASE_06_HUD row N19) lies there in the scene, so the trunk stands before it. Unlike
-     * VivariumView::pick_ground, which snaps a tap to the nearest terrain sample, every point keeps its own
-     * place, so an outline stays smooth. False without a camera or frame, with a ray running level, or with the
-     * plane behind the camera.
+     * VivariumView::pick_ground, which meets the drawn ground skin with its hills and hollows, every point lies on
+     * the one plane at `level`, so an outline stays smooth. False without a camera or frame, with a ray running
+     * level, or with the plane behind the camera.
      */
     bool ground(const ::godot::Vector2& at, float level, ::godot::Vector3& out) const;
+
+    /**
+     * The ray the camera sees `at` along, in mockup units: its origin, its direction (Camera3D::project_ray_origin,
+     * project_ray_normal) and the far plane as its reach in metres, the ray a tap at that point picks the ground
+     * with (VivariumView::pick_ground). False without a camera or frame.
+     */
+    bool ray(const ::godot::Vector2& at, ::godot::Vector3& from, ::godot::Vector3& along, double& reach_m) const;
 
     /**
      * The horizon: the height in the frame, in mockup units, where the camera's level line of sight meets the

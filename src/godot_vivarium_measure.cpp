@@ -89,7 +89,6 @@ void VivariumView::run_self_test() {
     const VivariumSelfTestResult result = resources_.self_test(start_, utf8_of(table), selftest_report_);
     selftest_ran_ = true;
     selftest_errors_ = result.errors;
-    drain_log();  // the test host's own lines come before the game host's
 }
 
 void VivariumView::measure_frame(uint64_t frame_start_usec, uint64_t host_usec) {

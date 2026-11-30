@@ -157,3 +157,71 @@ TEST_CASE("EXT_2 row 15: no part of the fire flag, leader, bend, bar or card, li
     }
     CHECK(placed > 0);
 }
+
+TEST_CASE("EXT_2 R6, B1111: the fire flag keeps off the stick and off every chip of the action fan at once") {
+    using ase::adp::godot::flag_keep_clear;
+    using ase::adp::godot::flag_keep_clear_all;
+    // the stick's place as above, a chip of the fan right of the fire; region [28, 336] x [168, 548]
+    const std::vector<double> stick = {36.0, 397.1, 144.0, 505.1};
+    const std::vector<double> chip = {200.0, 330.0, 240.0, 370.0};
+    const double top_dy = -10.0;
+    const double depth = 60.0;
+    const double run = 100.0;
+    // an independent look at the card: points over the card's box from its column over the bar of `run`
+    const auto card_clear = [&](const std::vector<double>& place, double dir, double ey, double column) {
+        const double low = ase::math::min(column, column + dir * run);
+        const double high = ase::math::max(column, column + dir * run);
+        for (int step = 0; step <= 200; ++step) {
+            const double x = low + (high - low) * static_cast<double>(step) / 200.0;
+            for (int row = 0; row <= 40; ++row) {
+                const double y = ey + top_dy + (depth - top_dy) * static_cast<double>(row) / 40.0;
+                if (x > place[0] + 1e-6 && x < place[2] - 1e-6 && y > place[1] + 1e-6 && y < place[3] - 1e-6) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    };
+
+    // the fire at (160, 300) opens right at 330: off the stick it stands as it is, and its card lies on the chip
+    double dir = 1.0;
+    double ey = 330.0;
+    double column = 0.0;
+    flag_keep_clear(160.0, 300.0, run, top_dy, depth, stick[0], stick[1], stick[2], stick[3], 28.0, 168.0, 336.0,
+                    548.0, dir, ey, column);
+    CHECK(dir == doctest::Approx(1.0));
+    CHECK(ey == doctest::Approx(330.0));
+    CHECK(!card_clear(chip, dir, ey, column));
+
+    // with the chip in the set the flag takes the other side at the same height, clear of both
+    std::vector<double> both = stick;
+    both.insert(both.end(), chip.begin(), chip.end());
+    dir = 1.0;
+    ey = 330.0;
+    flag_keep_clear_all(160.0, 300.0, run, top_dy, depth, both, 28.0, 168.0, 336.0, 548.0, dir, ey, column);
+    CHECK(dir == doctest::Approx(-1.0));
+    CHECK(ey == doctest::Approx(330.0));
+    CHECK(card_clear(chip, dir, ey, column));
+    CHECK(card_clear(stick, dir, ey, column));
+
+    // one place in the set gives exactly flag_keep_clear, and a place without area counts as none
+    for (double ax = 40.0; ax <= 320.0; ax += 20.0) {
+        for (double ay = 200.0; ay <= 540.0; ay += 20.0) {
+            double one_dir = 1.0;
+            double one_ey = ay + 20.0;
+            double one_column = 0.0;
+            flag_keep_clear(ax, ay, run, top_dy, depth, stick[0], stick[1], stick[2], stick[3], 28.0, 168.0, 336.0,
+                            548.0, one_dir, one_ey, one_column);
+            std::vector<double> set = stick;
+            set.insert(set.end(), {250.0, 250.0, 250.0, 260.0});
+            double all_dir = 1.0;
+            double all_ey = ay + 20.0;
+            double all_column = 0.0;
+            flag_keep_clear_all(ax, ay, run, top_dy, depth, set, 28.0, 168.0, 336.0, 548.0, all_dir, all_ey,
+                                all_column);
+            CHECK_MESSAGE(one_dir == doctest::Approx(all_dir), "fire ", ax, " ", ay);
+            CHECK_MESSAGE(one_ey == doctest::Approx(all_ey), "fire ", ax, " ", ay);
+            CHECK_MESSAGE(one_column == doctest::Approx(all_column), "fire ", ax, " ", ay);
+        }
+    }
+}

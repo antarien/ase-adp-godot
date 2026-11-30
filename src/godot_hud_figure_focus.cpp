@@ -13,7 +13,7 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-11-14
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -188,23 +188,47 @@ bool FigureFocus::draw(UiPen& canvas, const ::godot::Transform2D& frame, const F
 
     // THE SPINE: from body_share of the reach right of the axis out by soul_dx, kept soul's room off the right edge;
     // its row follows the body's middle, held between one comb under the head bar and spine_low over the dock
-    const double spine_x0 = static_cast<double>(centre_.x) + radius_ * body_share_;
-    const double spine_x1 = ase::math::min(spine_x0 + soul_dx_, frame_w_ - spine_room_);
     const double spine_y = ase::math::min(
         ase::math::max(static_cast<double>(centre_.y), head_bar_ + comb_pad_ + comb_r + comb_r), spine_low_);
+    const double words_w = ase::math::max(soul_label_.width(canvas, frame, soul_label_size_),
+                                          (now.led_self ? soul_player_ : soul_ai_).width(canvas, frame, soul_value_size_));
+    const double words_top = spine_y + soul_label_dy_ - soul_label_size_;
+    const double words_h = soul_value_dy_ + soul_value_size_ - (soul_label_dy_ - soul_label_size_);
+    const double right_x0 = static_cast<double>(centre_.x) + radius_ * body_share_;
+    const double right_x1 = ase::math::min(right_x0 + soul_dx_, frame_w_ - spine_room_);
+    const double left_x0 = static_cast<double>(centre_.x) - radius_ * body_share_;
+    const double left_x1 = ase::math::max(left_x0 - soul_dx_, spine_room_);
+    // the ground each side takes: the spine and the words at its end, mockup units
+    const ::godot::Rect2 right_ground(static_cast<float>(right_x0), static_cast<float>(words_top),
+                                      static_cast<float>(right_x1 + soul_text_dx_ + words_w - right_x0),
+                                      static_cast<float>(words_h));
+    const ::godot::Rect2 left_ground(static_cast<float>(left_x1 - soul_text_dx_ - words_w), static_cast<float>(words_top),
+                                     static_cast<float>(left_x0 - (left_x1 - soul_text_dx_ - words_w)),
+                                     static_cast<float>(words_h));
+    bool right_taken = false;
+    bool left_taken = false;
+    for (const ::godot::Rect2& part : now.taken) {
+        right_taken = right_taken || part.intersects(right_ground);
+        left_taken = left_taken || part.intersects(left_ground);
+    }
+    // the soul is context: it runs left of the axis only where the right is taken and the left is free (B1109)
+    const bool soul_left = right_taken && !left_taken;
+    const double spine_x0 = soul_left ? left_x0 : right_x0;
+    const double spine_x1 = soul_left ? left_x1 : right_x1;
+    const double words_x = soul_left ? spine_x1 - soul_text_dx_ : spine_x1 + soul_text_dx_;
     ::godot::PackedVector2Array spine;
     spine.push_back(::godot::Vector2(static_cast<float>(spine_x0), static_cast<float>(spine_y)));
     spine.push_back(::godot::Vector2(static_cast<float>(spine_x1), static_cast<float>(spine_y)));
     canvas.draw_set_transform_matrix(frame);
     leader_.draw(canvas, spine, rail_, leader_line_, drawn);
 
-    text.at = ::godot::Vector2(static_cast<float>(spine_x1 + soul_text_dx_), static_cast<float>(spine_y + soul_label_dy_));
+    text.at = ::godot::Vector2(static_cast<float>(words_x), static_cast<float>(spine_y + soul_label_dy_));
     text.size = soul_label_size_;
-    text.anchor = GODOT_TEXT_ANCHOR_START;
+    text.anchor = soul_left ? GODOT_TEXT_ANCHOR_END : GODOT_TEXT_ANCHOR_START;
     text.color = soul_ink_;
     text.delay = label_delay_;
     soul_label_.draw(canvas, frame, text);
-    text.at = ::godot::Vector2(static_cast<float>(spine_x1 + soul_text_dx_), static_cast<float>(spine_y + soul_value_dy_));
+    text.at = ::godot::Vector2(static_cast<float>(words_x), static_cast<float>(spine_y + soul_value_dy_));
     text.size = soul_value_size_;
     text.color = now.led_self ? flow_ : sky_;
     text.delay = value_delay_;

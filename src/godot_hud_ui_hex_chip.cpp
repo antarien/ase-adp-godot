@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-09
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -129,6 +129,11 @@ void UiHexChip::draw(UiPen& canvas, const ::godot::Transform2D& frame, const UiH
     }
     canvas.draw_set_transform_matrix(frame);
     const ::godot::PackedVector2Array corners = hud_hex_points(place.centre, place.radius);
+    // The chip is one element of its layer (EXT_2 U.0, T02, register B1110): its hexagon is its mark in the debug
+    // view's tally, in the units of the frame just set, and the glyph and the label stand inside that mark. The mark
+    // carries the hexagon as its outline: two chips of a comb whose rectangles cross in the empty corners stand apart.
+    canvas.mark_outline(corners);
+    canvas.hush(true);
     // fill: the tone at the form's fill-opacity when on, the dark ground of the form when off.
     const ::godot::Color fill =
         place.on ? faded(place.tone, thing_ ? thing_on_alpha_ : on_alpha_) : (thing_ ? thing_off_ : off_);
@@ -155,6 +160,7 @@ void UiHexChip::draw(UiPen& canvas, const ::godot::Transform2D& frame, const UiH
         label.elapsed = place.elapsed;
         label_.draw(canvas, frame, label);
     }
+    canvas.hush(false);
 }
 
 UiHexChipPicture UiHexChip::picture(const UiHexChipPlace& place) const {

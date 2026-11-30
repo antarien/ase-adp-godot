@@ -10,8 +10,11 @@
  *              into (godot_plant_ground.cpp). The record is the input of the patch: patch_ground writes the
  *              moved vertices into it in Godot's code, and send_ground_patch hands Godot only the spans it
  *              names, through surface_update_vertex_region and surface_update_attribute_region. The streams
- *              are read once per full build, never per frame: in the RenderingDevice drivers
- *              mesh_get_surface reads the buffers back from the GPU.
+ *              are read back only until one full build proved them: in the RenderingDevice drivers
+ *              mesh_get_surface reads the buffers back from the GPU, and every chunk entry builds the ground
+ *              anew (B1157, run 1130s: fill_usec 40425..81300). That build holds code_ground_streams, both
+ *              streams coded whole by encode_ground, against Godot's whole streams; while the proof stands for
+ *              the surface format, a full build codes its streams itself and reads nothing back.
  *
  *              A patch is written only once ground_code_holds found the first vertex coded byte for byte as
  *              Godot coded it; otherwise the record stays unpatchable and every change builds the ground anew.
@@ -23,8 +26,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-11-13
- * @modified    2026-11-13
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,6 +47,7 @@
 #include <godot_cpp/variant/variant.hpp>
 
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 namespace ase::adp::godot {
@@ -99,16 +103,40 @@ void hold_ground_surface(const ::godot::Ref<::godot::ArrayMesh>& mesh, PlantGrou
     layout.custom0_offset = server->mesh_surface_get_format_offset(format, vertices, ::godot::RenderingServer::ARRAY_CUSTOM0);
     layout.attribute_stride = server->mesh_surface_get_format_attribute_stride(format, vertices);
 
-    const ::godot::Dictionary held = server->mesh_get_surface(mesh->get_rid(), 0);
-    read_stream(held["vertex_data"], surface.vertex_bytes);
-    read_stream(held["attribute_data"], surface.attribute_bytes);
-
     const ::godot::AABB box = mesh->get_aabb();
     surface.low_m = box.position.y;
     surface.high_m = box.position.y + box.size.y;
+    const uint64_t code = static_cast<uint64_t>(mesh->surface_get_format(0));
+    // B1157: a full build of a format whose streams code_ground_streams made byte for byte as Godot did codes them
+    // itself; mesh_get_surface would read both buffers back from the GPU and hold the frame at every chunk entry
+    if (surface.coded && surface.coded_format == code) {
+        surface.held_back = false;
+        surface.patchable = code_ground_streams(surface, static_cast<uint32_t>(vertices));
+        if (!surface.patchable) {
+            surface.coded = false;  // a vertex did not fit the layout: the next build reads Godot's bytes again
+        }
+        return;
+    }
+    surface.held_back = true;
+    const ::godot::Dictionary held = server->mesh_get_surface(mesh->get_rid(), 0);
+    read_stream(held["vertex_data"], surface.vertex_bytes);
+    read_stream(held["attribute_data"], surface.attribute_bytes);
     surface.patchable = ground_code_holds(surface);
     if (!surface.patchable) {
         WARN_PRINT_ONCE("ground surface: Godot codes a vertex otherwise than encode_ground, every dig builds anew");
+        return;
+    }
+    // the proof for every later build of this format: both streams coded whole, held against Godot's whole streams
+    std::vector<uint8_t> made_vertex = std::move(surface.vertex_bytes);
+    std::vector<uint8_t> made_attribute = std::move(surface.attribute_bytes);
+    const bool whole = code_ground_streams(surface, static_cast<uint32_t>(vertices)) &&
+                       surface.vertex_bytes == made_vertex && surface.attribute_bytes == made_attribute;
+    surface.coded = whole;
+    surface.coded_format = whole ? code : 0u;
+    if (!whole) {
+        WARN_PRINT_ONCE("ground surface: Godot's streams carry bytes code_ground_streams does not make, every build reads them back");
+        surface.vertex_bytes = std::move(made_vertex);
+        surface.attribute_bytes = std::move(made_attribute);
     }
 }
 

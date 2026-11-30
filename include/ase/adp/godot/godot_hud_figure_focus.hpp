@@ -28,7 +28,10 @@
  *              axis out by hud_figure_focus_soul_dx, kept hud_figure_focus_spine_room off the right edge, its row at
  *              the anchor held between one comb under the head bar and hud_figure_focus_spine_low; right of its end
  *              figure.focus.soul in FIGURE_SOUL_LABEL and under it figure.soul.sspc in DOMAIN_FLOW or
- *              figure.soul.aipc in DOMAIN_SKY.
+ *              figure.soul.aipc in DOMAIN_SKY. The soul is context and stands only on free ground (EXT_2 R6, B1109):
+ *              where its words on the right would cross a context part of the frame (the plant card, the fan, a
+ *              card at the fire), the spine runs left of the axis by the same measures, kept the same room off the
+ *              left edge, and the words end at its end.
  *
  *              cam.mode does not hang at the figure: after the switch to the fixed view the figure may stand outside
  *              the picture, so it is the switch under the debug switch (FigureSwitch).
@@ -44,7 +47,7 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-11-14
+ * @modified    2026-11-29
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -65,6 +68,7 @@
 #include <godot_cpp/variant/vector2.hpp>
 
 #include <string>
+#include <vector>
 
 namespace ase::adp::godot {
 
@@ -75,6 +79,7 @@ struct FigureFocusFrame {
     bool led_self = false;      // the player leads the figure (SS/PC); false: the AI leads it (AI/PC)
     double elapsed = 0.0;       // seconds since the focus opened
     bool still = false;         // every motion held
+    std::vector<::godot::Rect2> taken;  // the context parts this frame (VivariumHudPlaces::context_places): the soul keeps off them
 };
 
 /** The focus of the seat's figure. */

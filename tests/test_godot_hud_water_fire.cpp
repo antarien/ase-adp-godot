@@ -50,6 +50,15 @@ bool holds(const std::string& source, const char* needle) {
     return source.find(needle) != std::string::npos;
 }
 
+// the fire card's record and its drawing: SurvivalFireCard is cut into godot_hud_survival_fire_card.cpp and
+// godot_hud_survival_fire_card_draw.cpp (its measure stands apart), so what it does stands only in the union;
+// empty when either part is missing, so a part lost never passes as a card without the line
+std::string fire_card_text() {
+    const std::string record = tree_text("src/godot_hud_survival_fire_card.cpp");
+    const std::string drawing = tree_text("src/godot_hud_survival_fire_card_draw.cpp");
+    return record.empty() || drawing.empty() ? std::string() : record + drawing;
+}
+
 }  // namespace
 
 TEST_CASE("EXT_2 rows 13f and 133: along a brook a mark about every 3 to 4 m, spread evenly about the bed's middle") {
@@ -306,8 +315,8 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
 }
 
 TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a tap or a fire skill, its leader from it") {
-    const std::string card = tree_text("src/godot_hud_survival_fire_card.cpp");
-    REQUIRE_MESSAGE(!card.empty(), "src/godot_hud_survival_fire_card.cpp");
+    const std::string card = fire_card_text();
+    REQUIRE_MESSAGE(!card.empty(), "src/godot_hud_survival_fire_card.cpp and src/godot_hud_survival_fire_card_draw.cpp");
     // nothing shows unless the fire is projected and the card opened
     CHECK(holds(card, "if (theme_ == nullptr || !shown_ || !placed_ || !opened_) {"));
     // the bar keeps the mockup's height below the projected fire, turned to the side with more room (R2.5); the
@@ -384,8 +393,8 @@ TEST_CASE("N0646: a fire record without oxygen or breath grade draws no air stre
     CHECK(!holds(bridge, "hud_bridge_fire_.oxygen"));
     CHECK(!holds(bridge, "hud_bridge_fire_.toxic"));
 
-    const std::string card = tree_text("src/godot_hud_survival_fire_card.cpp");
-    REQUIRE_MESSAGE(!card.empty(), "src/godot_hud_survival_fire_card.cpp");
+    const std::string card = fire_card_text();
+    REQUIRE_MESSAGE(!card.empty(), "src/godot_hud_survival_fire_card.cpp and src/godot_hud_survival_fire_card_draw.cpp");
     CHECK(holds(card, "if (aired_) {"));
     CHECK(holds(card, "if (graded_) {"));
     CHECK(holds(card, "aired_ = fire.aired;"));

@@ -64,8 +64,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-23
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.24.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -158,12 +158,35 @@ public:
      * get_canvas_item and reports it with mark(). tally_close hands the whole rectangle and each mark in the canvas's
      * units, the space `debug place` lines are written in, and ends the gathering. Outside an open tally nothing is
      * gathered, so a frame without the debug view pays one test per shape (godot_hud_ui_pen_tally.cpp).
+     * Each mark comes twice: as the rectangle it covers on the screen's axes, and as its frame (B1114), the
+     * transform that lays the unit square onto the mark as drawn, turned with a turned line (the arc labels). Two
+     * turned labels whose rectangles cross while their ink stands apart cross only in the empty corners; the frames
+     * carry the four corners that tell them apart.
+     * A text mark carries its font size besides (EXT_2 T04): `sizes` holds the size each mark was drawn at in the
+     * canvas's units, 0 for a shape or an icon, and `numerals` the drawn height of a digit of the line in the same
+     * units, 0 where the line carries none, so the acceptance finds a text below 11.2 and a number whose digits stand
+     * lower than the digits of the frames per second 1c (EXT_2 plan line 405: the reference is the digit height).
      */
     void tally_open();
-    bool tally_close(::godot::Rect2& whole, std::vector<::godot::Rect2>& marks);
+    bool tally_close(::godot::Rect2& whole, std::vector<::godot::Rect2>& marks,
+                     std::vector<::godot::Transform2D>& frames, std::vector<float>& sizes,
+                     std::vector<float>& numerals, std::vector<::godot::PackedVector2Array>& outlines);
 
     /** One text or icon drawn past the pen, its rectangle in the units of the transform set last: a mark and part of the whole. */
     void mark(const ::godot::Rect2& drawn);
+
+    /**
+     * One shape drawn past the pen whose ink is the convex polygon `points` in the units of the transform set last
+     * (a hexagonal chip): a mark as mark() lays it from the polygon's rectangle, with the polygon as its outline
+     * (`outlines` of tally_close, empty for every other mark). Two chips of a comb whose rectangles cross while their
+     * hexagons stand apart cross only in the empty corners; the outline tells them apart (EXT_2 T02).
+     */
+    void mark_outline(const ::godot::PackedVector2Array& points);
+
+    /** One line of text drawn past the pen (UiTextBlock): a mark as mark() lays it, with the font size `size` in the
+     *  units of the transform set last and, for a line that carries the digit `digit` (0 for none), the ink height of
+     *  that digit in `face` at `size`, measured only while a tally is open. */
+    void mark_text(const ::godot::Rect2& drawn, float size, const ::godot::Ref<::godot::Font>& face, char32_t digit);
 
     /** Points drawn past the pen in the units of the transform set last (a stroke's mesh): part of the whole, no mark. */
     void cover(const ::godot::PackedVector2Array& points);
@@ -218,6 +241,10 @@ private:
     bool hushed_ = false;                   // mark() lays no mark of its own (hush): the icons inside a marked line
     ::godot::Rect2 tally_;                  // the whole of the open tally, in screen pixels
     std::vector<::godot::Rect2> marks_;     // the texts and icons of the open tally, in screen pixels
+    std::vector<::godot::Transform2D> frames_;  // each of marks_ as drawn, the unit square into screen pixels (B1114)
+    std::vector<float> sizes_;              // the font size of each of marks_ in screen pixels, 0 for a shape or icon (T04)
+    std::vector<float> numerals_;           // the ink height of a digit of that mark's line in screen pixels, 0 for none (T04)
+    std::vector<::godot::PackedVector2Array> outlines_;  // the convex ink of each of marks_ in screen pixels, empty for a rectangle (T02)
 };
 
 }  // namespace ase::adp::godot

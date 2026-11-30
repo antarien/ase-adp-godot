@@ -6,13 +6,14 @@
  * @file        test_godot_host_figure_support.hpp
  * @design      DSGN_030
  * @brief       The figure ports of the start configuration, the game host booted with them, and the waits on the figure
- * @description PLAN_ASE_VIVARIUM_PHASE_07_FIGURE: two executables drive the figure ports of ase-pl-avatar,
+ * @description PLAN_ASE_VIVARIUM_PHASE_07_FIGURE: five executables drive the figure ports of ase-pl-avatar,
  *              each on the one game host of its run - test_godot_host_figure.cpp the body, the gear and the
- *              motion of the figure, test_godot_host_camera.cpp the cameras that look at it (cam.mode,
- *              cam.drag, cam.zoom, the rim of the area). Both configure the figure ports exactly as the
- *              client's start configuration (config/vivarium_start.json, "ports" figure_*) names them, both
- *              ask for the figure of the seat at the same spawn place, and both wait for the plugin's answer
- *              the same bounded number of frames; these functions are that one shared part.
+ *              motion of the figure, test_godot_host_vessel.cpp the vessel it bears, test_godot_host_prune.cpp
+ *              its cut, test_godot_host_skill.cpp its learning entry, test_godot_host_camera.cpp the cameras that
+ *              look at it (cam.mode, cam.drag, cam.zoom, the rim of the area). Each configures the figure ports
+ *              exactly as the client's start configuration (config/vivarium_start.json, "ports" figure_*) names
+ *              them, each asks for the figure of the seat at the same spawn place, and each waits for the
+ *              plugin's answer the same bounded number of frames; these functions are that one shared part.
  *
  *              THE WAITS ARE BOUNDED, NEVER OPEN: a frame of the game host is a quarter second, and the
  *              plugin answers a request within kFigureBoundFrames of them. A wait that runs out returns what
@@ -24,7 +25,7 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-18
- * @modified    2026-11-27
+ * @modified    2026-11-29
  * @version     00.00.23.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -125,7 +126,7 @@ inline bool frames_carry(GodotHostResourceManager& resources, const std::string&
     std::vector<std::string> lines;
     for (uint32_t frame = 0u; frame < kFigureBoundFrames; ++frame) {
         advance_frames(resources, 1u);
-        (void)resources.remove_log_lines(lines);
+        (void)take_log_lines(lines);
         if (any_line_carries(lines, text)) {
             return true;
         }

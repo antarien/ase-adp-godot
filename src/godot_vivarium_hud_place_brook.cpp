@@ -28,10 +28,10 @@
  * @category    ecs/module
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
- * @register    carrier N0448, B1048
+ * @register    carrier N0448, B1048, B1098
  * @created     2026-11-25
- * @modified    2026-11-29
- * @version     00.02.23.00123 [refine]
+ * @modified    2026-11-30
+ * @version     00.02.24.00124 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,6 +39,7 @@
  */
 
 #include <ase/adp/godot/godot_vivarium_hud_place_brook.hpp>
+#include <ase/adp/godot/ground/godot_grnd_rst_pick.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/math/math.hpp>
 
@@ -50,11 +51,21 @@ namespace ase::adp::godot {
 
 bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::Transform2D& frame,
                  const ::godot::Transform3D& eye, const ::godot::PackedVector2Array& line, float surface_left,
-                 float surface_right, const VivariumStreamView& stream, const std::vector<VivariumTerrainView>& terrain,
-                 float pick_px,
-                 ::godot::Rect2& tap, std::string& detail, std::string& unplaced) {
+                 float surface_right, const VivariumStreamView& stream, const GodotGrndRstResourceManager& skin,
+                 const VivariumFigureControls& figure, ::godot::Rect2& tap, std::string& detail,
+                 std::string& unplaced) {
     detail.clear();
     unplaced.clear();
+    // THE FIGURE ANSWERS ITS TAPS BEFORE THE HUD. VivariumView::figure_input keeps a release on the switch cam.mode,
+    // on the comb while the focus is open, on the figure's reach and on its arc, in the same order, and the HUD's
+    // release never comes: run rsm_20261130-005916 placed the brook at 245,717 inside the reach of the figure that
+    // stood at the brook (121,507 w=255), the tap opened the figure's focus and no draw was asked (register B1098).
+    // So a pixel the figure claims lands nowhere for the HUD and is never chosen.
+    const auto claimed = [&figure](const ::godot::Vector2& point) {
+        return figure.led_known &&
+               (figure.cam_switch.hit(point) || (figure.focus_open && figure.focus.hit_comb(point)) ||
+                figure.focus.hit_figure(point) || figure.turn.hit(point));
+    };
     const ::godot::Vector2 middle = (line[0] + line[line.size() - 1]) * GODOT_HALF;
     double head_y = 0.0;
     double tail_y = 0.0;
@@ -75,8 +86,8 @@ bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::
     const double at_x = stream.x + (stream.end_x - stream.x) * share;
     const double at_z = stream.z + (stream.end_z - stream.z) * share;
     // THE PLACE IS WHERE A TAP LANDS IN THE BED, NOT WHERE THE BED LIES. A tap is resolved by pick_ground,
-    // the terrain sample projected nearest to the finger, and the floor of a bed cut below the near bank
-    // projects onto the same pixels as that bank: run 20261113-v12c-brook placed the floor at y=765, the
+    // the first place the ray of the finger meets the ground skin (T.7b point 5), and the floor of a bed cut
+    // below the near bank can lie behind that bank on the same pixels: run 20261113-v12c-brook placed the floor at y=765, the
     // bank lay there, the tap found 16,18.125, 3.375 m short of the line. So the water's face (lift depth_m,
     // the surface terrain_kit draws the brook at, what the eye sees as water) is tried first and then the
     // floor, and a candidate stands only when pick_ground carries its own point back into the bed, within
@@ -86,7 +97,7 @@ bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::
     // under a grazing eye the floor and the near bank project less than a pixel apart. So the place is
     // chosen from the column of whole pixels through the water's face, from the ground half_m before the
     // line to the ground half_m behind it (the drawn width of the brook), each pixel resolved as a tap is
-    // (the nearest projected sample within pick_px, a later one winning a tie), and it is the middle of
+    // (the first place the ray through the middle of the pixel meets the ground skin), and it is the middle of
     // the longest run of pixels that land within half_m of the line, the pixel with the widest margin
     // either way. `run=` names the margin, and a column without a landing pixel names itself in the set
     // (`brook none`).
@@ -99,31 +110,8 @@ bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::
     const float length = ase::math::sqrt(span);
     const double across = stream.half_m / static_cast<double>(length);
 
-    // Each sample through the camera of this frame that UiAnchor::follow read once (P0694), back onto the
-    // canvas through the HUD's frame: the same pixel Camera3D::unproject_position gives, without two calls
-    // across the extension boundary per sample. Every candidate column reads these projections; none projects
-    // a sample again.
-    std::vector<float> canvas_x;
-    std::vector<float> canvas_y;
-    std::vector<float> sample_x;
-    std::vector<float> sample_z;
-    canvas_x.reserve(terrain.size());
-    canvas_y.reserve(terrain.size());
-    sample_x.reserve(terrain.size());
-    sample_z.reserve(terrain.size());
-    for (const VivariumTerrainView& sample : terrain) {
-        const ::godot::Vector3 place(static_cast<float>(sample.x), static_cast<float>(sample.height),
-                                     static_cast<float>(sample.z));
-        ::godot::Vector2 framed;
-        if (!anchor.place(place, framed)) {
-            continue;
-        }
-        const ::godot::Vector2 on_canvas = frame.xform(framed);
-        canvas_x.push_back(on_canvas.x);
-        canvas_y.push_back(on_canvas.y);
-        sample_x.push_back(static_cast<float>(sample.x));
-        sample_z.push_back(static_cast<float>(sample.z));
-    }
+    // A pixel of the canvas back into mockup units, where UiAnchor::ray takes the point a tap lands at.
+    const ::godot::Transform2D back = frame.affine_inverse();
 
     // The drawn span of the line in mockup units: follow_brook cuts the line to the columns of the drawn surface,
     // so its least and greatest x bound what the window shows of the brook.
@@ -196,21 +184,32 @@ bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::
         const float top = ase::math::floor(ase::math::min(seen_face.y, ase::math::min(seen_before, seen_behind)));
         const float foot = ase::math::ceil(ase::math::max(seen_face.y, ase::math::max(seen_before, seen_behind)));
         const size_t count = static_cast<size_t>(foot - top) + 1;
-        std::vector<float> best_px(count, -1.0f);
+        std::vector<bool> picked(count, false);
         std::vector<float> best_x(count, 0.0f);
         std::vector<float> best_z(count, 0.0f);
-        for (size_t sample = 0; sample < canvas_x.size(); ++sample) {
-            if (ase::math::abs(canvas_x[sample] - column_x) > pick_px) {
+        for (size_t k = 0; k < count; ++k) {
+            // the middle of the pixel, where the tap rect below lands, through the camera onto the ground skin
+            const ::godot::Vector2 pixel(column_x + GODOT_HALF, top + static_cast<float>(k) + GODOT_HALF);
+            if (claimed(back.xform(pixel))) {
+                continue;  // the figure's switch, comb, reach or arc: figure_input keeps this tap
+            }
+            ::godot::Vector3 from;
+            ::godot::Vector3 along;
+            GodotGrndRstRay ray;
+            if (!anchor.ray(back.xform(pixel), from, along, ray.reach_m)) {
                 continue;
             }
-            const ::godot::Vector2 on_canvas(canvas_x[sample], canvas_y[sample]);
-            for (size_t k = 0; k < count; ++k) {
-                const float px = on_canvas.distance_to(::godot::Vector2(column_x, top + static_cast<float>(k)));
-                if (px <= pick_px && (best_px[k] < 0.0f || px <= best_px[k])) {
-                    best_px[k] = px;
-                    best_x[k] = sample_x[sample];
-                    best_z[k] = sample_z[sample];
-                }
+            ray.origin_x = from.x;
+            ray.origin_y = from.y;
+            ray.origin_z = from.z;
+            ray.toward_x = along.x;
+            ray.toward_y = along.y;
+            ray.toward_z = along.z;
+            GodotGrndRstHit hit;
+            if (pick_raster(skin, ray, hit)) {
+                picked[k] = true;
+                best_x[k] = static_cast<float>(hit.x);
+                best_z[k] = static_cast<float>(hit.z);
             }
         }
         size_t run_from = 0;
@@ -219,7 +218,7 @@ bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::
         size_t open_length = 0;
         for (size_t k = 0; k < count; ++k) {
             bool lands = false;
-            if (!(best_px[k] < 0.0f)) {
+            if (picked[k]) {
                 const float along = ase::math::min(
                     1.0f, ase::math::max(0.0f, ((best_x[k] - static_cast<float>(stream.x)) * run_x +
                                                 (best_z[k] - static_cast<float>(stream.z)) * run_z) / span));
@@ -245,7 +244,7 @@ bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::
         // place_line cuts toward zero, so the rect stands half a pixel inside the tapped one and the round trip
         // through the frame's inverse cannot fall to the pixel before it.
         const ::godot::Vector2 pixel(column_x + GODOT_HALF, top + static_cast<float>(middle_k) + GODOT_HALF);
-        tap = ::godot::Rect2(frame.affine_inverse().xform(pixel), ::godot::Vector2());
+        tap = ::godot::Rect2(back.xform(pixel), ::godot::Vector2());
         unplaced.clear();
         detail = " pick=" + std::to_string(best_x[middle_k]) + "," + std::to_string(best_z[middle_k]) +
                  " run=" + std::to_string(run_length) + "/" + std::to_string(count) +

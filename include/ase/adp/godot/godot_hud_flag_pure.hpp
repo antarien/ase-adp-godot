@@ -94,6 +94,19 @@ void flag_keep_clear(double ax, double ay, double run, double top_dy, double dep
                      double room_bottom, double& dir, double& ey, double& column);
 
 /**
+ * flag_keep_clear over several places at once (EXT_2 R6, T02: the fire flag keeps off the resting stick and off every
+ * chip of the action fan): `keeps` holds four values per place, left, top, right and bottom; a place without area
+ * counts as none. A part of the flag meets the set when it meets one of them. The heights tried are the flag's own,
+ * then above and below each place, nearest to the flag's own first (above before below at the same distance), each
+ * on the same side first and then the other; of the places where bar and card miss all of them and every slant
+ * crosses one, the one whose slants run the shortest way through them in sum is taken. One place gives exactly
+ * flag_keep_clear.
+ */
+void flag_keep_clear_all(double ax, double ay, double run, double top_dy, double depth, const std::vector<double>& keeps,
+                         double room_left, double room_top, double room_right, double room_bottom, double& dir,
+                         double& ey, double& column);
+
+/**
  * How far a flag reaching from `top` down to `bottom` moves down (positive) or up (negative) so it never reaches
  * over the region's top edge `room_top` or bottom edge `room_bottom` (R2.5, R3); a flag taller than the region keeps
  * its top at the top edge.

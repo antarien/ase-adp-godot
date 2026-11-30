@@ -15,7 +15,10 @@
  *              when the set changes and close with "debug place end count=N". The HUD is the one source of
  *              these places: each comes from the same rect its hit() asks (godot_hud_compose_place.cpp).
  *              The activity bars stand among them (MIG_ASE_SKILL_RSM B6), and the brook's place, a search of its
- *              own over the terrain, stands in godot_vivarium_hud_place_brook.cpp.
+ *              own over the terrain, stands in godot_vivarium_hud_place_brook.cpp; how each line is written
+ *              (place_line, drawn_line, place_part) stands in godot_vivarium_hud_place_line.cpp. Beside the taps the
+ *              sky's measured parts stand here too: the weather group (T07), the SURA date and its fan (T06) and the
+ *              ends of the three rings with the room kept round the frames per second (T05).
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -25,8 +28,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.40.00040 [init]
+ * @modified    2026-11-30
+ * @version     00.00.42.00042 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -35,11 +38,10 @@
 
 #include <ase/adp/godot/godot_hud_compose_place.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_place_brook.hpp>
+#include <ase/adp/godot/godot_vivarium_hud_place_line.hpp>
 #include <ase/adp/godot/godot_vivarium_node.hpp>
-#include <ase/adp/godot/hud/debug/types.hpp>
 #include <ase/adp/godot/hud/drag/types.hpp>
 #include <ase/adp/godot/hud/hand/types.hpp>
-#include <ase/adp/godot/patch/types.hpp>
 
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/viewport.hpp>
@@ -50,95 +52,6 @@
 #include <vector>
 
 namespace ase::adp::godot {
-
-namespace {
-
-/** The part a chip answers as: the word of its act and its index, UINT32_MAX where the act carries none. */
-const char* place_part(const DebugLayerHit& act, uint32_t& index) {
-    index = UINT32_MAX;
-    if (act.handle) {
-        return "handle";
-    }
-    if (act.fold) {
-        return "fold";
-    }
-    if (act.tab != GODOT_HUD_DEBUG_NONE) {
-        index = act.tab;
-        return "tab";
-    }
-    if (act.view != GODOT_HUD_DEBUG_NONE) {
-        index = act.view;  // GODOT_HUD_DEBUG_VIEW_*: 0 SYSTEM, 1 RSM, 2 STATUS (usecase:101305)
-        return "view";
-    }
-    if (act.button != GODOT_HUD_DEBUG_NONE) {
-        index = act.button;
-        return "button";
-    }
-    if (act.jump != GODOT_HUD_DEBUG_NONE) {
-        index = act.jump;
-        return "jump";
-    }
-    if (act.step != GODOT_HUD_DEBUG_NONE) {
-        index = act.step;
-        return "step";
-    }
-    if (act.go) {
-        return "go";
-    }
-    if (act.now) {
-        return "now";
-    }
-    if (act.field != GODOT_DATE_PART_NONE) {
-        index = act.field;  // the GODOT_DATE_PART_* the cell picks
-        return "field";
-    }
-    if (act.key != GODOT_HUD_DEBUG_NONE) {
-        index = act.key;
-        return "key";
-    }
-    if (act.clear) {
-        return "clear";
-    }
-    if (act.relief != GODOT_HUD_DEBUG_NONE) {
-        index = act.relief;
-        return "relief";
-    }
-    return "none";
-}
-
-/** One place line: the part, its index where it has one, the key of a verb or a thing where it has one, the rect
- *  in logical pixels. */
-std::string place_line(const char* part, uint32_t index, const std::string& key, const ::godot::Transform2D& frame,
-                       const ::godot::Rect2& rect) {
-    const ::godot::Vector2 from = frame.xform(rect.position);
-    const ::godot::Vector2 to = frame.xform(rect.position + rect.size);
-    std::string line = std::string("debug place part=") + part;
-    if (index != UINT32_MAX) {
-        line += " index=" + std::to_string(index);
-    }
-    if (!key.empty()) {
-        line += " key=" + key;
-    }
-    line += " x=" + std::to_string(static_cast<int64_t>(from.x)) + " y=" + std::to_string(static_cast<int64_t>(from.y)) +
-            " w=" + std::to_string(static_cast<int64_t>(to.x - from.x)) +
-            " h=" + std::to_string(static_cast<int64_t>(to.y - from.y));
-    return line;
-}
-
-/** One drawn line: the layer, the index of a text or icon where it is one, the rect already in logical pixels. */
-std::string drawn_line(const std::string& layer, uint32_t index, const ::godot::Rect2& rect) {
-    std::string line = "debug drawn layer=" + layer;
-    if (index != UINT32_MAX) {
-        line += " index=" + std::to_string(index);
-    }
-    line += " x=" + std::to_string(static_cast<int64_t>(rect.position.x)) +
-            " y=" + std::to_string(static_cast<int64_t>(rect.position.y)) +
-            " w=" + std::to_string(static_cast<int64_t>(rect.size.x)) +
-            " h=" + std::to_string(static_cast<int64_t>(rect.size.y));
-    return line;
-}
-
-}  // namespace
 
 void VivariumView::note_hud_places() {
     // The places a tap reaches the debug layer, Reiniciar and the tree through, in logical pixels: the switch on
@@ -293,6 +206,62 @@ void VivariumView::note_hud_places() {
                                    band_shows == GODOT_RSM_BAND_BARS ? std::string("bars") : std::string("slots"),
                                    hud_state_.hud_frame_, band_switch));
     }
+    // The weather group of the sky band while it shows (EXT_2 row 5a, T07): it comes with a change of the kind or of
+    // the wind as written and goes after rise, hold and fade; key=<kind>_<wind> names the weather that lit it.
+    ::godot::Rect2 weather;
+    std::string weather_key;
+    bool weather_hidden = true;
+    VivariumHudPlaces::weather_place(hud_state_.hud_, weather, weather_key, weather_hidden);
+    if (!weather_hidden) {
+        lines.push_back(place_line("weather", UINT32_MAX, weather_key, hud_state_.hud_frame_, weather));
+    }
+    // The SURA date a finger lights the fan through, and the fan while it is lit (EXT_2 row 3a, T06): the fan comes
+    // when a number of the date changes or a finger stands over it, goes after hold and fade; key=<change|finger>;
+    // part datefan, because part rack and take are the chips of the action fan above.
+    ::godot::Rect2 date;
+    ::godot::Rect2 date_fan;
+    std::string date_fan_key;
+    bool date_hidden = true;
+    bool date_fan_hidden = true;
+    VivariumHudPlaces::date_fan_place(hud_state_.hud_, date, date_hidden, date_fan, date_fan_key, date_fan_hidden);
+    if (!date_hidden && date.has_area()) {
+        lines.push_back(place_line("date", UINT32_MAX, none, hud_state_.hud_frame_, date));  // a finger lights the fan
+    }
+    if (!date_fan_hidden) {
+        lines.push_back(place_line("datefan", UINT32_MAX, date_fan_key, hud_state_.hud_frame_, date_fan));
+    }
+    // The ends of the three rings of the sky arc and the room kept round the frames per second (EXT_2 row 2a, T05):
+    // key=<ring>_<kept|open>, kept where that room ended the ring, open where it left the picture.
+    ::godot::Rect2 ring_ends[GODOT_ARC_RINGS];
+    bool ring_kept[GODOT_ARC_RINGS] = {};
+    ::godot::Rect2 rate_keep;
+    bool ends_hidden = true;
+    VivariumHudPlaces::ring_end_places(hud_state_.hud_, ring_ends, ring_kept, rate_keep, ends_hidden);
+    if (!ends_hidden) {
+        for (uint32_t slot = 0u; slot < GODOT_ARC_RINGS; ++slot) {
+            const std::string end_key = std::to_string(slot) + (ring_kept[slot] ? "_kept" : "_open");
+            lines.push_back(place_line("ringend", UINT32_MAX, end_key, hud_state_.hud_frame_, ring_ends[slot]));
+        }
+        lines.push_back(place_line("ratekeep", UINT32_MAX, none, hud_state_.hud_frame_, rate_keep));
+    }
+    // T03 THE PEARL CHAINS (EXT_2 rows 10, 11, 12): every line piece `chainline key=<chain>_<n>` and every pearl it
+    // breaks for `chainbead key=<chain>_<n>`, so the acceptance judges the gap of half a diameter on the drawn chain
+    std::vector<std::pair<std::string, ::godot::Rect2>> chain_lines;
+    std::vector<std::pair<std::string, ::godot::Rect2>> chain_beads;
+    VivariumHudPlaces::chain_places(hud_state_.hud_, chain_lines, chain_beads);
+    for (const std::pair<std::string, ::godot::Rect2>& piece : chain_lines) {
+        lines.push_back(place_line("chainline", UINT32_MAX, piece.first, hud_state_.hud_frame_, piece.second));
+    }
+    for (const std::pair<std::string, ::godot::Rect2>& pearl : chain_beads) {
+        lines.push_back(place_line("chainbead", UINT32_MAX, pearl.first, hud_state_.hud_frame_, pearl.second));
+    }
+    // T08 THE CARD CONFORTO (EXT_2 row 9): its box while it shows, keyed by the scale's own verdict on the comfort band
+    ::godot::Rect2 warmth;
+    bool warmth_outside = false;
+    if (VivariumHudPlaces::warmth_place(hud_state_.hud_, warmth, warmth_outside)) {
+        lines.push_back(place_line("warmth", UINT32_MAX, warmth_outside ? "outside" : "inside", hud_state_.hud_frame_,
+                                   warmth));
+    }
     for (const std::pair<std::string, ::godot::Rect2>& drop : drops) {
         lines.push_back(place_line("drop", UINT32_MAX, drop.first, hud_state_.hud_frame_, drop.second));  // a drag carried here
     }
@@ -301,6 +270,50 @@ void VivariumView::note_hud_places() {
     }
     if (!focus_hidden) {
         lines.push_back(place_line("focus", UINT32_MAX, none, hud_state_.hud_frame_, ring_focus));  // a tap here goes to rest
+    }
+    // T10 THE WORLD-ANCHORED MARKS (EXT_2 rows 16, 13f, 133): every box of the fire's card (`firecard index=<n>`,
+    // none without a tap on the fire) and every water mark (`watermark index=<n>`), so the acceptance judges at the
+    // drawn marks that the card stays shut at rest and every mark keeps the free area
+    std::vector<::godot::Rect2> fire_card;
+    std::vector<::godot::Rect2> water_marks;
+    VivariumHudPlaces::world_marks(hud_state_.hud_, fire_card, water_marks);
+    for (size_t index = 0; index < fire_card.size(); ++index) {
+        lines.push_back(place_line("firecard", static_cast<uint32_t>(index), none, hud_state_.hud_frame_,
+                                   fire_card[index]));
+    }
+    for (size_t index = 0; index < water_marks.size(); ++index) {
+        lines.push_back(place_line("watermark", static_cast<uint32_t>(index), none, hud_state_.hud_frame_,
+                                   water_marks[index]));
+    }
+    // T13 THE SKILL RINGS (EXT_2 row 204): each ring's square with its word (`skillring index=<n>`, DCD first), so the
+    // acceptance reads their heights in the arc's frame units against hud_skill_ring_dcd_y and _acd_y
+    std::vector<::godot::Rect2> skill_rings;
+    VivariumHudPlaces::skill_ring_places(hud_state_.hud_, skill_rings);
+    for (size_t index = 0; index < skill_rings.size(); ++index) {
+        lines.push_back(place_line("skillring", static_cast<uint32_t>(index), none, hud_state_.hud_frame_,
+                                   skill_rings[index]));
+    }
+    // T09 THE PLANT CARD (EXT_2 rows 12, 13d): every box of the card (`focuscard index=<n>`), the leader's knee
+    // (`focusknee`) and the text middles of both ring numbers (`ringnum key=water|growth`), each point as a box of
+    // no size, so the acceptance judges CORPO's distance, the dot off the knee and the one orbit on the drawn card
+    std::vector<::godot::Rect2> card;
+    ::godot::Vector2 knee;
+    ::godot::Vector2 water_number;
+    ::godot::Vector2 growth_number;
+    bool numbers = false;
+    if (VivariumHudPlaces::focus_detail(hud_state_.hud_, card, knee, water_number, growth_number, numbers)) {
+        for (size_t index = 0; index < card.size(); ++index) {
+            lines.push_back(place_line("focuscard", static_cast<uint32_t>(index), none, hud_state_.hud_frame_,
+                                       card[index]));
+        }
+        lines.push_back(place_line("focusknee", UINT32_MAX, none, hud_state_.hud_frame_,
+                                   ::godot::Rect2(knee, ::godot::Vector2())));
+        if (numbers) {
+            lines.push_back(place_line("ringnum", UINT32_MAX, "water", hud_state_.hud_frame_,
+                                       ::godot::Rect2(water_number, ::godot::Vector2())));
+            lines.push_back(place_line("ringnum", UINT32_MAX, "growth", hud_state_.hud_frame_,
+                                       ::godot::Rect2(growth_number, ::godot::Vector2())));
+        }
     }
     // The figure (PLAN_ASE_VIVARIUM_PHASE_07_FIGURE 07-G), in the mockup's units of the same frame: cam.mode in every
     // camera (`cam_mode`); while the player camera stands the left half a finger takes the stick in (`stick`) and
@@ -313,6 +326,18 @@ void VivariumView::note_hud_places() {
         lines.push_back(place_line("stick", UINT32_MAX, none, hud_state_.hud_frame_, figure.stick_zone));
         lines.push_back(place_line("orbit", UINT32_MAX, none, hud_state_.hud_frame_, figure.orbit_zone));
         lines.push_back(place_line("zoom", UINT32_MAX, none, hud_state_.hud_frame_, figure.zoom.place()));  // cam.zoom's rail
+        // T03 at 17b: the zoom rail's pearl chain, the ink of its pieces and the knob
+        std::vector<::godot::Rect2> zoom_lines;
+        std::vector<::godot::Rect2> zoom_beads;
+        figure.zoom.chain(zoom_lines, zoom_beads);
+        for (size_t index = 0; index < zoom_lines.size(); ++index) {
+            lines.push_back(place_line("chainline", UINT32_MAX, "zoom_" + std::to_string(index), hud_state_.hud_frame_,
+                                       zoom_lines[index]));
+        }
+        for (size_t index = 0; index < zoom_beads.size(); ++index) {
+            lines.push_back(place_line("chainbead", UINT32_MAX, "zoom_" + std::to_string(index), hud_state_.hud_frame_,
+                                       zoom_beads[index]));
+        }
     }
     ::godot::Rect2 reach;
     if (figure.led_known && figure.focus.reach_place(reach)) {
@@ -321,6 +346,13 @@ void VivariumView::note_hud_places() {
     ::godot::Rect2 comb;
     if (figure.focus_open && figure.focus.comb_place(comb)) {
         lines.push_back(place_line("soul", figure.led, figure.led_self ? "self" : "ai", hud_state_.hud_frame_, comb));
+    }
+    // The rest pictogram over the resting figure (EXT_2 row Z131): a tap here opens its flag, a second closes it.
+    ::godot::Rect2 rest;
+    bool rest_hidden = true;
+    VivariumHudPlaces::rest_place(hud_state_.hud_, rest, rest_hidden);
+    if (!rest_hidden) {
+        lines.push_back(place_line("rest", UINT32_MAX, none, hud_state_.hud_frame_, rest));
     }
     for (const PruneMarkPlace& cut : cuts) {
         lines.push_back(place_line("cut", cut.internode, none, hud_state_.hud_frame_, cut.rect));  // a tap here cuts it
@@ -358,8 +390,8 @@ void VivariumView::note_hud_places() {
         if (brook_place(hud_state_.hud_ground_, hud_state_.hud_anchor_, hud_state_.hud_frame_,
                         camera->get_global_transform(), brook, hud_state_.hud_now_.cover.surface.position.x,
                         hud_state_.hud_now_.cover.surface.position.x + hud_state_.hud_now_.cover.surface.size.x,
-                        streams.front(), resources_.get_terrain(),
-                        scene_state_.pick_px_, tap, detail, unplaced)) {
+                        streams.front(), resources_.get_ground_raster(), figure_state_.figure_controls_, tap, detail,
+                        unplaced)) {
             lines.push_back(place_line("brook", UINT32_MAX, none, hud_state_.hud_frame_, tap) + detail);
         }
     }
@@ -400,12 +432,26 @@ void VivariumView::note_hud_places() {
     // canvas's units (UiPen::tally_close): `debug drawn layer=<layer> x= y= w= h=`, a mark with `index=<n>`. The
     // acceptance judges the pairs of R6 on these, never on the touch targets above.
     // They close with their own `debug drawn end count=M`, so the count of the place set stays the count of its lines.
+    // The frames per second 1c are a label beside the pen: their size and digit height stand in a line of their own
+    // before the set (`debug rate`), the floor every number of the set is judged against (EXT_2 T04, plan line 405).
     std::vector<std::string> drawn_lines;
+    std::string rate;
     if (hud_state_.hud_.mode() == "all") {
+        float rate_size = 0.0f;
+        float rate_digit = 0.0f;
+        if (hud_state_.frame_rate_.drawn(rate_size, rate_digit)) {
+            rate = rate_line(rate_size, rate_digit);
+        }
         for (const HudDrawnLayer& drawn : hud_state_.hud_.drawn()) {
-            drawn_lines.push_back(drawn_line(drawn.layer, UINT32_MAX, drawn.whole));
+            drawn_lines.push_back(drawn_line(drawn.layer, UINT32_MAX, drawn.whole, nullptr, 0.0f, 0.0f, nullptr));
             for (size_t mark = 0; mark < drawn.marks.size(); ++mark) {
-                drawn_lines.push_back(drawn_line(drawn.layer, static_cast<uint32_t>(mark), drawn.marks[mark]));
+                const ::godot::Transform2D* frame = mark < drawn.frames.size() ? &drawn.frames[mark] : nullptr;
+                const float size = mark < drawn.sizes.size() ? drawn.sizes[mark] : 0.0f;
+                const float digit = mark < drawn.numerals.size() ? drawn.numerals[mark] : 0.0f;
+                const ::godot::PackedVector2Array* outline =
+                    mark < drawn.outlines.size() ? &drawn.outlines[mark] : nullptr;
+                drawn_lines.push_back(drawn_line(drawn.layer, static_cast<uint32_t>(mark), drawn.marks[mark], frame,
+                                                 size, digit, outline));
             }
         }
     }
@@ -414,6 +460,7 @@ void VivariumView::note_hud_places() {
         joined += line;
         joined += '\n';
     }
+    joined += rate;
     for (const std::string& line : drawn_lines) {
         joined += line;
         joined += '\n';
@@ -431,6 +478,9 @@ void VivariumView::note_hud_places() {
     }
     note(::godot::String::utf8(("debug place end count=" + std::to_string(lines.size())).c_str()));
     if (!drawn_lines.empty()) {
+        if (!rate.empty()) {
+            note(::godot::String::utf8(rate.c_str()));
+        }
         for (const std::string& line : drawn_lines) {
             note(::godot::String::utf8(line.c_str()));
         }

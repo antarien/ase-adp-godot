@@ -43,8 +43,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -97,6 +97,10 @@ public:
 
     /** True when `point` (in the mockup's units) lies where a finger takes the rail. */
     bool hit(const ::godot::Vector2& point) const;
+
+    /** Appends the pearl chain as last drawn (mockup units, T03): the ink of each line piece, round ends included, to
+     *  `lines`, the knob's box to `beads`. */
+    void chain(std::vector<::godot::Rect2>& lines, std::vector<::godot::Rect2>& beads) const;
 
     /** The rail as hit() takes it, mockup units, centred on its line from its near end to its foot: a tap at a share
      *  of its height sets the distance distance_at() names there. */
@@ -162,6 +166,8 @@ private:
     std::string metres_shown_;        // the distance text metres_ was last set with; empty before the first draw
     std::vector<UiSvgOutline> symbol_;  // hud_figure_zoom_symbol: the field of view of one unit about its centre
     std::vector<::godot::Rect2> drawn_;  // the boxes of everything the rail drew last
+    std::vector<::godot::Rect2> chain_lines_;  // the ink of the line pieces as last drawn
+    std::vector<::godot::Rect2> chain_beads_;  // the knob's box as last drawn
 };
 
 }  // namespace ase::adp::godot

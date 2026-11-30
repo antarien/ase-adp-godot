@@ -54,6 +54,7 @@ using test::advance_frames;
 using test::any_line_carries;
 using test::environment;
 using test::patch_at;
+using test::take_log_lines;
 using test::vivarium_config;
 using test::without_colour;
 
@@ -127,7 +128,7 @@ TEST_CASE("L1: the game host starts once - the whole set from the bundle, four p
     CHECK(patch_at(resources, 3u).soil == GODOT_SOIL_FOREST);
 }
 
-TEST_CASE("the host's lines and the view's own line reach the queue and the log file") {
+TEST_CASE("the host's lines and the view's own line reach the log file") {
     AdapterEnvironment& env = environment();
     REQUIRE(env.booted == ase::kernel::HostStatusOk);
     GodotHostResourceManager& resources = env.resources;
@@ -136,16 +137,16 @@ TEST_CASE("the host's lines and the view's own line reach the queue and the log 
     CHECK(resources.note("boot line probe") == ase::kernel::HostStatusOk);
 
     std::vector<std::string> lines;
-    CHECK(resources.remove_log_lines(lines) > 0u);
+    CHECK(take_log_lines(lines) > 0u);
     CHECK(any_line_carries(lines, "[AVT] boot line probe"));
     for (const std::vector<std::string>* group : {&env.boot_lines, &lines}) {
         for (const std::string& line : *group) {
             CHECK((line.empty() || line.back() != '\n'));
         }
     }
-    // Drained means drained.
+    // Taken means taken: a second read without a new line finds none.
     std::vector<std::string> again;
-    CHECK(resources.remove_log_lines(again) == 0u);
+    CHECK(take_log_lines(again) == 0u);
     CHECK(ase::utils::fs::is_regular_file(ASE_ADP_GODOT_TEST_LOG));
 }
 

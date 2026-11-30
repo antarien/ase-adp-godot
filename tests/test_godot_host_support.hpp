@@ -295,10 +295,38 @@ inline bool any_line_carries(const std::vector<std::string>& lines, const std::s
     return false;
 }
 
+// THE HOST'S LINES, READ WHERE THEY LAND: the log file of the target (ASE_ADP_GODOT_TEST_LOG). The sink of
+// the adapter writes each line at once to the console (logcat on Android) and keeps no queue a case could
+// take from; the file sink of the same process logger carries every line in the same message form (%~ in
+// both formatters, log_capture.cpp) and is flushed per line (install_logger, flush_on trace). `out` takes
+// the complete lines written since the last call of this process, without their break; the cursor starts
+// over when the file is gone or shorter than it (a case removed it before its host opened it, or the
+// rotating sink turned it). Returns the number of lines taken.
+inline uint32_t take_log_lines(std::vector<std::string>& out) {
+    static std::string::size_type cursor = 0u;
+    const std::string path = ASE_ADP_GODOT_TEST_LOG;
+    if (!ase::fileio::file_exists(path)) {
+        cursor = 0u;
+        return 0u;
+    }
+    const std::string text = ase::fileio::read_text(path);
+    cursor = text.size() < cursor ? 0u : cursor;
+    uint32_t taken = 0u;
+    std::string::size_type start = cursor;
+    for (std::string::size_type nl = text.find('\n', start); nl != std::string::npos;
+         nl = text.find('\n', start)) {
+        out.push_back(text.substr(start, nl - start));
+        ++taken;
+        start = nl + 1u;
+    }
+    cursor = start;
+    return taken;
+}
+
 // THE GAME HOST OF A RUN: one manager, booted on the first call of environment() with the log file of
 // the executable (ASE_ADP_GODOT_TEST_LOG, one per target), torn down by the last case about it or with
-// the process. Its boot lines are taken out of the queue right after the boot, so a case about the log
-// does not depend on what the cases before it drained. What the boot returned is kept and reported by
+// the process. Its boot lines are taken from the log file right after the boot (take_log_lines), so a case
+// about the boot lines does not depend on what the cases before it took. What the boot returned is kept and reported by
 // every case - a failed boot is never retried, because a second boot would be a second test environment.
 struct AdapterEnvironment {
     bool attempted = false;
@@ -335,7 +363,7 @@ inline AdapterEnvironment& environment(ConfigExtension extend = nullptr) {
     }
     config.log_file = path;
     env.booted = env.resources.boot(config);
-    (void)env.resources.remove_log_lines(env.boot_lines);
+    (void)take_log_lines(env.boot_lines);
     return env;
 }
 

@@ -84,12 +84,17 @@ double UiFlag::fit(double column, double dir, double run) const {
     return flag_fit(column, dir, run, room_left_, room_right_);
 }
 
-void UiFlag::clear(const ::godot::Rect2& keep, const ::godot::Vector2& anchor, double run, double top_dy, double depth,
-                   double& dir, double& ey, double& column) const {
-    flag_keep_clear(static_cast<double>(anchor.x), static_cast<double>(anchor.y), run, top_dy, depth,
-                    static_cast<double>(keep.position.x), static_cast<double>(keep.position.y),
-                    static_cast<double>(keep.get_end().x), static_cast<double>(keep.get_end().y), room_left_,
-                    room_top_, room_right_, room_bottom_, dir, ey, column);
+void UiFlag::clear(const std::vector<::godot::Rect2>& keeps, const ::godot::Vector2& anchor, double run, double top_dy,
+                   double depth, double& dir, double& ey, double& column) const {
+    std::vector<double> edges;
+    for (const ::godot::Rect2& keep : keeps) {
+        edges.push_back(static_cast<double>(keep.position.x));
+        edges.push_back(static_cast<double>(keep.position.y));
+        edges.push_back(static_cast<double>(keep.get_end().x));
+        edges.push_back(static_cast<double>(keep.get_end().y));
+    }
+    flag_keep_clear_all(static_cast<double>(anchor.x), static_cast<double>(anchor.y), run, top_dy, depth, edges,
+                        room_left_, room_top_, room_right_, room_bottom_, dir, ey, column);
 }
 
 double UiFlag::lift(double top, double bottom) const {

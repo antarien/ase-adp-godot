@@ -20,8 +20,8 @@
  * @usecase     usecase:5939 - adapt area terrain
  * @actor       Game Areal Plate (AREAL)
  * @created     2026-10-25
- * @modified    2026-11-12
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-29
+ * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -29,6 +29,7 @@
  */
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
+#include <ase/adp/godot/ground/godot_grnd_rst_pick.hpp>
 #include <ase/adp/godot/types.hpp>
 #include <ase/kernel/kernel_types.hpp>
 
@@ -43,9 +44,10 @@ namespace ase::adp::godot {
 using ase::kernel::HostStatus;
 
 bool VivariumView::can_bed() const {
-    // A running host, a scene to tap into and a configured brook whose width and water the bed takes.
+    // A running host, a scene to tap into, a configured brook whose width and water the bed takes, and the skin the
+    // tap is picked on (pick_ground, pick_raster).
     return resources_.running() && failure_text_.is_empty() && scene_state_.scene_ != nullptr && !start_.brooks.empty() &&
-           !resources_.get_terrain().empty();
+           resources_.get_ground_raster().holds_tiles(0u);
 }
 
 void VivariumView::toggle_bedding() {
@@ -63,9 +65,11 @@ void VivariumView::toggle_bedding() {
 }
 
 bool VivariumView::pick_ground(const ::godot::Vector2& at, float& x, float& z, float& nearest_px) const {
-    // THE GROUND UNDER THE FINGER. Every terrain sample goes through the current camera onto the surface;
-    // the nearest within scene_state_.pick_px_ is hit. The view computes no geometry of its own: the place of a sample
-    // is the one ase-terrain laid on the terrain port, the same numbers the ground is drawn with.
+    // THE GROUND UNDER THE FINGER (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.7b point 5). The ray of the current camera
+    // through the finger walks over the heights of the ground skin (pick_raster on the window store, the same bytes
+    // the skin texture carries) up to the far plane; the first place it passes below the ground is hit. The view
+    // computes no height of its own and reads no mesh. nearest_px is how far the hit projects from the finger, -1
+    // on a miss.
     nearest_px = -1.0f;
     if (scene_state_.scene_ == nullptr) {
         return false;
@@ -74,26 +78,25 @@ bool VivariumView::pick_ground(const ::godot::Vector2& at, float& x, float& z, f
     if (camera == nullptr) {
         return false;
     }
-    bool hit = false;
-    float hit_px = scene_state_.pick_px_;
-    for (const VivariumTerrainView& sample : resources_.get_terrain()) {
-        const ::godot::Vector3 place(static_cast<float>(sample.x), static_cast<float>(sample.height),
-                                     static_cast<float>(sample.z));
-        if (camera->is_position_behind(place)) {
-            continue;
-        }
-        const float px = camera->unproject_position(place).distance_to(at);
-        if (nearest_px < 0.0f || px < nearest_px) {
-            nearest_px = px;
-        }
-        if (px <= hit_px) {
-            hit_px = px;
-            hit = true;
-            x = static_cast<float>(sample.x);
-            z = static_cast<float>(sample.z);
-        }
+    const ::godot::Vector3 origin = camera->project_ray_origin(at);
+    const ::godot::Vector3 toward = camera->project_ray_normal(at);
+    GodotGrndRstRay ray;
+    ray.origin_x = origin.x;
+    ray.origin_y = origin.y;
+    ray.origin_z = origin.z;
+    ray.toward_x = toward.x;
+    ray.toward_y = toward.y;
+    ray.toward_z = toward.z;
+    ray.reach_m = camera->get_far();
+    GodotGrndRstHit hit;
+    if (!pick_raster(resources_.get_ground_raster(), ray, hit)) {
+        return false;
     }
-    return hit;
+    const ::godot::Vector3 place(static_cast<float>(hit.x), static_cast<float>(hit.y), static_cast<float>(hit.z));
+    nearest_px = camera->unproject_position(place).distance_to(at);
+    x = static_cast<float>(hit.x);
+    z = static_cast<float>(hit.z);
+    return true;
 }
 
 bool VivariumView::bed(const ::godot::Vector2& at) {

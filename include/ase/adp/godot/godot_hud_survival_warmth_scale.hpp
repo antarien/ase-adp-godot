@@ -47,8 +47,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), N0530 (facets without a hub value), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-29
- * @version     00.00.22.00022 [init]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -88,6 +88,10 @@ public:
     /** The box of the card as last drawn, mockup units: from the word or the marker over the scale down to the heat
      *  row, from the flag's far end to the leader's foot at the rail; false while hidden or before the first draw. */
     bool place(::godot::Rect2& out) const;
+
+    /** The felt temperature of the last set() lay outside the comfort band (T08: the bar stands only then, or in the
+     *  mode that shows everything). */
+    bool outside() const { return outside_; }
 
 private:
     /** The x of `degrees` on the scale from `x0` to `x1`: x0 + degrees / span * (x1 - x0), the mockup's t2x. */
@@ -138,6 +142,7 @@ private:
     double label_size_ = 0.0;        // hud_survival_comfort_label_size
     double felt_ = 0.0;              // MTB_EFFECTIVE_TEMP of this frame
     bool shown_ = false;             // the felt temperature counts and leaves the comfort band, or everything shows
+    bool outside_ = false;           // the felt temperature of the last set() lay outside the comfort band
 };
 
 }  // namespace ase::adp::godot

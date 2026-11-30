@@ -34,8 +34,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.27.00027 [init]
+ * @modified    2026-11-30
+ * @version     00.00.28.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -107,6 +107,7 @@ private:
 
     std::vector<Stroke> strokes_;       // the laid track, ticks and spans
     std::vector<ArcLaidSign> signs_;    // the laid signs
+    std::vector<ArcSignReach> reaches_; // the marks of the signs this frame, for their words to clear (T02)
     uint64_t laid_seq_ = 0;             // the set the strokes and signs stand for
     double laid_scale_ = 0.0;           // the device scale their points were counted at
     bool laid_ = false;                 // the ring was laid once

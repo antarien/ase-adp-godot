@@ -12,8 +12,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.39.00039 [core]
+ * @modified    2026-11-30
+ * @version     00.00.41.00041 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -228,6 +228,11 @@ void FocusCluster::draw_head(UiPen& canvas, const ::godot::Transform2D& frame, c
     // the pieces between the cuts: the rows stand top down, so their ways along the leader fall; walked from the
     // last row up, the cuts come in rising order
     const double cut = spine_.cut();
+    const double half = leader_.width() * static_cast<double>(GODOT_HALF);
+    chain_lines_.clear();
+    chain_beads_.clear();
+    knee_ = bend;
+    knee_drawn_ = true;
     double from = 0.0;
     const auto piece = [&](double to) {
         const double end = ase::math::min(to, reach);
@@ -239,8 +244,17 @@ void FocusCluster::draw_head(UiPen& canvas, const ::godot::Transform2D& frame, c
             }
             line.push_back(at(end));
             leader_.draw(canvas, line, soft_, leader_.width(), 1.0);
+            // the upright share of the piece, the part that passes the dots on the column (T03)
+            const double upright_from = ase::math::max(from, diagonal);
+            if (end > upright_from) {
+                chain_lines_.push_back(::godot::Rect2(static_cast<float>(column_x - half),
+                                                      static_cast<float>(bend_y - (end - diagonal)),
+                                                      static_cast<float>(half + half),
+                                                      static_cast<float>(end - upright_from)));
+            }
         }
     };
+    const double dot_r = spine_.dot_radius();
     for (size_t index = spine_.count(); index > 0; --index) {
         const double dot = spine_.dot_y(index - 1, lift);
         if (dot < top || dot > bend_y) {
@@ -249,6 +263,8 @@ void FocusCluster::draw_head(UiPen& canvas, const ::godot::Transform2D& frame, c
         const double way = diagonal + (bend_y - dot);
         piece(way - cut);
         from = ase::math::max(from, way + cut);
+        chain_beads_.push_back(::godot::Rect2(static_cast<float>(column_x - dot_r), static_cast<float>(dot - dot_r),
+                                              static_cast<float>(dot_r + dot_r), static_cast<float>(dot_r + dot_r)));
     }
     piece(length);
 
@@ -285,8 +301,17 @@ void FocusCluster::draw_head(UiPen& canvas, const ::godot::Transform2D& frame, c
                                     static_cast<float>(subtitle_size_)));
 }
 
+void FocusCluster::chain(std::vector<::godot::Rect2>& lines, std::vector<::godot::Rect2>& beads) const {
+    lines.insert(lines.end(), chain_lines_.begin(), chain_lines_.end());
+    beads.insert(beads.end(), chain_beads_.begin(), chain_beads_.end());
+}
+
 void FocusCluster::places(std::vector<::godot::Rect2>& out) const {
     ring_.places(out);
+    card(out);
+}
+
+void FocusCluster::card(std::vector<::godot::Rect2>& out) const {
     spine_.places(out);
     for (const ::godot::Rect2& part : parts_) {
         if (part.has_area()) {

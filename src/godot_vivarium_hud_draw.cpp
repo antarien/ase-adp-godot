@@ -19,8 +19,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-20
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.24.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -163,8 +163,9 @@ void VivariumView::draw_hud() {
         pen.tally_open();
     }
     draw_figure_hud(pen);  // the phone's stick and cam.mode over the HUD (07.9)
-    HudDrawnLayer figure_drawn{"figure", ::godot::Rect2(), {}};
-    if (hud_state_.hud_.debug_on() && pen.tally_close(figure_drawn.whole, figure_drawn.marks)) {
+    HudDrawnLayer figure_drawn{"figure", ::godot::Rect2(), {}, {}, {}, {}, {}};
+    if (hud_state_.hud_.debug_on() && pen.tally_close(figure_drawn.whole, figure_drawn.marks, figure_drawn.frames,
+                                                      figure_drawn.sizes, figure_drawn.numerals, figure_drawn.outlines)) {
         hud_state_.hud_.note_drawn(std::move(figure_drawn));
     }
     const uint64_t cpu_drawn = thread_cpu_usec();

@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-20
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -80,11 +80,11 @@ bool SurvivalAirMark::bind(const UiTheme& theme, std::string& failed) {
         failed = "DOMAIN_ALERT";
         return false;
     }
-    double weather_y = 0.0;
+    double row_y = 0.0;
     double glyph_dy = 0.0;
     double word_dy = 0.0;
     if (!read_token(theme, "hud_survival_air_glyph_x", glyph_x_, failed) ||
-        !read_token(theme, "hud_band_weather_y", weather_y, failed) ||
+        !read_token(theme, "hud_survival_air_row_y", row_y, failed) ||
         !read_token(theme, "hud_survival_air_glyph_dy", glyph_dy, failed) ||
         !read_token(theme, "hud_survival_air_glyph_size", glyph_size_, failed) ||
         !read_token(theme, "hud_survival_air_glyph_line", glyph_line_, failed) ||
@@ -93,9 +93,10 @@ bool SurvivalAirMark::bind(const UiTheme& theme, std::string& failed) {
         !read_token(theme, "hud_survival_air_word_size", word_size_, failed)) {
         return false;
     }
-    // EXT_2 row 132: standing in the band under the wind, the mark moves with the weather row of SkyBand
-    glyph_y_ = weather_y + glyph_dy;
-    word_y_ = weather_y + word_dy;
+    // EXT_2 row 132: the mark's heights are offsets below its own row; since the weather group stands left of the
+    // calendar's needle (operator order 2026-11-30, row 5) the mark keeps its place under the band at the right
+    glyph_y_ = row_y + glyph_dy;
+    word_y_ = row_y + word_dy;
     if (!read_glyph(theme, "hud_survival_fire_glyph_smoke", glyph_, failed)) {
         return false;
     }

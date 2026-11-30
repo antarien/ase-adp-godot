@@ -19,8 +19,8 @@
  * @usecase     usecase:100367 - water a patch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -36,8 +36,6 @@
  * [ ] Abbreviations documented
  * [ ] NO structs (structs belong in Components)
  */
-
-#include <cstdint>
 
 namespace ase::adp::godot {
 
@@ -55,7 +53,6 @@ constexpr const char* GODOT_HUD_VERB_TOKEN = "hud_verb_";            // theme: t
 constexpr const char* GODOT_HUD_VERB_OP_TAIL = "_op";                 // theme: hud_verb_<v>_op, the terrain op of the verb
 constexpr const char* GODOT_HUD_VERB_TONE_TAIL = "_tone";             // theme: hud_verb_<v>_tone, the domain its hexagon draws in
 constexpr const char* GODOT_HUD_VERB_BRUSH_TAIL = "_brush_m";         // theme: hud_verb_<v>_brush_m, the radius a brush verb works under, metres
-constexpr int64_t GODOT_HUD_GROUND_NO_SAMPLE = -1;                    // UiGround: a lattice point the terrain port carried no sample for
 constexpr const char* GODOT_HUD_ITEM_HOLD_NONE = "none";              // a tool at work: the hand offers its use
 constexpr const char* GODOT_HUD_ACT_POUR = "pour";                    // the can in the hand in the mode water: pours while held
 constexpr const char* GODOT_HUD_ACT_STOW = "drop";                    // the stow button: the thing goes back where it came from

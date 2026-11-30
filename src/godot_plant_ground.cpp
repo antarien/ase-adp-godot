@@ -18,8 +18,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-10-26
- * @modified    2026-11-25
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -338,6 +338,22 @@ bool ground_code_holds(const PlantGroundSurface& surface) {
            same(surface.attribute_bytes, probe.attribute_bytes, layout.color_offset, 4u) &&
            same(surface.attribute_bytes, probe.attribute_bytes, layout.uv_offset, 8u) &&
            (surface.mix.empty() || same(surface.attribute_bytes, probe.attribute_bytes, layout.custom0_offset, 16u));
+}
+
+bool code_ground_streams(PlantGroundSurface& surface, uint32_t vertices) {
+    const PlantGroundLayout& layout = surface.layout;
+    const std::size_t count = vertices;
+    // the vertex stream ends behind the last place or the last normal, whichever block Godot laid last
+    const std::size_t places_end = layout.position_offset + count * layout.position_stride;
+    const std::size_t normals_end = layout.normal_offset + count * layout.normal_stride;
+    surface.vertex_bytes.assign(places_end > normals_end ? places_end : normals_end, 0u);
+    surface.attribute_bytes.assign(count * layout.attribute_stride, 0u);
+    for (uint32_t vertex = 0u; vertex < vertices; ++vertex) {
+        if (!encode_ground(surface, vertex)) {
+            return false;
+        }
+    }
+    return true;
 }
 
 bool patch_ground(const std::vector<VivariumTerrainView>& samples, const std::vector<VivariumGroundCellView>& cells,

@@ -40,6 +40,8 @@
 #include <ase/kernel/kernel_host_raster.hpp>
 #include <ase/kernel/kernel_types.hpp>
 
+#include <ase/adp/godot/ground_raster/types.hpp>
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -56,6 +58,10 @@ struct GodotGrndRstBatch {
     std::vector<float> heights;                            // the heights of every head with a side, row by row
     std::vector<uint8_t> normals;                          // the normal bytes of every head with a side
     std::vector<uint8_t> holes;                            // the hole bytes of every head with a side
+    float morph_m = 0.0f;                                  // the blend band of the skin read since the last hand-over (ptg.ground.skin.v1), metres; 0 = none read
+    float chunk_m = 0.0f;                                  // the edge of one chunk read beside it, metres; 0 = none read
+    std::vector<uint32_t> reaches =                        // per drawing level the reach of its window read beside it, chunks
+        std::vector<uint32_t>(ase::kernel::HostRasterLevelsMax, GODOT_GRND_RST_REACH_NONE);  // NONE = no record named the level
 };
 
 /**

@@ -57,7 +57,6 @@ void VivariumView::rewind_host(const VivariumJump& jump) {
          " factor=" + ::godot::String::num(factor, GODOT_LOG_DECIMALS) + " " + measure(GODOT_NO_PLACE));
     resources_.clear_all();
     debug_.factor = GODOT_PACE_NONE;
-    drain_log();
     boot_host(false);
     if (!failure_text_.is_empty()) {
         node_->queue_redraw();

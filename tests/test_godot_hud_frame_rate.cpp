@@ -4,11 +4,13 @@
  * @file        test_godot_hud_frame_rate.cpp
  * @design      DSGN_067
  * @brief       Holds the number the player reads and its verdict under 30 against series of frame distances
- * @description Operator order 2026-11-24. The window and the budget are the ones of the app: hud_refresh_ms 250 and
+ * @description Operator order 2026-11-24. The window and the budget are the ones of the app: hud_band_rate_window_ms
+ *              1000 (operator order 2026-11-30: over the 250 ms of hud_refresh_ms the number jumped) and
  *              view.frame_budget_ms 33.3. Cases: 60, 30 and 29 frames a second as steady series, the number of a slow
  *              host at 2 frames a second, the edge from over to under and back named once each, a stall that shows in
  *              the very next reading, the time the app was away that counts as no frame, a number that changes only
- *              when the reading does, distances that are no time, and a configuration that cannot judge.
+ *              when the reading does, a jittering host that reads one calm number, distances that are no time, and a
+ *              configuration that cannot judge. The counts are the ones data/probes/fps_window_probe.py computes.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -16,8 +18,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
- * @modified    2026-11-24
- * @version     00.00.01.00001 [init]
+ * @modified    2026-11-30
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -34,7 +36,7 @@ namespace ase::adp::godot {
 
 namespace {
 
-constexpr double kWindow = 0.25;   // hud_refresh_ms of SHA's design tokens, seconds
+constexpr double kWindow = 1.0;    // hud_band_rate_window_ms of SHA's design tokens, seconds
 constexpr double kBudget = 33.3;   // view.frame_budget_ms of vivarium_start.json
 
 HudFrameRate app_rate() {
@@ -74,7 +76,7 @@ TEST_CASE("the floor is the frame budget of the configuration") {
 TEST_CASE("sixty frames a second read 60, over the floor, one number and one verdict") {
     HudFrameRate rate = app_rate();
     const Run seen = run(rate, 60.0, 10.0);
-    CHECK(seen.readings >= 30);
+    CHECK(seen.readings == 9);  // one reading a second, the first frame starts the count
     CHECK(rate.shown() == 60);
     CHECK_FALSE(rate.under());
     CHECK(seen.changes == 1);
@@ -98,10 +100,10 @@ TEST_CASE("thirty frames a second are no finding, twenty-nine are one") {
     CHECK(below.under());
 }
 
-TEST_CASE("a slow host reads its own two frames, each frame a window of its own") {
+TEST_CASE("a slow host reads its own two frames a second") {
     HudFrameRate rate = app_rate();
     const Run seen = run(rate, 2.0, 10.0);
-    CHECK(seen.readings == 19);  // twenty frames, the first one starts the count
+    CHECK(seen.readings == 9);  // twenty frames, the first one starts the count, two frames fill a window
     CHECK(rate.shown() == 2);
     CHECK(rate.under());
     CHECK(seen.edges == 1);
@@ -124,6 +126,24 @@ TEST_CASE("a stall shows in the reading it ends in") {
     CHECK(rate.frame(1.5));
     CHECK(rate.under());
     CHECK(rate.shown() < 30);
+}
+
+TEST_CASE("a host that jitters between 40 and 80 frames a second reads one calm number (operator 2026-11-30)") {
+    HudFrameRate rate = app_rate();
+    run(rate, 60.0, 1.0);
+    int readings = 0;
+    bool calm = true;
+    for (int quarter = 0; quarter < 40; ++quarter) {
+        const double per_second = quarter % 2 == 0 ? 40.0 : 80.0;
+        for (int i = 0; i < static_cast<int>(per_second / 4.0); ++i) {
+            if (rate.frame(1.0 / per_second)) {
+                ++readings;
+                calm = calm && rate.shown() == 60;
+            }
+        }
+    }
+    CHECK(readings == 10);
+    CHECK(calm);
 }
 
 TEST_CASE("the time the app was away counts as no frame") {

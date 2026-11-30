@@ -8,14 +8,16 @@
  *              screen's among them. The place is the top band of the placed layout, as the HUD's band zone: below a
  *              camera cut-out, on every surface.
  *
- *              THE NUMBER IS A DEVELOPER TEXT (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 row 1c and R4, Jan 27.11. 17:52,
- *              newer than the order of 2026-11-24 that showed it to every player): it stands only while the debug view
- *              is on (VivariumHud::debug_on), then always, in its colours red, yellow or green. Without debug the label
- *              gets no scale and hides, while the count goes on frame by frame, so the edge line below still comes.
+ *              THE NUMBER STANDS WITH AND WITHOUT THE DEBUG VIEW (operator order 2026-11-30, newer than row 1c of
+ *              PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 of Jan 27.11. 17:52 that made it a developer text): it is laid
+ *              whenever the placed layout has a scale and the HUD a band zone, in its colours red, yellow or green,
+ *              whether VivariumHud::debug_on holds or not. Without a placed layout the label gets no scale and hides,
+ *              while the count goes on frame by frame, so the edge line below still comes.
  *
  *              ONE LINE PER EDGE: `frame_rate fps=<n> floor=<n> under=<0|1>` with the first reading and with every
  *              change of the verdict, never per frame. The acceptance run reads the spans under the floor from them;
- *              which module took the time is the measure's answer (godot_vivarium_measure.cpp).
+ *              which module took the time is the measure's answer (godot_vivarium_measure.cpp). The line ends with
+ *              `shown=<0|1>`, whether the label stands in the picture, so T01 of EXT_2 judges 1c present without debug.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -24,8 +26,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
- * @modified    2026-11-28
- * @version     00.00.02.00002 [refine]
+ * @modified    2026-11-30
+ * @version     00.00.06.00006 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -47,8 +49,9 @@ void VivariumView::follow_frame_rate(double elapsed_s) {
     ::godot::Rect2 head;
     float scale = 0.0f;
     ::godot::Vector2 origin;
-    // Only the debug view shows the number (row 1c): without it no scale, and UiFrameRate::frame hides the label and counts.
-    if (hud_state_.hud_.debug_on() && placement_.scale > 0.0f && hud_state_.hud_.theme().zone("band", head)) {
+    // Every player sees the number (operator 2026-11-30): a placed layout and the band zone give the scale, debug or not;
+    // without them no scale, and UiFrameRate::frame hides the label and counts.
+    if (placement_.scale > 0.0f && hud_state_.hud_.theme().zone("band", head)) {
         scale = static_cast<float>(static_cast<double>(placement_.scale) * hud_state_.hud_unit_);
         origin = ::godot::Vector2(placement_.offset_x, band_offset(layout_.bands, placement_, head.position.y));
     }
@@ -73,7 +76,91 @@ void VivariumView::follow_frame_rate(double elapsed_s) {
          " process_s=" + ::godot::String::num(perf->get_monitor(::godot::Performance::TIME_PROCESS), 4) +
          " physics_s=" + ::godot::String::num(perf->get_monitor(::godot::Performance::TIME_PHYSICS_PROCESS), 4) +
          " render_cpu_ms=" + ::godot::String::num(render->viewport_get_measured_render_time_cpu(viewport), 2) +
-         " render_gpu_ms=" + ::godot::String::num(render->viewport_get_measured_render_time_gpu(viewport), 2));
+         " render_gpu_ms=" + ::godot::String::num(render->viewport_get_measured_render_time_gpu(viewport), 2) +
+         // UiFrameRate::frame shows the label for a known rate and a positive scale, and an edge reads a known rate:
+         // the scale given above is the label's visibility in this frame (T01, row 1c present without debug_on).
+         " shown=" + (scale > 0.0f ? "1" : "0"));
+}
+
+void VivariumView::follow_long_frame(uint64_t interval_usec, uint64_t cpu_usec, uint64_t process_usec,
+                                     uint64_t draw_usec, uint64_t draw_cpu_usec) {
+    // THE EDGE SAYS THAT A SECOND FELL UNDER THE FLOOR, NOT WHICH SHARE OF ITS LONGEST FRAME FILLED IT (Phase 12 PERF,
+    // run 1130e: fps 24 with process_s 0.0632, the profile of the main thread as full as in a second at 83 fps). One
+    // frame of the floor is the budget; the longest interval over it in each second keeps the shares the ground watch
+    // takes of every frame, and the second ends with one line when any interval went over.
+    const uint64_t host_usec = ground_watch_.last_host_usec;
+    const uint64_t follow_usec = ground_watch_.last_follow_usec;
+    const uint64_t scene_usec = ground_watch_.last_scene_usec;
+    const uint64_t hud_usec = ground_watch_.last_hud_usec;
+    ground_watch_.last_host_usec = 0;
+    ground_watch_.last_follow_usec = 0;
+    ground_watch_.last_scene_usec = 0;
+    ground_watch_.last_hud_usec = 0;
+    const int32_t floor = hud_state_.frame_rate_.rate().floor_rate();
+    if (floor <= 0) {
+        return;
+    }
+    const uint64_t budget_usec = static_cast<uint64_t>(GODOT_USEC_PER_SECOND / static_cast<double>(floor));
+    VivariumLongFrameWatch& watch = long_frame_;
+    watch.window_usec += interval_usec;
+    ++watch.frames;
+    if (interval_usec > budget_usec) {
+        ++watch.over;
+        if (interval_usec > watch.interval_usec) {
+            ::godot::RenderingServer* render = ::godot::RenderingServer::get_singleton();
+            const ::godot::RID viewport = node_->get_viewport()->get_viewport_rid();
+            watch.interval_usec = interval_usec;
+            watch.cpu_usec = cpu_usec;
+            watch.process_usec = process_usec;
+            watch.host_usec = host_usec;
+            watch.follow_usec = follow_usec;
+            watch.scene_usec = scene_usec;
+            watch.hud_usec = hud_usec;
+            watch.draw_usec = draw_usec;
+            watch.draw_cpu_usec = draw_cpu_usec;
+            watch.tick_usec = resources_.last_tick_usec();
+            watch.render_cpu_usec = static_cast<uint64_t>(
+                render->viewport_get_measured_render_time_cpu(viewport) * GODOT_USEC_PER_SECOND / GODOT_MS_PER_SECOND);
+            watch.render_gpu_usec = static_cast<uint64_t>(
+                render->viewport_get_measured_render_time_gpu(viewport) * GODOT_USEC_PER_SECOND / GODOT_MS_PER_SECOND);
+            // run 1130t: hud_draw_cpu_usec grew from 19530 to 108560 in the player camera; the steps of the draw name
+            // the one that grew (HudDrawShare of the last VivariumHud::draw, the frame this interval closed)
+            // what the host sink's writes cost since the _process before: the time at the stdout lock and the lines
+            watch.sink_usec = watch.last_sink_usec;
+            watch.sink_lines = watch.last_sink_lines;
+            watch.draw_steps.clear();
+            for (const HudDrawShare& share : hud_state_.hud_.shares()) {
+                watch.draw_steps += " draw_" + share.step + "_cpu_usec=" + std::to_string(share.cpu_usec);
+            }
+        }
+    }
+    if (static_cast<double>(watch.window_usec) < GODOT_USEC_PER_SECOND) {
+        return;
+    }
+    if (watch.over > 0u) {
+        // the rest is the interval after the previous _process: Godot's canvas drawing, physics, render and input
+        const uint64_t rest_usec = watch.process_usec <= watch.interval_usec ? watch.interval_usec - watch.process_usec : 0u;
+        note("long_frame over=" + ::godot::String::num_uint64(watch.over) +
+             " frames=" + ::godot::String::num_uint64(watch.frames) +
+             " budget_usec=" + ::godot::String::num_uint64(budget_usec) +
+             " interval_usec=" + ::godot::String::num_uint64(watch.interval_usec) +
+             " cpu_usec=" + ::godot::String::num_uint64(watch.cpu_usec) +
+             " view_process_usec=" + ::godot::String::num_uint64(watch.process_usec) +
+             " host_usec=" + ::godot::String::num_uint64(watch.host_usec) +
+             " follow_usec=" + ::godot::String::num_uint64(watch.follow_usec) +
+             " scene_usec=" + ::godot::String::num_uint64(watch.scene_usec) +
+             " hud_usec=" + ::godot::String::num_uint64(watch.hud_usec) +
+             " rest_usec=" + ::godot::String::num_uint64(rest_usec) +
+             " hud_draw_usec=" + ::godot::String::num_uint64(watch.draw_usec) +
+             " hud_draw_cpu_usec=" + ::godot::String::num_uint64(watch.draw_cpu_usec) +
+             " tick_usec=" + ::godot::String::num_uint64(watch.tick_usec) +
+             " render_cpu_usec=" + ::godot::String::num_uint64(watch.render_cpu_usec) +
+             " render_gpu_usec=" + ::godot::String::num_uint64(watch.render_gpu_usec) +
+             " sink_usec=" + ::godot::String::num_uint64(watch.sink_usec) +
+             " sink_lines=" + ::godot::String::num_uint64(watch.sink_lines) +
+             ::godot::String::utf8(watch.draw_steps.c_str()));
+    }
+    watch = VivariumLongFrameWatch();
 }
 
 }  // namespace ase::adp::godot

@@ -143,8 +143,8 @@ double VivariumView::initialisation_progress() const {
     const double last = jump.running ? jump_share(jump, resources_.get_clock(), resources_.stage_seconds(),
                                                   debug_.settle_s)
                                      : ase::math::min(frames, 1.0);
-    // the ground step: the view holds the ground the engine laid under the figure (godot_start_hold.hpp)
-    const double ground = resources_.get_terrain().empty() || resources_.get_ground_cells().empty() ? 0.0 : 1.0;
+    // the ground step: the skin store holds the ground the engine laid, the same reading as ground_laid below
+    const double ground = resources_.get_ground_raster().holds_tiles(0u) ? 1.0 : 0.0;
     // the physics step: every figure stands on ground ase-physics answered (figures_standing)
     const double physics = resources_.figures_standing() ? 1.0 : 0.0;
     const double sum = (patches_announced_ ? 1.0 : 0.0) + ase::math::min(brooks, 1.0) + ground + parts +
@@ -197,7 +197,9 @@ void VivariumView::follow_initialisation() {
     StartHoldReading reading;
     reading.patches_announced = patches_announced_;
     reading.brooks_carried = brooks_carried;
-    reading.ground_laid = !resources_.get_terrain().empty() && !resources_.get_ground_cells().empty();
+    // the ground the view draws is the skin (T.7b): laid once the finest level of its store holds a tile. The sample
+    // and cell ports refuse every set above HostPortRecordsMax, so a hold on them never lifted over a large world
+    reading.ground_laid = resources_.get_ground_raster().holds_tiles(0u);
     reading.scene_built = scene_built;
     reading.sky_and_clock = sky_and_clock;
     reading.figure_loading = figure_loading;

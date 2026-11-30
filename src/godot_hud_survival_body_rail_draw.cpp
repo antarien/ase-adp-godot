@@ -18,8 +18,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-28
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -80,6 +80,8 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     }
     canvas.draw_set_transform_matrix(frame);
     drawn_.clear();
+    chain_lines_.clear();
+    chain_beads_.clear();
     // THE LINE IS A PEARL CHAIN (EXT_2 rows 11, 11b, 11i, plan rule at 10 and T03): it begins under the word CORPO at
     // top, runs through no symbol and stops hud_survival_rail_pearl_gap radii (half a diameter) before each and
     // goes on as far after it; the symbols are the shown rows' glyphs and, as the lowest pearl, the pulse right
@@ -97,8 +99,11 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
             const double half = line_.width() * GODOT_HALF;
             drawn_.push_back(::godot::Rect2(static_cast<float>(x_ - half), static_cast<float>(cursor),
                                             static_cast<float>(half + half), static_cast<float>(end - cursor)));
+            chain_lines_.push_back(drawn_.back());
         }
         cursor = centre + radius + gap;
+        chain_beads_.push_back(::godot::Rect2(static_cast<float>(x_ - radius), static_cast<float>(centre - radius),
+                                              static_cast<float>(radius + radius), static_cast<float>(radius + radius)));
     };
     for (size_t index = 0; index < shown_; ++index) {
         pearl(row_y_ + row_step_ * static_cast<double>(index), glyph_size_);  // a glyph spans one size about its centre
@@ -253,6 +258,11 @@ void SurvivalBodyRail::places(std::vector<::godot::Rect2>& out) const {
             out.push_back(part);
         }
     }
+}
+
+void SurvivalBodyRail::chain(std::vector<::godot::Rect2>& lines, std::vector<::godot::Rect2>& beads) const {
+    lines.insert(lines.end(), chain_lines_.begin(), chain_lines_.end());
+    beads.insert(beads.end(), chain_beads_.begin(), chain_beads_.end());
 }
 
 }  // namespace ase::adp::godot

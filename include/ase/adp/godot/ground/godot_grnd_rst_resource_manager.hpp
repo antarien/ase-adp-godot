@@ -27,8 +27,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-11-30
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -91,16 +91,19 @@ public:
     bool lay_level(uint32_t level, uint32_t reach);
 
     /**
-     * Move every window to the chunk of the figure. A layer whose chunk now lies outside its window is emptied
-     * and listed as changed; nothing else is written. Returns the layers emptied over all levels.
+     * Move every window to the chunk of the figure. The centre decides only what is drawn: a held layer whose chunk
+     * enters or leaves its window is listed as changed, so the drawing writes it as its tile or as open ground; no
+     * tile is dropped, since ase-render-data sends a tile once and drops it itself (a head with side 0). Returns the
+     * layers listed over all levels.
      */
     uint32_t set_centre(int32_t chunk_x, int32_t chunk_z);
 
     /**
      * Lay down one tile of the port: heights, normals and holes of side x side nodes, as the port read gives
-     * them. A head with side 0 removes the tile. Returns the layer written or emptied, GODOT_GRND_RST_LAYER_NONE
-     * when the level has no window, the window does not hold the chunk, no centre was set yet, the side is below
-     * GODOT_GRND_RST_CELL_NODES_MIN or above HostRasterSideMax, or a block is missing.
+     * them, on the layer its chunk wraps to, whatever the centre: a tile that comes before the figure's chunk is
+     * known, or for a ring the figure is walking into, waits there until the centre draws it. A head with side 0
+     * removes the tile. Returns the layer written or emptied, GODOT_GRND_RST_LAYER_NONE when the level has no window,
+     * the side is below GODOT_GRND_RST_CELL_NODES_MIN or above HostRasterSideMax, or a block is missing.
      */
     uint32_t store_tile(const ase::kernel::KernelHostRasterTile& head, const float* heights, const uint8_t* normals,
                         const uint8_t* holes);
@@ -108,8 +111,10 @@ public:
     /**
      * Lay down every tile of a batch of the host's thread in its order (store_tile per head; the nodes of the heads
      * with a side follow each other in the blocks). A batch with reset set first removes every tile the store holds,
-     * the windows stay laid. Returns the tiles the store took, written or removed; a batch
-     * whose blocks end before its heads do stops at the first head without its nodes.
+     * the windows stay laid. A batch that carries the reach of a level lays that window first when its reach moved
+     * (the window of every level comes from the ground skin port of ase-pl-ptg, never from a configuration), and a
+     * chunk edge replaces the one held. Returns the tiles the store took, written or removed; a batch whose blocks
+     * end before its heads do stops at the first head without its nodes.
      */
     uint32_t store_batch(const GodotGrndRstBatch& batch);
 
@@ -127,6 +132,12 @@ public:
 
     /** Whether the layer of the chunk holds that chunk's tile. */
     bool has_tile(uint32_t level, int32_t chunk_x, int32_t chunk_z) const;
+
+    /**
+     * Whether any layer of `level` holds a tile, drawn or not: the skin has ground to lay once the first tile of the
+     * finest level landed, whatever the centre. False for a level at or above HostRasterLevelsMax.
+     */
+    bool holds_tiles(uint32_t level) const;
 
     /** The heights of one layer, side x side nodes row by row; nullptr without a tile. */
     const float* get_heights(uint32_t level, uint32_t layer) const;
@@ -150,10 +161,35 @@ public:
      */
     bool get_height(double x, double z, double chunk_m, double& out) const;
 
-    /** Every window empty, no centre. */
+    /**
+     * The width in metres of the band in which every ring of the skin blends into the next coarser level, as the
+     * ground skin port of ase-pl-ptg last carried it (T.7b point 3); 0 before the first band came.
+     */
+    float get_morph_band() const;
+
+    /**
+     * The edge of one chunk in metres (knots times knot spacing of ase-gis), as the ground skin port last carried
+     * it; 0 before the first came. The drawing lays the world place of every node with it.
+     */
+    float get_chunk_m() const;
+
+    /**
+     * The count of changes to what the store holds and draws: it moves with every layer listed as changed (a tile
+     * written or removed, a chunk entering or leaving its window) and with clear_all, never back. A reader that lays
+     * something on the heights of get_height lays it anew only when this moved (UiGround, T.7b point 5).
+     */
+    uint64_t get_revision() const;
+
+    /** Every window empty, no centre, no band, no chunk edge. */
     void clear_all();
 
 private:
+    /** The layer a chunk wraps to in the window of `level`, whatever the centre; GODOT_GRND_RST_LAYER_NONE without a window. */
+    uint32_t layer_of(uint32_t level, int32_t chunk_x, int32_t chunk_z) const;
+
+    /** Whether a held layer shows its chunk: the chunk lies inside the window around the centre. */
+    bool drawn(uint32_t level, uint32_t layer) const;
+
     /** The place of one coordinate in a window of `window` chunks per side, by wrapping. */
     static uint32_t wrap(int32_t coordinate, uint32_t window);
 
@@ -180,6 +216,9 @@ private:
     int32_t centre_x_ = 0;                           // chunk x of the figure
     int32_t centre_z_ = 0;                           // chunk z of the figure
     bool centred_ = false;                           // whether a centre was set since the last clear
+    float morph_m_ = 0.0f;                           // the blend band of the skin, metres, 0 = none came yet
+    float chunk_m_ = 0.0f;                           // the edge of one chunk, metres, 0 = none came yet
+    uint64_t revision_ = 0u;                         // changes listed since the store was made (get_revision)
 };
 
 }  // namespace ase::adp::godot

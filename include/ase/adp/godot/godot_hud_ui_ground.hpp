@@ -4,22 +4,23 @@
  * ASE GODOT ADAPTER - HUD UI GROUND
  *
  * @file        godot_hud_ui_ground.hpp
- * @brief       The ground as the terrain port laid it, read at a world place: its height and its point on the HUD
+ * @brief       The ground as the raster store holds the skin, read at a world place: its height and its point on the HUD
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.3, building block Basis, for TerrainKit and GroundReticle
  *              (06.4). The overlay of the ground mode lies ON the drawn ground: the lines of the mesh, the arrows
  *              on the water of a brook, the ring of the brush and of the root zone. Each of them needs the height
  *              the ground stands at under a world place and the point of the logical surface that place is seen
  *              at.
  *
- *              THE SAMPLES OF THE PORT, ON THE SQUARE THE VIEW LAID. ase-terrain samples the square of the
- *              start configuration (VivariumGroundSpec: centre, half edge, step) and the terrain port carries
- *              one sample per lattice point of it. follow indexes the samples by their lattice point, column
- *              (x - (centre x - half edge)) / step and row likewise north, rounded, once per new terrain read
- *              (terrain_generation). A lattice point the port carried no sample for stays
- *              GODOT_HUD_GROUND_NO_SAMPLE. height interpolates on the triangle of the drawn mesh the place
- *              lies on: build_ground draws each cell as (sw, se, ne) and (sw, ne, nw), so a place east of the
- *              diagonal from sw to ne stands on the plane of the first and one north of it on the plane of the
- *              second - the height the drawn mesh shows there. A height linear in both directions over the four
+ *              THE SKIN OF THE RASTER STORE, ON THE SQUARE THE VIEW LAID (T.7b point 5). The skin travels as one
+ *              height raster per chunk (ptg.terrain.raster.v1), and the adapter keeps its CPU copy in
+ *              GodotGrndRstResourceManager, the same bytes the clip shader lifts the grid with. follow reads
+ *              that copy at every lattice point of the square of the start configuration (VivariumGroundSpec:
+ *              centre, half edge, step), column (x - (centre x - half edge)) / step and row likewise north, once
+ *              per new revision of the store (get_revision). A lattice point the store holds no tile for, or
+ *              whose cell is open, holds no height. height interpolates on the triangle the grid is drawn
+ *              with: every cell splits at the diagonal from sw to ne into (sw, se, ne) and (sw, ne, nw), so a
+ *              place east of that diagonal stands on the plane of the first and one north of it on the plane
+ *              of the second - the height the drawn skin shows there. A height linear in both directions over the four
  *              corners leaves that surface by up to a quarter of the cell's twist, centimetres on a carved bank.
  *              It was not what hid the water of the brook: on the triangles the same 1716 of 1716 water points
  *              stay hidden (B0285, run 20261113-d2309-tri), because the water stands 0.43 m under the lip of a
@@ -34,7 +35,7 @@
  *              the lip hides the near water, and a mark laid on that hidden water lands on the brown bank under
  *              the strip the eye sees. Where the lip hides all of it, the strip the eye sees is the carved bed
  *              itself, and the mark follows that (build_bed_line). The walk passes over a tile of the square whose
- *              highest sample stays under the line without asking a height in it (GroundTops, laid by follow with
+ *              highest height stays under the line without asking a height in it (GroundTops, laid by follow with
  *              the index), and names the place the walk of every step names (P0733).
  *
  *              A PLACE BY ITS SHARE. across names the world place a share of the square's edge east and a
@@ -53,8 +54,8 @@
  * @usecase     usecase:100389 - level the ground
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-11-24
- * @version     00.00.22.00022 [init]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -62,9 +63,9 @@
  */
 
 #include <ase/adp/godot/godot_host_start_config.hpp>
-#include <ase/adp/godot/godot_host_terrain_view.hpp>
 #include <ase/adp/godot/godot_hud_ui_anchor.hpp>
 #include <ase/adp/godot/ground/godot_ground_tops.hpp>
+#include <ase/adp/godot/ground/godot_grnd_rst_resource_manager.hpp>
 
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/vector2.hpp>
@@ -78,17 +79,16 @@ namespace ase::adp::godot {
 /** The ground of the scene, indexed on the lattice of its square. */
 class UiGround {
 public:
-    /** Indexes `samples` on the lattice of `square` when `generation` is not the one indexed last. */
-    void follow(const std::vector<VivariumTerrainView>& samples, const VivariumGroundSpec& square,
-                uint64_t generation);
+    /** Reads the heights of `skin` on the lattice of `square` when its revision is not the one read last. */
+    void follow(const GodotGrndRstResourceManager& skin, const VivariumGroundSpec& square);
 
-    /** Samples per side of the square; 0 before the first follow or for a square without step. */
+    /** Lattice points per side of the square; 0 before the first follow or for a square without step. */
     [[nodiscard]] int64_t side() const;
 
-    /** The sample at lattice point `column`, `row`; nullptr off the lattice or where the port carried none. */
-    [[nodiscard]] const VivariumTerrainView* at(int64_t column, int64_t row) const;
+    /** The height at lattice point `column`, `row`; false off the lattice or where the store holds none. */
+    bool at(int64_t column, int64_t row, double& out) const;
 
-    /** The ground height under `x`, `z`, metres; false off the square or with a corner sample missing. */
+    /** The ground height under `x`, `z`, metres; false off the square or with a corner height missing. */
     bool height(double x, double z, double& out) const;
 
     /**
@@ -116,14 +116,14 @@ private:
     /** The ground height at `fx`, `fz` in lattice steps from the south-west corner; false as height answers. */
     bool lattice_height(double fx, double fz, double& out) const;
 
-    const std::vector<VivariumTerrainView>* samples_ = nullptr;  // the samples indexed last
-    std::vector<int64_t> index_;  // per lattice point (row * side + column) the sample, GODOT_HUD_GROUND_NO_SAMPLE
-    GroundTops tops_;             // the highest sample of every tile, laid with the index
-    double origin_x_ = 0.0;       // the west edge of the square, world metres east
-    double origin_z_ = 0.0;       // the south edge of the square, world metres north
-    double step_ = 0.0;           // the distance of two samples, metres
-    int64_t side_ = 0;            // samples per side
-    uint64_t generation_ = 0;     // the terrain read indexed last
+    std::vector<double> heights_;  // per lattice point (row * side + column) the height read, metres
+    std::vector<uint8_t> held_;    // per lattice point 1 where the store gave a height, 0 where it held none
+    uint64_t revision_ = 0;        // the revision of the store read last
+    GroundTops tops_;              // the highest height of every tile, laid with the heights
+    double origin_x_ = 0.0;        // the west edge of the square, world metres east
+    double origin_z_ = 0.0;        // the south edge of the square, world metres north
+    double step_ = 0.0;            // the distance of two lattice points, metres
+    int64_t side_ = 0;             // lattice points per side
     bool followed_ = false;       // follow ran once
 };
 

@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.27.00027 [init]
+ * @modified    2026-11-30
+ * @version     00.00.28.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -32,6 +32,8 @@
 #include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/adp/godot/patch/types.hpp>
 #include <ase/adp/godot/port/types.hpp>
+
+#include <ase/math/math.hpp>
 
 #include <godot_cpp/variant/string.hpp>
 
@@ -107,7 +109,8 @@ bool ArcSign::bind(const UiTheme& theme, std::string& failed) {
              {"hud_arc_sign_day_label_size", &day_label_},
              {"hud_arc_sign_label_size", &label_},
              {"hud_arc_sign_label_alpha", &label_alpha_},
-             {"hud_arc_label_central", &central_}}) {
+             {"hud_arc_label_central", &central_},
+             {"hud_arc_word_clear", &word_clear_}}) {
         if (!theme.measure(slot.first, *slot.second)) {
             failed = slot.first;
             return false;
@@ -330,6 +333,9 @@ void ArcSign::draw_word(UiPen& canvas, const ::godot::Transform2D& frame, const 
     if (sign.turn) {
         turned = degrees + turn_deg_;
     }
+    // THE WORD CLEARS THE MARKS OF ITS RING (EXT_2 T02, "Statisches überlagert nie"): where its laid place would touch
+    // another sign's mark, it slides along the ring by the least angle; everywhere else it stands where it was laid.
+    turned = cleared(place, sign, turned, radius, sign.word.width(canvas, frame, size) * GODOT_HALF, size * central_);
     const ::godot::Vector2 middle = UiRing::point(place.centre, radius, arc_ring_angle(turned));
     UiTextPlace text;
     text.at = below(middle, size);
@@ -342,6 +348,52 @@ void ArcSign::draw_word(UiPen& canvas, const ::godot::Transform2D& frame, const 
     text.elapsed = place.elapsed;
     text.still = place.still;
     sign.word.draw(canvas, frame, text);
+}
+
+double ArcSign::reach_of(const ArcLaidSign& sign, uint32_t ring) const {
+    const bool day = ring == GODOT_ARC_SLOT_DAY;
+    if (sign.dot) {
+        return dot_r_;
+    }
+    if (sign.turn) {
+        return turn_r_;
+    }
+    if (sign.start) {
+        return start_line_ * GODOT_HALF;  // a tick across the ring: its ink reaches half its line along the ring
+    }
+    if (sign.node) {
+        return (day ? node_day_r_ : node_r_) + node_line_ * GODOT_HALF;
+    }
+    return (day ? sign_day_size_ : sign_size_) * disc_share_ + disc_line_ * GODOT_HALF;
+}
+
+double ArcSign::cleared(const ArcSignPlace& place, const ArcLaidSign& sign, double turned, double radius,
+                        double half_wide, double half_high) const {
+    if (place.reaches == nullptr || !(radius > 0.0) || !(place.radius > 0.0)) {
+        return turned;
+    }
+    const double word_deg = (half_wide + word_clear_) / radius * static_cast<double>(ase::math::RAD_TO_DEG);
+    const double off_ring = ase::math::abs(radius - place.radius);
+    // One pass per mark at most: a slide off one mark may land on the next, never back on one it left.
+    for (size_t pass = 0; pass < place.reaches->size(); ++pass) {
+        bool slid = false;
+        for (const ArcSignReach& mark : *place.reaches) {
+            if (mark.sign == &sign || off_ring >= mark.reach + half_high + word_clear_) {
+                continue;  // its own mark, or a mark the word passes above or below
+            }
+            const double apart = word_deg + mark.reach / place.radius * static_cast<double>(ase::math::RAD_TO_DEG);
+            const double from = turned - mark.degrees;
+            if (ase::math::abs(from) >= apart) {
+                continue;
+            }
+            turned = mark.degrees + (from >= 0.0 ? apart : -apart);
+            slid = true;
+        }
+        if (!slid) {
+            break;
+        }
+    }
+    return turned;
 }
 
 void ArcSign::draw(UiPen& canvas, const ::godot::Transform2D& frame, const ArcSignPlace& place, ArcLaidSign& sign,

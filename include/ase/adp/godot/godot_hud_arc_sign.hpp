@@ -42,8 +42,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.27.00027 [init]
+ * @modified    2026-11-30
+ * @version     00.00.28.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -68,6 +68,8 @@
 namespace ase::adp::godot {
 
 /** Where a ring stands this frame, as ArcSign::draw needs it. */
+struct ArcSignReach;
+
 struct ArcSignPlace {
     ::godot::Vector2 centre;            // the common centre of the rings, hud_arc_cx and hud_arc_cy
     double radius = 0.0;                // the ring's radius, hud_arc_<ring>_r
@@ -77,6 +79,7 @@ struct ArcSignPlace {
     const UiArcFade* fade = nullptr;    // the fade of the arc's ends
     double elapsed = 0.0;               // seconds of the view's clock
     bool still = false;                 // every motion held
+    const std::vector<ArcSignReach>* reaches = nullptr;  // the marks of the ring this frame, ArcRing::draw sets them
 };
 
 /** One sign laid: resolved once per set, moved every frame. */
@@ -95,6 +98,13 @@ struct ArcLaidSign {
     UiTextBlock word;                   // its word, class t
     UiIcon glyph;                       // its symbol, bound for a glyph mark
     bool announced = false;             // its flank line was written
+};
+
+/** Where one mark of a ring stands this frame and how far its ink reaches from the ring, for the words to clear it. */
+struct ArcSignReach {
+    const ArcLaidSign* sign = nullptr;  // the sign whose mark it is; its own word never clears it
+    double degrees = 0.0;               // the mark's angle from the needle (arc_disc_angle)
+    double reach = 0.0;                 // the mark's radius in the mockup's units, its rim included
 };
 
 /** The signs of the arc. */
@@ -116,6 +126,9 @@ public:
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, const ArcSignPlace& place, ArcLaidSign& sign,
               std::vector<std::string>& flank) const;
 
+    /** How far the mark of `sign` on `ring` reaches from the ring, its rim included, in the mockup's units. */
+    double reach_of(const ArcLaidSign& sign, uint32_t ring) const;
+
 private:
     /** One kind of the register as SHA describes it. */
     struct Look {
@@ -134,6 +147,8 @@ private:
                    const ArcLaidSign& sign, const ::godot::Vector2& at, double opacity) const;
     void draw_word(UiPen& canvas, const ::godot::Transform2D& frame, const ArcSignPlace& place, ArcLaidSign& sign,
                    double degrees, double opacity) const;
+    double cleared(const ArcSignPlace& place, const ArcLaidSign& sign, double turned, double radius, double half_wide,
+                   double half_high) const;
 
     const UiTheme* theme_ = nullptr;
     std::vector<Look> looks_;       // every kind of the register, the lunar eclipse beside the solar one
@@ -173,6 +188,7 @@ private:
     double label_ = 0.0;            // hud_arc_sign_label_size
     double label_alpha_ = 0.0;      // hud_arc_sign_label_alpha
     double central_ = 0.0;          // hud_arc_label_central: how far under its middle a word's baseline lies, a share of its size
+    double word_clear_ = 0.0;       // hud_arc_word_clear: the gap a word keeps from the other marks of its ring (T02)
     ::godot::Color ink_, soft_, chip_;       // OVERLAY_INK, OVERLAY_INK_SOFT, OVERLAY_CHIP_OFF
     std::vector<::godot::Color> seasons_;    // SEASON_* in the order of the codes the calendar numbers them with
 };

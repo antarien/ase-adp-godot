@@ -38,6 +38,7 @@
 #include <ase/adp/godot/godot_order_budget.hpp>
 #include <ase/adp/godot/godot_plant_scene.hpp>
 #include <ase/adp/godot/godot_vivarium_water_marks.hpp>
+#include <ase/adp/godot/ground/godot_grnd_clip_view.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/scene/types.hpp>
 
@@ -71,6 +72,7 @@ struct VivariumSceneState {
     uint64_t                 scene_bark_ = 0;      // bark generation the tubes were last laid from: only a body that ticked moves it
     uint64_t                 scene_terrain_ = 0;   // terrain generation the ground was last built from
     PlantGroundSurface       ground_surface_;      // the ground as last handed to Godot, the input of its patch (P0690)
+    GodotGrndClipState       ground_clip_;         // the raster skin of the ground per drawing level (usecase:101339, T.7b)
     VivariumWaterMarks       water_marks_;         // the brook, pit and current generations the water was last laid from
     int64_t                  scene_hour_ = -1;     // whole game hour of the day of the last `scene hour` line, -1 before the clock
     uint64_t                 scene_stars_ = 0;     // star generation of the sky port at the last `scene sky` line, 0 before the first star set
@@ -87,6 +89,9 @@ struct VivariumSceneState {
     bool                     flattening_ = false;  // the flatten mode is on: a tap in the scene levels a disc, it selects no place
     float                    flatten_m_ = 0.0f;    // radius of the disc one tap levels, metres (view.flatten_m)
     std::vector<PlantGroundDisc> player_flats_;    // the discs the player levelled in this host; their height is the ground's at the centre
+    std::vector<PlantGroundDisc> ground_discs_;    // the discs of the ground state fill_ground laid last: every patch and every player flat
+    std::vector<PlantGroundBed>  ground_beds_;     // the brook beds of the ground state fill_ground laid last, configured and laid
+    GodotGrndRstMarks        ground_marks_;        // the marks of the skin this frame, judged on the window store (mark_raster, T.7b point 5)
 };
 
 }  // namespace ase::adp::godot

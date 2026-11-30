@@ -31,7 +31,7 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
- * @modified    2026-11-25
+ * @modified    2026-11-29
  * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -40,6 +40,7 @@
  */
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
+#include <ase/adp/godot/godot_hud_compose_place.hpp>
 #include <ase/adp/godot/godot_hud_debug_rsm.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/godot_patch_focus.hpp>
@@ -113,7 +114,7 @@ void VivariumView::place_hud() {
                                       ::godot::Vector2(placement_.offset_x, placement_.middle_y));
     ::godot::Viewport* viewport = node_->get_viewport();
     hud_state_.hud_anchor_.follow(viewport != nullptr ? viewport->get_camera_3d() : nullptr, hud_state_.hud_frame_);
-    hud_state_.hud_ground_.follow(resources_.get_terrain(), start_.ground, resources_.terrain_generation());
+    hud_state_.hud_ground_.follow(resources_.get_ground_raster(), start_.ground);
 }
 
 bool VivariumView::fill_hud(std::string& failed) {
@@ -301,12 +302,21 @@ bool VivariumView::fill_hud(std::string& failed) {
     // EXT_2 row 15: in the player camera the card keeps hud_figure_flag_keep (16 lg) off the resting stick's ring
     const VivariumFigureControls& held = figure_state_.figure_controls_;
     const float stick_reach = static_cast<float>(held.stick_radius);
-    hud_state_.hud_now_.fire.keep =
+    std::vector<::godot::Rect2>& fire_keeps = hud_state_.hud_now_.fire.keeps;
+    fire_keeps.clear();
+    fire_keeps.push_back(
         figure_state_.figure_view_shown_
             ? ::godot::Rect2(held.stick_rest.x - stick_reach, held.stick_rest.y - stick_reach, stick_reach * 2.0f,
                              stick_reach * 2.0f)
                   .grow(static_cast<float>(held.flag_keep))
-            : ::godot::Rect2();
+            : ::godot::Rect2());
+    // EXT_2 R6 (T02, B1111): context stands only on free ground; the card keeps off the chips of the action fan as it
+    // last laid them
+    std::vector<ActionFanPlace> fan_chips;
+    VivariumHudPlaces::fan_places(hud_state_.hud_, fan_chips);
+    for (const ActionFanPlace& chip : fan_chips) {
+        fire_keeps.push_back(chip.rect);
+    }
     // The figure's rest for the rest card: survival.rest.v1 lays is_resting and sleeping of the seat's figure; while
     // no record carries them the bridge writes the mockup's resting figure (N0530, N0555, bridge_rest).
     bridge_rest(hud_state_.hud_now_.rest);

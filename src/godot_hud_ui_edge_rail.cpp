@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -136,6 +136,12 @@ void UiEdgeRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, double e
     const double reach = top_ + (bottom_ - top_) * line_.drawn(elapsed, 0.0, still);
     double cursor = top_;
     drawn_.clear();
+    chain_lines_.clear();
+    chain_beads_.clear();
+    const auto bead = [&](double centre, double radius) {
+        chain_beads_.push_back(::godot::Rect2(static_cast<float>(x_ - radius), static_cast<float>(centre - radius),
+                                              static_cast<float>(radius + radius), static_cast<float>(radius + radius)));
+    };
     const auto piece_to = [&](double end) {
         const double shown = ase::math::min(ase::math::min(end, bottom_), reach);
         if (shown > cursor) {
@@ -146,16 +152,19 @@ void UiEdgeRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, double e
             const double half = line_.width() * GODOT_HALF;
             drawn_.push_back(::godot::Rect2(static_cast<float>(x_ - half), static_cast<float>(cursor),
                                             static_cast<float>(half + half), static_cast<float>(shown - cursor)));
+            chain_lines_.push_back(drawn_.back());
         }
     };
     for (const UiEdgeRailPearl& pearl : pearls) {
         const double gap = pearl.radius * pearl_gap_;
         piece_to(pearl.y - pearl.radius - gap);
         cursor = ase::math::max(cursor, pearl.y + pearl.radius + gap);
+        bead(pearl.y, pearl.radius);
     }
     // the system glyph is drawn at the font size system_size: it spans half of it about its centre
     const double system_radius = system_size_ * GODOT_HALF;
     piece_to(system_y_ - system_radius - system_radius * pearl_gap_);
+    bead(system_y_, system_radius);
 
     // T(x, label_y, word, {a: end, tr: rotate(turn x label_y), col: --hud2}), on a column of its own
     // (hud_rail_label_x): turned, the word's glyph height lies across x, so on the rail's x it stood over the
@@ -256,6 +265,11 @@ void UiEdgeRail::places(std::vector<::godot::Rect2>& out) const {
             out.push_back(part);
         }
     }
+}
+
+void UiEdgeRail::chain(std::vector<::godot::Rect2>& lines, std::vector<::godot::Rect2>& beads) const {
+    lines.insert(lines.end(), chain_lines_.begin(), chain_lines_.end());
+    beads.insert(beads.end(), chain_beads_.begin(), chain_beads_.end());
 }
 
 }  // namespace ase::adp::godot

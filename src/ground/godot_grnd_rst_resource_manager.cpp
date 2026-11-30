@@ -15,8 +15,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-11-30
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -101,20 +101,34 @@ bool GodotGrndRstResourceManager::lay_level(uint32_t level, uint32_t reach) {
 }
 
 uint32_t GodotGrndRstResourceManager::set_centre(int32_t chunk_x, int32_t chunk_z) {
+    if (centred_ && centre_x_ == chunk_x && centre_z_ == chunk_z) {
+        return 0u;
+    }
+    // A held layer whose chunk enters or leaves its window is listed, so the drawing writes it as its tile or as open
+    // ground; its tile stays (ase-render-data sends a tile once, the store never drops one by the centre).
+    const bool was_centred = centred_;
+    const int32_t was_x = centre_x_;
+    const int32_t was_z = centre_z_;
     centre_x_ = chunk_x;
     centre_z_ = chunk_z;
     centred_ = true;
-    uint32_t emptied = 0u;
+    uint32_t moved = 0u;
     for (uint32_t level = 0u; level < ase::kernel::HostRasterLevelsMax; ++level) {
+        const auto reach = static_cast<int32_t>(reach_[level]);
         const auto layers = static_cast<uint32_t>(held_[level].size());
         for (uint32_t layer = 0u; layer < layers; ++layer) {
-            if (held_[level][layer] != 0u && !inside(level, held_x_[level][layer], held_z_[level][layer])) {
-                remove_layer(level, layer);
-                ++emptied;
+            if (held_[level][layer] == 0u) {
+                continue;
+            }
+            const bool before = was_centred && ase::math::abs(held_x_[level][layer] - was_x) <= reach &&
+                                ase::math::abs(held_z_[level][layer] - was_z) <= reach;
+            if (before != drawn(level, layer)) {
+                list_layer(level, layer);
+                ++moved;
             }
         }
     }
-    return emptied;
+    return moved;
 }
 
 uint32_t GodotGrndRstResourceManager::store_tile(const ase::kernel::KernelHostRasterTile& head, const float* heights,
@@ -122,12 +136,14 @@ uint32_t GodotGrndRstResourceManager::store_tile(const ase::kernel::KernelHostRa
     const uint32_t level = head.level;
     const int32_t chunk_x = get_chunk_of_key(head.chunk_hi);
     const int32_t chunk_z = get_chunk_of_key(head.chunk_lo);
-    const uint32_t layer = get_layer(level, chunk_x, chunk_z);
+    // The layer the chunk wraps to, whatever the centre: a tile is sent once, so one that comes before the centre or
+    // for a ring the figure walks into waits on its layer until the centre draws it.
+    const uint32_t layer = layer_of(level, chunk_x, chunk_z);
     if (layer == GODOT_GRND_RST_LAYER_NONE) {
         return GODOT_GRND_RST_LAYER_NONE;
     }
     if (head.side == 0u) {
-        if (has_tile(level, chunk_x, chunk_z)) {
+        if (held_[level][layer] != 0u && held_x_[level][layer] == chunk_x && held_z_[level][layer] == chunk_z) {
             remove_layer(level, layer);
         }
         return layer;
@@ -169,6 +185,26 @@ uint32_t GodotGrndRstResourceManager::store_tile(const ase::kernel::KernelHostRa
 
 uint32_t GodotGrndRstResourceManager::store_batch(const GodotGrndRstBatch& batch) {
     uint32_t taken = 0u;
+    // The blend band of the skin (T.7b point 3): a restarted host files its band anew, a batch without one keeps it
+    if (batch.reset) {
+        morph_m_ = 0.0f;
+        chunk_m_ = 0.0f;
+    }
+    if (batch.morph_m > 0.0f) {
+        morph_m_ = batch.morph_m;
+    }
+    if (batch.chunk_m > 0.0f) {
+        chunk_m_ = batch.chunk_m;
+    }
+    // The window of every level from the reach ase-pl-ptg filed (T.7b point 1), laid before the tiles of the batch
+    // land on it; a reach that stays keeps the window and its tiles.
+    const auto filed = static_cast<uint32_t>(batch.reaches.size());
+    for (uint32_t level = 0u; level < filed && level < ase::kernel::HostRasterLevelsMax; ++level) {
+        const uint32_t reach = batch.reaches[level];
+        if (reach != GODOT_GRND_RST_REACH_NONE && (window_[level] == 0u || reach_[level] != reach)) {
+            (void)lay_level(level, reach);
+        }
+    }
     if (batch.reset) {
         // A restarted host: no tile of the old one stays drawn; the windows and their reach stay laid.
         for (uint32_t level = 0u; level < ase::kernel::HostRasterLevelsMax; ++level) {
@@ -209,6 +245,18 @@ int32_t GodotGrndRstResourceManager::get_chunk_of_key(uint32_t key) {
                                            : static_cast<int32_t>(bits);
 }
 
+float GodotGrndRstResourceManager::get_morph_band() const {
+    return morph_m_;
+}
+
+float GodotGrndRstResourceManager::get_chunk_m() const {
+    return chunk_m_;
+}
+
+uint64_t GodotGrndRstResourceManager::get_revision() const {
+    return revision_;
+}
+
 uint32_t GodotGrndRstResourceManager::get_window(uint32_t level) const {
     return level < ase::kernel::HostRasterLevelsMax ? window_[level] : 0u;
 }
@@ -230,15 +278,27 @@ bool GodotGrndRstResourceManager::has_tile(uint32_t level, int32_t chunk_x, int3
            held_z_[level][layer] == chunk_z;
 }
 
+bool GodotGrndRstResourceManager::holds_tiles(uint32_t level) const {
+    if (level >= ase::kernel::HostRasterLevelsMax) {
+        return false;
+    }
+    for (const uint8_t held : held_[level]) {
+        if (held != 0u) {
+            return true;
+        }
+    }
+    return false;
+}
+
 const float* GodotGrndRstResourceManager::get_heights(uint32_t level, uint32_t layer) const {
-    if (level >= ase::kernel::HostRasterLevelsMax || layer >= held_[level].size() || held_[level][layer] == 0u) {
+    if (level >= ase::kernel::HostRasterLevelsMax || layer >= held_[level].size() || !drawn(level, layer)) {
         return nullptr;
     }
     return heights_[level].data() + static_cast<size_t>(layer) * side_[level] * side_[level];
 }
 
 const uint8_t* GodotGrndRstResourceManager::get_normals(uint32_t level, uint32_t layer) const {
-    if (level >= ase::kernel::HostRasterLevelsMax || layer >= held_[level].size() || held_[level][layer] == 0u) {
+    if (level >= ase::kernel::HostRasterLevelsMax || layer >= held_[level].size() || !drawn(level, layer)) {
         return nullptr;
     }
     return normals_[level].data() +
@@ -246,7 +306,7 @@ const uint8_t* GodotGrndRstResourceManager::get_normals(uint32_t level, uint32_t
 }
 
 const uint8_t* GodotGrndRstResourceManager::get_holes(uint32_t level, uint32_t layer) const {
-    if (level >= ase::kernel::HostRasterLevelsMax || layer >= held_[level].size() || held_[level][layer] == 0u) {
+    if (level >= ase::kernel::HostRasterLevelsMax || layer >= held_[level].size() || !drawn(level, layer)) {
         return nullptr;
     }
     return holes_[level].data() + static_cast<size_t>(layer) * side_[level] * side_[level];
@@ -323,6 +383,20 @@ void GodotGrndRstResourceManager::clear_all() {
     centre_x_ = 0;
     centre_z_ = 0;
     centred_ = false;
+    morph_m_ = 0.0f;
+    chunk_m_ = 0.0f;
+    revision_ += 1u;  // an empty store is a change to every reader of its heights
+}
+
+uint32_t GodotGrndRstResourceManager::layer_of(uint32_t level, int32_t chunk_x, int32_t chunk_z) const {
+    if (level >= ase::kernel::HostRasterLevelsMax || window_[level] == 0u) {
+        return GODOT_GRND_RST_LAYER_NONE;
+    }
+    return wrap(chunk_x, window_[level]) + wrap(chunk_z, window_[level]) * window_[level];
+}
+
+bool GodotGrndRstResourceManager::drawn(uint32_t level, uint32_t layer) const {
+    return held_[level][layer] != 0u && inside(level, held_x_[level][layer], held_z_[level][layer]);
 }
 
 uint32_t GodotGrndRstResourceManager::wrap(int32_t coordinate, uint32_t window) {
@@ -352,6 +426,8 @@ void GodotGrndRstResourceManager::remove_layer(uint32_t level, uint32_t layer) {
 }
 
 void GodotGrndRstResourceManager::list_layer(uint32_t level, uint32_t layer) {
+    // every change to a held or drawn layer passes here, listed or already waiting: the readers of get_height see it
+    revision_ += 1u;
     if (listed_[level][layer] == 0u) {
         listed_[level][layer] = 1u;
         changed_[level].push_back(layer);

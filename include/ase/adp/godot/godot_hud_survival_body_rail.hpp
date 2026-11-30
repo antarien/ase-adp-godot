@@ -64,8 +64,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), N0530 (facets without a hub value), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -154,8 +154,14 @@ public:
      *  turned word CORPO and the pulse glyph under the last row, parts a world sign never covers. */
     void places(std::vector<::godot::Rect2>& out) const;
 
+    /** Appends the pearl chain as last drawn (mockup units, T03): every piece of the line to `lines`, the box of every
+     *  symbol it breaks for (the shown rows' glyphs and the pulse) to `beads`. */
+    void chain(std::vector<::godot::Rect2>& lines, std::vector<::godot::Rect2>& beads) const;
+
 private:
     std::vector<::godot::Rect2> drawn_;  // the line's pieces, the word and the pulse glyph as last drawn
+    std::vector<::godot::Rect2> chain_lines_;  // the line's pieces as last drawn
+    std::vector<::godot::Rect2> chain_beads_;  // the box of every symbol the line broke for, last drawn
     /** One quantity's row: its word, its glyph and what set() wrote for this frame. */
     struct Row {
         UiTextBlock name;                    // survival.body.<quantity>, in the row's tone

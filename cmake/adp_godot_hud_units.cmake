@@ -18,7 +18,7 @@ ASE ADAPTER BUILD GROUP
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-11-28
-@modified    2026-11-28
+@modified    2026-11-29
 @version     00.00.01.00001 [init]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
@@ -76,7 +76,8 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_survival_body_rail_draw.cpp # SurvivalBodyRail: draws CORPO and keeps the places of its line, word and pulse (usecase:101440, U01)
     src/godot_hud_survival_warmth_scale.cpp # SurvivalWarmthScale: the scale CONFORTO over the heat row with the comfort band and the felt temperature (usecase:101440, U03)
     src/godot_hud_survival_rail_states.cpp # SurvivalRailStates: the states of the body under the signs on the rail SINAIS, dot, pulse and glyph (usecase:101440, U02)
-    src/godot_hud_survival_fire_card.cpp # SurvivalFireCard: the card of the camp fire with its stages, the log of fuel and the row of air, smoke and ash (usecase:101440, U04)
+    src/godot_hud_survival_fire_card.cpp # SurvivalFireCard: binds the card of the camp fire and takes its frame (usecase:101440, U04)
+    src/godot_hud_survival_fire_card_draw.cpp # SurvivalFireCard: draws the card with its stages, the log of fuel and the row of air, smoke and ash (usecase:101440, U04, B1111)
     src/godot_hud_survival_fire_card_measure.cpp # SurvivalFireCard: the widest member and the depth of the card as one flag (usecase:101440, EXT_2 R2.4)
     src/godot_hud_survival_rest_card.cpp # SurvivalRestCard: the card of the resting figure with its pose and the arrows of fatigue and warmth (usecase:101440, U05)
     src/godot_hud_survival_air_mark.cpp # SurvivalAirMark: the mark AR TOXICO in the sky band while the owner rates the air worse than normal (usecase:101440, U06)

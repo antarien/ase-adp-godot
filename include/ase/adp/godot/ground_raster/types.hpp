@@ -48,6 +48,7 @@ namespace ase::adp::godot {
  */
 constexpr uint32_t GODOT_GRND_RST_LAYER_NONE = 0xFFFFFFFFu;  // layer a lookup answers when the window holds no such chunk
 constexpr uint32_t GODOT_GRND_RST_REACH_MAX = 8u;            // chunks a window reaches from its centre at most, the view rings of the wrapped tables of ase-render-data
+constexpr uint32_t GODOT_GRND_RST_REACH_NONE = 0xFFFFFFFFu;  // reach of a level no record of the ground skin port named in a batch
 constexpr uint32_t GODOT_GRND_RST_KEY_MASK = 0xFFFFu;        // the 16 bits of a chunk coordinate HUB_GRND_RST_CHUNK_HI and _LO carry
 constexpr uint32_t GODOT_GRND_RST_KEY_SIGN = 0x8000u;        // the sign bit of a 16-bit chunk coordinate
 constexpr int32_t GODOT_GRND_RST_KEY_SPAN = 0x10000;         // the values of 16 bits, taken off a coordinate whose sign bit is set
@@ -59,5 +60,11 @@ constexpr uint32_t GODOT_GRND_CLIP_NODE_NONE = 0xFFFFFFFFu;  // vertex number of
 constexpr uint32_t GODOT_GRND_CLIP_CUSTOM_FLOATS = 4u;       // floats of CUSTOM0 per vertex: node east, node north, level, 0
 constexpr uint32_t GODOT_GRND_CLIP_POSITION_FLOATS = 3u;     // floats of VERTEX per vertex: node east, 0, node north (the shader lays the world place)
 constexpr uint32_t GODOT_GRND_CLIP_CELL_INDICES = 6u;        // indices per cell: the triangles sw, se, ne and sw, ne, nw
+constexpr double GODOT_GRND_PICK_STEP_SHARE = 0.01;          // metres a picking ray steps per metre it has walked, beyond the finest knot spacing (T.7b point 5)
+constexpr uint32_t GODOT_GRND_PICK_REFINE = 24u;             // halvings of the step in which a picking ray crosses the ground
+constexpr uint32_t GODOT_GRND_MARK_DISCS_MAX = 16u;          // levelled discs the skin shader marks at most, the length of its array mark_disc (ground_clip.gdshader)
+constexpr uint32_t GODOT_GRND_MARK_BEDS_MAX = 16u;           // brook beds the skin shader marks at most, the length of its arrays mark_bed and mark_bed_half
+constexpr uint32_t GODOT_GRND_MARK_DISC_FLOATS = 3u;         // floats per marked disc: centre east, centre north, radius
+constexpr uint32_t GODOT_GRND_MARK_BED_FLOATS = 4u;          // floats per marked bed: one end east and north, the other end east and north
 
 }  // namespace ase::adp::godot

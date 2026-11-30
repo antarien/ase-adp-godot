@@ -26,8 +26,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    P0692, P0695
  * @created     2026-11-20
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.25.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -35,6 +35,7 @@
  */
 
 #include <godot_cpp/variant/rect2.hpp>
+#include <godot_cpp/variant/transform2d.hpp>
 
 #include <cstdint>
 #include <string>
@@ -50,12 +51,23 @@ struct HudDrawShare {
 
 /**
  * What one layer drew in the last frame of the debug view, in the canvas's units (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2
- * U.0, T02): the rectangle all its shapes cover and the rectangle of each text or icon (UiPen::tally_close).
+ * U.0, T02): the rectangle all its shapes cover, the rectangle of each text or icon, and each one's frame as drawn,
+ * turned with a turned line (UiPen::tally_close, B1114).
  */
 struct HudDrawnLayer {
     std::string                layer;
     ::godot::Rect2             whole;
     std::vector<::godot::Rect2> marks;
+    std::vector<::godot::Transform2D> frames;  // one per mark: the unit square onto the mark as drawn
+    std::vector<float> sizes;                  // one per mark: the font size of a text in the canvas's units, 0 else (T04)
+    std::vector<float> numerals;               // one per mark: the drawn height of a digit of the text, 0 for none (T04)
+    std::vector<::godot::PackedVector2Array> outlines;  // one per mark: the convex ink of a hexagonal chip, empty else (T02)
+};
+
+/** The names of the tallies a layer splits into, each a HudDrawnLayer of its own beside the layer's name. */
+struct HudDrawnPart {
+    // The body layer's parts at their thing in the world (fire, rest, air, spoil, water), apart from CORPO (T02, R6).
+    static constexpr const char* BODY_CONTEXT = "body_context";
 };
 
 /** The names of the steps of VivariumHud::draw that are no layer of HudShown::layers. */

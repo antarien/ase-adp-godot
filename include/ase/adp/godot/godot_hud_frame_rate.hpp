@@ -7,7 +7,7 @@
  * @brief       The frames per second of the running view over a short window, against the floor of the configuration
  * @description Operator order 2026-11-24: the player sees the frames per second in a corner of the screen while the
  *              game runs, and a rate under 30 is named as such. HudFrameRate counts frames over real time: it adds up
- *              the real distance between two frames until the window of hud_refresh_ms is full, and divides the frames
+ *              the real distance between two frames until the window of hud_band_rate_window_ms is full, and divides the frames
  *              of the window by the time they took. A frame longer than the window is a window of its own, so a stall
  *              shows in the number at once and is never averaged away by the frames before it.
  *
@@ -30,8 +30,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
- * @modified    2026-11-24
- * @version     00.00.01.00001 [init]
+ * @modified    2026-11-30
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

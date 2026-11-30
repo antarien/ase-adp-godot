@@ -12,9 +12,8 @@
  *              piece the gear port carries names a figure of the body port at the right hand.
  *              07.6 and 07.7: the rig port takes the measured skeleton of the figure (eye height and height,
  *              the face landing of ase-camera reads it), and the turn port turns a figure its player leads on
- *              the spot - the body port then carries the turned course (fig.turn). 07.14: the vessel a figure
- *              bears stands in the gear port under its bearer and a fill never lowers its litres - the rise of
- *              those litres is what fires the bend at the brook in the scene.
+ *              the spot - the body port then carries the turned course (fig.turn). The dig and the heap of the
+ *              led figure are booked as its work (usecase:100411).
  *
  *              THE GEAR PORT ANSWERS ONLY WITH ase-equipment IN THE SET: the plugin files the request, the
  *              equipment module puts the piece on. Until the project file names the module the port stays
@@ -23,7 +22,11 @@
  *              ONE GAME HOST PER RUN, in its own executable beside those of test_godot_host.cpp and
  *              test_godot_host_scene.cpp, with the figure ports added to the shared configuration. The
  *              cameras that look at the figure (cam.mode, cam.drag, cam.zoom, the rim) are pinned in
- *              test_godot_host_camera.cpp on a game host of their own.
+ *              test_godot_host_camera.cpp, the vessel the figure bears (07.14, usecase:100367, usecase:100399) in
+ *              test_godot_host_vessel.cpp and the cut of the figure (usecase:100411) in test_godot_host_prune.cpp,
+ *              each on a game host of its own: ctest bounds each executable at TEST_TIMEOUT_S of
+ *              clients/avt-client-android/build.sh, and the frames of every figure case on one host ran past it
+ *              (register B1074).
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -31,8 +34,8 @@
  * @usecase     usecase:101625 - carry a tool in hand
  * @actor       SS/PC
  * @created     2026-11-14
- * @modified    2026-11-27
- * @version     00.00.23.00023 [init]
+ * @modified    2026-11-29
+ * @version     00.00.24.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -45,7 +48,6 @@
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/kernel/kernel_embedded_host.hpp>
 
-#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -64,6 +66,7 @@ using test::kFigureHeight;
 using test::kFigureRadius;
 using test::kFigureSpawnX;
 using test::kFigureSpawnZ;
+using test::take_log_lines;
 using test::the_figure;
 
 namespace {
@@ -201,95 +204,6 @@ TEST_CASE("usecase:101332 wear equipment in slots: a don puts the pack of the se
     CHECK(worn);
 }
 
-TEST_CASE("usecase:100367 water a patch: a vessel of the gear port carries the litres of ase-equipment, every other piece none") {
-    AdapterEnvironment& env = figure_environment();
-    REQUIRE(env.booted == ase::kernel::HostStatusOk);
-    GodotHostResourceManager& resources = env.resources;
-    REQUIRE(the_figure(resources) != nullptr);
-    const uint32_t can = ase::kernel::KernelEmbeddedHost::name_id("regador");
-    CHECK(resources.hold_figure(resources.get_figures().front().object_id, can) == ase::kernel::HostStatusOk);
-    advance_frames(resources, kFigureBoundFrames);
-
-    for (const VivariumFigureGearView& piece : resources.get_figure_gear()) {
-        if (piece.vessel) {
-            CHECK(piece.kind == can);
-            CHECK(std::isfinite(piece.water_l));
-            CHECK(piece.water_l >= 0.0);
-        } else {
-            CHECK(piece.water_l == 0.0);
-        }
-    }
-}
-
-TEST_CASE("usecase:100399 carry brook water: the fill and drain ports file the requests of the figure, the level stays ase-equipment's") {
-    AdapterEnvironment& env = figure_environment();
-    REQUIRE(env.booted == ase::kernel::HostStatusOk);
-    GodotHostResourceManager& resources = env.resources;
-    REQUIRE(the_figure(resources) != nullptr);
-    const uint32_t figure = resources.get_figures().front().object_id;
-    const uint32_t can = ase::kernel::KernelEmbeddedHost::name_id("regador");
-    CHECK(resources.hold_figure(figure, can) == ase::kernel::HostStatusOk);
-    advance_frames(resources, kFigureBoundFrames);
-
-    // The fill names no litres; ase-pl-avatar files it, whether the cell under the figure holds water decides
-    // ase-equipment (GIS_HYD_CELL_DEPTH), so the vessel holds 0 up to its room and never a level the view set.
-    CHECK(resources.fill_figure(figure) == ase::kernel::HostStatusOk);
-    CHECK(frames_carry(resources, "fills its vessel, fill request filed"));
-    // The release names the patch the water falls on (N0517): the patch of place 0 the shared configuration lays,
-    // whose soil column ase-equipment wets - the same patch object the scene hands on from get_patch_at.
-    const VivariumPatchView* patch = resources.get_patch_at(0u);
-    REQUIRE(patch != nullptr);
-    CHECK(resources.drain_figure(figure, 1.0, patch->object_id) == ase::kernel::HostStatusOk);
-    CHECK(frames_carry(resources, "lets 1 litres go over patch " + std::to_string(patch->object_id) +
-                                      ", drain request filed"));
-    for (const VivariumFigureGearView& piece : resources.get_figure_gear()) {
-        if (piece.vessel) {
-            CHECK(std::isfinite(piece.water_l));
-            CHECK(piece.water_l >= 0.0);
-        }
-    }
-
-    // A figure the host does not know is the plugin's to refuse: the port still takes the request.
-    CHECK(resources.drain_figure(0u, 1.0, patch->object_id) == ase::kernel::HostStatusOk);
-}
-
-TEST_CASE("07.14 usecase:101611 the bend at the brook: the vessel the figure bears stands in the gear port and a fill never lowers its litres") {
-    AdapterEnvironment& env = figure_environment();
-    REQUIRE(env.booted == ase::kernel::HostStatusOk);
-    GodotHostResourceManager& resources = env.resources;
-    REQUIRE(the_figure(resources) != nullptr);
-    const uint32_t figure = resources.get_figures().front().object_id;
-    const uint32_t can = ase::kernel::KernelEmbeddedHost::name_id("regador");
-    CHECK(resources.hold_figure(figure, can) == ase::kernel::HostStatusOk);
-    advance_frames(resources, kFigureBoundFrames);
-
-    // The scene fires the bend when the litres of the vessel its figure bears rise between two frames
-    // (godot_figure_scene.cpp, carried_water): it finds that vessel by bearer, so every vessel names a figure of
-    // the body port, and the level it compares is ase-equipment's, read again after the fill.
-    double before = 0.0;
-    for (const VivariumFigureGearView& piece : resources.get_figure_gear()) {
-        if (piece.vessel && piece.bearer == figure) {
-            before = piece.water_l;
-        }
-    }
-    CHECK(resources.fill_figure(figure) == ase::kernel::HostStatusOk);
-    advance_frames(resources, kFigureBoundFrames);
-    for (const VivariumFigureGearView& piece : resources.get_figure_gear()) {
-        if (!piece.vessel) {
-            continue;
-        }
-        bool borne = false;
-        for (const VivariumFigureView& body : resources.get_figures()) {
-            borne = borne || body.object_id == piece.bearer;
-        }
-        CHECK(borne);
-        if (piece.bearer == figure) {
-            CHECK(std::isfinite(piece.water_l));
-            CHECK(piece.water_l >= before);
-        }
-    }
-}
-
 TEST_CASE("07.6: the rig port takes the measured skeleton of the figure for the camera and the capsule of physics") {
     AdapterEnvironment& env = figure_environment();
     REQUIRE(env.booted == ase::kernel::HostStatusOk);
@@ -327,133 +241,6 @@ TEST_CASE("07.7 fig.turn: a figure its player leads turns on the spot and the bo
 }
 
 /*
- * THE CUT OF THE FIGURE (usecase:100411 - learn skills by experience, MIG_ASE_SKILL_RSM B2, step 12). The prune port
- * takes the organ and the figure of the seat; ase-phytomer fells the branch and books the cut on the count of work of
- * that figure (the booking itself is pinned in modules/ase-phytomer/tests/test_phytomer_bok.cpp, the port that carries
- * the count to the client is B3). Here: a tap of the led figure on a branch internode fells it, a tap on the stem
- * leaves it standing.
- */
-TEST_CASE("usecase:100411 learn skills by experience: the led figure cuts a branch through the prune port, a tap on the stem fells nothing") {
-    AdapterEnvironment& env = figure_environment();
-    REQUIRE(env.booted == ase::kernel::HostStatusOk);
-    GodotHostResourceManager& resources = env.resources;
-    const VivariumFigureView* first = the_figure(resources);
-    REQUIRE(first != nullptr);
-    const uint32_t figure = first->object_id;
-
-    // THE CASE NEEDS A FOUNDER THAT BEARS LATERAL BUDS (register B1012). The founder operator of ase-genetics shifts
-    // every gene by its mutation strength (GeneticsIniPlntIndvSystem, PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN T.2); on
-    // PLT_SPEC_LAT_BUT_COUNT (0..100, arosaruebe 3) that is up to 10 buds either way, and the founder of place 0
-    // (seed 1) lands on 0: its shoot never branches. Measured 2026-11-27 (data/probes/runs/founder_lat_buds_1127.txt,
-    // the same formula holds the line of PhytomerSideIniSystem for seed 1): place 2 (seed 3) bears 3.9 buds per node
-    // of its stem, the nearest to the catalog value of the four places.
-    constexpr uint32_t kBranchingPlace = 2u;
-    // Its seed grows before the camera, as the tree case lets it (test_godot_host_tree.cpp, B0295 point 4)
-    advance_frames(resources, 8u);
-    const VivariumPatchView& seen = test::patch_at(resources, kBranchingPlace);
-    const uint32_t cared = seen.object_id;
-    REQUIRE(resources.view(seen.x, seen.y + 3.0, seen.z + 6.0, seen.x, seen.y, seen.z) == ase::kernel::HostStatusOk);
-    constexpr uint32_t kSoilBoundFrames = 32u;
-    REQUIRE(test::await_soil_class(resources, kSoilBoundFrames));
-    const double amount_mm = test::vivarium_config(env.bundle).irrigate_amount_mm;
-    const double capacity_mm = test::patch_at(resources, kBranchingPlace).capacity_mm;
-    constexpr uint32_t kBoundFrames = 256u;
-    for (double poured_mm = amount_mm;
-         poured_mm < capacity_mm + amount_mm && resources.get_organs(GODOT_ORGAN_SEGMENT).empty();
-         poured_mm += amount_mm) {
-        REQUIRE(resources.irrigate(cared, amount_mm) == ase::kernel::HostStatusOk);
-        for (uint32_t frame = 0u; frame < kBoundFrames && resources.get_organs(GODOT_ORGAN_SEGMENT).empty(); ++frame) {
-            advance_frames(resources, 1u);
-        }
-    }
-    REQUIRE(!resources.get_organs(GODOT_ORGAN_SEGMENT).empty());
-
-    // The jump to the hour of MADURA: a grown shoot carries branches (order 1 and above) beside its stem (order 0)
-    for (uint32_t frame = 0u; frame < kBoundFrames && !(test::patch_at(resources, kBranchingPlace).mtur_at_h > 0.0);
-         ++frame) {
-        advance_frames(resources, 1u);
-    }
-    const double mature_h = test::patch_at(resources, kBranchingPlace).mtur_at_h;
-    REQUIRE(mature_h > 0.0);
-    REQUIRE(resources.seek(1.0, mature_h, GODOT_SEEK_FORM_NONE, GODOT_SEEK_FORM_NONE) == ase::kernel::HostStatusOk);
-    // The clock reaches the hour of the jump first, as in the tree case (test_godot_host_tree.cpp, B0295 point 4),
-    // then the organ port pages the grown shoot: it stands when its size held over a whole run and more
-    const uint32_t frames = test::await_hour(resources, mature_h);
-    std::string growth_steps;
-    uint32_t still = test::await_still_shoot(resources, growth_steps);
-    REQUIRE(still >= test::kShootStillFrames);
-    // The days after the jump (B0988): measured 2026-11-25, the shoot stood still right after the jump with 57
-    // internodes all of order 0 (data/probes/runs/figure_prune_1125.txt). Its buds burst in the cycles of the days
-    // after the jump, as the birch of test_phytomer.cpp bears 10 main internodes two days past its jump (B0299,
-    // data/probes/runs/phytomer_jump_branches_1125.txt); each day is a seek of one game day ahead.
-    // Those days lie in summer, as the days of B0299 do: the hour of MADURA measured 2026-11-27 (3.2485e6 h) lands on
-    // year day 3737, HALITRIX, where the leaves fall (growth_steps 1 → 0 leaves); one seek carries the clock to the
-    // first day of IGNIX first (register T0415).
-    const bool branched = test::shoot_branched(resources);  // the summer and the days run only without a branch (B1012)
-    CAPTURE(branched);
-    double seq = 2.0;
-    const double summer_h = test::hours_to_summer(resources.get_clock());
-    CAPTURE(summer_h);
-    REQUIRE(summer_h >= 0.0);
-    if (!branched && summer_h > 0.0) {
-        const VivariumClockView& clock = resources.get_clock();
-        REQUIRE(clock.seconds_per_hour > 0.0);
-        const double target_h = clock.elapsed_s / clock.seconds_per_hour + summer_h;
-        REQUIRE(resources.seek(seq, GODOT_SEEK_FORM_NONE, summer_h, GODOT_SEEK_FORM_NONE) == ase::kernel::HostStatusOk);
-        seq += 1.0;
-        (void)test::await_hour(resources, target_h);
-        growth_steps += "|summer ";
-        still = test::await_still_shoot(resources, growth_steps);
-    }
-    for (uint32_t day = 1u; !branched && day <= test::kDaysAfterJump; ++day) {
-        const VivariumClockView& clock = resources.get_clock();
-        REQUIRE(clock.seconds_per_hour > 0.0);
-        REQUIRE(clock.hours_per_day > 0.0);
-        const double target_h = clock.elapsed_s / clock.seconds_per_hour + clock.hours_per_day;
-        REQUIRE(resources.seek(seq, GODOT_SEEK_FORM_NONE, clock.hours_per_day, GODOT_SEEK_FORM_NONE) ==
-                ase::kernel::HostStatusOk);
-        seq += 1.0;
-        (void)test::await_hour(resources, target_h);
-        growth_steps += "| ";
-        still = test::await_still_shoot(resources, growth_steps);
-    }
-    uint32_t branch = 0u;
-    uint32_t stem = 0u;
-    for (const VivariumOrganView& organ : resources.get_organs(GODOT_ORGAN_SEGMENT)) {
-        if (organ.order >= 1.0 && branch == 0u) branch = organ.object_id;
-        if (organ.order < 1.0 && stem == 0u) stem = organ.object_id;
-    }
-    CAPTURE(mature_h);
-    CAPTURE(frames);
-    CAPTURE(growth_steps);  // frame:internodes/leaves/o<top order> at every change, "|" before each day after the jump
-    CAPTURE(resources.get_organs(GODOT_ORGAN_LEAF).size());
-    CAPTURE(resources.get_organs(GODOT_ORGAN_SEGMENT).size());  // growing: the shoot never held still on the last day
-    REQUIRE(still >= test::kShootStillFrames);
-    REQUIRE(branch != 0u);
-    REQUIRE(stem != 0u);
-
-    const auto carries_organ = [&resources](uint32_t object_id) {
-        for (const VivariumOrganView& organ : resources.get_organs(GODOT_ORGAN_SEGMENT)) {
-            if (organ.object_id == object_id) return true;
-        }
-        return false;
-    };
-
-    // The tap of the figure on the branch: the request goes out with the figure, the branch falls off the port
-    CHECK(resources.prune(branch, figure) == ase::kernel::HostStatusOk);
-    CHECK(frames_carry(resources, "cut at organ"));
-    for (uint32_t frame = 0u; frame < kBoundFrames && carries_organ(branch); ++frame) {
-        advance_frames(resources, 1u);
-    }
-    CHECK_FALSE(carries_organ(branch));
-
-    // The tap on the stem: the stem is no branch, it stands on
-    CHECK(resources.prune(stem, figure) == ase::kernel::HostStatusOk);
-    advance_frames(resources, kFigureBoundFrames);
-    CHECK(carries_organ(stem));
-}
-
-/*
  * THE SPADE STROKE OF THE FIGURE (usecase:100411 - learn skills by experience, MIG_ASE_SKILL_RSM B2, register D2650).
  * The dig and heap ports take the place and the figure of the seat; ase-pl-ptg orders the stroke from ase-terrain
  * (PtgHostLowrSystem, PtgHostRaisSystem) and books it as work of that figure (HUB_SKL_WORK_DIG, taken by ase-skill, pinned in modules/ase-skill/tests/
@@ -487,7 +274,7 @@ TEST_CASE("usecase:100411 learn skills by experience: the dig and the heap of th
     for (uint32_t frame = 0u; frame < kFigureBoundFrames; ++frame) {
         advance_frames(resources, 1u);
         lines.clear();
-        (void)resources.remove_log_lines(lines);
+        (void)take_log_lines(lines);
         seen.insert(seen.end(), lines.begin(), lines.end());
     }
     CHECK(any_line_carries(seen, "dig ordered at"));

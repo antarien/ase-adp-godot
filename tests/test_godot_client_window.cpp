@@ -15,8 +15,8 @@
  * @usecase     usecase:101019 - start the client window
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-11-05
- * @modified    2026-11-05
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -132,7 +132,7 @@ TEST_CASE("EXT_2 rows 1a and 1b: the handset window keeps the Android status bar
 
     // SHA carries no measure, colour or word of a HUD clock or battery any more, beside its other band tokens
     const std::string theme = tree_text("../../clients/sha-client-web/sha-web-styles/src/theme.css");
-    CHECK(theme.find("--ase-hud-band-weather-x:") != std::string::npos);  // positive control
+    CHECK(theme.find("--ase-hud-band-weather-rise:") != std::string::npos);  // positive control
     CHECK(theme.find("--ase-hud-band-clock-") == std::string::npos);
     CHECK(theme.find("--ase-hud-band-battery-") == std::string::npos);
     const std::string colors = tree_text("../../clients/sha-client-web/sha-web-styles/src/colors.ts");

@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -35,8 +35,9 @@ namespace ase::adp::godot {
 
 int64_t hud_raster(const ::godot::Transform2D& device, double size) {
     const double pixel = static_cast<double>(ase::math::abs(device.get_scale().x));
-    // The nearest whole screen pixel size: the glyph is drawn 1:1 at it, never scaled onto `size`.
-    const int64_t raster = static_cast<int64_t>(ase::math::round(static_cast<float>(size * pixel)));
+    // The smallest whole screen pixel size not below `size`: the glyph is drawn 1:1 at it, never scaled onto `size`,
+    // and never smaller than its token (EXT_2 T04: the nearest size drew 3b's 5.6 units at 11 of 11.2 pixels).
+    const int64_t raster = static_cast<int64_t>(ase::math::ceil(static_cast<float>(size * pixel)));
     return ase::math::max(raster, GODOT_TEXT_RASTER_MIN);
 }
 

@@ -85,6 +85,11 @@ public:
      *  unshifted by the band), parts a world sign never covers. */
     void places(std::vector<::godot::Rect2>& out) const;
 
+    /** The box of the date line as last drawn in `date` (mockup units, unshifted by the band), where a finger lights
+     *  the fan; while the fan drew at the last draw, the box round its arms and words in `fan` and in `by` what lit
+     *  it last (change or finger), else false (EXT_2 row 3a, T06). */
+    bool fan_place(::godot::Rect2& date, ::godot::Rect2& fan, std::string& by) const;
+
 private:
     /** Keeps the box of `block` as drawn at `place`: its run from the anchor over the cap height. */
     void keep_word(const UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,
@@ -137,6 +142,10 @@ private:
     bool changed_ = false;      // a number of the date changed since the fan was last lit
     bool lit_ = false;          // the fan was lit at least once
     double lit_at_ = 0.0;       // the view's clock when it was lit last
+    std::string fan_by_;        // what lit the fan last: change or finger
+    ::godot::Rect2 date_box_;   // the box of the date line as last drawn
+    uint32_t fan_from_ = 0u;    // the first box of drawn_ the fan drew at the last draw
+    bool fan_shown_ = false;    // the fan drew at the last draw: its opacity stood above 0
 };
 
 }  // namespace ase::adp::godot

@@ -96,8 +96,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
- * @modified    2026-11-25
- * @version     00.00.28.00028 [refine]
+ * @modified    2026-11-30
+ * @version     00.00.29.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -201,6 +201,8 @@ private:
     void watch_ground_phases(uint64_t follow_usec, uint64_t scene_usec, uint64_t hud_usec,
                              uint64_t process_usec);           // the view's shares of a watched frame
     void report_ground_watch();                                // the line of the running watch
+    void follow_long_frame(uint64_t interval_usec, uint64_t cpu_usec, uint64_t process_usec, uint64_t draw_usec,
+                           uint64_t draw_cpu_usec);            // the longest frame over the floor's budget per second
     void lay_cycles(CycleMeasure& cycles) const;  // name every unit, schedule and organ port of a cycle line
     void begin_cycles();   // name units, schedules and organ ports for the cycle line, set its cursors
     void measure_cycle();  // a new game day: the line of the day that ended (03.6)
@@ -256,12 +258,13 @@ private:
     void follow_scene(double elapsed_s);
     void follow_figure(double elapsed_s);  // the figures in the scene, the player camera and the keys that lead the seat's figure (07.4 to 07.9)
     void follow_camp();                    // the camp fire: laid once through ase-pl-ingle, its bodies drawn, wood laid for a keeper (T.3, T.7)
+    void follow_ground_skin();             // the raster skin of the ground around the led figure's chunk (usecase:101339, T.7b)
+    void clear_ground_skin();              // every node and array of that skin gone: a new host lays it anew (usecase:101339, T.7b)
     bool load_figure_hud(const UiTheme& theme);  // the hud_figure_* measures, colours and words of the phone's controls (07.9)
     [[nodiscard]] bool figure_input(const ::godot::Ref<::godot::InputEvent>& local);  // the stick, the orbit drag and cam.mode; true: taken
     void draw_figure_hud(UiPen& pen);      // the stick and cam.mode over the HUD (07.9)
     void follow_return(double elapsed_s, double now_s);  // the return to the garden (godot_garden_return.hpp)
     void follow_frame_rate(double elapsed_s);  // the frames per second in the status line's gap, a line on every edge of the floor (godot_vivarium_frame_rate.cpp)
-    void drain_log();
     void note(const ::godot::String& line);
 
     [[nodiscard]] bool can_water() const;
@@ -273,7 +276,8 @@ private:
     void plant_segments(uint32_t patch_object, std::vector<VivariumInstanceView>& out) const;  // the internode instances of the plant of that patch
     [[nodiscard]] bool can_bed() const;
     [[nodiscard]] bool can_flatten() const;
-    // the terrain sample under a tap: its world place east and north; false when none lies within pick_px
+    // the place under a tap: where the camera's ray through it first meets the ground skin (pick_raster), its
+    // world place east and north; false where the ray meets no ground within the far plane
     [[nodiscard]] bool pick_ground(const ::godot::Vector2& at, float& x, float& z, float& nearest_px) const;
     [[nodiscard]] ::godot::String stage_text(const VivariumPatchView& patch) const;
     [[nodiscard]] ::godot::String patch_text(const VivariumPatchView& patch) const;
@@ -356,6 +360,7 @@ private:
     VivariumHourLength       hour_length_;     // ase-time's clock constants and the measured rate of the clock, read by the jump
     VivariumMeasurement      measurement_;
     VivariumGroundWatch      ground_watch_;    // the frames after the last ground act (P0690)
+    VivariumLongFrameWatch   long_frame_;      // the longest frame over the floor's budget in the second running now
     VivariumSurvivalWatch    survival_watch_;  // the survival states the HUD last logged (U0245)
     ViewSurface              drawn_surface_;   // the surface the last frame was placed on
     ViewPlacement            placement_;       // the layout's placement on that surface
@@ -374,7 +379,6 @@ private:
     ::godot::String          build_line_;      // drawn under the title
     int32_t                  build_font_size_ = GODOT_FONT_SMALL;  // fitted to the width at boot
     ::godot::String          failure_text_;    // not empty: the error panel stands instead of the patches
-    std::vector<std::string> log_lines_;       // drained once per frame and printed
     std::vector<uint8_t>     stages_;          // last logged stage per place
     std::vector<double>      conditions_;      // last logged raw condition code of ase-plant per place, NaN while none came
     bool                     patches_announced_ = false;  // every place's record stood once and got its line

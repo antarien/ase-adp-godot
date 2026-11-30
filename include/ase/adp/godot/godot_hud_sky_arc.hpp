@@ -31,7 +31,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-28
+ * @modified    2026-11-29
  * @version     00.00.27.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -77,6 +77,21 @@ public:
 
     /** Appends the boxes of the readout's words and fan as last drawn (mockup units, unshifted by the band). */
     void readout_places(std::vector<::godot::Rect2>& out) const { readout_.places(out); }
+
+    /** The date box and, while the fan shows, its box and what lit it (ArcReadout::fan_place, EXT_2 row 3a, T06). */
+    bool fan_place(::godot::Rect2& date, ::godot::Rect2& fan, std::string& by) const {
+        return readout_.fan_place(date, fan, by);
+    }
+
+    /** The box between the two ends of ring `ring` (GODOT_ARC_SLOT_*, below GODOT_ARC_RINGS) and in `kept` whether
+     *  the room round the frames per second ended it (UiArcFade::end_place, EXT_2 row 2a, T05). */
+    ::godot::Rect2 end_place(uint32_t ring, bool& kept) const {
+        kept = fades_[ring].end().kept;
+        return fades_[ring].end_place();
+    }
+
+    /** The room kept round the frames per second 1c that ends a ring (UiArcFade::keep_place, T05). */
+    ::godot::Rect2 keep_place() const { return fades_[GODOT_ARC_SLOT_DAY].keep_place(); }
 
     /** The flank lines of the frames drawn since the last call, in their order; the list is emptied. */
     std::vector<std::string> take_flank();

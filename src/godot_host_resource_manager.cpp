@@ -31,7 +31,7 @@
  *   Host log sink (any thread)             │
  *   ┌────────────────┐                     │
  *   │ queue_log_line │ ────────────────────┘
- *   │                │   under log_mutex_, drained by the node
+ *   │                │   written at once: logcat or the console
  *   └────────────────┘   .get_patch(selected_id)
  *
  * WHY THIS EXISTS:
@@ -60,9 +60,9 @@
  *   first start did not.
  *
  * THREAD SAFETY:
- *   The log sink is the only entry from a second thread (the host's logging worker); it only
- *   appends to log_lines_ under log_mutex_ - or, on Android, hands the line to logcat, which is
- *   thread-safe itself. Everything else runs on the thread that booted the host, and the host
+ *   The log sink is the only entry from a second thread (the host's logging worker); it writes
+ *   the line at once from that thread - on Android to logcat, elsewhere to the console under the
+ *   stdio lock of stdout - and touches no Godot object, so a flood costs host time, never frames. Everything else runs on the thread that booted the host, and the host
  *   refuses any other.
  *
  * WHERE THE BUNDLE COMES FROM (PLAN_ASE_VIVARIUM_PHASE_02_ANDROID 02.1):
@@ -128,6 +128,7 @@
 #include <ase/fileio/text_reader.hpp>
 #include <ase/math/math.hpp>
 #include <ase/utils/boot_clock.hpp>
+#include <ase/utils/clock.hpp>  // NANOS_PER_MICRO, the divisor of boot_nanos()
 #include <ase/utils/strops.hpp>
 
 #include <toml++/toml.hpp>
@@ -138,6 +139,7 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <iterator>
 #include <limits>
 #include <memory>
@@ -4079,6 +4081,38 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     if (raster != ase::kernel::HostStatusOk) {
         return raster;
     }
+    // The skin of the ground (T.7b points 1 and 3): the set ase-pl-ptg files on the ground skin port once something
+    // moved, onto the batch the hand-over carries. The skin record carries the blend band and the chunk edge, one
+    // level record per drawing level its level and the reach of its window; a record whose value is missing or out
+    // of its range is refused, not drawn.
+    if (!config_.ground_skin_port.empty() && host_->has_port(config_.ground_skin_port.c_str())) {
+        uint32_t skins = 0u;
+        const HostStatus skin_read = snapshot_all(*host_, config_.ground_skin_port, organ_records_, skins);
+        if (skin_read != ase::kernel::HostStatusOk) {
+            return skin_read;
+        }
+        for (uint32_t i = 0u; i < skins; ++i) {
+            const double level = record_value(organ_records_[i], "skin_level");
+            if (!std::isnan(level)) {
+                const double reach = record_value(organ_records_[i], "skin_reach");
+                if (!(level >= 0.0) || !(level < static_cast<double>(ase::kernel::HostRasterLevelsMax)) ||
+                    !(reach >= 0.0) || !(reach <= static_cast<double>(GODOT_GRND_RST_REACH_MAX))) {
+                    return refuse_record(*host_, config_.ground_skin_port, organ_records_[i].object_id,
+                                         "ground skin level or reach missing or out of range");
+                }
+                grnd_rst_batch_.reaches[static_cast<uint32_t>(level)] = static_cast<uint32_t>(reach);
+                continue;
+            }
+            const double band = record_value(organ_records_[i], "skin_morph_m");
+            const double chunk = record_value(organ_records_[i], "skin_chunk_m");
+            if (!(band > 0.0) || !(chunk > 0.0)) {
+                return refuse_record(*host_, config_.ground_skin_port, organ_records_[i].object_id,
+                                     "ground skin band or chunk edge missing or not positive");
+            }
+            grnd_rst_batch_.morph_m = static_cast<float>(band);
+            grnd_rst_batch_.chunk_m = static_cast<float>(chunk);
+        }
+    }
     const HostStatus templates = read_templates();
     if (templates != ase::kernel::HostStatusOk) {
         return templates;
@@ -6666,10 +6700,15 @@ uint64_t GodotHostResourceManager::glacier_generation() const {
 GodotGrndRstResourceManager& GodotHostResourceManager::ground_raster() {
     // Without a host thread this manager read the batch itself; with one the front's batch only ever carries the
     // reset of a clear, and the tiles came with the adopted set.
-    if (grnd_rst_batch_.reset || !grnd_rst_batch_.heads.empty()) {
+    if (grnd_rst_batch_.reset || !grnd_rst_batch_.heads.empty() || grnd_rst_batch_.morph_m > 0.0f ||
+        grnd_rst_batch_.chunk_m > 0.0f) {
         (void)grnd_rst_.store_batch(grnd_rst_batch_);
         grnd_rst_batch_ = GodotGrndRstBatch{};
     }
+    return grnd_rst_;
+}
+
+const GodotGrndRstResourceManager& GodotHostResourceManager::get_ground_raster() const {
     return grnd_rst_;
 }
 
@@ -6873,21 +6912,37 @@ void GodotHostResourceManager::store_log_line(const char* line, uint32_t len, in
     const int clamped = level < 0 ? 0 : (level > GODOT_LOG_LEVEL_MAX ? GODOT_LOG_LEVEL_MAX : level);
     __android_log_write(ANDROID_LOG_VERBOSE + clamped, GODOT_LOG_SOURCE, text.c_str());
 #else
-    (void)level;  // the line carries its level tag already
-    const std::lock_guard<std::mutex> lock(log_mutex_);
-    log_lines_.emplace_back(line, len);
+    /* THE CONSOLE SINK, WRITTEN LIKE logcat: now, from the thread that wrote the line, never queued for the main
+     * thread. A queue the node prints line by line with UtilityFunctions::print puts every burst of the log onto the
+     * main thread before the frame clock, so a flood costs frames instead of host time. The stream stays whole and in
+     * order: one locked write of the line and its break, flushed at once, so the console the acceptance reads
+     * (`<label>_godot.log`) holds every line, and the last lines before a crash are not lost in a buffer, the reason
+     * the Android branch writes at once too. The level tag is part of the line already. */
+    (void)level;
+    /* THE COST OF THE WRITE IS COUNTED (P0762): from asking for the lock to releasing it, so a wait behind Godot's own
+     * print on the main thread, which takes the same stdout lock, is part of it. The long frame watch reads the sum
+     * once per _process and prints it beside rest_usec: a long frame whose sink time is small did not wait here. */
+    const int64_t lock_asked_ns = ase::utils::boot_nanos();
+    flockfile(stdout);
+    std::fwrite(line, 1u, len, stdout);
+    std::fputc('\n', stdout);
+    std::fflush(stdout);
+    funlockfile(stdout);
+    const int64_t held_ns = ase::utils::boot_nanos() - lock_asked_ns;
+    sink_usec_.fetch_add(static_cast<uint64_t>((held_ns > 0 ? held_ns : 0) / ase::utils::NANOS_PER_MICRO),
+                         std::memory_order_relaxed);
 #endif
+    sink_lines_.fetch_add(1u, std::memory_order_relaxed);
 }
 
-uint32_t GodotHostResourceManager::remove_log_lines(std::vector<std::string>& out) {
-    uint32_t moved = back_ ? back_->remove_log_lines(out) : 0u;  // the lines the host's own thread wrote
-    const std::lock_guard<std::mutex> lock(log_mutex_);
-    moved += static_cast<uint32_t>(log_lines_.size());
-    for (std::string& line : log_lines_) {
-        out.push_back(std::move(line));
+void GodotHostResourceManager::take_sink_cost(uint64_t& usec, uint32_t& lines) {
+    usec = 0u;
+    lines = 0u;
+    if (back_) {
+        back_->take_sink_cost(usec, lines);  // the lines the host's own thread wrote
     }
-    log_lines_.clear();
-    return moved;
+    usec += sink_usec_.exchange(0u, std::memory_order_relaxed);
+    lines += sink_lines_.exchange(0u, std::memory_order_relaxed);
 }
 
 // STATE AND MEASUREMENT
@@ -7102,7 +7157,7 @@ const char* GodotHostResourceManager::status_name(HostStatus status) {
 void GodotHostResourceManager::clear_all() {
     // Stop BEFORE clearing: the host runs the binding teardown (App shutdown, ports released,
     // App destroyed, dlclose in reverse load order) and releases its logger last. Lines it still
-    // writes stay in log_lines_ for the node to print.
+    // writes go to the console or logcat at once, like every other line of the sink.
     stop_host_thread();  // the thread of a front stops and destroys its host on the thread that made it
     answers_ = GodotHostAnswers{};
     if (host_) {

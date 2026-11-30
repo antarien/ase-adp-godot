@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-11-30
+ * @version     00.00.04.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -85,16 +85,24 @@ bool SurvivalView::draw_body(UiPen& canvas, const ::godot::Transform2D& frame, c
     }
     body_.draw(canvas, frame, now.elapsed, now.still);
     warmth_.draw(canvas, frame, now.elapsed, now.still);
+    return true;
+}
+
+void SurvivalView::draw_context(UiPen& canvas, const ::godot::Transform2D& frame, const SurvivalViewFrame& now) {
+    // The marks set by draw_body() this frame, after CONFORTO in the order of render() (s.html 239).
     fire_.draw(canvas, frame, now.elapsed, now.still);
     rest_.draw(canvas, frame, now.elapsed, now.still);
     air_.draw(canvas, frame, now.elapsed, now.still);
     food_.draw(canvas, frame, now.elapsed, now.still);
     water_.draw(canvas, frame, now.elapsed, now.still);
-    return true;
 }
 
 bool SurvivalView::hit_rest(const ::godot::Vector2& point) const {
     return rest_.hit(point);
+}
+
+bool SurvivalView::rest_place(::godot::Rect2& out) const {
+    return rest_.tap_place(out);
 }
 
 bool SurvivalView::hit_body(const ::godot::Vector2& point) const {
@@ -118,6 +126,10 @@ void SurvivalView::body_places(std::vector<::godot::Rect2>& out) const {
     body_.places(out);
 }
 
+void SurvivalView::body_chain(std::vector<::godot::Rect2>& lines, std::vector<::godot::Rect2>& beads) const {
+    body_.chain(lines, beads);
+}
+
 void SurvivalView::state_places(std::vector<::godot::Rect2>& out) const {
     states_.places(out);
 }
@@ -129,6 +141,11 @@ void SurvivalView::warmth_places(std::vector<::godot::Rect2>& out) const {
     }
 }
 
+bool SurvivalView::warmth_place(::godot::Rect2& card, bool& outside) const {
+    outside = warmth_.outside();
+    return warmth_.place(card);
+}
+
 void SurvivalView::fire_places(std::vector<::godot::Rect2>& out) const {
     fire_.places(out);
 }
@@ -137,6 +154,10 @@ void SurvivalView::mark_places(std::vector<::godot::Rect2>& out) const {
     rest_.places(out);
     air_.places(out);
     food_.places(out);
+    water_.places(out);
+}
+
+void SurvivalView::water_places(std::vector<::godot::Rect2>& out) const {
     water_.places(out);
 }
 

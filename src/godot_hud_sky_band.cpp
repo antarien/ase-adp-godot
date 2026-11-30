@@ -13,8 +13,8 @@
  * @actor       Sky Watch Guide (SKYWATGUI)
  * @register    N0460 (flora.day.v1: light hours, season; flora.phase.v1: phase starts), N0449 (sky.weather.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,22 +44,28 @@ namespace ase::adp::godot {
 
 
 bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
+    // Operator order 2026-11-30 (PLAN EXT_2 row 5): the weather group stands left of the calendar's needle, right
+    // aligned to it as the time stands right of it left aligned, and in the type sizes of the time. Its lines are
+    // therefore read from the readout of the needle (ArcReadout::bind) and never set twice: cloud and temperature
+    // take the date line, the wind the line below, both end as far left of the needle as the readout starts right
+    // of it. Each glyph is its words' size times hud_band_weather_glyph_scale, its centre stands
+    // hud_band_weather_glyph_lift of that size above their baseline, and the draw places it left of its words.
+    double needle_x = 0.0;
+    double readout_x = 0.0;
+    double glyph_scale = 0.0;
+    double glyph_lift = 0.0;
     for (const std::pair<const char*, double*>& slot : std::initializer_list<std::pair<const char*, double*>>{
-             {"hud_band_weather_x", &weather_x_},
-             {"hud_band_weather_y", &weather_y_},
-             {"hud_band_weather_size", &weather_size_},
+             {"hud_arc_needle_x", &needle_x},
+             {"hud_arc_readout_x", &readout_x},
+             {"hud_arc_date_y", &temp_y_},
+             {"hud_arc_date_size", &temp_size_},
+             {"hud_arc_next_y", &wind_text_y_},
+             {"hud_arc_next_size", &wind_text_size_},
+             {"hud_band_weather_glyph_scale", &glyph_scale},
+             {"hud_band_weather_glyph_lift", &glyph_lift},
              {"hud_band_weather_rise", &weather_rise_},
              {"hud_band_weather_hold", &weather_hold_},
              {"hud_band_weather_fade", &weather_fade_},
-             {"hud_band_temp_x", &temp_x_},
-             {"hud_band_temp_y", &temp_y_},
-             {"hud_band_temp_size", &temp_size_},
-             {"hud_band_wind_x", &wind_x_},
-             {"hud_band_wind_y", &wind_y_},
-             {"hud_band_wind_size", &wind_size_},
-             {"hud_band_wind_text_x", &wind_text_x_},
-             {"hud_band_wind_text_y", &wind_text_y_},
-             {"hud_band_wind_text_size", &wind_text_size_},
              {"hud_band_hit_x", &hit_x_},
              {"hud_band_hit_y", &hit_y_},
              {"hud_band_hit_w", &hit_w_},
@@ -82,6 +88,14 @@ bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
             return false;
         }
     }
+    temp_x_ = needle_x - (readout_x - needle_x);
+    wind_text_x_ = temp_x_;
+    weather_size_ = temp_size_ * glyph_scale;
+    wind_size_ = wind_text_size_ * glyph_scale;
+    weather_y_ = temp_y_ - temp_size_ * glyph_lift;
+    wind_y_ = wind_text_y_ - wind_text_size_ * glyph_lift;
+    weather_x_ = temp_x_ - weather_size_ * GODOT_HALF;  // until the first draw measures the words
+    wind_x_ = wind_text_x_ - wind_size_ * GODOT_HALF;
     for (const std::pair<const char*, ::godot::Color*>& slot :
          std::initializer_list<std::pair<const char*, ::godot::Color*>>{{"OVERLAY_INK", &ink_},
                                                                        {"OVERLAY_INK_SOFT", &soft_},
@@ -187,6 +201,17 @@ void SkyBand::places(std::vector<::godot::Rect2>& out) const {
     }
 }
 
+bool SkyBand::weather_place(::godot::Rect2& out, std::string& key) const {
+    if (!weather_shown_) {
+        return false;
+    }
+    const float half = static_cast<float>(weather_size_ * GODOT_HALF);
+    out = ::godot::Rect2(static_cast<float>(weather_x_) - half, static_cast<float>(weather_y_) - half, half + half,
+                         half + half);
+    key = weather_seen_ + "_" + wind_seen_;
+    return true;
+}
+
 bool SkyBand::draw_day(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
                        std::string& failed) {
     (void)failed;
@@ -224,43 +249,55 @@ bool SkyBand::draw_weather(UiPen& canvas, const ::godot::Transform2D& frame, con
     }
 
     // The group is lit by a change of the kind or of the wind as written, the first weather the band learns
-    // included; it stays at its place and size and shows only while lit (rows 5a to 5c, Jan 27.11. 18:47).
+    // included; it shows only while lit (rows 5a to 5c, Jan 27.11. 18:47) at the needle's lines set in bind.
+    // A change never takes the cover back (operator order 2026-11-30: the group blinked on every step of the wind):
+    // the light starts where the cover stands now, so a group that stands updates its values in place and holds
+    // again, one that rises or fades goes on from its cover, and one that is out rises from nothing.
     const std::string wind_shown = decimal(now.wind);
     if (weather_seen_ != now.weather_kind || wind_seen_ != wind_shown) {
+        const double before = weather_opacity(now);
         weather_seen_ = now.weather_kind;
         wind_seen_ = wind_shown;
         weather_lit_ = true;
-        weather_lit_at_ = now.elapsed;
+        weather_lit_at_ = now.elapsed - before * weather_rise_;
     }
     const double cover = now.all ? 1.0 : weather_opacity(now);
-    if (!(cover > 0.0)) {
+    weather_shown_ = cover > 0.0;
+    if (!weather_shown_) {
         return true;
     }
-    (now.night ? glyph->night : glyph->day)
-        .draw(canvas, frame, ::godot::Vector2(static_cast<float>(weather_x_), static_cast<float>(weather_y_)),
-              weather_size_, sky_, cover);
-    keep_glyph(::godot::Vector2(static_cast<float>(weather_x_), static_cast<float>(weather_y_)), weather_size_);
 
-    if (now.level >= level_temp_) {
+    // Line one: the temperature ends at the right edge (text-anchor end), the cloud stands left of it, one half of
+    // its own size off the words; without the temperature (under hud.perception.levels[1]) the cloud ends there.
+    double temp_wide = 0.0;
+    UiTextPlace temp_text;
+    const bool temp_seen = now.level >= level_temp_;
+    if (temp_seen) {
         std::vector<HudRun> runs = temp_words_;
         if (!fill_words(runs, {HudPortValue{"t", decimal(now.temperature)}}, failed) || !temp_.set(runs, failed)) {
             return false;
         }
-        UiTextPlace text;
-        text.at = ::godot::Vector2(static_cast<float>(temp_x_), static_cast<float>(temp_y_));
-        text.size = temp_size_;
-        text.anchor = GODOT_TEXT_ANCHOR_START;
-        text.color = temp_.ink();
-        text.opacity = cover;
-        text.elapsed = now.elapsed;
-        text.still = now.still;
-        temp_.draw(canvas, frame, text);
-        keep_word(canvas, frame, temp_, text);
+        temp_text.at = ::godot::Vector2(static_cast<float>(temp_x_), static_cast<float>(temp_y_));
+        temp_text.size = temp_size_;
+        temp_text.anchor = GODOT_TEXT_ANCHOR_END;
+        temp_text.color = temp_.ink();
+        temp_text.opacity = cover;
+        temp_text.elapsed = now.elapsed;
+        temp_text.still = now.still;
+        temp_wide = temp_.width(canvas, frame, temp_size_) + weather_size_ * GODOT_HALF;
     }
+    weather_x_ = temp_x_ - temp_wide - weather_size_ * GODOT_HALF;
+    (now.night ? glyph->night : glyph->day)
+        .draw(canvas, frame, ::godot::Vector2(static_cast<float>(weather_x_), static_cast<float>(weather_y_)),
+              weather_size_, sky_, cover);
+    keep_glyph(::godot::Vector2(static_cast<float>(weather_x_), static_cast<float>(weather_y_)), weather_size_);
+    if (temp_seen) {
+        temp_.draw(canvas, frame, temp_text);
+        keep_word(canvas, frame, temp_, temp_text);
+    }
+
+    // Line two: the wind's words end at the same edge on the line below, its glyph left of them the same way.
     if (now.level >= level_wind_) {
-        wind_glyph_.draw(canvas, frame, ::godot::Vector2(static_cast<float>(wind_x_), static_cast<float>(wind_y_)),
-                         wind_size_, flow_, cover);
-        keep_glyph(::godot::Vector2(static_cast<float>(wind_x_), static_cast<float>(wind_y_)), wind_size_);
         std::vector<HudRun> runs = wind_words_;
         if (!fill_words(runs, {HudPortValue{"wind", wind_shown}}, failed) || !wind_.set(runs, failed)) {
             return false;
@@ -268,11 +305,15 @@ bool SkyBand::draw_weather(UiPen& canvas, const ::godot::Transform2D& frame, con
         UiTextPlace text;
         text.at = ::godot::Vector2(static_cast<float>(wind_text_x_), static_cast<float>(wind_text_y_));
         text.size = wind_text_size_;
-        text.anchor = GODOT_TEXT_ANCHOR_START;
+        text.anchor = GODOT_TEXT_ANCHOR_END;
         text.color = flow_;
         text.opacity = cover;
         text.elapsed = now.elapsed;
         text.still = now.still;
+        wind_x_ = wind_text_x_ - wind_.width(canvas, frame, wind_text_size_) - wind_size_;
+        wind_glyph_.draw(canvas, frame, ::godot::Vector2(static_cast<float>(wind_x_), static_cast<float>(wind_y_)),
+                         wind_size_, flow_, cover);
+        keep_glyph(::godot::Vector2(static_cast<float>(wind_x_), static_cast<float>(wind_y_)), wind_size_);
         wind_.draw(canvas, frame, text);
         keep_word(canvas, frame, wind_, text);
     }

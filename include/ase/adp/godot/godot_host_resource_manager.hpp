@@ -38,7 +38,7 @@
  *   Host log sink (any thread)             │
  *   ┌────────────────┐                     │
  *   │ queue_log_line │ ────────────────────┘
- *   │                │   under log_mutex_, drained by the node
+ *   │                │   written at once: logcat or the console
  *   └────────────────┘   .get_patch(selected_id)
  *
  * USAGE:

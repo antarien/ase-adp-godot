@@ -135,6 +135,12 @@ bool VivariumView::load_host_config(const ::godot::Dictionary& root) {
         return fail_config("ports.terrain_raster");
     }
     start_.terrain_raster_port = utf8_of(text);
+    // The blend band of the ground skin (usecase:101339 show the ground around plant, T.7b point 3): one record of
+    // ase-pl-ptg with the width in which every ring of the skin blends into the next coarser level.
+    if (!read_text(ports, "ground_skin", text)) {
+        return fail_config("ports.ground_skin");
+    }
+    start_.ground_skin_port = utf8_of(text);
     // The cells of the ground (PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.11 step 2): ase-render-data names the
     // four corners of every grid square; the view hands them to the index buffer as they are.
     if (!read_text(ports, "ground_cell", text)) {
