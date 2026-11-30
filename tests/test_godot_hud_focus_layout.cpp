@@ -83,6 +83,10 @@ TEST_CASE("EXT_2 rows 12, 12d: the card clears CORPO, the leader is a pearl chai
     REQUIRE(found);
     const double value = token(theme, "hud-focus-next-value-size", found);
     REQUIRE(found);
+    const double row_label = token(theme, "hud-focus-row-label-size", found);
+    REQUIRE(found);
+    const double row_value = token(theme, "hud-focus-row-value-size", found);
+    REQUIRE(found);
 
     // half a diameter before and after every dot, as at row 10
     CHECK(gap * radius == doctest::Approx(radius));
@@ -97,10 +101,13 @@ TEST_CASE("EXT_2 rows 12, 12d: the card clears CORPO, the leader is a pearl chai
     CHECK(-3.0 > -cut);  // counter-check: the mockup's tick end lay inside the cut
     // one dot at most lies near the knee: the rows are more than two clearances apart, so one lift serves
     CHECK(step > 2.0 * (cut + piece));
-    // 12d: smaller than the mockup's 6.8 and 9, the other sizes stay
+    // 12d (29.11.): smaller than the mockup's 6.8 and 9, in the card's own sizes - the label as the row labels,
+    // the value as the row values, so no text of the forecast stands larger than the rows of the card
     CHECK(label < 6.8);
     CHECK(value < 9.0);
-    CHECK(label / 6.8 == doctest::Approx(value / 9.0).epsilon(0.01));
+    CHECK(label == doctest::Approx(row_label));
+    CHECK(value == doctest::Approx(row_value));
+    CHECK(label < value);  // counter-check: the label stays the smaller of the two, as in the mockup
 }
 
 TEST_CASE("EXT_2 rows 14, 13d: the fan 21 lg further left, the growth number on the orbit of the water number") {
