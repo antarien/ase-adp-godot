@@ -15,7 +15,8 @@
  *
  *              THE SLOT OF AN ID STANDS IN A FLAT TABLE: over the span of the object ids, where that span is at
  *              most GODOT_GROUND_SLOT_SPAN_FACTOR times the samples - one load per corner of a cell instead of a
- *              hash lookup -, and in a map where the ids lie too far apart. The arrays take their size once.
+ *              hash lookup -, and in an open table at most half full where the ids lie too far apart, its
+ *              places taken once (P0765). The arrays take their size once.
  *
  *              NO GODOT TYPE: plain numbers in, plain arrays out, like godot_plant_ground.cpp.
  *
@@ -27,7 +28,7 @@
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-11-30
  * @modified    2026-11-30
- * @version     00.00.01.00001 [init]
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,10 +40,32 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <unordered_map>
 #include <vector>
 
 namespace ase::adp::godot {
+
+namespace {
+
+/** One place of the open slot table: the object id and its vertex, vertex -1 while the place is empty. */
+struct SlotPlace {
+    uint32_t id = 0u;
+    int32_t vertex = -1;
+};
+
+/**
+ * The place of `id` in the open slot table `places` (a power of two in size, `mask` one less): its own place or the
+ * first empty one along the probe, Fibonacci hashing (the golden ratio of 2^32) spreading neighbouring ids.
+ */
+std::size_t place_of(const std::vector<SlotPlace>& places, std::size_t mask, uint32_t id) {
+    constexpr uint32_t kGoldenRatio32 = 2654435769u;  // floor(2^32 / phi), Knuth's multiplicative hash
+    std::size_t at = static_cast<std::size_t>(id * kGoldenRatio32) & mask;
+    while (places[at].vertex >= 0 && places[at].id != id) {
+        at = (at + 1u) & mask;
+    }
+    return at;
+}
+
+}  // namespace
 
 uint32_t build_ground(const std::vector<VivariumTerrainView>& samples,
                       const std::vector<VivariumGroundCellView>& cells, PlantMeshArrays& out,
@@ -61,12 +84,21 @@ uint32_t build_ground(const std::vector<VivariumTerrainView>& samples,
     }
     const uint64_t span = samples.empty() ? 0u : static_cast<uint64_t>(high_id) - low_id + 1u;
     const bool flat = span <= static_cast<uint64_t>(samples.size()) * GODOT_GROUND_SLOT_SPAN_FACTOR;
+    // ids too wide apart for the flat table stand in an open table at most half full: one probe per corner as a
+    // rule and no allocation per id (run 1130zj: 86217 samples and 84393 cells of the ring of 0.125 m took
+    // build_usec 117420 through a node map that allocated per sample)
     std::vector<int32_t> table;
-    std::unordered_map<uint32_t, int32_t> slot;
+    std::vector<SlotPlace> places;
+    std::size_t mask = 0u;
     if (flat) {
         table.assign(static_cast<std::size_t>(span), -1);
     } else {
-        slot.reserve(samples.size());
+        std::size_t size = 1u;
+        while (size < samples.size() + samples.size()) {
+            size += size;
+        }
+        places.assign(size, SlotPlace{});
+        mask = size - 1u;
     }
     // one vertex per sample, in the order of the port; a sample named twice keeps the vertex of its first naming.
     // The place, normal and coordinates are narrowed to float on purpose: Godot's vertex and attribute streams hold
@@ -79,7 +111,9 @@ uint32_t build_ground(const std::vector<VivariumTerrainView>& samples,
             fresh = at < 0;
             at = fresh ? vertex : at;
         } else {
-            fresh = slot.emplace(sample.object_id, vertex).second;
+            SlotPlace& place = places[place_of(places, mask, sample.object_id)];
+            fresh = place.vertex < 0;
+            place = fresh ? SlotPlace{sample.object_id, vertex} : place;
         }
         if (!fresh) {
             slots.push_back(PlantGroundSlot{sample.object_id, -1});
@@ -106,14 +140,11 @@ uint32_t build_ground(const std::vector<VivariumTerrainView>& samples,
             ne = cell.ne >= low_id && cell.ne <= high_id ? table[cell.ne - low_id] : -1;
             nw = cell.nw >= low_id && cell.nw <= high_id ? table[cell.nw - low_id] : -1;
         } else {
-            const auto at_sw = slot.find(cell.sw);
-            const auto at_se = slot.find(cell.se);
-            const auto at_ne = slot.find(cell.ne);
-            const auto at_nw = slot.find(cell.nw);
-            sw = at_sw == slot.end() ? -1 : at_sw->second;
-            se = at_se == slot.end() ? -1 : at_se->second;
-            ne = at_ne == slot.end() ? -1 : at_ne->second;
-            nw = at_nw == slot.end() ? -1 : at_nw->second;
+            // an empty place keeps vertex -1: a corner the port did not carry
+            sw = places[place_of(places, mask, cell.sw)].vertex;
+            se = places[place_of(places, mask, cell.se)].vertex;
+            ne = places[place_of(places, mask, cell.ne)].vertex;
+            nw = places[place_of(places, mask, cell.nw)].vertex;
         }
         if (sw < 0 || se < 0 || ne < 0 || nw < 0) {
             continue;
