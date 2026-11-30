@@ -60,6 +60,12 @@ bool pool_census(const ase::kernel::KernelEmbeddedHost& host, std::vector<std::s
         names.emplace_back(text[row]);
         sizes.push_back(counts[row]);
     }
+    // ONE ROW PER STORAGE, ALSO PAST THE FACADE (B1227, run 1130zn: storages_begin=2048 against storages_end=6294 read
+    // as growth, while the begin was the census capped at HostStorageCensusMax and the end the full total). A storage
+    // the facade did not name stands as a row without name and count, so the rows of the begin count every storage the
+    // registry held; pool_growth names no such row, its begin and end both read 0.
+    names.resize(total);
+    sizes.resize(total, 0u);
     return true;
 }
 
