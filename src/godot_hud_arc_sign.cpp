@@ -384,7 +384,14 @@ double ArcSign::reach_of(const ArcLaidSign& sign, uint32_t ring) const {
     if (sign.node) {
         return (day ? node_day_r_ : node_r_) + node_line_ * GODOT_HALF;
     }
-    return (day ? sign_day_size_ : sign_size_) * disc_share_ + disc_line_ * GODOT_HALF;
+    // A glyph mark is its disc and the glyph over it. The glyph's ink is a box of about its size square, upright on the
+    // screen whatever the ring's slope, so its corner reaches half the square's diagonal from the centre: beyond the
+    // disc of share 0.62 (run 20261130-123332: the dawn glyph's ink 6 x 6.5 u reached 4.4 u, the disc 3.97 u, and the
+    // period word inside the day ring passed the disc while it cut the glyph's corner, arc:4 and arc:6, EXT_2 T02).
+    const double size = day ? sign_day_size_ : sign_size_;
+    const double disc = size * disc_share_;
+    const double corner = static_cast<double>(ase::math::sqrt(static_cast<float>(size * size * GODOT_HALF)));
+    return ase::math::max(disc, corner) + disc_line_ * GODOT_HALF;
 }
 
 double ArcSign::cleared(const ArcSignPlace& place, const ArcLaidSign& sign, double turned, double radius,
