@@ -386,6 +386,7 @@ add_library(ase-adp-godot SHARED
     src/godot_figure_scene.cpp  # the figures of the body port in that scene and the player camera at its eye (usecase:101611 animate character motion, 07.9)
     src/godot_figure_query.cpp  # height, rig, place and face read back from a figure's node for the view (usecase:101611 animate character motion, 07.3)
     src/godot_figure_way.cpp    # the way of a figure kept on its node, the place a frame draws it at (usecase:101588 move player figure over ground, B0943)
+    src/godot_figure_level.cpp  # the detail levels of the figure file and its soles in the node's origin (usecase:101588 move player figure over ground, PHASE_11_TERR P.2)
     src/godot_figure_load.cpp   # the figure file parsed and packed by a task of the WorkerThreadPool (usecase:101611 animate character motion, 07.9)
     src/godot_camp_load.cpp     # the camp exports parsed by a task of the WorkerThreadPool into makes, hulls and meshes (usecase:5436 kindle fire, T.1)
     src/godot_figure_rig.cpp    # the clip mix of the figure file and the eye height of its skeleton (usecase:101611 animate character motion, 07.6)

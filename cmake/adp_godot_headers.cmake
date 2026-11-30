@@ -76,6 +76,7 @@ target_sources(ase-adp-godot PRIVATE
     include/ase/adp/godot/godot_figure_glass.hpp  # FigureSceneGlass, bind_figure_glass, flash_figure_edges (usecase:101612 keep figure in loaded area)
     include/ase/adp/godot/godot_figure_node.hpp   # holder, name prefix and metas of a figure's node, shared by figure scene and figure queries (usecase:101611 animate character motion)
     include/ase/adp/godot/godot_figure_way.hpp    # figure_way_place: the way of a figure kept on its node (usecase:101588 move player figure over ground)
+    include/ase/adp/godot/godot_figure_level.hpp  # figure_mark_levels, figure_stand_on_soles, figure_show_level, figure_level_for (usecase:101588 move player figure over ground)
     include/ase/adp/godot/godot_plant_shader.hpp
     include/ase/adp/godot/godot_config_read.hpp
     include/ase/adp/godot/godot_view_support.hpp

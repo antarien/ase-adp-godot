@@ -11,7 +11,8 @@
  *              idle, walk, run and turn loop and are mixed by one AnimationTree, the bend clip plays once over
  *              them when the vessel in its hand gains water at the brook, and the height of its eyes is
  *              measured from the rest pose of its skeleton (godot_figure_rig.hpp), and its meshes are marked
- *              with the detail level their name carries (villager_body_lod<k>_<part>); a BoneAttachment3D
+ *              with the detail level their name carries and the file stands on its soles in the node's origin
+ *              (godot_figure_level.hpp); a BoneAttachment3D
  *              under its Skeleton3D follows the socket bone socket_hand_r, and the tool the gear port hangs
  *              in that hand is drawn below it (godot_figure_hand.hpp). One instance of the
  *              pack stands in the scene while the start screen stands, so its pipelines compile under it.
@@ -28,8 +29,8 @@
  * @usecase     usecase:101611 - animate character motion
  * @actor       SS/PC
  * @created     2026-11-13
- * @modified    2026-11-25
- * @version     00.00.27.00027 [refine]
+ * @modified    2026-11-30
+ * @version     00.00.27.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -40,6 +41,7 @@
 #include <ase/adp/godot/godot_asset_loader.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/godot_figure_hand.hpp>
+#include <ase/adp/godot/godot_figure_level.hpp>
 #include <ase/adp/godot/godot_figure_node.hpp>
 #include <ase/adp/godot/godot_figure_rig.hpp>
 #include <ase/adp/godot/godot_figure_step.hpp>
@@ -56,11 +58,9 @@
 #include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/packed_scene.hpp>
 #include <godot_cpp/classes/skeleton3d.hpp>
-#include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/basis.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/node_path.hpp>
-#include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
@@ -86,13 +86,10 @@ constexpr const char* kFigureSocketBonePrefix = "socket_";  // every bone of the
 constexpr const char* kFigureSocket = "FigureSocket";       // name stem of a node that follows a socket bone; FigureSocket_<bone>, what is worn there hangs below it
 constexpr const char* kFigureSocketPattern = "FigureSocket*";  // the pattern the frame finds every socket node of a body by
 constexpr const char* kFigureMetaSocketBone = "socket_bone";   // meta of a socket node: the bone it follows, the place the gear port asks for
-constexpr const char* kFigureLodMark = "_lod";              // a mesh name carries its level as _lod<k>_ (villager_body_lod0_Tunic)
-constexpr int32_t kFigureLodLevels = 4;                    // detail levels of the figure file, 0 the finest
 constexpr float kFigureStandInRadius = 0.3f;                // stand-in body: radius of the capsule, metres
 constexpr float kFigureStandInHeight = 1.8f;                // stand-in body: height of the capsule, metres, the height of a grown villager
 constexpr float kFigureFrontEdge = 0.18f;                   // stand-in body: edge of the block on its front, metres
 constexpr float kFigureFrontLift = 1.5f;                    // stand-in body: height of the block's centre above the feet, metres
-constexpr double kFigureDistMin = 1.0e-3;                   // camera closer than this (metres) draws level 0
 constexpr double kFigureAimMinSquared = 1.0e-6;             // eye and aim closer than this (squared metres) give no direction to look along
 constexpr float kFigureHandSide = 0.36f;                    // stand-in body: its hand socket beside the capsule on its right (+x), metres
 constexpr float kFigureHandLift = 0.95f;                    // stand-in body: height of its hand socket above the feet, metres
@@ -136,56 +133,6 @@ uint8_t pose_of(const VivariumFigureView& figure, const ::godot::Node3D* body,
     const double radius = body->has_meta(kFigureMetaRadius) ? static_cast<double>(body->get_meta(kFigureMetaRadius))
                                                             : static_cast<double>(kFigureStandInRadius);
     return figure_pose(rest, figure.x, figure.z, radius, stones);
-}
-
-/** The detail level a node name carries as _lod<k>_, -1 when it carries none. */
-int32_t level_of_name(const ::godot::String& name) {
-    const int64_t at = name.find(kFigureLodMark);
-    const int64_t digit_at = at + 4;
-    if (at < 0 || digit_at + 1 >= name.length()) {
-        return -1;
-    }
-    const int32_t level = static_cast<int32_t>(name[digit_at]) - static_cast<int32_t>('0');
-    if (level < 0 || level >= kFigureLodLevels || name[digit_at + 1] != '_') {
-        return -1;
-    }
-    return level;
-}
-
-/**
- * Marks every mesh below `node` with the detail level its own name or the nearest named ancestor carries and
- * widens [bottom, top] by the meshes of level 0, in the frame of the figure's node (`frame`).
- */
-void mark_levels(::godot::Node* node, int32_t inherited, const ::godot::Transform3D& frame, double& bottom,
-                 double& top) {
-    const int32_t own = level_of_name(::godot::String(node->get_name()));
-    const int32_t level = own >= 0 ? own : inherited;
-    ::godot::Transform3D here = frame;
-    if (auto* spatial = ::godot::Object::cast_to<::godot::Node3D>(node)) {
-        here = frame * spatial->get_transform();
-    }
-    if (auto* mesh = ::godot::Object::cast_to<::godot::MeshInstance3D>(node); mesh != nullptr && level >= 0) {
-        mesh->set_meta(kFigureMetaLevel, level);
-        if (level == 0) {
-            const ::godot::AABB box = here.xform(mesh->get_aabb());
-            bottom = ase::math::min(bottom, static_cast<double>(box.position.y));
-            top = ase::math::max(top, static_cast<double>(box.position.y + box.size.y));
-        }
-    }
-    for (int32_t i = 0; i < node->get_child_count(); ++i) {
-        mark_levels(node->get_child(i), level, here, bottom, top);
-    }
-}
-
-/** Shows the meshes of `level` below `node` and hides the other levels; a mesh without a level stays as it is. */
-void show_level(::godot::Node* node, int32_t level) {
-    if (auto* mesh = ::godot::Object::cast_to<::godot::MeshInstance3D>(node); mesh != nullptr &&
-                                                                              mesh->has_meta(kFigureMetaLevel)) {
-        mesh->set_visible(static_cast<int32_t>(mesh->get_meta(kFigureMetaLevel)) == level);
-    }
-    for (int32_t i = 0; i < node->get_child_count(); ++i) {
-        show_level(node->get_child(i), level);
-    }
 }
 
 /**
@@ -277,7 +224,7 @@ void add_stand_in(::godot::Node3D* body, const ::godot::Ref<::godot::Material>& 
     }
     double bottom = HUGE_VAL;
     double top = -HUGE_VAL;
-    mark_levels(model, -1, ::godot::Transform3D(), bottom, top);
+    figure_mark_levels(model, bottom, top);
     if (top > bottom) {
         body->set_meta(kFigureMetaHeight, top - bottom);
         // the eyes stand above the same soles the height is measured from (07.6, the face landing of ase-camera)
@@ -290,6 +237,8 @@ void add_stand_in(::godot::Node3D* body, const ::godot::Ref<::godot::Material>& 
         if (figure_body_radius(model, radius)) {
             body->set_meta(kFigureMetaRadius, radius);
         }
+        // the soles in the origin of the node, the foot point of the body port (P.2, godot_figure_level.hpp)
+        figure_stand_on_soles(model, bottom);
     }
     // the clip mix spans the gait values of the code port: stand, walk and run as ase-pl-avatar writes them
     if (codes.known) {
@@ -303,25 +252,6 @@ void add_stand_in(::godot::Node3D* body, const ::godot::Ref<::godot::Material>& 
 double course_gap(double from, double to) {
     const auto gap = static_cast<float>(to - from);
     return static_cast<double>(ase::math::atan2(ase::math::sin(gap), ase::math::cos(gap)));
-}
-
-/**
- * The detail level of a figure of `height` metres seen by `eye` from `distance` metres: its share of the frame
- * height against the three bands of the port (the mockup's pickLod). Level 0 without an eye.
- */
-int32_t level_for(const ::godot::Camera3D* eye, double height, double distance, const VivariumFigureView& figure) {
-    if (eye == nullptr || distance < kFigureDistMin) {
-        return 0;
-    }
-    const float half_fov = static_cast<float>(eye->get_fov()) * ase::math::PI / 360.0f;
-    const double share = height / (2.0 * distance * static_cast<double>(ase::math::tan(half_fov)));
-    if (share > figure.lod_near) {
-        return 0;
-    }
-    if (share > figure.lod_mid) {
-        return 1;
-    }
-    return share > figure.lod_far ? 2 : 3;
 }
 
 }  // namespace
@@ -449,9 +379,9 @@ void fill_figures(::godot::Node3D* scene, const std::vector<VivariumFigureView>&
             eye == nullptr ? 0.0
                            : static_cast<double>(eye->get_global_position().distance_to(
                                  place + ::godot::Vector3(0.0f, static_cast<float>(look.motion.look_lift), 0.0f)));
-        const int32_t level = level_for(eye, height, distance, figure);
+        const int32_t level = figure_level_for(eye, height, distance, figure);
         body->set_meta(kFigureMetaLevelDrawn, level);  // the level line of the view reads it per change (07-G)
-        show_level(body, level);
+        figure_show_level(body, level);
 
         // what the gear port hangs at each place of the body, below the socket of that bone (rig or stand-in)
         const ::godot::TypedArray<::godot::Node> sockets = body->find_children(kFigureSocketPattern, "Node3D", true, false);
