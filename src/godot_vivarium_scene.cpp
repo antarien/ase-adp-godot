@@ -25,7 +25,7 @@
  * @register    N0487 (the stem base as a body its owner reports through its port), carrier N0448
  * @created     2026-10-18
  * @modified    2026-11-30
- * @version     00.00.37.00037 [refine]
+ * @version     00.00.38.00038 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,6 +44,7 @@
 #include <ase/adp/godot/godot_plant_leaf_season.hpp>
 #include <ase/adp/godot/godot_vivarium_scene_counts.hpp>
 #include <ase/adp/godot/cap/godot_plant_cap.hpp>
+#include <ase/adp/godot/ground/godot_grnd_rst_lay.hpp>
 #include <ase/adp/godot/lod/godot_plant_level_scene.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/hud/log/types.hpp>
@@ -119,8 +120,22 @@ void VivariumView::follow_scene(double elapsed_s) {
     const uint64_t streams = resources_.stream_generation();
     const uint64_t pits = resources_.pit_generation();
     const uint64_t currents = resources_.current_generation();
-    if (ground_moved || streams != scene_state_.water_marks_.streams || pits != scene_state_.water_marks_.pits ||
-        currents != scene_state_.water_marks_.currents) {
+    const uint64_t glaciers = resources_.glacier_generation();
+    // the ground under the water, from the window store of the skin (T.7b point 4): laid anew when the store moved or
+    // a record that places a box did, before either water reads it
+    const uint64_t raster = resources_.get_ground_raster().get_revision();
+    const bool water_ground_moved = raster != scene_state_.scene_raster_ || streams != scene_state_.water_marks_.streams ||
+                                    pits != scene_state_.water_marks_.pits ||
+                                    glaciers != scene_state_.water_marks_.glaciers;
+    if (water_ground_moved) {
+        scene_state_.scene_raster_ = raster;
+        scene_state_.water_ground_ = PlantMeshArrays();
+        (void)lay_raster_ground(resources_.get_ground_raster(),
+                                water_ground_boxes(resources_.get_streams(), resources_.get_pits(), resources_.get_glaciers()),
+                                scene_state_.water_ground_);
+        scene_state_.water_ground_revision_ += 1u;  // a reader of the water ground derives anew (P0692)
+    }
+    if (water_ground_moved || currents != scene_state_.water_marks_.currents) {
         scene_state_.water_marks_.streams = streams;
         scene_state_.water_marks_.pits = pits;
         scene_state_.water_marks_.currents = currents;
@@ -140,10 +155,11 @@ void VivariumView::follow_scene(double elapsed_s) {
             open_gap(GAP_GROUNDWATER, GROUNDWATER_FIELD);
         }
         const uint64_t water_start_usec = ticks->get_ticks_usec();
-        // the ground as fill_ground just left it: the table reads its vertices, never the ports by object id; the
-        // current cells hand every vertex of the brook water the hue of the nearest cell that answered one
+        // the skin under the water as lay_raster_ground just laid it: the table reads its vertices, never the ports by
+        // object id; the current cells hand every vertex of the brook water the hue of the nearest cell that
+        // answered one
         const uint32_t wet = fill_plant_water(scene_state_.scene_, resources_.get_streams(), resources_.get_pits(),
-                                              resources_.get_currents(), scene_state_.ground_surface_.arrays);
+                                              resources_.get_currents(), scene_state_.water_ground_);
         const uint64_t water_usec = ticks->get_ticks_usec() - water_start_usec;
         // THE MEASURING POINT OF H.3 (the 3 m pit beside the brook stands just below the brook stage): every pit
         // with the place, the open water and the ice its record carries, every brook with its depth and the table
@@ -170,15 +186,13 @@ void VivariumView::follow_scene(double elapsed_s) {
     // value draws nothing (L-3) and opens the gap of its port under the register task of H.13
     const uint64_t lakes = resources_.lake_generation();
     const uint64_t seas = resources_.sea_generation();
-    const uint64_t glaciers = resources_.glacier_generation();
-    if (ground_moved || lakes != scene_state_.water_marks_.lakes || seas != scene_state_.water_marks_.seas ||
-        glaciers != scene_state_.water_marks_.glaciers) {
+    if (water_ground_moved || lakes != scene_state_.water_marks_.lakes || seas != scene_state_.water_marks_.seas) {
         scene_state_.water_marks_.lakes = lakes;
         scene_state_.water_marks_.seas = seas;
         scene_state_.water_marks_.glaciers = glaciers;
         const uint64_t kinds_start_usec = ticks->get_ticks_usec();
         const WaterKindsFilled kinds = fill_plant_water_kinds(scene_state_.scene_, resources_.get_lakes(), resources_.get_seas(),
-                                                              resources_.get_glaciers(), scene_state_.ground_surface_.arrays);
+                                                              resources_.get_glaciers(), scene_state_.water_ground_);
         const uint64_t kinds_usec = ticks->get_ticks_usec() - kinds_start_usec;
         constexpr const char* GAP_WATER_KINDS = "F1252";
         constexpr const char* LAKE_FIELD = "water.lake.v1";

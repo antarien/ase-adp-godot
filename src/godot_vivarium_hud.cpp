@@ -32,7 +32,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
  * @modified    2026-11-30
- * @version     00.00.23.00023 [refine]
+ * @version     00.00.24.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -403,11 +403,12 @@ bool VivariumView::fill_hud(std::string& failed) {
     signs.height = hud_state_.hud_now_.tree_height;
     const std::vector<VivariumStreamView>& streams = resources_.get_streams();
     if (!streams.empty()) {
-        // The brook's line on the water the camera sees (SignMarker::follow_brook, B0285); its flank is told once
-        // when it changes, so a sign beside the water names what put it there.
+        // The brook's line on the water the camera sees (SignMarker::follow_brook, B0285), over the skin under the
+        // water the scene laid from the window store (T.7b point 4); its flank is told once when it changes, so a
+        // sign beside the water names what put it there.
         const float left = hud_state_.hud_now_.cover.surface.position.x;
         std::string brook_line;
-        SignMarker::follow_brook(streams.front(), scene_state_.ground_surface_.arrays, scene_state_.ground_surface_.revision, hud_state_.hud_anchor_,
+        SignMarker::follow_brook(streams.front(), scene_state_.water_ground_, scene_state_.water_ground_revision_, hud_state_.hud_anchor_,
                                  hud_state_.hud_ground_, left, left + hud_state_.hud_now_.cover.surface.size.x, hud_state_.hud_brook_, signs.brook,
                                  brook_line);
         if (brook_line != hud_state_.hud_brook_.told) {

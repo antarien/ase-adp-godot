@@ -79,6 +79,10 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-grndmark-test mark_raster: a disc whose centre the store holds at its height is marked, one not
                               levelled yet or without ground is not, every bed is, past the arrays of the shader
                               counted (usecase:101339 show the ground around plant, T.7b). Pure computation.
+  ase-adp-godot-grndlay-test  lay_raster_ground and water_ground_boxes: the nodes of a box on the tile heights with
+                              their normals, a point box its one cell, the finest level of a chunk, open cells left
+                              out, a chunk box nothing beyond its edge, the boxes of bed, wet pit and glacier
+                              (usecase:101339 show the ground around plant, T.7b point 4). Pure computation.
   ase-adp-godot-framerate-test HudFrameRate: the frames per second of a window, the floor of the frame budget,
                               one edge each way, the time away no frame (usecase:101440 grow the interface with
                               skills). Pure computation.
@@ -212,7 +216,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndclip grndplace grndpick grndmark framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -253,6 +257,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_grnd_rst_pick.cpp)  # usecase:101339 show the ground around plant, T.7b: the first place a ray meets the ground skin
     elseif(_adp_godot_pure_test STREQUAL "grndmark")
         set(_adp_godot_pure_source test_godot_grnd_rst_mark.cpp)  # usecase:101339 show the ground around plant, T.7b: the marks of the ground state on the skin
+    elseif(_adp_godot_pure_test STREQUAL "grndlay")
+        set(_adp_godot_pure_source test_godot_grnd_rst_lay.cpp)  # usecase:101339 show the ground around plant, T.7b point 4: the skin under the water
     elseif(_adp_godot_pure_test STREQUAL "framerate")
         set(_adp_godot_pure_source test_godot_hud_frame_rate.cpp)  # usecase:101440 grow the interface with skills
     elseif(_adp_godot_pure_test STREQUAL "stand")

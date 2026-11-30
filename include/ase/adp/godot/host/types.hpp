@@ -22,8 +22,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-22
- * @modified    2026-11-22
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -249,6 +249,14 @@ constexpr double GODOT_AWAY_NOTE_S = 1.0;       // a frame longer than this is a
 constexpr uint32_t GODOT_SOWING_FIRST = 0u;      // the first sowing of a view: the seeds of the start configuration (godot_new_seed.hpp)
 constexpr uint64_t GODOT_WATER_WAIT_STEPS = 3u;  // Dissemination runs a pour may take to show in the soil water: plugin, hydro, balance, publish
 constexpr double GODOT_WATER_ARRIVED_SHARE = 0.5;  // share of the expected rise (the pour, or the room up to field capacity if smaller) the soil water must gain before the pour counts as arrived; drift between press and arrival moves it by thousandths of a millimetre
+
+/**
+ * The host's own thread (GodotHostResourceManager::host_main) after its boot: it ticks the simulation on every free
+ * core, and where the cores are short the thread that draws the frame comes first. Run 1130zl on the four cores of
+ * VM100: 92 seconds with an idle share under 5, the HUD drawn in 18 to 36 ms of which 10 to 14 ms on a core, the
+ * host thread at 81 percent of a core beside the main thread at 75 (P0763).
+ */
+constexpr int GODOT_HOST_THREAD_NICE = 5;  // nice of the host thread over the main thread's 0: CFS weight 335 against 1024
 
 /**
  * The start screen of AseVivariumView: it covers the initialisation and lifts when the first frame shows everything.

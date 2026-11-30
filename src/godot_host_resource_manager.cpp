@@ -13,8 +13,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
- * @modified    2026-11-29
- * @version     00.00.29.00029 [refine]
+ * @modified    2026-11-30
+ * @version     00.00.30.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -149,6 +149,8 @@
 #include <unordered_map>
 #include <utility>
 #include <vector>
+
+#include <sys/resource.h>  // setpriority: the host thread yields to the frames (P0763)
 
 #if defined(__ANDROID__)
 #include <android/log.h>
@@ -2610,6 +2612,15 @@ void GodotHostResourceManager::host_main() {
         hand.booted = true;
     }
     hand.done.notify_one();
+    // THE FRAME BEFORE THE TICK (P0763): the boot ran at the main thread's priority while the main thread waited for
+    // it; from here the thread ticks beside the frames and yields to them where the cores are short. Under NPTL the
+    // nice value is per thread, and PRIO_PROCESS with 0 names the calling thread only.
+    const int niced = ::setpriority(PRIO_PROCESS, 0, GODOT_HOST_THREAD_NICE);
+    if (back_->host_) {
+        const std::string line = "host thread nice=" + std::to_string(GODOT_HOST_THREAD_NICE) +
+                                 (niced == 0 ? " set" : " refused, the thread ticks at the main thread's priority");
+        (void)back_->host_->note(GODOT_LOG_SOURCE, line.c_str());
+    }
     while (back_->serve_hand(hand)) {
     }
     back_->clear_all();  // stop and destroy the host on the thread that made it

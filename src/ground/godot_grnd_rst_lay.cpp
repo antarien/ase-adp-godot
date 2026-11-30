@@ -28,6 +28,7 @@
 
 #include <ase/adp/godot/ground_lay/types.hpp>
 #include <ase/adp/godot/ground_raster/types.hpp>
+#include <ase/adp/godot/scene/types.hpp>
 #include <ase/kernel/kernel_host_raster.hpp>
 #include <ase/math/math.hpp>
 
@@ -136,6 +137,35 @@ uint32_t lay_raster_ground(const GodotGrndRstResourceManager& store, const std::
         }
     }
     return laid;
+}
+
+std::vector<GodotGrndRstBox> water_ground_boxes(const std::vector<VivariumStreamView>& streams,
+                                                const std::vector<VivariumPitView>& pits,
+                                                const std::vector<VivariumGlacierView>& glaciers) {
+    std::vector<GodotGrndRstBox> boxes;
+    for (const VivariumStreamView& stream : streams) {
+        const double reach = stream.half_m * (1.0 + static_cast<double>(GODOT_WATER_SWING_SHARE));
+        const GodotGrndRstBox bed{stream.x < stream.end_x ? stream.x : stream.end_x,
+                                  stream.z < stream.end_z ? stream.z : stream.end_z,
+                                  stream.x < stream.end_x ? stream.end_x : stream.x,
+                                  stream.z < stream.end_z ? stream.end_z : stream.z};
+        if (reach >= 0.0) {
+            boxes.push_back(GodotGrndRstBox{bed.west - reach, bed.south - reach, bed.east + reach, bed.north + reach});
+        }
+    }
+    for (const VivariumPitView& pit : pits) {
+        if (pit.depth_m > 0.0 && pit.x == pit.x && pit.z == pit.z) {
+            boxes.push_back(GodotGrndRstBox{pit.x, pit.z, pit.x, pit.z});
+        }
+    }
+    for (const VivariumGlacierView& glacier : glaciers) {
+        if (glacier.chunk_m > 0.0 && glacier.chunk_x == glacier.chunk_x && glacier.chunk_z == glacier.chunk_z) {
+            const double west = glacier.chunk_x * glacier.chunk_m;
+            const double south = glacier.chunk_z * glacier.chunk_m;
+            boxes.push_back(GodotGrndRstBox{west, south, west + glacier.chunk_m, south + glacier.chunk_m});
+        }
+    }
+    return boxes;
 }
 
 }  // namespace ase::adp::godot

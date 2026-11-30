@@ -34,6 +34,9 @@
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_host_glacier_view.hpp>
+#include <ase/adp/godot/godot_host_pit_view.hpp>
+#include <ase/adp/godot/godot_host_stream_view.hpp>
 #include <ase/adp/godot/godot_plant_geometry.hpp>
 #include <ase/adp/godot/ground/godot_grnd_rst_resource_manager.hpp>
 
@@ -62,5 +65,15 @@ struct GodotGrndRstBox {
  */
 uint32_t lay_raster_ground(const GodotGrndRstResourceManager& store, const std::vector<GodotGrndRstBox>& boxes,
                            PlantMeshArrays& out);
+
+/**
+ * The boxes of the ground under the water: per stream its bed, half its width plus GODOT_WATER_SWING_SHARE of it
+ * beside the line between its ends (the reach of build_water_table); per pit that holds water (a finite depth above
+ * zero) the point of its centre, so its cell; per glacier with a place its chunk. A stream, pit or glacier without a
+ * place lays no box.
+ */
+std::vector<GodotGrndRstBox> water_ground_boxes(const std::vector<VivariumStreamView>& streams,
+                                                const std::vector<VivariumPitView>& pits,
+                                                const std::vector<VivariumGlacierView>& glaciers);
 
 }  // namespace ase::adp::godot

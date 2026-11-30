@@ -26,8 +26,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.27.00027 [init]
+ * @modified    2026-11-30
+ * @version     00.00.28.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -73,6 +73,9 @@ struct VivariumSceneState {
     uint64_t                 scene_terrain_ = 0;   // terrain generation the ground was last built from
     PlantGroundSurface       ground_surface_;      // the ground as last handed to Godot, the input of its patch (P0690)
     GodotGrndClipState       ground_clip_;         // the raster skin of the ground per drawing level (usecase:101339, T.7b)
+    uint64_t                 scene_raster_ = 0;    // revision of the window store of the skin the ground under the water was last laid from
+    PlantMeshArrays          water_ground_;        // the skin under every bed, wet pit and glacier chunk, read from the window store (lay_raster_ground, T.7b point 4)
+    uint64_t                 water_ground_revision_ = 0;  // counts every lay of water_ground_, the revision its readers follow (P0692)
     VivariumWaterMarks       water_marks_;         // the brook, pit and current generations the water was last laid from
     int64_t                  scene_hour_ = -1;     // whole game hour of the day of the last `scene hour` line, -1 before the clock
     uint64_t                 scene_stars_ = 0;     // star generation of the sky port at the last `scene sky` line, 0 before the first star set
