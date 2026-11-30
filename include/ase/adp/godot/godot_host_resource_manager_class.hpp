@@ -1053,6 +1053,7 @@ private:
     ase::kernel::HostStatus lay_patches();
     ase::kernel::HostStatus lay_ground();
     ase::kernel::HostStatus lay_brooks();
+    ase::kernel::HostStatus lay_animals();  // the animals of the start configuration on the spawn port of ase-pl-fauna
 
     // THE HOST'S OWN THREAD (P0749). The front manager (worker_ set) never calls the host: it hands the frame's
     // seconds, its requests and its measure jobs to the back manager (worker_->back), which boots, ticks and reads

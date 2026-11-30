@@ -1648,6 +1648,18 @@ KernelHostInput ground_input(const VivariumGroundSpec& ground) {
     return input;
 }
 
+/** The spawn request of one animal (usecase:100932 - spawn a wild creature): the taxon id of its species, the seed
+ * of its rolls and its place, east and north; ase-pl-fauna checks the record and files the spawn row, and the
+ * ground under the place is asked from ase-gis by ase-creature, never named here. */
+KernelHostInput animal_input(const VivariumAnimalSpec& animal) {
+    KernelHostInput input{};
+    (void)put_value(input, GODOT_KEY_SPECIES, static_cast<double>(animal.species));
+    (void)put_value(input, GODOT_KEY_SEED, static_cast<double>(animal.seed));
+    (void)put_value(input, GODOT_KEY_X, animal.x);
+    (void)put_value(input, GODOT_KEY_Z, animal.z);
+    return input;
+}
+
 /** The lay request of one brook: the two ends of its bed, its half width and depth, its water. */
 KernelHostInput brook_input(const VivariumBrookSpec& brook) {
     KernelHostInput input{};
@@ -3051,6 +3063,21 @@ HostStatus GodotHostResourceManager::boot_host() {
     if (status != ase::kernel::HostStatusOk) {
         return fail(GODOT_STEP_BROOK, status);
     }
+    // THE ANIMALS OF THE SCENE (PLAN_ASE_VIVARIUM_PHASE_11_TERR P.3, A-12, usecase:100932): one spawn request per
+    // record on the spawn port of ase-pl-fauna, which files the spawn row for ase-creature. A start file without
+    // animals or without the port lays none; a host whose unit set carries no ase-pl-fauna offers no spawn port,
+    // and the view then draws its scene without animals and names the gap.
+    if (!config_.animals.empty() && !config_.animal_spawn_port.empty()) {
+        if (port_offered(config_.animal_spawn_port.c_str())) {
+            status = lay_animals();
+            if (status != ase::kernel::HostStatusOk) {
+                return fail(GODOT_STEP_LAY, status);
+            }
+        } else {
+            (void)host_->note(GODOT_LOG_SOURCE,
+                              "animal spawn port not offered: ase-pl-fauna is not in the unit set, no animal");
+        }
+    }
     // THE FIGURE OF THIS SEAT (PLAN_ASE_VIVARIUM_PHASE_07_FIGURE 07.8): one spawn request on the spawn port of
     // ase-pl-avatar, ase-player spawns the figure at the configured place. A host whose unit set carries no
     // ase-pl-avatar offers no figure port: the view then draws its scene without a figure and names the gap.
@@ -3080,6 +3107,17 @@ HostStatus GodotHostResourceManager::lay_brooks() {
     for (const VivariumBrookSpec& brook : config_.brooks) {
         const KernelHostInput input = brook_input(brook);
         const HostStatus status = host_->submit(config_.brook_port.c_str(), config_.op_lay.c_str(), &input);
+        if (status != ase::kernel::HostStatusOk) {
+            return status;
+        }
+    }
+    return ase::kernel::HostStatusOk;
+}
+
+HostStatus GodotHostResourceManager::lay_animals() {
+    for (const VivariumAnimalSpec& animal : config_.animals) {
+        const KernelHostInput input = animal_input(animal);
+        const HostStatus status = host_->submit(config_.animal_spawn_port.c_str(), config_.op_spawn.c_str(), &input);
         if (status != ase::kernel::HostStatusOk) {
             return status;
         }

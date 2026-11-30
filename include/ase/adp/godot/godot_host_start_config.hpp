@@ -261,7 +261,7 @@ struct VivariumStartConfig {
     std::string figure_stand_port;     // host port of whether ase-physics holds each figure on its ground (ase-pl-avatar: avatar.stand.v1, usecase:101588)
     std::string op_measure;         // submit operation that reports eye height and height of a figure's skeleton
     std::string op_bind;             // submit operation that binds a figure to the area plate it stands on (07.7, usecase:101612)
-    std::string op_spawn;           // submit operation that asks for the figure of a seat at a place
+    std::string op_spawn;           // submit operation that asks for the figure of a seat at a place, and for each animal on the spawn port of ase-pl-fauna (FAUNA_HOST_OP_SPAWN)
     std::string op_steer;            // submit operation that leads the figure with the stick
     std::string op_turn;             // submit operation that turns the player camera by a drag
     std::string op_switch;           // submit operation that moves the active mark between fixed view and player camera
