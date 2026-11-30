@@ -161,10 +161,10 @@ void VivariumView::bridge_signs(HudGameState& game, SignMarkerFrame& signs, cons
     signs.fog_placed = sky.known && fog_swath(sky, eye, hud_state_.hud_anchor_, surface, signs.fog);
     VivariumHudPlaces::static_places(hud_state_.hud_, signs.taken);
     // the figure's controls the view draws over the HUD (draw_figure_hud): cam.mode in every camera, the zoom rail
-    // while the player camera shows and its distance was drawn
+    // wherever its distance was drawn, in the player camera and in the fixed view (EXT_2 row 17)
     const VivariumFigureControls& controls = figure_state_.figure_controls_;
     signs.taken.push_back(controls.cam_switch.place());
-    if (figure_state_.figure_view_shown_ && controls.camera_drawn) {
+    if (controls.camera_drawn) {
         signs.taken.push_back(controls.zoom.place());
         // the rail's near and far sign, its metres and its capsule with the knob as drawn this frame
         controls.zoom.places(signs.taken);

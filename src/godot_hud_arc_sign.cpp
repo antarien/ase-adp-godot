@@ -25,6 +25,7 @@
 #include <ase/adp/godot/godot_hud_arc_pure.hpp>
 #include <ase/adp/godot/godot_host_record.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
+#include <ase/adp/godot/godot_hud_ui_raster.hpp>
 #include <ase/adp/godot/godot_hud_ui_ring.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
@@ -110,7 +111,9 @@ bool ArcSign::bind(const UiTheme& theme, std::string& failed) {
              {"hud_arc_sign_label_size", &label_},
              {"hud_arc_sign_label_alpha", &label_alpha_},
              {"hud_arc_label_central", &central_},
-             {"hud_arc_word_clear", &word_clear_}}) {
+             {"hud_arc_word_clear", &word_clear_},
+             {"hud_text_floor_size", &floor_size_},
+             {"hud_text_shadow_width", &shadow_width_}}) {
         if (!theme.measure(slot.first, *slot.second)) {
             failed = slot.first;
             return false;
@@ -335,7 +338,24 @@ void ArcSign::draw_word(UiPen& canvas, const ::godot::Transform2D& frame, const 
     }
     // THE WORD CLEARS THE MARKS OF ITS RING (EXT_2 T02, "Statisches überlagert nie"): where its laid place would touch
     // another sign's mark, it slides along the ring by the least angle; everywhere else it stands where it was laid.
-    turned = cleared(place, sign, turned, radius, sign.word.width(canvas, frame, size) * GODOT_HALF, size * central_);
+    // It measures itself by its drawn box, never by a share of its size: the face's ascent and descent at the raster
+    // the word is drawn at, grown by half the outline as the ink is, around the baseline size * central_ outward of
+    // its middle (run 20261130-094140: a word of 12 lg stood 14.8 lg high, and size * central_ let it pass the day
+    // ring's signs 2 and 4 as "above or below" while it cut them by 24 and 22)
+    const ::godot::Transform2D device = canvas.screen() * frame;
+    const double pixel = static_cast<double>(ase::math::abs(device.get_scale().x));
+    if (!(pixel > 0.0)) {
+        return;  // a canvas without a scale draws no word
+    }
+    const ::godot::Ref<::godot::FontFile>& face =
+        sign.turn ? theme_->faces().display_semibold : theme_->faces().display_medium;  // bind_title, bind_label
+    const int32_t raster = static_cast<int32_t>(hud_raster(device, ase::math::max(size, floor_size_)));
+    const double grow = shadow_width_ * static_cast<double>(GODOT_HALF);
+    const double baseline = size * central_;
+    const double outward = baseline + static_cast<double>(face->get_descent(raster)) / pixel + grow;
+    const double inward = static_cast<double>(face->get_ascent(raster)) / pixel - baseline + grow;
+    turned = cleared(place, sign, turned, radius, sign.word.width(canvas, frame, size) * GODOT_HALF + grow, inward,
+                     outward);
     const ::godot::Vector2 middle = UiRing::point(place.centre, radius, arc_ring_angle(turned));
     UiTextPlace text;
     text.at = below(middle, size);
@@ -368,18 +388,19 @@ double ArcSign::reach_of(const ArcLaidSign& sign, uint32_t ring) const {
 }
 
 double ArcSign::cleared(const ArcSignPlace& place, const ArcLaidSign& sign, double turned, double radius,
-                        double half_wide, double half_high) const {
+                        double half_wide, double inward, double outward) const {
     if (place.reaches == nullptr || !(radius > 0.0) || !(place.radius > 0.0)) {
         return turned;
     }
     const double word_deg = (half_wide + word_clear_) / radius * static_cast<double>(ase::math::RAD_TO_DEG);
-    const double off_ring = ase::math::abs(radius - place.radius);
+    // the word's box across the ring reaches from radius - inward to radius + outward; a mark sits on the ring
     // One pass per mark at most: a slide off one mark may land on the next, never back on one it left.
     for (size_t pass = 0; pass < place.reaches->size(); ++pass) {
         bool slid = false;
         for (const ArcSignReach& mark : *place.reaches) {
-            if (mark.sign == &sign || off_ring >= mark.reach + half_high + word_clear_) {
-                continue;  // its own mark, or a mark the word passes above or below
+            if (mark.sign == &sign || place.radius - mark.reach >= radius + outward + word_clear_ ||
+                place.radius + mark.reach <= radius - inward - word_clear_) {
+                continue;  // its own mark, or a mark the word's box passes outside or inside
             }
             const double apart = word_deg + mark.reach / place.radius * static_cast<double>(ase::math::RAD_TO_DEG);
             const double from = turned - mark.degrees;

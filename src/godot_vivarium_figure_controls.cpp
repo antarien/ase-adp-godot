@@ -241,9 +241,9 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
         return;
     }
     if (!figure_state_.figure_view_shown_) {
-        // the fixed view stands: the arc, the rail and the orbit half of the player camera hold no finger
-        for (int64_t* held : {&controls.orbit_finger, &controls.turn_finger, &controls.zoom_finger,
-                              &controls.pinch_finger}) {
+        // the fixed view stands: the arc and the orbit half of the player camera hold no finger; the rail keeps its
+        // own, since it sets the fixed view's distance too (EXT_2 row 17)
+        for (int64_t* held : {&controls.orbit_finger, &controls.turn_finger, &controls.pinch_finger}) {
             *held = VivariumFigureControls::NO_FINGER;
         }
     }
@@ -402,6 +402,19 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
         std::string failed;
         const bool held = controls.zoom_finger != VivariumFigureControls::NO_FINGER ||
                           controls.pinch_finger != VivariumFigureControls::NO_FINGER;
+        if (!controls.zoom.draw(pen, hud_state_.hud_frame_, controls.camera_metres, held, hud_state_.hud_.debug_on(),
+                                hud_state_.hud_clock_, failed)) {
+            fail_hud(failed);
+            return;
+        }
+    } else if (!figure_state_.figure_view_shown_) {
+        // THE RAIL ALSO STANDS IN THE FIXED VIEW (EXT_2 row 17, Jan 27.11. 18:04): the same slider sets the distance of
+        // the fixed camera, on the same rail way and in the same metres: the near view's camera at its zoom
+        // (patch_focus_zoomed, set by zoom_fixed, the wheel and the pinch)
+        controls.camera_metres = static_cast<double>(scene_state_.scene_camera_.distance_m * scene_state_.zoom_);
+        controls.camera_drawn = true;
+        std::string failed;
+        const bool held = controls.zoom_finger != VivariumFigureControls::NO_FINGER;
         if (!controls.zoom.draw(pen, hud_state_.hud_frame_, controls.camera_metres, held, hud_state_.hud_.debug_on(),
                                 hud_state_.hud_clock_, failed)) {
             fail_hud(failed);

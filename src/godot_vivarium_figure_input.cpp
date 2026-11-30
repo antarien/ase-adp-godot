@@ -45,6 +45,7 @@
  */
 
 #include <ase/adp/godot/godot_figure_hand.hpp>
+#include <ase/adp/godot/godot_patch_focus.hpp>
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/hud/drag/types.hpp>
 #include <ase/adp/godot/hud/touch/types.hpp>
@@ -154,6 +155,12 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
                     note("figure turn figure=" + figure + " status " + ::godot::String::num_int64(turned));
                 }
             }
+            return true;
+        }
+        if (finger == controls.zoom_finger && !figure_state_.figure_view_shown_) {
+            // the rail in the fixed view: the finger's height sets the near view's distance (zoom_fixed)
+            controls.zoom_last_y = point.y;
+            zoom_fixed(controls.zoom.distance_at(static_cast<double>(point.y)));
             return true;
         }
         if (finger == controls.zoom_finger) {
@@ -306,7 +313,17 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
     controls.tap_at = point;
     controls.tap_since = hud_state_.hud_clock_;
     if (!figure_state_.figure_view_shown_) {
-        return false;  // the fixed view keeps every other touch for the HUD; only the tap goes on
+        // THE RAIL ALSO STANDS IN THE FIXED VIEW (EXT_2 row 17, Jan 27.11. 18:04): a finger on it sets the near
+        // view's distance at once and follows it; the fixed view keeps every other touch for the HUD, the tap goes on
+        if (controls.zoom_finger == VivariumFigureControls::NO_FINGER && controls.camera_drawn &&
+            controls.zoom.hit(point)) {
+            controls.tap_finger = VivariumFigureControls::NO_FINGER;
+            controls.zoom_finger = finger;
+            controls.zoom_last_y = point.y;
+            zoom_fixed(controls.zoom.distance_at(static_cast<double>(point.y)));
+            return true;
+        }
+        return false;
     }
     if (controls.zoom_finger == VivariumFigureControls::NO_FINGER && controls.zoom.hit(point)) {
         // the rail: the camera's distance jumps to the finger's height, then follows it
@@ -369,6 +386,19 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
         return true;
     }
     return false;
+}
+
+void VivariumView::zoom_fixed(double metres) {
+    // THE FIXED VIEW ON THE RAIL (EXT_2 row 17): its camera stands scene_camera_.distance_m times the near view's zoom
+    // from the plant (patch_focus_zoomed); the rail's metres set that zoom, held by patch_focus_zoom between
+    // GODOT_ZOOM_MIN and GODOT_ZOOM_MAX, and the next frame aims the camera anew (follow_scene), as a wheel turn does
+    const float configured = scene_state_.scene_camera_.distance_m;
+    if (!(configured > 0.0f)) {
+        note("figure zoom fixed view without a configured distance");
+        return;
+    }
+    scene_state_.zoom_ = patch_focus_zoom(static_cast<float>(metres) / configured, 0);
+    scene_state_.scene_focus_ = GODOT_NO_PLACE;
 }
 
 }  // namespace ase::adp::godot

@@ -325,7 +325,10 @@ void VivariumView::note_hud_places() {
     if (figure_state_.figure_view_shown_) {
         lines.push_back(place_line("stick", UINT32_MAX, none, hud_state_.hud_frame_, figure.stick_zone));
         lines.push_back(place_line("orbit", UINT32_MAX, none, hud_state_.hud_frame_, figure.orbit_zone));
-        lines.push_back(place_line("zoom", UINT32_MAX, none, hud_state_.hud_frame_, figure.zoom.place()));  // cam.zoom's rail
+    }
+    // cam.zoom's rail wherever it was drawn: in the player camera and in the fixed view (EXT_2 row 17)
+    if (figure.camera_drawn) {
+        lines.push_back(place_line("zoom", UINT32_MAX, none, hud_state_.hud_frame_, figure.zoom.place()));
         // T03 at 17b: the zoom rail's pearl chain, the ink of its pieces and the knob
         std::vector<::godot::Rect2> zoom_lines;
         std::vector<::godot::Rect2> zoom_beads;
