@@ -189,6 +189,14 @@ bool take_figure_gait(::godot::Node3D* scene, uint32_t object_id, double gait);
 bool take_figure_level(::godot::Node3D* scene, uint32_t object_id, int32_t& level);
 
 /**
+ * THE SOLE OF A FIGURE, ONCE PER NODE (PLAN_ASE_VIVARIUM_PHASE_11_TERR P.2): true on the first call after new_figure
+ * moved the file of `object_id` down by the lower edge of its level-0 meshes; that edge lands in `drop` and the
+ * height of level 0 in `height`, both in metres. A node built anew is noted again, so a figure rebuilt from another
+ * file names its own edge. False for a stand-in body (no file, nothing moved) or a scene without the node.
+ */
+bool take_figure_sole(::godot::Node3D* scene, uint32_t object_id, double& drop, double& height);
+
+/**
  * THE WATER A FIGURE CARRIES, BY CHANGE (07.14, 07-G under AI/PC): true on the first call after the scene noted the
  * litres of the vessel figure `object_id` carries and then whenever those litres differ from the litres last returned;
  * the litres land in `litres`. The gear port hands the owner's value unchanged between two acts, so any other value

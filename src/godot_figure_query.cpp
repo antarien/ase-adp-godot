@@ -173,6 +173,19 @@ bool take_figure_level(::godot::Node3D* scene, uint32_t object_id, int32_t& leve
     return true;
 }
 
+bool take_figure_sole(::godot::Node3D* scene, uint32_t object_id, double& drop, double& height) {
+    ::godot::Node3D* body = figure_body(scene, object_id);
+    if (body == nullptr || !body->has_meta(kFigureMetaSole) || body->has_meta(kFigureMetaSoleNoted)) {
+        return false;
+    }
+    // new_figure leaves the measured edge on the node it built; the node keeps the mark of the noted line, so the
+    // line is written once per node and again for a node built anew
+    body->set_meta(kFigureMetaSoleNoted, true);
+    drop = static_cast<double>(body->get_meta(kFigureMetaSole));
+    height = static_cast<double>(body->get_meta(kFigureMetaHeight));
+    return true;
+}
+
 bool take_figure_water(::godot::Node3D* scene, uint32_t object_id, double& litres) {
     ::godot::Node3D* body = figure_body(scene, object_id);
     if (body == nullptr || !body->has_meta(kFigureMetaWater)) {

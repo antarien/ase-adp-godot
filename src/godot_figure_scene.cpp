@@ -239,6 +239,8 @@ void add_stand_in(::godot::Node3D* body, const ::godot::Ref<::godot::Material>& 
         }
         // the soles in the origin of the node, the foot point of the body port (P.2, godot_figure_level.hpp)
         figure_stand_on_soles(model, bottom);
+        // the edge the file was moved by stays on the node, so the view's sole line names the measured value
+        body->set_meta(kFigureMetaSole, bottom);
     }
     // the clip mix spans the gait values of the code port: stand, walk and run as ase-pl-avatar writes them
     if (codes.known) {

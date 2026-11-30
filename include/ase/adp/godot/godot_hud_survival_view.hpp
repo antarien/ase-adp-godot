@@ -86,16 +86,16 @@ public:
                      std::string& failed);
 
     /**
-     * The layer body, first part: every mark of `now` set, then the rail CORPO and its scale CONFORTO drawn, the
-     * static part at the right edge; false with the reason. draw_context() draws the rest of the layer after it.
+     * The layer body, first part: every mark of `now` set, then the rail CORPO drawn, the static part at the right
+     * edge; false with the reason. draw_context() draws the rest of the layer after it.
      */
     bool draw_body(UiPen& canvas, const ::godot::Transform2D& frame, const SurvivalViewFrame& now,
                    std::string& failed);
 
     /**
-     * The layer body, second part, in the order of render() after CONFORTO: the fire card, the rest card, the air
-     * mark, the spoil ring and the water marks at the brook's projected places, the parts that stand at their
-     * thing in the world. The view tallies them apart from CORPO (EXT_2 T02, R6 rows 292 to 299).
+     * The layer body, second part, in the order of render(): the scale CONFORTO on the heat row's flag, the fire
+     * card, the rest card, the air mark, the spoil ring and the water marks at the brook's projected places, the
+     * contextual parts. The view tallies them apart from CORPO (EXT_2 T02, R6 rows 292 to 299).
      */
     void draw_context(UiPen& canvas, const ::godot::Transform2D& frame, const SurvivalViewFrame& now);
 

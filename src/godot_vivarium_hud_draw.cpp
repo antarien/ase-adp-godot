@@ -162,11 +162,22 @@ void VivariumView::draw_hud() {
     if (hud_state_.hud_.debug_on()) {
         pen.tally_open();
     }
-    draw_figure_hud(pen);  // the phone's stick and cam.mode over the HUD (07.9)
+    draw_figure_hud(pen);  // the phone's stick, the arc and cam.zoom over the HUD (07.9)
     HudDrawnLayer figure_drawn{"figure", ::godot::Rect2(), {}, {}, {}, {}, {}};
     if (hud_state_.hud_.debug_on() && pen.tally_close(figure_drawn.whole, figure_drawn.marks, figure_drawn.frames,
                                                       figure_drawn.sizes, figure_drawn.numerals, figure_drawn.outlines)) {
         hud_state_.hud_.note_drawn(std::move(figure_drawn));
+    }
+    // cam.mode is a part of the group top right (EXT_2 row 8b), never of cam.zoom: its own tally, so its square
+    // meets the other layers' marks (drawn_overlaps) but never stands as the rail in R6 292 and 297
+    if (hud_state_.hud_.debug_on()) {
+        pen.tally_open();
+    }
+    draw_cam_mode(pen);
+    HudDrawnLayer switch_drawn{"cam_mode", ::godot::Rect2(), {}, {}, {}, {}, {}};
+    if (hud_state_.hud_.debug_on() && pen.tally_close(switch_drawn.whole, switch_drawn.marks, switch_drawn.frames,
+                                                      switch_drawn.sizes, switch_drawn.numerals, switch_drawn.outlines)) {
+        hud_state_.hud_.note_drawn(std::move(switch_drawn));
     }
     const uint64_t cpu_drawn = thread_cpu_usec();
     // THE EDGE OF THE CARRY BRIDGE FOR THE CONTAINERS (N0451): BagWindow::take took this frame's container records

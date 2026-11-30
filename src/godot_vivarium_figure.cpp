@@ -247,6 +247,16 @@ void VivariumView::follow_figure(double elapsed_s) {
              ::godot::String::num(place_z, 2));
     }
 
+    // the sole of the figure led, once per node (P.2): the lower edge of its level-0 meshes new_figure moved the file
+    // down by, so the soles stand in the body origin ase-physics places on the ground; the acceptance reads the
+    // measured edge from this line and never a number set by hand
+    double sole_drop = 0.0;
+    double sole_height = 0.0;
+    if (led != nullptr && take_figure_sole(scene_state_.scene_, led->object_id, sole_drop, sole_height)) {
+        note(::godot::String("figure sole figure=") + ::godot::String::num_uint64(led->object_id) + " drop " +
+             ::godot::String::num(sole_drop, 4) + " height " + ::godot::String::num(sole_height, 4));
+    }
+
     // the gait of the figure led, at its first stand and then per change (07-F): the value of the body port beside
     // the three codes of the code port, so the acceptance names stand, walk and run from the log and never guesses
     if (led != nullptr && codes.known && take_figure_gait(scene_state_.scene_, led->object_id, led->gait)) {

@@ -262,7 +262,8 @@ private:
     void clear_ground_skin();              // every node and array of that skin gone: a new host lays it anew (usecase:101339, T.7b)
     bool load_figure_hud(const UiTheme& theme);  // the hud_figure_* measures, colours and words of the phone's controls (07.9)
     [[nodiscard]] bool figure_input(const ::godot::Ref<::godot::InputEvent>& local);  // the stick, the orbit drag and cam.mode; true: taken
-    void draw_figure_hud(UiPen& pen);      // the stick and cam.mode over the HUD (07.9)
+    void draw_figure_hud(UiPen& pen);      // the stick, the arc and cam.zoom over the HUD (07.9)
+    void draw_cam_mode(UiPen& pen);        // cam.mode over the HUD, tallied apart from cam.zoom (EXT_2 row 8b)
     void follow_return(double elapsed_s, double now_s);  // the return to the garden (godot_garden_return.hpp)
     void follow_frame_rate(double elapsed_s);  // the frames per second in the status line's gap, a line on every edge of the floor (godot_vivarium_frame_rate.cpp)
     void note(const ::godot::String& line);

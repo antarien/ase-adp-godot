@@ -148,7 +148,7 @@ private:
     void draw_word(UiPen& canvas, const ::godot::Transform2D& frame, const ArcSignPlace& place, ArcLaidSign& sign,
                    double degrees, double opacity) const;
     double cleared(const ArcSignPlace& place, const ArcLaidSign& sign, double turned, double radius, double half_wide,
-                   double half_high) const;
+                   double inward, double outward) const;
 
     const UiTheme* theme_ = nullptr;
     std::vector<Look> looks_;       // every kind of the register, the lunar eclipse beside the solar one
@@ -189,6 +189,8 @@ private:
     double label_alpha_ = 0.0;      // hud_arc_sign_label_alpha
     double central_ = 0.0;          // hud_arc_label_central: how far under its middle a word's baseline lies, a share of its size
     double word_clear_ = 0.0;       // hud_arc_word_clear: the gap a word keeps from the other marks of its ring (T02)
+    double floor_size_ = 0.0;       // hud_text_floor_size: the least size a word is rastered at (T04), its box too
+    double shadow_width_ = 0.0;     // hud_text_shadow_width: the outline every word's ink grows by half of
     ::godot::Color ink_, soft_, chip_;       // OVERLAY_INK, OVERLAY_INK_SOFT, OVERLAY_CHIP_OFF
     std::vector<::godot::Color> seasons_;    // SEASON_* in the order of the codes the calendar numbers them with
 };

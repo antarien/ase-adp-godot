@@ -90,13 +90,16 @@ bool SurvivalView::draw_body(UiPen& canvas, const ::godot::Transform2D& frame, c
         !water_.set(*now.body, water, failed)) {
         return false;
     }
+    // Only the rail CORPO is the static part: CONFORTO opens with the heat row's flag (EXT_2 row 9, "Ebene body,
+    // kontextabhaengig"), so draw_context() draws it, outside the tally of CORPO (run 20261130-094140: its card at
+    // x 561 widened CORPO's whole to the plant panel's text, R6 294)
     body_.draw(canvas, frame, now.elapsed, now.still);
-    warmth_.draw(canvas, frame, now.elapsed, now.still);
     return true;
 }
 
 void SurvivalView::draw_context(UiPen& canvas, const ::godot::Transform2D& frame, const SurvivalViewFrame& now) {
-    // The marks set by draw_body() this frame, after CONFORTO in the order of render() (s.html 239).
+    // The marks set by draw_body() this frame, CONFORTO first, in the order of render() (s.html 239).
+    warmth_.draw(canvas, frame, now.elapsed, now.still);
     fire_.draw(canvas, frame, now.elapsed, now.still);
     rest_.draw(canvas, frame, now.elapsed, now.still);
     air_.draw(canvas, frame, now.elapsed, now.still);

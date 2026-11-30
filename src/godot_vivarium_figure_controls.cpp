@@ -410,8 +410,16 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
     } else {
         controls.zoom.rest();
     }
+}
 
-    // cam.mode under the debug switch, in every camera
+void VivariumView::draw_cam_mode(UiPen& pen) {
+    // cam.mode under the debug button, in every camera of a led figure. It belongs to the group top right under the
+    // weather (EXT_2 row 8b), not to cam.zoom: drawn after draw_figure_hud, the view tallies it apart from the rail
+    // (R6 292 judges CORPO against cam.zoom; run 20261130-094140 judged this square as the rail)
+    VivariumFigureControls& controls = figure_state_.figure_controls_;
+    if (!controls.led_known) {
+        return;
+    }
     controls.cam_switch.draw(pen, hud_state_.hud_frame_, figure_state_.figure_view_shown_);
 }
 
