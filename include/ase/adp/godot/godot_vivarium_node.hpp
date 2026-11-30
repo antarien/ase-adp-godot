@@ -175,6 +175,7 @@ private:
     bool stage_data();
     bool load_host_config(const ::godot::Dictionary& root);
     bool load_patches(const ::godot::Dictionary& root);
+    bool load_animals(const ::godot::Dictionary& root);  // the animals the host lays through ase-pl-fauna (godot_vivarium_host_land.cpp)
     bool load_ground(const ::godot::Dictionary& root);
     bool load_brooks(const ::godot::Dictionary& root);
     bool load_figure_config(const ::godot::Dictionary& root);  // the figure's ports, operations, seat and place (godot_vivarium_figure.cpp)

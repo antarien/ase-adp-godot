@@ -51,6 +51,15 @@ bool VivariumView::load_host_config(const ::godot::Dictionary& root) {
         return fail_config("ports.patch");
     }
     start_.patch_port = utf8_of(text);
+    // The spawn port of ase-pl-fauna (usecase:100932 - spawn a wild creature): optional, a start file without it
+    // lays no animal; a port that stands must be text.
+    start_.animal_spawn_port.clear();
+    if (ports.has("animal_spawn")) {
+        if (!read_text(ports, "animal_spawn", text)) {
+            return fail_config("ports.animal_spawn");
+        }
+        start_.animal_spawn_port = utf8_of(text);
+    }
     // The stage forecasts of ase-plant (usecase:101120 clock the growth cycle): a port of their own beside
     // the patch port, whose record holds no further value; one record per patch with a forecast.
     if (!read_text(ports, "forecast", text)) {
@@ -379,6 +388,9 @@ bool VivariumView::load_host_config(const ::godot::Dictionary& root) {
         return fail_config(request_missing);
     }
     if (!load_patches(root)) {
+        return false;  // the failing key stands on the error panel already
+    }
+    if (!load_animals(root)) {
         return false;  // the failing key stands on the error panel already
     }
     if (!load_ground(root)) {

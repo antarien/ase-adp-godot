@@ -60,6 +60,18 @@ struct VivariumPatchSpec {
 };
 
 /**
+ * One wild animal of the start configuration (usecase:100932 - spawn a wild creature, PLAN_ASE_VIVARIUM_PHASE_11_TERR
+ * P.3, A-12): the game host lays it through the spawn port of ase-pl-fauna, which files the spawn row for
+ * ase-creature; the species, the seed and the place are data of the start file, the plugin checks them.
+ */
+struct VivariumAnimalSpec {
+    uint32_t species = 0;  // taxon id of the species node ase-creature rolls the individual from (HUB_SPEC_ENTR_ID)
+    uint32_t seed = 0;     // seed of the rolls of the individual: the same species and seed give the same animal
+    double   x = 0.0;      // world place, metres east
+    double   z = 0.0;      // world place, metres north
+};
+
+/**
  * The measured square of terrain the view draws as the ground of the scene (PLAN_ASE_VIVARIUM_PHASE_03_
  * ASSETS 03.8): one lay request on the ground port of ase-pl-ptg (PtgHostGrndSystem), which orders the
  * samples at ase-terrain.
@@ -288,6 +300,8 @@ struct VivariumStartConfig {
     std::string op_view;             // submit operation that tells the engine where the view's camera stands (level of detail)
     std::string op_lay;              // submit operation that lays one patch, the ground square or a brook
     double      irrigate_amount_mm = 0.0;  // water one press of Regar pours, mm
+    std::string animal_spawn_port;           // host port the animals are laid through (ase-pl-fauna: fauna.spawn.v1, usecase:100932 - spawn a wild creature); empty = the start file names none
+    std::vector<VivariumAnimalSpec> animals;  // the animals the game host lays through the spawn port of ase-pl-fauna
     std::vector<VivariumPatchSpec> patches;  // the patches the game host lays, every place once
     VivariumGroundSpec ground;               // the square of terrain the view draws
     std::vector<VivariumBrookSpec> brooks;   // the brooks the game host lays

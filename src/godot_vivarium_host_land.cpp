@@ -119,6 +119,52 @@ bool VivariumView::load_patches(const ::godot::Dictionary& root) {
     return true;
 }
 
+bool VivariumView::load_animals(const ::godot::Dictionary& root) {
+    // THE ANIMALS OF THE START CONFIGURATION (usecase:100932 - spawn a wild creature, PLAN_ASE_VIVARIUM_PHASE_11_TERR
+    // P.3, A-12): species, seed and place of each are data here; the game host lays each through the spawn port of
+    // ase-pl-fauna, which checks them and files the spawn row for ase-creature. The section is optional - a start
+    // file without it lays no animal - but a section that stands must be whole. Species and seed are whole numbers
+    // up to UINT32_MAX, checked by their round trip through uint32_t after the range, never by a float floor.
+    start_.animals.clear();
+    const ::godot::Variant animals_value = root.get("animals", ::godot::Variant());
+    if (animals_value.get_type() == ::godot::Variant::NIL) {
+        return true;
+    }
+    if (animals_value.get_type() != ::godot::Variant::ARRAY) {
+        return fail_config("animals");
+    }
+    const ::godot::Array animals = animals_value;
+    for (int64_t i = 0; i < animals.size(); ++i) {
+        if (animals[i].get_type() != ::godot::Variant::DICTIONARY) {
+            return fail_config("animals[]");
+        }
+        const ::godot::Dictionary entry = animals[i];
+        VivariumAnimalSpec animal;
+        double species = 0.0;
+        double seed = 0.0;
+        if (!read_number(entry, GODOT_KEY_SPECIES, species) || species < 0.0 ||
+            species > static_cast<double>(UINT32_MAX) || static_cast<double>(static_cast<uint32_t>(species)) != species) {
+            return fail_config("animals[].species");
+        }
+        if (!read_number(entry, GODOT_KEY_SEED, seed) || seed < 0.0 || seed > static_cast<double>(UINT32_MAX) ||
+            static_cast<double>(static_cast<uint32_t>(seed)) != seed) {
+            return fail_config("animals[].seed");
+        }
+        // The place: finite numbers here; the bounds and the species floor are ase-pl-fauna's, which refuses the
+        // record outside them.
+        if (!read_number(entry, GODOT_KEY_X, animal.x) || !std::isfinite(animal.x)) {
+            return fail_config("animals[].x");
+        }
+        if (!read_number(entry, GODOT_KEY_Z, animal.z) || !std::isfinite(animal.z)) {
+            return fail_config("animals[].z");
+        }
+        animal.species = static_cast<uint32_t>(species);
+        animal.seed = static_cast<uint32_t>(seed);
+        start_.animals.push_back(animal);
+    }
+    return true;
+}
+
 bool VivariumView::load_ground(const ::godot::Dictionary& root) {
     // THE MEASURED SQUARE OF THE SCENE (PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.8): its centre, half edge
     // and sample step are data here; ase-terrain measures it and the terrain port shows the heights.
