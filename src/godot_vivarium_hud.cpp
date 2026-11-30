@@ -31,8 +31,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
- * @modified    2026-11-29
- * @version     00.00.22.00022 [init]
+ * @modified    2026-11-30
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -105,6 +105,16 @@ std::string survival_line(const VivariumHudFrame& frame) {
 
 bool VivariumView::hud_live() const {
     return configured_ && initialised_ && failure_text_.is_empty() && placement_.scale > 0.0f;
+}
+
+bool VivariumView::hud_shown() const {
+    // THE HUD STANDS IN THE FIRST VISIBLE FRAME (Phase 12 PERF, run 1130ze): drawn only after the lift, the HUD built
+    // the raster sizes of its faces, its glyphs and its canvas pipelines in the frame the screen lifted, 302837 usec
+    // with draw_arc 186321, draw_band 67188 and draw_skill 35833. Under the opaque start screen it ticks and draws once
+    // every part stands (GODOT_HOLD_RENDER), as the scene renders there: a canvas pipeline it compiles restarts the
+    // quiet frames, so the screen lifts onto a HUD whose first draw is done. The touches stay with hud_live.
+    return configured_ && failure_text_.is_empty() && placement_.scale > 0.0f &&
+           (initialised_ || start_hold_.step == GODOT_HOLD_RENDER);
 }
 
 void VivariumView::place_hud() {

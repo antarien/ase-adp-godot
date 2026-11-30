@@ -31,8 +31,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
- * @modified    2026-11-29
- * @version     00.00.25.00025 [init]
+ * @modified    2026-11-30
+ * @version     00.00.26.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -185,7 +185,9 @@ void VivariumView::tick_hud(double elapsed_s) {
     // the cloud banks run on the same seconds, each weighed by the wind drift along the camera's right: a turn of
     // the wind or of the camera bends the run, never makes it jump (D2293)
     hud_state_.hud_cloud_run_ += step * cloud_drift_share(scene_state_.scene_, resources_.get_sky());
-    if (!hud_live()) {
+    // the HUD ticks wherever it draws, under the start screen's render step too (hud_shown), so its first frame there
+    // samples the readings it draws
+    if (!hud_shown()) {
         return;
     }
     // render(false) every hud_refresh_ms, and in every frame while a finger holds the can or the system ring or the

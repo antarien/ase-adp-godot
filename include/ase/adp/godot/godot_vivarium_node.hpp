@@ -97,7 +97,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
  * @modified    2026-11-30
- * @version     00.00.29.00029 [refine]
+ * @version     00.00.30.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -326,6 +326,7 @@ private:
     void bridge_food(SurvivalSpoilFrame& food);  // the spoil of the bag's food for the spoil ring of hud_bridge_survival_food_* of SHA while no port carries it (N0530), its gap logged
     void bridge_rest(SurvivalRestFrame& rest);  // the figure's rest for the rest card of hud_bridge_survival_rest_* of SHA while no record of survival.rest.v1 carries is_resting and sleeping (N0530, N0555), its gap logged
     [[nodiscard]] bool hud_live() const;  // the HUD takes the canvas and the touches: configured, initialised, no error panel
+    [[nodiscard]] bool hud_shown() const;  // the HUD ticks and draws: live, or under the start screen once every part stands (render)
     void place_hud();                     // the HUD's frame on the placed layout, the camera of the scene and the ground under it
     [[nodiscard]] bool fill_hud(std::string& failed);  // every block's frame from the ports of this frame
     void fill_hud_world(const VivariumPatchView* patch, const PlantOrigin* origin, const VivariumPatchSpec& spec,

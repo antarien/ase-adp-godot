@@ -23,8 +23,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
- * @modified    2026-11-19
- * @version     00.00.21.00021 [init]
+ * @modified    2026-11-30
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -227,9 +227,17 @@ void VivariumView::draw() {
     }
     if (!initialised_ && failure_text_.is_empty()) {
         // The world is initialised under the start screen (follow_initialisation): nothing of the scene
-        // and nothing of the view is seen before the first complete picture.
-        draw_start_screen(visible);
-        return;
+        // and nothing of the view is seen before the first complete picture. Once every part stands the HUD draws
+        // under it (hud_shown), so its faces, glyphs and pipelines are built behind the opaque screen; a HUD that
+        // fails there gives the error panel below instead of the screen.
+        if (hud_shown()) {
+            draw_hud();
+        }
+        if (failure_text_.is_empty()) {
+            draw_start_screen(visible);
+            return;
+        }
+        use_canvas();
     }
     // THE CARE VIEW'S HUD (godot_vivarium_hud.cpp): it takes the canvas over the scene; only a HUD that could not
     // draw falls through to the error panel below, which names why and keeps Reiniciar.
