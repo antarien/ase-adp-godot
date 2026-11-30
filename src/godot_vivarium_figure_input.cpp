@@ -254,7 +254,7 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
             const bool on_air = act == GODOT_HUD_ACT_AIR_MARK;
             const bool on_water = act == GODOT_HUD_ACT_WATER_MARK;
             if (taken && figure_state_.figure_view_shown_ && (on_rest || on_body || on_air || on_water)) {
-                hud_flag_toggle(on_rest, on_body, on_air, on_water, false);
+                hud_flag_toggle(on_rest, on_body, on_air, on_water, false, on_body ? over.index : UINT32_MAX);
                 return true;
             }
             if (!world) {
@@ -291,7 +291,7 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
         if (taken && figure_state_.figure_view_shown_ &&
             camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at)) {
             // R1 point 2: the fire's flag that opens closes the others
-            hud_flag_toggle(false, false, false, false, true);
+            hud_flag_toggle(false, false, false, false, true, UINT32_MAX);
             return true;
         }
         // R1 point 2: a tap of the figure view that ends beside every pictogram over the world closes the open flag

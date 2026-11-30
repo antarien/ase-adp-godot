@@ -177,8 +177,11 @@ bool SurvivalBodyRail::bind_row(Row& row, const char* word, const char* glyph, c
 }
 
 bool SurvivalBodyRail::set_number(Row& row, const std::string& text, std::string& failed) {
-    // The number as shown is the value the player reads: a new text is a change, and its bar lights (EXT_2 row 11).
-    row.changed = row.changed || text != row.text;
+    // The number as shown is the value the player reads. A new text moves the number and the triangle in place and
+    // never takes the bar back (operator order 2026-11-30: the bars blinked on every step of a value, as the weather
+    // group did); the change shows as the number's own light under the open flag (change_cover), and only the flag
+    // that opens lights the bar (set).
+    row.moved = row.moved || text != row.text;
     row.text = text;
     std::vector<HudRun> runs = row.format;
     if (!fill_words(runs, {HudPortValue{"value", text}}, failed)) {
@@ -214,20 +217,39 @@ double SurvivalBodyRail::bar_cover(const Row& row, double elapsed, bool still) c
     if (!row.lit) {
         return 0.0;
     }
+    // A BAR STANDS WHILE ITS FLAG IS OPEN (operator order 2026-11-30): it rises once over bar_rise_ when the row's
+    // flag opens and then stands, because a bar that faded under an open flag and lit again on the next value would
+    // appear and vanish as the weather group did; a change of the value lights the number instead (change_cover).
     const double age = elapsed - row.lit_at;
-    if (still) {
-        return age < bar_rise_ + bar_hold_ ? 1.0 : 0.0;  // held motion: whole, then gone at once
-    }
-    if (age < bar_rise_) {
-        return bar_rise_ > 0.0 ? age / bar_rise_ : 1.0;
-    }
-    if (age < bar_rise_ + bar_hold_) {
+    if (still || !(bar_rise_ > 0.0) || age >= bar_rise_) {
         return 1.0;
     }
-    if (!(bar_fade_ > 0.0) || age >= bar_rise_ + bar_hold_ + bar_fade_) {
+    return age / bar_rise_;
+}
+
+double SurvivalBodyRail::change_cover(const Row& row, double elapsed, bool still) const {
+    // The change of a value shows on its number, never on the bar's presence: the number stands in the full ink for
+    // bar_hold_ after the change and goes back to the soft ink over bar_fade_; its place and its word never move.
+    if (!row.marked) {
         return 0.0;
     }
-    return 1.0 - (age - bar_rise_ - bar_hold_) / bar_fade_;
+    const double age = elapsed - row.moved_at;
+    if (age < bar_hold_) {
+        return 1.0;
+    }
+    if (still || !(bar_fade_ > 0.0) || age >= bar_hold_ + bar_fade_) {
+        return 0.0;
+    }
+    return 1.0 - (age - bar_hold_) / bar_fade_;
+}
+
+double SurvivalBodyRail::close_cover(const Row& row, double elapsed, bool still) const {
+    // A closing flag goes softly: bar, word and number of its row fade out together over bar_fade_.
+    if (still || !(bar_fade_ > 0.0)) {
+        return 0.0;
+    }
+    const double age = elapsed - row.closed_at;
+    return age >= bar_fade_ ? 0.0 : 1.0 - age / bar_fade_;
 }
 
 bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, bool all, std::string& failed) {
@@ -237,14 +259,6 @@ bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, bool all, std::string&
     }
     shown_ = 0;
     all_ = all;
-    // EXT_2 Anhang A R1: at rest the rail draws its pictograms alone; bars, words and numbers are its flag, open only
-    // after a tap on a row (VivariumView::hud_input) or in the mode "show everything". The flag that opens lights
-    // every bar as a change of its value would, so the scales rise, hold and fade with the flag (bar_cover).
-    const bool opening = (body.opened || all) && !opened_;
-    opened_ = body.opened || all;
-    for (Row* row : {&heat_, &hunger_, &thirst_, &energy_, &fatigue_, &health_}) {
-        row->changed = row->changed || opening;
-    }
     const double full = level_full_;
     // heat: v.temp.stress > onset ? (v.temp.v < comfort_low ? sky : cut) : life, v.toFixed(1)+'°'; its bar is the
     // scale of CONFORTO, 0 to hud_survival_comfort_span degrees (EXT_2 row 11c, "Wohlfühlbereich wie CONFORTO")
@@ -309,7 +323,20 @@ bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, bool all, std::string&
             return false;
         }
     }
-    for (const Row* row : {&heat_, &hunger_, &thirst_, &energy_, &fatigue_, &health_}) {
+    // EXT_2 Anhang A R1: at rest the rail draws its pictograms alone; bar, word and number of a row are its flag.
+    // ONE FLAG PER TAP (operator order 2026-11-30): only the row whose pictogram was tapped opens, at the place among
+    // the shown rows that hit_row answered (body.open_row); "show everything" opens every row. The flag that opens
+    // lights its bar once (bar_cover), a row that stays open keeps its bar standing, and a row whose flag closes fades
+    // out over bar_fade_ (close_cover). The opening itself is no change of the value: its number does not light.
+    opened_ = false;
+    for (Row* row : {&heat_, &hunger_, &thirst_, &energy_, &fatigue_, &health_}) {
+        const bool open = row->shown && (all || (body.opened && shown_ == body.open_row));
+        row->changed = open && !row->open;
+        row->closed = !open && row->open && row->shown;
+        row->closing = !open && (row->closing || row->closed) && row->shown;
+        row->moved = open && !row->changed && row->moved;
+        row->open = open;
+        opened_ = opened_ || open || row->closing;
         shown_ += row->shown ? 1 : 0;
     }
     return true;

@@ -132,6 +132,7 @@ struct VivariumHudState {
     bool                     hud_fire_open_ = false;          // EXT_2 row 16: a tap on the fire in the world opened the card FOGUEIRA, the next tap there closes it
     bool                     hud_rest_open_ = false;          // EXT_2 rest card: a tap on the rest pictogram opened its flag, the next tap closes it
     bool                     hud_body_open_ = false;          // EXT_2 Anhang A R1: a tap on a row of the rail CORPO opened its flag, the next tap closes it
+    uint32_t                 hud_body_row_ = UINT32_MAX;      // the row of CORPO whose flag stands open, its place among the shown rows (one tap, one flag)
     bool                     hud_air_open_ = false;           // EXT_2 Anhang A R1: a tap on the air glyph opened its flag (AR TÓXICO), the next tap closes it
     bool                     hud_water_open_ = false;         // EXT_2 Anhang A R1: a tap on a water drop opened the marks' flag (ÁGUA TURVA), the next tap closes it
     double                   hud_flag_swipe_ = 0.0;           // hud_gesture_put_away_swipe of SHA: mockup units a finger moves down to close the open flag (R1 point 2)

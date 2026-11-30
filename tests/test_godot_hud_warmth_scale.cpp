@@ -150,9 +150,18 @@ TEST_CASE("EXT_2 Anhang A R1: at rest CORPO draws its pictograms alone and CONFO
     const std::string draw = tree_text("src/godot_hud_survival_body_rail_draw.cpp");
     REQUIRE(!rail.empty());
     REQUIRE(!draw.empty());
-    CHECK(rail.find("opened_ = body.opened || all;") != std::string::npos);
+    // one tap, one flag (operator 2026-11-30): only the row at the tapped place opens, every other row stays a pictogram
+    CHECK(rail.find("const bool open = row->shown && (all || (body.opened && shown_ == body.open_row));") !=
+          std::string::npos);
+    CHECK(rail.find("opened_ = body.opened || all;") == std::string::npos);
+    // a bar under an open flag stands: a new number lights the number, never the bar again (no blink as the weather)
+    CHECK(rail.find("row.moved = row.moved || text != row.text;") != std::string::npos);
+    CHECK(rail.find("row.changed = row.changed || text != row.text;") == std::string::npos);
+    CHECK(rail.find("if (still || !(bar_rise_ > 0.0) || age >= bar_rise_) {") != std::string::npos);
+    CHECK(draw.find("number.color = soft_.lerp(ink_, static_cast<float>(change_cover(row, elapsed, still)));") !=
+          std::string::npos);
     const std::size_t glyph = draw.find("stroke_glyph(canvas, frame, row.glyph, centre, glyph_size_, tone, glyph_line_, row.joined);");
-    const std::size_t rest = draw.find("if (!opened_) {");
+    const std::size_t rest = draw.find("if (!opened_ || (!row.open && !row.closing)) {");
     const std::size_t bar = draw.find("if (row.changed) {");
     REQUIRE(glyph != std::string::npos);
     REQUIRE(rest != std::string::npos);
@@ -197,8 +206,18 @@ TEST_CASE("EXT_2 Anhang A R1: at rest CORPO draws its pictograms alone and CONFO
     CHECK(flag.find("hud_flags_close(\"by a tap beside\");") != std::string::npos);
     CHECK(flag.find("point.y - hud_state_.hud_press_point_.y > hud_state_.hud_flag_swipe_") != std::string::npos);
     CHECK(flag.find("hud_flags_close(\"by a swipe down\");") != std::string::npos);
-    CHECK(figure.find("hud_flag_toggle(on_rest, on_body, on_air, on_water, false);") != std::string::npos);
-    CHECK(figure.find("hud_flag_toggle(false, false, false, false, true);") != std::string::npos);
+    CHECK(figure.find("hud_flag_toggle(on_rest, on_body, on_air, on_water, false, on_body ? over.index : UINT32_MAX);") !=
+          std::string::npos);
+    CHECK(figure.find("hud_flag_toggle(false, false, false, false, true, UINT32_MAX);") != std::string::npos);
+    // the hit names the tapped row, the toggle keeps it, the bridge hands it on, CONFORTO follows the heat row alone
+    CHECK(hit.find("out.index = body_row;") != std::string::npos);
+    CHECK(flag.find("hud_flag_toggle(on_rest, on_body, on_air, on_water, on_fire, on_body ? hit.index : UINT32_MAX);") !=
+          std::string::npos);
+    CHECK(flag.find("hud_state_.hud_body_open_ && hud_state_.hud_body_row_ == body_row") != std::string::npos);
+    CHECK(bridge.find("body.open_row = hud_state_.hud_body_row_;") != std::string::npos);
+    const std::string survival_view = tree_text("src/godot_hud_survival_view.cpp");
+    REQUIRE(!survival_view.empty());
+    CHECK(survival_view.find("heat.opened = body_.heat_open();") != std::string::npos);
     CHECK(figure.find("hud_flags_close(\"by a tap beside in the figure view\");") != std::string::npos);
     // the swipe is SHA's own swipe down, the hold closes all five flags
     const double swipe = token(theme, "hud-gesture-put-away-swipe", found);

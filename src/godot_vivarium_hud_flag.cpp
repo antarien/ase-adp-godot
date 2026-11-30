@@ -70,11 +70,14 @@ bool VivariumView::hud_flagged() const {
            hud_state_.hud_air_open_ || hud_state_.hud_water_open_;
 }
 
-void VivariumView::hud_flag_toggle(bool rest, bool body, bool air, bool water, bool fire) {
+void VivariumView::hud_flag_toggle(bool rest, bool body, bool air, bool water, bool fire, uint32_t body_row) {
     // A tap on a pictogram opens its flag unless it stands open already; every other flag closes with it, and the
-    // flag that opens starts the clock that closes it untouched.
+    // flag that opens starts the clock that closes it untouched. Every row of CORPO is a flag of its own (operator
+    // order 2026-11-30: one tap shows the one tapped, never all): a tap on another row moves the flag there, a second
+    // tap on the same row closes it.
     const bool now_rest = rest && !hud_state_.hud_rest_open_;
-    const bool now_body = body && !hud_state_.hud_body_open_;
+    const bool now_body = body && !(hud_state_.hud_body_open_ && hud_state_.hud_body_row_ == body_row);
+    hud_state_.hud_body_row_ = now_body ? body_row : UINT32_MAX;
     const bool now_air = air && !hud_state_.hud_air_open_;
     const bool now_water = water && !hud_state_.hud_water_open_;
     const bool now_fire = fire && !hud_state_.hud_fire_open_;
@@ -85,12 +88,14 @@ void VivariumView::hud_flag_toggle(bool rest, bool body, bool air, bool water, b
     hud_state_.hud_fire_open_ = now_fire;
     hud_state_.hud_flag_since_ = hud_state_.hud_clock_;
     note(::godot::String("hud flag open rest=") + bit(now_rest) + " body=" + bit(now_body) + " air=" + bit(now_air) +
-         " water=" + bit(now_water) + " fire=" + bit(now_fire));
+         " water=" + bit(now_water) + " fire=" + bit(now_fire) + " row=" +
+         (now_body ? ::godot::String::num_int64(body_row) : ::godot::String("none")));
 }
 
 void VivariumView::hud_flags_close(const char* why) {
     hud_state_.hud_rest_open_ = false;
     hud_state_.hud_body_open_ = false;
+    hud_state_.hud_body_row_ = UINT32_MAX;
     hud_state_.hud_air_open_ = false;
     hud_state_.hud_water_open_ = false;
     hud_state_.hud_fire_open_ = false;
@@ -117,7 +122,7 @@ void VivariumView::hud_flag_press(const VivariumHudHit& hit, const ::godot::Vect
     const bool on_water = acted(hit.act, GODOT_HUD_ACT_WATER_MARK);
     const bool on_fire = on_world && camp_struck(camp_.root, node_->get_viewport()->get_camera_3d(), at);
     if (on_rest || on_body || on_air || on_water || on_fire) {
-        hud_flag_toggle(on_rest, on_body, on_air, on_water, on_fire);
+        hud_flag_toggle(on_rest, on_body, on_air, on_water, on_fire, on_body ? hit.index : UINT32_MAX);
         return;
     }
     // EXT_2 R1.2 and R1.6 (row 142): the bag is a flag of its own, opened by a tap on its pictogram; the new flag

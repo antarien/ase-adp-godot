@@ -89,7 +89,7 @@ TEST_CASE("EXT_2 rule R1 point 3: an alarm opens no flag, it colours the pictogr
     CHECK(set.find("!ring_.bind(theme, failed)") != std::string::npos);
     // the pulse is drawn before the closed flag returns, so it stands at rest, and it touches no flag state
     const std::size_t pulse = draw.find("ring_.pulse(canvas, centre, glyph_size_, tone, glyph_line_, elapsed, still);");
-    const std::size_t rest = draw.find("if (!opened_) {");
+    const std::size_t rest = draw.find("if (!opened_ || (!row.open && !row.closing)) {");
     REQUIRE(pulse != std::string::npos);
     REQUIRE(rest != std::string::npos);  // positive control: the branch that ends a closed row
     CHECK(pulse < rest);

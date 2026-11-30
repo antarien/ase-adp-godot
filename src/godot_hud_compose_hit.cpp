@@ -221,9 +221,12 @@ VivariumHudHit VivariumHud::hit_world(const ::godot::Vector2& point, const Vivar
         return out;
     }
     // EXT_2 ANHANG A R1: at rest the rail CORPO shows its pictograms alone; a tap on a row is its own act, which the
-    // view answers by opening or closing the rail's flag (VivariumView::hud_input, figure_input).
-    if (shows(LAYER_BODY) && survival_.hit_body(point)) {
+    // view answers by opening or closing that row's flag (VivariumView::hud_input, figure_input); the hit carries the
+    // row's place among the shown rows, so one tap opens one row
+    uint32_t body_row = UINT32_MAX;
+    if (shows(LAYER_BODY) && survival_.hit_body(point, body_row)) {
         out.act = GODOT_HUD_ACT_BODY_ROW;
+        out.index = body_row;
         return out;
     }
     // EXT_2 ANHANG A R1: the air glyph and the water drops show their pictogram alone; a tap on one is its own act,

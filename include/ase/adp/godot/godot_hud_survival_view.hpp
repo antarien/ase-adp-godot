@@ -106,9 +106,10 @@ public:
      *  not drawn (SurvivalRestCard::tap_place). */
     bool rest_place(::godot::Rect2& out) const;
 
-    /** True when `point` meets a shown row of the rail CORPO the layer body drew last (EXT_2 Anhang A R1: a tap on a
-     *  row's pictogram opens the rail's flag, its bars, words and numbers). */
-    bool hit_body(const ::godot::Vector2& point) const;
+    /** True with the row's place among the shown rows in `row` when `point` meets a shown row of the rail CORPO the
+     *  layer body drew last (EXT_2 Anhang A R1: a tap on a row's pictogram opens that row's flag alone, its bar, word
+     *  and number). */
+    bool hit_body(const ::godot::Vector2& point, uint32_t& row) const;
 
     /** True when `point` meets the air glyph the layer body drew last (EXT_2 Anhang A R1: a tap opens its flag). */
     bool hit_air(const ::godot::Vector2& point) const;

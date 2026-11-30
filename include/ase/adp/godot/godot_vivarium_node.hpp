@@ -338,7 +338,7 @@ private:
     void hud_input(const ::godot::Ref<::godot::InputEvent>& local);  // a touch, a drag or a release through the HUD
     // EXT_2 Anhang A R1 point 2, the one open flag of the HUD (godot_vivarium_hud_flag.cpp)
     bool hud_flagged() const;                                                   // any of the five flags stands open
-    void hud_flag_toggle(bool rest, bool body, bool air, bool water, bool fire);  // a tap on a pictogram: its flag, the others close
+    void hud_flag_toggle(bool rest, bool body, bool air, bool water, bool fire, uint32_t body_row);  // a tap on a pictogram: its flag (a row of CORPO: that row's), the others close
     void hud_flags_close(const char* why);                                      // every flag closes, the line names why
     void hud_flag_press(const VivariumHudHit& hit, const ::godot::Vector2& at, const ::godot::Vector2& point);  // a press the HUD took
     void hud_flag_release(const ::godot::Vector2& point);                       // its release: a swipe down closes the flag

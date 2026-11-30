@@ -78,7 +78,14 @@ bool SurvivalView::draw_body(UiPen& canvas, const ::godot::Transform2D& frame, c
     air.opened = air.opened || now.all;
     SurvivalWaterFrame water = *now.water;
     water.opened = water.opened || now.all;
-    if (!body_.set(*now.body, now.all, failed) || !warmth_.set(*now.body, now.all, failed) || !fire_.set(*now.fire, failed) ||
+    // CONFORTO hangs on the heat row (s.html corpo): it opens with the heat row's own flag, never with a tap on
+    // another row of the rail (operator order 2026-11-30: one tap, one flag)
+    if (!body_.set(*now.body, now.all, failed)) {
+        return false;
+    }
+    SurvivalBodyFrame heat = *now.body;
+    heat.opened = body_.heat_open();
+    if (!warmth_.set(heat, now.all, failed) || !fire_.set(*now.fire, failed) ||
         !rest_.set(*now.rest, failed) || !air_.set(air, failed) || !food_.set(*now.food, now.bag_open || now.all, failed) ||
         !water_.set(*now.body, water, failed)) {
         return false;
@@ -105,9 +112,13 @@ bool SurvivalView::rest_place(::godot::Rect2& out) const {
     return rest_.tap_place(out);
 }
 
-bool SurvivalView::hit_body(const ::godot::Vector2& point) const {
+bool SurvivalView::hit_body(const ::godot::Vector2& point, uint32_t& row) const {
     int32_t index = 0;
-    return body_.hit_row(point, index);
+    if (!body_.hit_row(point, index)) {
+        return false;
+    }
+    row = static_cast<uint32_t>(index);
+    return true;
 }
 
 bool SurvivalView::hit_air(const ::godot::Vector2& point) const {

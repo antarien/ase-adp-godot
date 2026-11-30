@@ -160,8 +160,20 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
             ring_.pulse(canvas, centre, glyph_size_, tone, glyph_line_, elapsed, still);
         }
         // AT REST ONLY THE PICTOGRAM (EXT_2 Anhang A R1 point 1): no value text and no horizontal bar while the
-        // rail's flag is closed; the glyph keeps its tone, so an alarm still colours it (R1 point 3)
-        if (!opened_) {
+        // row's own flag is closed - a tap opens the row it met, never the others (2026-11-30); the glyph keeps its
+        // tone, so an alarm still colours it (R1 point 3)
+        // A row whose flag just closed fades out over bar_fade_ (close_cover) before it stands as a pictogram alone; a
+        // replay of the HUD starts its clock again, and the fade then plays from the new clock.
+        double closing = 1.0;
+        if (!row.open && row.closing) {
+            if (row.closed || elapsed < row.closed_at) {
+                row.closed_at = elapsed;
+                row.closed = false;
+            }
+            closing = close_cover(row, elapsed, still);
+            row.closing = closing > 0.0;
+        }
+        if (!opened_ || (!row.open && !row.closing)) {
             row.changed = false;
             place += 1.0;
             continue;
@@ -170,13 +182,24 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
         // The bar is a scale of half the track's length (EXT_2 row 11, Jan 27.11. 18:25): the scale in --hud3, the
         // bad ranges at its ends in the alert tone, the comfort zone in the life tone, never laid over each other
         // (the bridge orders bad_low <= good_low <= good_high <= bad_high), and the triangle at the value.
-        // The bar appears on a change of its value and fades again; symbol, word and number stay (bar_cover).
+        // The bar rises when the row's flag opens and stands while it is open (bar_cover). A replay of the HUD starts
+        // its clock again: a bar lit before stands on, it never waits for the old clock to come back.
         if (row.changed) {
             row.lit = true;
             row.lit_at = elapsed;
             row.changed = false;
+        } else if (row.lit && elapsed < row.lit_at) {
+            row.lit_at = elapsed - bar_rise_;
         }
-        const double bar = share * bar_cover(row, elapsed, still);
+        // a new number under the open flag lights the number itself (change_cover); the bar keeps standing
+        if (row.moved) {
+            row.marked = true;
+            row.moved_at = elapsed;
+            row.moved = false;
+        } else if (row.marked && elapsed < row.moved_at) {
+            row.moved_at = elapsed - bar_hold_ - bar_fade_;
+        }
+        const double bar = share * closing * bar_cover(row, elapsed, still);
         const double track_y = y + track_dy_;
         if (bar > 0.0) {
             stroke_range(canvas, frame, track_y, 0.0, 1.0, faded(faint_, bar), line_.width());
@@ -201,7 +224,7 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
         name.anchor = GODOT_TEXT_ANCHOR_END;
         name.bare = true;  // s.html T writes class o.c without sh: no outline
         name.color = row.tone;
-        name.opacity = 1.0;
+        name.opacity = closing;
         name.fade = true;
         name.delay = delay;
         name.elapsed = elapsed;
@@ -217,8 +240,9 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
         number.size = number_size_;
         number.anchor = GODOT_TEXT_ANCHOR_START;
         number.bare = true;  // s.html T writes class o.c without sh: no outline
-        number.color = soft_;
-        number.opacity = 1.0;
+        // the number in --hud2, lit towards --hud while its value just changed (change_cover)
+        number.color = soft_.lerp(ink_, static_cast<float>(change_cover(row, elapsed, still)));
+        number.opacity = closing;
         number.fade = true;
         number.delay = delay;
         number.elapsed = elapsed;

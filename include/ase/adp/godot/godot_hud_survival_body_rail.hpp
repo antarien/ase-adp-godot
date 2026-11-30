@@ -127,6 +127,7 @@ struct SurvivalBodyFrame {
     bool emaciated = false;    // TAG_MTB_EMACIATED
     bool well_rested = false;  // TAG_MTB_WELL_RESTED
     bool opened = false;       // EXT_2 Anhang A R1: a tap on a row's pictogram opened the flag; at rest only the pictograms show
+    uint32_t open_row = UINT32_MAX;  // the shown row whose pictogram was tapped (hit_row's place): only its flag opens (2026-11-30)
 };
 
 /** The body rail CORPO at the right edge. */
@@ -140,6 +141,9 @@ public:
      * "show everything" (EXT_2 U.0), in which every bar stands; false with the reason.
      */
     bool set(const SurvivalBodyFrame& body, bool all, std::string& failed);
+
+    /** True while the heat row's own flag stands open this frame (or "show everything"): CONFORTO hangs on it. */
+    bool heat_open() const { return heat_.open; }
 
     /** Draws the rail under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still);
@@ -177,19 +181,35 @@ private:
         double good_high = 0.0;              // 0 to 1, the comfort zone's high end; equal to good_low: no zone
         double bad_high = 1.0;               // 0 to 1, the bad range's start at the high end of the scale
         std::string text;                    // the number as last written: a new text is a change of the value
-        double lit_at = 0.0;                 // the elapsed seconds the bar last lit at
-        bool changed = false;                // set() wrote a new number; draw() lights the bar on it
+        double lit_at = 0.0;                 // the elapsed seconds the bar lit at when its flag opened
+        double moved_at = 0.0;               // the elapsed seconds the number last changed under the open flag
+        double closed_at = 0.0;              // the elapsed seconds the row's flag closed at: bar, word, number fade from it
+        bool changed = false;                // set() opened the row's flag this frame; draw() lights the bar on it
+        bool moved = false;                  // set() wrote a new number under the open flag; draw() lights the number on it
+        bool marked = false;                 // the number has lit once under the open flag
         bool lit = false;                    // the bar has lit once
+        bool open = false;                   // the row's own flag stands open (or "show everything"): bar, word, number draw
+        bool closed = false;                 // set() closed the row's flag this frame; draw() starts its fade on it
+        bool closing = false;                // the row's flag closed and fades out over hud_survival_rail_bar_fade
         bool shown = false;                  // the quantity counts this frame
         bool alert = false;                  // the row stands in DOMAIN_ALERT: its pictogram pulses, no flag opens (R1 point 3)
     };
 
     /**
      * The opacity of the row's bar at `elapsed` (EXT_2 row 11, Jan 27.11. 18:33): in a bad range it stands, and at
-     * the scale's very end it blinks at hud_survival_rail_bar_blink; otherwise it rises on a change of the value,
-     * holds and fades; `still` holds the motion (whole, then gone at once; no blinking); "show everything" stands.
+     * the scale's very end it blinks at hud_survival_rail_bar_blink; otherwise it rises once when its row's flag
+     * opens and then stands while the flag is open, a new value moving the triangle and the number in place
+     * (operator order 2026-11-30: no bar appears and vanishes again); `still` stands at once; "show everything" stands.
      */
     double bar_cover(const Row& row, double elapsed, bool still) const;
+
+    /** How strongly the number of an open row shows its last change at `elapsed`: 1 for hud_survival_rail_bar_hold
+     *  after the change, then down to 0 over hud_survival_rail_bar_fade; `still` holds 1 for the hold, then 0. */
+    double change_cover(const Row& row, double elapsed, bool still) const;
+
+    /** The opacity of a row whose flag closed, `elapsed` after the close: 1 down to 0 over hud_survival_rail_bar_fade;
+     *  0 at once under `still`. */
+    double close_cover(const Row& row, double elapsed, bool still) const;
 
     /** Writes the value and the ranges of `value` on a scale of `scale` units into `row` as shares 0 to 1. */
     void set_scale(Row& row, const SurvivalBodyValue& value, double scale) const;
@@ -253,13 +273,13 @@ private:
     double marker_gap_ = 0.0;        // hud_survival_rail_marker_gap: the triangle's tip over the bar
     double marker_h_ = 0.0;          // hud_survival_rail_marker_h
     double marker_half_ = 0.0;       // hud_survival_rail_marker_half
-    double bar_rise_ = 0.0;          // hud_survival_rail_bar_rise: seconds the bar fades in on a change
-    double bar_hold_ = 0.0;          // hud_survival_rail_bar_hold: seconds it stands
-    double bar_fade_ = 0.0;          // hud_survival_rail_bar_fade: seconds it fades out
+    double bar_rise_ = 0.0;          // hud_survival_rail_bar_rise: seconds the bar fades in when its row's flag opens
+    double bar_hold_ = 0.0;          // hud_survival_rail_bar_hold: seconds the number of an open row stands lit after a change
+    double bar_fade_ = 0.0;          // hud_survival_rail_bar_fade: seconds that light fades back, and a closing row fades out
     double bar_blink_ = 0.0;         // hud_survival_rail_bar_blink: seconds of one blink at a bad end
     double bar_blink_low_ = 0.0;     // hud_survival_rail_bar_blink_low: the opacity of the blink's dark half
     bool all_ = false;               // the mode "show everything" this frame
-    bool opened_ = false;            // R1: the rail's flag is open this frame (or "show everything"): bars, words, numbers draw
+    bool opened_ = false;            // R1: one row's flag is open or fading this frame (or "show everything"); each row draws by its own
     double fill_line_ = 0.0;         // hud_survival_rail_fill_line
     double name_x_ = 0.0;            // hud_survival_rail_name_x
     double name_size_ = 0.0;         // hud_survival_rail_name_size

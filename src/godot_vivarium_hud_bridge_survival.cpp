@@ -217,6 +217,7 @@ void VivariumView::bridge_body(SurvivalBodyFrame& body) {
          hud_state_.hud_air_open_ || hud_state_.hud_water_open_) &&
         hud_state_.hud_clock_ - hud_state_.hud_flag_since_ >= hud_state_.hud_flag_hold_s_) {
         hud_state_.hud_body_open_ = false;
+        hud_state_.hud_body_row_ = UINT32_MAX;
         hud_state_.hud_rest_open_ = false;
         hud_state_.hud_fire_open_ = false;
         hud_state_.hud_air_open_ = false;
@@ -236,9 +237,11 @@ void VivariumView::bridge_body(SurvivalBodyFrame& body) {
         open_gap(SurvivalBodyFrame::GAP_BODY, act);
         body = hud_state_.hud_bridge_body_;
         body.opened = hud_state_.hud_body_open_;
+        body.open_row = hud_state_.hud_body_row_;
         return;
     }
     body.opened = hud_state_.hud_body_open_;
+    body.open_row = hud_state_.hud_body_row_;
     close_gap(SurvivalBodyFrame::GAP_BODY, act);
     const auto take = [](double value, SurvivalBodyValue& out) {
         out.counts = !std::isnan(value);
