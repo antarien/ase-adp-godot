@@ -112,7 +112,9 @@ bool lay_tools(::godot::Node3D* scene, const ::godot::Vector3& rack, const ::god
 /**
  * THE TAP ON THE TOOL PLACE IN THE WORLD (D01, PLAN_ASE_VIVARIUM_PHASE_06_HUD 8.6): true when the ray of `camera`
  * through the viewport point `at` meets the bounds of the rack body lay_tools stood below `scene`, the meshes of
- * its file or its block, in the space of the scene; false while no rack body stands or no camera draws.
+ * its file or its block, in the space of the scene; false while no rack body stands or no camera draws, and false
+ * where the ray meets a shown mesh of a figure below the figure holder nearer than the rack: the figure in front of
+ * the rack takes the tap (B0982).
  */
 bool rack_struck(::godot::Node3D* scene, const ::godot::Camera3D* camera, const ::godot::Vector2& at);
 

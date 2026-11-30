@@ -28,6 +28,7 @@
 
 #include <ase/adp/godot/godot_figure_hand.hpp>
 #include <ase/adp/godot/godot_asset_loader.hpp>
+#include <ase/adp/godot/godot_figure_node.hpp>
 #include <ase/kernel/kernel_embedded_host.hpp>
 
 #include <godot_cpp/classes/box_mesh.hpp>
@@ -155,6 +156,40 @@ bool ray_meets_part(::godot::Node* node, const ::godot::Transform3D& placed, con
         }
     }
     return false;
+}
+
+/**
+ * The nearest distance from `origin` along `normal` (world space) at which the ray meets a shown mesh below `node`,
+ * each mesh against its own box in its own space as ray_meets_part tests it; false when it meets none. A hidden node
+ * (a detail level of a figure not drawn this frame) holds no place in the picture, so neither it nor its children
+ * take the finger.
+ */
+bool ray_part_depth(::godot::Node* node, const ::godot::Transform3D& placed, const ::godot::Vector3& origin,
+                    const ::godot::Vector3& normal, float& depth) {
+    bool met = false;
+    for (int64_t i = 0; i < node->get_child_count(); ++i) {
+        auto* child = ::godot::Object::cast_to<::godot::Node3D>(node->get_child(i));
+        if (child == nullptr || !child->is_visible()) {
+            continue;
+        }
+        const ::godot::Transform3D here = placed * child->get_transform();
+        if (auto* mesh = ::godot::Object::cast_to<::godot::MeshInstance3D>(child); mesh != nullptr) {
+            const ::godot::Transform3D back = here.affine_inverse();
+            bool inside = false;
+            ::godot::Vector3 entry;
+            if (mesh->get_aabb().find_intersects_ray(back.xform(origin), back.basis.xform(normal), inside, &entry)) {
+                const float along = inside ? 0.0f : origin.distance_to(here.xform(entry));
+                depth = met ? ::godot::Math::min(depth, along) : along;
+                met = true;
+            }
+        }
+        float below = 0.0f;
+        if (ray_part_depth(child, here, origin, normal, below)) {
+            depth = met ? ::godot::Math::min(depth, below) : below;
+            met = true;
+        }
+    }
+    return met;
 }
 
 /**
@@ -364,8 +399,23 @@ bool rack_struck(::godot::Node3D* scene, const ::godot::Camera3D* camera, const 
     if (body == nullptr || !body->is_inside_tree()) {
         return false;
     }
-    return ray_meets_part(body, body->get_global_transform(), camera->project_ray_origin(at),
-                          camera->project_ray_normal(at));
+    const ::godot::Vector3 origin = camera->project_ray_origin(at);
+    const ::godot::Vector3 normal = camera->project_ray_normal(at);
+    float rack = 0.0f;
+    if (!ray_part_depth(body, body->get_global_transform(), origin, normal, rack)) {
+        return false;
+    }
+    // THE FIGURE IN FRONT TAKES THE TAP (B0982): the rack stands beside the figure at the camp, and from the fixed
+    // view its body lies behind the figure's middle. A press there met the rack, the HUD turned to rack and the
+    // figure's focus never opened (runs 20261130-141507, -141602, -141654: hud tap act=rack at the figure's centre
+    // 359,604, no comb, no birch stage picture). A figure whose shown mesh the ray meets nearer than the rack is what
+    // the finger lies on: the rack is not struck, the tap stays the world's and reaches the figure.
+    auto* figures = figure_child_of<::godot::Node3D>(scene, kFigureHolder);
+    if (figures == nullptr || !figures->is_inside_tree()) {
+        return true;
+    }
+    float figure = 0.0f;
+    return !ray_part_depth(figures, figures->get_global_transform(), origin, normal, figure) || rack < figure;
 }
 
 bool camp_struck(::godot::Node3D* camp, const ::godot::Camera3D* camera, const ::godot::Vector2& at) {
