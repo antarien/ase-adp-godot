@@ -22,10 +22,10 @@
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
- * @design      DSGN_066
+ * @design      DSGN_024
  * @category    ecs/module
  * @usecase     usecase:101613 - lay bark tubes
- * @actor       Worldkeeper Perception Relay (WORLPERREL)
+ * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-21
  * @modified    2026-11-29
  * @version     00.00.22.00022 [init]

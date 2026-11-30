@@ -2,7 +2,7 @@
  * ASE ADAPTER TESTS - BARK TUBES WITHOUT GODOT
  *
  * @file        test_godot_plant_tubes.cpp
- * @design      DSGN_066
+ * @design      DSGN_024
  * @brief       Pins how tubes_by_body lays the knot, foot and scar records out into one mesh per body
  * @description Register B0295 point 4, B0677: one continuous tube per axis whose knot rings parent and child share,
  *              laid from flora.mesh.knot.v1, flora.mesh.foot.v1 and flora.mesh.scar.v1. The tests lay one axis of
@@ -15,7 +15,7 @@
  * @layer       5 (Adapter)
  * @category    process/validation/check
  * @usecase     usecase:101613 - lay bark tubes
- * @actor       Worldkeeper Perception Relay (WORLPERREL)
+ * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
  * @modified    2026-11-29
  * @version     00.00.22.00022 [init]

@@ -2,7 +2,7 @@
  * ASE ADAPTER TESTS - GODOT HOST GROWN TREE
  *
  * @file        test_godot_host_tree.cpp
- * @design      DSGN_066
+ * @design      DSGN_024
  * @brief       Pins the bark tube of a birch grown to MADURA as the knot ports hand it to the view
  * @description Register B0295 point 4, B0677: one continuous tube per axis. A seed is poured, ase-time sets the
  *              clock of the host to the game hour ase-plant forecasts for MADURA, and the knot and foot ports are
@@ -19,7 +19,7 @@
  * @layer       5 (Adapter)
  * @category    process/validation/check
  * @usecase     usecase:101613 - lay bark tubes
- * @actor       Worldkeeper Perception Relay (WORLPERREL)
+ * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
  * @modified    2026-11-29
  * @version     00.00.29.00029 [init]

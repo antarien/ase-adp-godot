@@ -2,7 +2,7 @@
  * ASE ADAPTER TESTS - IMPOSTOR OF A FAR PLANT WITHOUT GODOT
  *
  * @file        test_godot_plant_impostor.cpp
- * @design      DSGN_066
+ * @design      DSGN_024
  * @brief       Pins from which distance impostor_of lets the card stand in for a body, and its size
  * @description Register B0295 point 4: far bodies become an impostor. The distance follows the one-pixel rule of
  *              the bark shader: beyond d = w H / tan(fov / 2) the widest ring w is thinner than one pixel. The
@@ -13,7 +13,7 @@
  * @layer       5 (Adapter)
  * @category    process/validation/check
  * @usecase     usecase:101613 - lay bark tubes
- * @actor       Worldkeeper Perception Relay (WORLPERREL)
+ * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
  * @modified    2026-11-13
  * @version     00.00.21.00021 [init]

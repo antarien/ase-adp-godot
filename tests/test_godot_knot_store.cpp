@@ -2,7 +2,7 @@
  * ASE ADAPTER TESTS - WHEN THE VIEW READS THE KNOT PORTS AND WHEN A READ IS A NEW SET, WITHOUT GODOT
  *
  * @file        test_godot_knot_store.cpp
- * @design      DSGN_066
+ * @design      DSGN_024
  * @brief       Pins the read rules of GodotKnotResourceManager: a new organ run owes a read, a differing read is a
  *              new set, an equal read ends the debt only once the passes cover the run and its pages and the knots
  *              name exactly the internodes of the segment port
@@ -16,7 +16,7 @@
  * @layer       5 (Adapter)
  * @category    process/validation/check
  * @usecase     usecase:101613 - lay bark tubes
- * @actor       Worldkeeper Perception Relay (WORLPERREL)
+ * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-21
  * @modified    2026-11-21
  * @version     00.00.21.00021 [init]
