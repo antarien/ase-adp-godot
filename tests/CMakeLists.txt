@@ -165,6 +165,7 @@ tests could run against - a test against an invented bundle or a table of its ow
 case without touching the path Godot takes.
 
 @usecase     usecase:100051 - resolve module dependencies
+@design      DSGN_016
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
