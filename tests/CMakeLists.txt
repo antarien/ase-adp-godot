@@ -212,7 +212,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndclip grndplace grndpick grndmark framerate stand binding ground groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndclip grndplace grndpick grndmark framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -261,6 +261,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_asset_binding.cpp)
     elseif(_adp_godot_pure_test STREQUAL "ground")
         set(_adp_godot_pure_source test_godot_plant_ground.cpp)
+    elseif(_adp_godot_pure_test STREQUAL "groundbuild")
+        set(_adp_godot_pure_source test_godot_plant_ground_build.cpp)  # usecase:101339 show the ground around plant, P0760: the flat slot table and the map lay the same ground
     elseif(_adp_godot_pure_test STREQUAL "groundmix")
         set(_adp_godot_pure_source test_godot_plant_ground_mix.cpp)  # usecase:101339 show the ground around plant, 03.11: the ground mix on CUSTOM0
     elseif(_adp_godot_pure_test STREQUAL "figlayout")

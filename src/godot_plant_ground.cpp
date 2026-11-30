@@ -19,7 +19,7 @@
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-10-26
  * @modified    2026-11-30
- * @version     00.00.23.00023 [refine]
+ * @version     00.00.24.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -34,7 +34,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <unordered_map>
 #include <vector>
 
 namespace ase::adp::godot {
@@ -226,43 +225,6 @@ bool remark(const std::vector<PlantGroundDisc>& discs, const std::vector<PlantGr
 }
 
 }  // namespace
-
-uint32_t build_ground(const std::vector<VivariumTerrainView>& samples,
-                      const std::vector<VivariumGroundCellView>& cells, PlantMeshArrays& out,
-                      std::vector<PlantGroundSlot>& slots) {
-    // one vertex per sample, in the order of the port; its slot by object id
-    std::unordered_map<uint32_t, int32_t> slot;
-    slot.reserve(samples.size());
-    slots.reserve(slots.size() + samples.size());
-    for (const VivariumTerrainView& sample : samples) {
-        const auto vertex = static_cast<int32_t>(out.positions.size() / 3u);
-        if (!slot.emplace(sample.object_id, vertex).second) {
-            slots.push_back(PlantGroundSlot{sample.object_id, -1});
-            continue;
-        }
-        slots.push_back(PlantGroundSlot{sample.object_id, vertex});
-        append3(out.positions, static_cast<float>(sample.x), static_cast<float>(sample.height),
-                static_cast<float>(sample.z));
-        append3(out.normals, static_cast<float>(sample.nx), static_cast<float>(sample.ny), static_cast<float>(sample.nz));
-        out.uvs.push_back(static_cast<float>(sample.u));
-        out.uvs.push_back(static_cast<float>(sample.v));
-    }
-    // per cell the two triangles in the order the cell names its corners (ase-render-data)
-    uint32_t drawn = 0u;
-    for (const VivariumGroundCellView& cell : cells) {
-        const auto sw = slot.find(cell.sw);
-        const auto se = slot.find(cell.se);
-        const auto ne = slot.find(cell.ne);
-        const auto nw = slot.find(cell.nw);
-        if (sw == slot.end() || se == slot.end() || ne == slot.end() || nw == slot.end()) {
-            continue;
-        }
-        out.indices.insert(out.indices.end(),
-                           {sw->second, se->second, ne->second, sw->second, ne->second, nw->second});
-        drawn += 1u;
-    }
-    return drawn;
-}
 
 uint32_t mark_ground(const std::vector<PlantGroundDisc>& discs, const std::vector<PlantGroundBed>& beds,
                      PlantMeshArrays& out) {

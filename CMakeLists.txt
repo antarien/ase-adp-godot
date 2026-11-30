@@ -100,6 +100,7 @@ add_library(ase-adp-godot-host STATIC
     src/ground/godot_grnd_rst_pick.cpp  # the first place a ray meets the ground skin, from the heights of the window store (usecase:101339 show the ground around plant, T.7b)
     src/ground/godot_grnd_rst_mark.cpp  # the levelled discs and brook beds the skin shader paints, judged on the window store (usecase:101339 show the ground around plant, T.7b)
     src/godot_plant_ground.cpp       # the ground mesh and the marks of its shader (usecase:101339 show the ground around plant, 03.8)
+    src/godot_plant_ground_build.cpp # the vertices of every terrain sample and the triangles of every ground cell (usecase:101339, P0760)
     src/godot_plant_ground_mix.cpp   # the shares of sand, grass and dirt per ground vertex on CUSTOM0 (usecase:101339, 03.11)
     src/godot_plant_water.cpp        # the water in every bed and its line for the brook's sign (usecase:100399 carry brook water, 03.11, B0285)
     src/godot_plant_water_ribbon.cpp # the ribbon of water along a course, build_water (usecase:100399 carry brook water, B0285)

@@ -164,5 +164,6 @@ constexpr float GODOT_WATER_SWING_SHARE = 1.0f;          // farthest the ribbon 
 
 constexpr float GODOT_GROUND_LEVEL_TOLERANCE_M = 0.01f;                    // a vertex within this of a disc's levelled height is levelled ground (mark_ground)
 constexpr float GODOT_GROUND_TANGENT_BIAS = 1.0f / 32767.0f;               // least second share of a coded tangent, Godot's bias of Vector3::octahedron_tangent_encode
+constexpr uint64_t GODOT_GROUND_SLOT_SPAN_FACTOR = 4u;                     // widest span of terrain object ids, in samples, build_ground keeps its slots in a flat table for (P0760)
 
 }  // namespace ase::adp::godot
