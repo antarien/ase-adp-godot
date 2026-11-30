@@ -135,6 +135,13 @@ bool VivariumView::load_host_config(const ::godot::Dictionary& root) {
         return fail_config("ports.terrain_raster");
     }
     start_.terrain_raster_port = utf8_of(text);
+    // The micro parts of the ground skin (usecase:101339 show the ground around plant, P.6 point 7): a raster port of
+    // the host beside terrain_raster with the 16 parts of a chunk at the finest level, which GodotGrndMicReader lays
+    // into one tile of that level per chunk.
+    if (!read_text(ports, "terrain_raster_mic", text)) {
+        return fail_config("ports.terrain_raster_mic");
+    }
+    start_.terrain_raster_mic_port = utf8_of(text);
     // The blend band of the ground skin (usecase:101339 show the ground around plant, T.7b point 3): one record of
     // ase-pl-ptg with the width in which every ring of the skin blends into the next coarser level.
     if (!read_text(ports, "ground_skin", text)) {

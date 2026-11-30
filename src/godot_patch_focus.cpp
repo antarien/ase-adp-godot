@@ -66,4 +66,22 @@ PlantSceneCamera patch_focus_zoomed(const PlantSceneCamera& camera, float zoom) 
     return zoomed;
 }
 
+float patch_focus_angle(float fov_deg, float wanted) {
+    const float half = fov_deg * ase::math::PI / 360.0f;
+    const float base = ase::math::tan(half);
+    if (!(base > 0.0f) || !(wanted > 0.0f)) {
+        return GODOT_VIEW_ANGLE_START;
+    }
+    const float narrowest = ase::math::tan(GODOT_VIEW_FOV_MIN_DEG * ase::math::PI / 360.0f) / base;
+    const float widest = ase::math::tan(GODOT_VIEW_FOV_MAX_DEG * ase::math::PI / 360.0f) / base;
+    return ase::math::clamp(wanted, narrowest, widest);
+}
+
+PlantSceneCamera patch_focus_widened(const PlantSceneCamera& camera, float angle) {
+    PlantSceneCamera widened = camera;
+    const float half = camera.fov_deg * ase::math::PI / 360.0f;
+    widened.fov_deg = ase::math::atan2(ase::math::tan(half) * angle, 1.0f) * 360.0f / ase::math::PI;
+    return widened;
+}
+
 }  // namespace ase::adp::godot

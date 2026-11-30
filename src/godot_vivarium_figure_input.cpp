@@ -389,15 +389,16 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
 }
 
 void VivariumView::zoom_fixed(double metres) {
-    // THE FIXED VIEW ON THE RAIL (EXT_2 row 17): its camera stands scene_camera_.distance_m times the near view's zoom
-    // from the plant (patch_focus_zoomed); the rail's metres set that zoom, held by patch_focus_zoom between
-    // GODOT_ZOOM_MIN and GODOT_ZOOM_MAX, and the next frame aims the camera anew (follow_scene), as a wheel turn does
-    const float configured = scene_state_.scene_camera_.distance_m;
-    if (!(configured > 0.0f)) {
+    // THE FIXED VIEW ON THE RAIL (EXT_2 row 17, Jan 27.11. 18:04: in the fixed camera the slider sets the field of
+    // view): the camera keeps its place, scene_camera_.distance_m times the near view's zoom from the plant; the rail's
+    // metres over that distance widen or narrow its field of view (patch_focus_angle), so the frame shows what the
+    // configured field shows from the rail's metres, and the next frame aims the camera anew (follow_scene)
+    const float near = scene_state_.scene_camera_.distance_m * scene_state_.zoom_;
+    if (!(near > 0.0f)) {
         note("figure zoom fixed view without a configured distance");
         return;
     }
-    scene_state_.zoom_ = patch_focus_zoom(static_cast<float>(metres) / configured, 0);
+    scene_state_.view_angle_ = patch_focus_angle(scene_state_.scene_camera_.fov_deg, static_cast<float>(metres) / near);
     scene_state_.scene_focus_ = GODOT_NO_PLACE;
 }
 

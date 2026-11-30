@@ -168,6 +168,7 @@ void aim_plant_camera(::godot::Node3D* scene, const PlantSceneCamera& camera, co
         return;
     }
     const PatchFocusAim aim = patch_focus_aim(camera, focus);
+    eye->set_fov(camera.fov_deg);  // the zoom rail of the fixed view widens or narrows it (patch_focus_widened)
     eye->look_at_from_position(::godot::Vector3(aim.eye_x, aim.eye_y, aim.eye_z),
                                ::godot::Vector3(aim.target_x, aim.target_y, aim.target_z));
 }

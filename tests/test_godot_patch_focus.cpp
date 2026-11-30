@@ -28,6 +28,7 @@
 #include <ase/adp/godot/godot_patch_focus.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/scene/types.hpp>
+#include <ase/math/math.hpp>
 
 #include <cstdint>
 
@@ -95,6 +96,29 @@ TEST_CASE("select a patch: the zoom brings the camera to the seedling and back t
     CHECK(near_view.look_m == doctest::Approx(0.5f * GODOT_ZOOM_MIN));
     CHECK(near_view.fov_deg == doctest::Approx(55.0f));
     CHECK(near_view.height_m / near_view.distance_m == doctest::Approx(camera.height_m / camera.distance_m));
+}
+
+TEST_CASE("select a patch: the zoom rail of the fixed view sets the field of view, held at its bounds (EXT_2 row 17)") {
+    PlantSceneCamera camera;
+    camera.distance_m = 5.0f;
+    camera.height_m = 1.6f;
+    camera.fov_deg = 55.0f;
+    // the rail at the camera's own metres keeps the configured field
+    CHECK(patch_focus_angle(camera.fov_deg, 1.0f) == doctest::Approx(1.0f));
+    CHECK(patch_focus_widened(camera, 1.0f).fov_deg == doctest::Approx(55.0f));
+    // twice the metres: the tangent of half the field doubles, place and aim stay
+    const PlantSceneCamera wide = patch_focus_widened(camera, patch_focus_angle(camera.fov_deg, 2.0f));
+    CHECK(ase::math::tan(wide.fov_deg * ase::math::PI / 360.0f) ==
+          doctest::Approx(2.0f * ase::math::tan(55.0f * ase::math::PI / 360.0f)));
+    CHECK(wide.distance_m == doctest::Approx(5.0f));
+    CHECK(wide.height_m == doctest::Approx(1.6f));
+    // far beyond either end the field stops at its bounds
+    CHECK(patch_focus_widened(camera, patch_focus_angle(camera.fov_deg, 100.0f)).fov_deg ==
+          doctest::Approx(GODOT_VIEW_FOV_MAX_DEG));
+    CHECK(patch_focus_widened(camera, patch_focus_angle(camera.fov_deg, 0.001f)).fov_deg ==
+          doctest::Approx(GODOT_VIEW_FOV_MIN_DEG));
+    // no field configured asks for no widening
+    CHECK(patch_focus_angle(0.0f, 2.0f) == doctest::Approx(GODOT_VIEW_ANGLE_START));
 }
 
 }  // namespace ase::adp::godot

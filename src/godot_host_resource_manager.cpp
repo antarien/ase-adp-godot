@@ -3136,6 +3136,7 @@ HostStatus GodotHostResourceManager::fail(const char* step, HostStatus status) {
     salt_generation_ += 1u;
     water_kinds_.clear();
     grnd_rst_reader_.clear();
+    grnd_mic_reader_.clear_all();  // the micro parts and the tiles they laid belong to the old host as well
     grnd_rst_batch_ = GodotGrndRstBatch{};
     grnd_rst_batch_.reset = true;  // the store drops the tiles of the old host when it takes this batch (T.7b)
     template_corners_.clear();
@@ -4088,9 +4089,17 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     }
     // The height raster of the ground skin (usecase:101339 show the ground around plant, T.7b): only the tiles changed
     // after the revision held, onto the batch the hand-over carries.
+    const size_t macro_first = grnd_rst_batch_.heads.size();
     const HostStatus raster = grnd_rst_reader_.read(*host_, config_.terrain_raster_port, grnd_rst_batch_);
     if (raster != ase::kernel::HostStatusOk) {
         return raster;
+    }
+    // The micro parts of the finest level (usecase:101339, P.6 point 7): ase-render-data drops the finest tile of a
+    // chunk in the pass it lays its 16 parts; the parts of a chunk go onto the same batch as one tile of that level, and
+    // a drop of the finest level the raster port listed in this pass for a chunk the parts lay is taken out again.
+    const HostStatus micro = grnd_mic_reader_.read(*host_, config_.terrain_raster_mic_port, grnd_rst_batch_, macro_first);
+    if (micro != ase::kernel::HostStatusOk) {
+        return micro;
     }
     // The skin of the ground (T.7b points 1 and 3): the set ase-pl-ptg files on the ground skin port once something
     // moved, onto the batch the hand-over carries. The skin record carries the blend band and the chunk edge, one
@@ -7214,6 +7223,7 @@ void GodotHostResourceManager::clear_all() {
     salt_generation_ += 1u;  // and its salt
     water_kinds_.clear();    // and its lakes, its sea and its glacier
     grnd_rst_reader_.clear();  // and the revision of its ground skin raster
+    grnd_mic_reader_.clear_all();  // and the micro parts of its finest level
     grnd_rst_batch_ = GodotGrndRstBatch{};
     grnd_rst_batch_.reset = true;  // and its tiles, once the store takes this batch (T.7b)
     template_corners_.clear();

@@ -65,6 +65,7 @@ struct VivariumSceneState {
     ::godot::Node3D*         scene_ = nullptr;     // root of the 3D scene of the care view, built once the host booted (03.1)
     PlantSceneCamera         scene_camera_;        // the near view (view.camera_*)
     float                    zoom_ = GODOT_ZOOM_START;  // the near view's zoom, moved by the mouse wheel or a pinch
+    float                    view_angle_ = GODOT_VIEW_ANGLE_START;  // the near view's widening, set by the zoom rail of the fixed view (patch_focus_widened)
     PlantSceneLook           scene_look_;         // materials and organ templates of the scene, bound once at the start (03.2)
     OrderBudget              order_budget_;        // the axis orders the bark shader shows, by frame time (view, 03.6 V8, B0295)
     std::unordered_map<uint32_t, PlantOrigin> scene_origins_;  // stem base per patch object, last placed

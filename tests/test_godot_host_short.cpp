@@ -3,16 +3,21 @@
  *
  * @file        test_godot_host_short.cpp
  * @design      DSGN_024
- * @brief       Pins the growing days the forecast port hands to the view for a birch whose growth time ends before CRESCENDO
- * @description Register D2676: the founder operator of ase-genetics shifts every gene of the birch of place 0 (seed 42)
- *              by its mutation strength (CAUSA_ASE_GENETICS), and its vigor falls so far that the stem lacks growing
- *              days to the seedling bound when its growth time ends. ase-phytomer files them (PHY_SIZE_SHRT_D),
- *              ase-plant publishes them for the stand (PLT_GROW_SHRT_D), ase-pl-flora files them on the forecast
- *              record, and GodotHostResourceManager keeps them per patch (stage_short_d). The case pours the seed
- *              until its shoot stands, moves the clock one game day ahead through the seek port (the apex gets its
- *              sun factor and level only in the cycle of a whole day), and waits until the forecast port answers for
- *              CRESCENDO: an hour or a lack, never neither. For this birch the answer is the lack, and it carries no
- *              hour beside it.
+ * @brief       Pins the answer the forecast port hands to the view for the growing stage of the client's birch: the hour, no lack
+ * @description Register D2676: the forecast port answers for CRESCENDO with an hour or with the growing days the stand
+ *              lacks (ase-phytomer PHY_SIZE_SHRT_D, ase-plant PLT_GROW_SHRT_D, the forecast record of ase-pl-flora,
+ *              GodotHostResourceManager::stage_short_d), never with neither. The case pours the seed until its shoot
+ *              stands, moves the clock one game day ahead through the seek port (the apex gets its sun factor and
+ *              level only in the cycle of a whole day), and waits until the port answers.
+ *
+ *              THE BIRCH OF SEED 42 REACHES CRESCENDO (register B1210, D2734). The founder operator of ase-genetics
+ *              shifts every gene by its mutation strength of the range width (synt_founder_shift); under the old
+ *              vigor range 0.04 to 24 the stem drew the level 0.0808 and lacked growing days, and this case pinned
+ *              that lack. With the range 0.04 to 2 the neutral 1 stands near the middle of the gene, the stem keeps
+ *              its level near the species (0.92480737 in run 20261130-101514) and the port gives the hour, no lack
+ *              beside it (avt_test_1130v: due_h 902175). The lack itself is pinned where it is computed and carried:
+ *              test_phytomer.cpp (a stem whose growth time ends before the seedling bound), test_plant.cpp
+ *              (PlantStgeFcstSystem publishes it, never an hour) and test_flora.cpp (FloraHubStndFcstSyncSystem).
  *
  *              ONE GAME HOST PER RUN, in its own executable beside the others of the bundle. THE PATCH IS THE
  *              CLIENT'S OWN: the shared configuration of the bundle tests lays arosaruebe on seed 1 + place
@@ -25,8 +30,8 @@
  * @usecase     usecase:6592 - time growth by age
  * @actor       VPS Basic Growth Time (VPSGROWTHTIME)
  * @created     2026-11-27
- * @modified    2026-11-28
- * @version     00.00.47.00047 [core]
+ * @modified    2026-11-30
+ * @version     00.00.48.00048 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -76,7 +81,7 @@ void lay_client_birch(VivariumStartConfig& config) {
 
 }  // namespace
 
-TEST_CASE("D2676: the forecast port reports CRESCENDO unreachable for the birch of seed 42, with the growing days it lacks") {
+TEST_CASE("D2676, B1210: the forecast port gives the birch of seed 42 the hour of CRESCENDO, and no lack beside it") {
     AdapterEnvironment& env = environment(&lay_client_birch);
     REQUIRE(env.booted == ase::kernel::HostStatusOk);
     GodotHostResourceManager& resources = env.resources;
@@ -123,10 +128,10 @@ TEST_CASE("D2676: the forecast port reports CRESCENDO unreachable for the birch 
     const double short_d = resources.stage_short_d(birch, grow);
     CAPTURE(due_h);
     CAPTURE(short_d);
-    // The port answers, and for this individual the answer is the lack: a positive count of growing days, no hour.
-    REQUIRE(std::isfinite(short_d));
-    CHECK(short_d > 0.0);
-    CHECK(!(due_h > 0.0));
+    // The port answers, and for this individual the answer is the hour: a game hour ahead of the clock, no lack.
+    REQUIRE(due_h > 0.0);
+    CHECK(due_h > clock.elapsed_s / clock.seconds_per_hour);
+    CHECK(!std::isfinite(short_d));
     // The mature stage carries no lack: ase-plant forecasts it from the age, which always grows.
     CHECK(!std::isfinite(resources.stage_short_d(birch, static_cast<uint8_t>(grow + 1u))));
 }

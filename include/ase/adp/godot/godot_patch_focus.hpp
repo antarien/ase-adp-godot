@@ -79,4 +79,15 @@ struct PatchFocusAim {
 /** The near view of the start configuration at `zoom`: distance, height and look point scaled, the field of view kept. */
 [[nodiscard]] PlantSceneCamera patch_focus_zoomed(const PlantSceneCamera& camera, float zoom);
 
+/**
+ * The widening the zoom rail of the fixed view asks for (EXT_2 row 17, Jan 27.11. 18:04: in the fixed camera the
+ * slider sets the field of view): `wanted` is the rail's metres over the metres the camera stands from the plant, and
+ * the frame then shows what the configured field of view `fov_deg` shows from the rail's metres. The tangent of half
+ * the field of view grows by it, held so the field stays between GODOT_VIEW_FOV_MIN_DEG and GODOT_VIEW_FOV_MAX_DEG.
+ */
+[[nodiscard]] float patch_focus_angle(float fov_deg, float wanted);
+
+/** The near view with its field of view widened by `angle` (patch_focus_angle); place and aim kept. */
+[[nodiscard]] PlantSceneCamera patch_focus_widened(const PlantSceneCamera& camera, float angle);
+
 }  // namespace ase::adp::godot

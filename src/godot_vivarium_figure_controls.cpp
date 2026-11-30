@@ -408,10 +408,11 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
             return;
         }
     } else if (!figure_state_.figure_view_shown_) {
-        // THE RAIL ALSO STANDS IN THE FIXED VIEW (EXT_2 row 17, Jan 27.11. 18:04): the same slider sets the distance of
-        // the fixed camera, on the same rail way and in the same metres: the near view's camera at its zoom
-        // (patch_focus_zoomed, set by zoom_fixed, the wheel and the pinch)
-        controls.camera_metres = static_cast<double>(scene_state_.scene_camera_.distance_m * scene_state_.zoom_);
+        // THE RAIL ALSO STANDS IN THE FIXED VIEW (EXT_2 row 17, Jan 27.11. 18:04): the same slider sets the field of
+        // view of the fixed camera, on the same rail way and in the same metres: the knob stands at the metres from
+        // which the configured field shows the frame, the camera's distance times its widening (zoom_fixed)
+        controls.camera_metres = static_cast<double>(scene_state_.scene_camera_.distance_m * scene_state_.zoom_ *
+                                                     scene_state_.view_angle_);
         controls.camera_drawn = true;
         std::string failed;
         const bool held = controls.zoom_finger != VivariumFigureControls::NO_FINGER;

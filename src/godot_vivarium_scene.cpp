@@ -287,7 +287,8 @@ void VivariumView::follow_scene(double elapsed_s) {
     if (focus != scene_state_.scene_focus_ && focused != nullptr) {
         const auto origin = scene_state_.scene_origins_.find(focused->object_id);
         if (origin != scene_state_.scene_origins_.end()) {
-            const PlantSceneCamera zoomed = patch_focus_zoomed(scene_state_.scene_camera_, scene_state_.zoom_);
+            const PlantSceneCamera zoomed = patch_focus_widened(
+                patch_focus_zoomed(scene_state_.scene_camera_, scene_state_.zoom_), scene_state_.view_angle_);
             aim_plant_camera(scene_state_.scene_, zoomed, origin->second);
             // the engine learns where the camera stands and where it looks (03.11 point 7, 07.4): the level
             // of detail of ase-render-data measures from the eye, the stick of the figure steers along the
