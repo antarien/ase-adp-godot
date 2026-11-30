@@ -104,6 +104,7 @@ struct VivariumHudFrame {
     double tree_height = 0.0;                 // treeH() in mockup units
     double clock = 0.0;                       // the seconds of the view's clock
     bool still = false;                       // every motion held
+    bool press_taken = false;                 // the finger's release went to another owner (the figure's tap): tick() lets the press go without an act
     HudCover cover;                           // REQUIRED: the surface and the bands' offsets, set by the view
 
     SkyArcFrame arc;                          // the sky arc of the top band, written by the arc bridge (N0448)

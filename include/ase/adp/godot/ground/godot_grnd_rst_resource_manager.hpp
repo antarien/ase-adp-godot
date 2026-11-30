@@ -70,6 +70,7 @@
  * [ ] NO inline implementations (prevents mass rebuilds!)
  */
 
+#include <ase/adp/godot/ground/godot_grnd_rst_reader.hpp>
 #include <ase/kernel/kernel_host_raster.hpp>
 
 #include <cstdint>
@@ -103,6 +104,14 @@ public:
      */
     uint32_t store_tile(const ase::kernel::KernelHostRasterTile& head, const float* heights, const uint8_t* normals,
                         const uint8_t* holes);
+
+    /**
+     * Lay down every tile of a batch of the host's thread in its order (store_tile per head; the nodes of the heads
+     * with a side follow each other in the blocks). A batch with reset set first removes every tile the store holds,
+     * the windows stay laid. Returns the tiles the store took, written or removed; a batch
+     * whose blocks end before its heads do stops at the first head without its nodes.
+     */
+    uint32_t store_batch(const GodotGrndRstBatch& batch);
 
     /** The chunk coordinate a 16-bit key of the port carries, with its sign. */
     static int32_t get_chunk_of_key(uint32_t key);

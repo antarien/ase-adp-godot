@@ -54,5 +54,10 @@ constexpr int32_t GODOT_GRND_RST_KEY_SPAN = 0x10000;         // the values of 16
 constexpr uint8_t GODOT_GRND_RST_HOLE_OPEN = 1u;             // hole byte of a node whose cell to the north-east is open
 constexpr uint32_t GODOT_GRND_RST_CELL_NODES_MIN = 2u;       // nodes per tile side at least, so a tile holds one cell
 constexpr uint32_t GODOT_GRND_RST_WINDOW_SIDES = 2u;         // sides of the centre chunk a window reaches out to, east and west or north and south
+constexpr uint32_t GODOT_GRND_CLIP_HOLE_NONE = 0xFFFFFFFFu;  // reach of the finer level a ring leaves open: none, the finest level is a full grid
+constexpr uint32_t GODOT_GRND_CLIP_NODE_NONE = 0xFFFFFFFFu;  // vertex number of a lattice node no cell of the ring uses
+constexpr uint32_t GODOT_GRND_CLIP_CUSTOM_FLOATS = 4u;       // floats of CUSTOM0 per vertex: node east, node north, level, 0
+constexpr uint32_t GODOT_GRND_CLIP_POSITION_FLOATS = 3u;     // floats of VERTEX per vertex: node east, 0, node north (the shader lays the world place)
+constexpr uint32_t GODOT_GRND_CLIP_CELL_INDICES = 6u;        // indices per cell: the triangles sw, se, ne and sw, ne, nw
 
 }  // namespace ase::adp::godot

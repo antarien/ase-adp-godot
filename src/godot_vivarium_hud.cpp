@@ -117,7 +117,11 @@ void VivariumView::place_hud() {
 }
 
 bool VivariumView::fill_hud(std::string& failed) {
+    // the frame is laid anew, but a release another owner took (press_taken, VivariumView::unhandled_input) waits for
+    // the next VivariumHud::tick, which clears it: a fill between the input and the tick never drops it
+    const bool press_taken = hud_state_.hud_now_.press_taken;
     hud_state_.hud_now_ = VivariumHudFrame{};
+    hud_state_.hud_now_.press_taken = press_taken;
     // The surface and the outer bands in the units of hud_state_.hud_frame_ (the zones on a tall surface): the band zone and the
     // hand zone stand on the band their y belongs to (band_offset), their offset against the middle band over the
     // frame's scale; the surface is the drawn surface through the inverse of the frame.

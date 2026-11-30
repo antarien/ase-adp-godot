@@ -100,6 +100,8 @@
 #include <ase/adp/godot/godot_host_terrain_view.hpp>
 #include <ase/adp/godot/godot_host_weather_view.hpp>
 #include <ase/adp/godot/godot_water_kinds_reader.hpp>
+#include <ase/adp/godot/ground/godot_grnd_rst_reader.hpp>            // GodotGrndRstReader, GodotGrndRstBatch: the raster port of the ground skin (T.7b)
+#include <ase/adp/godot/ground/godot_grnd_rst_resource_manager.hpp>  // GodotGrndRstResourceManager: its window store (T.7b)
 #include <ase/adp/godot/port/types.hpp>
 #include <ase/adp/godot/lod/godot_host_lod_view.hpp>  // VivariumLodView, the level of a graded plant body (usecase:101657)
 #include <ase/kernel/kernel_embedded_host.hpp>
@@ -761,6 +763,13 @@ public:
     /** Grows by one every time a glacier chunk differs from the last read. */
     [[nodiscard]] uint64_t glacier_generation() const;
     /**
+     * The window store of the ground skin raster (usecase:101339 show the ground around plant, PLAN_ASE_VIVARIUM_PHASE_11_TERR
+     * T.7b): the tiles of the raster port per drawing level around the chunk of the figure. The view lays its windows,
+     * sets their centre and takes the changed layers here; the tiles a tick read are laid down before it is handed out
+     * (with a host thread when the front adopts the tick, without one here, from the batch this manager read).
+     */
+    GodotGrndRstResourceManager& ground_raster();
+    /**
      * The corners of the organ templates as the template corner port showed them, every code together
      * (usecase:101011 tessellate the organ templates). ase-render-data builds the templates once when the host
      * starts, so the ports are read with every snapshot until both carry a set, and not again until a
@@ -1138,6 +1147,11 @@ private:
     std::unique_ptr<ase::kernel::KernelEmbeddedHost> host_;
     std::unique_ptr<GodotHostResourceManager>        back_;     // a front: the manager that boots and ticks the host on the host's thread; lives as long as the front, so every generation counter only grows across boots
     std::unique_ptr<GodotHostWorker>                 worker_;   // a front with a host: the thread and the hand it hands over by; null on a back, without a thread and between hosts
+    // The ground skin raster (usecase:101339 show the ground around plant, T.7b) is no member of GodotHostViews: the
+    // store is never copied with a tick, only the batch of the tiles it changed travels in GodotHostHandover.
+    GodotGrndRstReader                               grnd_rst_reader_;  // the revision of the raster port, held where the host ticks
+    GodotGrndRstBatch                                grnd_rst_batch_;   // the tiles read since the last hand-over (or, without a thread, since the last ground_raster)
+    GodotGrndRstResourceManager                      grnd_rst_;         // the window store the view draws, laid down from the batches
     GodotHostAnswers                                 answers_;  // a front: what the thread handed over of the host's own state
 };
 

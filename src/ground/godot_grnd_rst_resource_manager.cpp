@@ -167,6 +167,42 @@ uint32_t GodotGrndRstResourceManager::store_tile(const ase::kernel::KernelHostRa
     return layer;
 }
 
+uint32_t GodotGrndRstResourceManager::store_batch(const GodotGrndRstBatch& batch) {
+    uint32_t taken = 0u;
+    if (batch.reset) {
+        // A restarted host: no tile of the old one stays drawn; the windows and their reach stay laid.
+        for (uint32_t level = 0u; level < ase::kernel::HostRasterLevelsMax; ++level) {
+            const auto layers = static_cast<uint32_t>(held_[level].size());
+            for (uint32_t layer = 0u; layer < layers; ++layer) {
+                if (held_[level][layer] != 0u) {
+                    remove_layer(level, layer);
+                }
+            }
+        }
+    }
+    size_t first = 0u;
+    for (const ase::kernel::KernelHostRasterTile& head : batch.heads) {
+        if (head.side == 0u) {
+            if (store_tile(head, nullptr, nullptr, nullptr) != GODOT_GRND_RST_LAYER_NONE) {
+                ++taken;
+            }
+            continue;
+        }
+        const size_t nodes = static_cast<size_t>(head.side) * head.side;
+        if (first + nodes > batch.holes.size() || first + nodes > batch.heights.size() ||
+            (first + nodes) * ase::kernel::HostRasterNormalBytes > batch.normals.size()) {
+            break;
+        }
+        if (store_tile(head, batch.heights.data() + first,
+                       batch.normals.data() + first * ase::kernel::HostRasterNormalBytes,
+                       batch.holes.data() + first) != GODOT_GRND_RST_LAYER_NONE) {
+            ++taken;
+        }
+        first += nodes;
+    }
+    return taken;
+}
+
 int32_t GodotGrndRstResourceManager::get_chunk_of_key(uint32_t key) {
     const uint32_t bits = key & GODOT_GRND_RST_KEY_MASK;
     return bits >= GODOT_GRND_RST_KEY_SIGN ? static_cast<int32_t>(bits) - GODOT_GRND_RST_KEY_SPAN

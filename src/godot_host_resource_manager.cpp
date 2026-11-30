@@ -2469,6 +2469,7 @@ struct GodotHostHandover {
     GodotHostViews                            views;
     VivariumBundleInfo                        bundle;
     std::unique_ptr<GodotKnotResourceManager> knots;
+    GodotGrndRstBatch                         raster;  // the ground skin tiles read since the last set, never the store (T.7b)
     GodotHostAnswers                          answers;
     HostStatus                                status = ase::kernel::HostStatusOk;  // the status of the tick(s) this set ends
 };
@@ -2647,6 +2648,12 @@ bool GodotHostResourceManager::serve_hand(GodotHostWorker& hand) {
     if (hand.ready && hand.ready->status != ase::kernel::HostStatusOk && done->status == ase::kernel::HostStatusOk) {
         done->status = hand.ready->status;  // a refusal the front has not taken yet is not lost to the next tick
     }
+    if (hand.ready) {
+        // The views of a set the front did not take are replaced whole; its raster tiles are changes, so they stay
+        // in front of the tiles of this tick (T.7b).
+        append_grnd_rst_batch(hand.ready->raster, done->raster);
+        done->raster = std::move(hand.ready->raster);
+    }
     hand.ready = std::move(done);
     return true;
 }
@@ -2741,6 +2748,7 @@ void GodotHostResourceManager::adopt(GodotHostHandover& handover) {
     visit_views(handover.views, [](auto& mine, auto& theirs) { mine = std::move(theirs); });
     bundle_ = std::move(handover.bundle);
     knots_->take_from(*handover.knots);
+    (void)grnd_rst_.store_batch(handover.raster);  // the tiles the ticks changed, into the store the view draws (T.7b)
     answers_ = std::move(handover.answers);
 }
 
@@ -2750,6 +2758,8 @@ std::unique_ptr<GodotHostHandover> GodotHostResourceManager::hand_over(HostStatu
     handover->bundle = bundle_;
     handover->knots = std::make_unique<GodotKnotResourceManager>();
     handover->knots->assign_from(*knots_);
+    handover->raster = std::move(grnd_rst_batch_);  // only the changed tiles travel; the back holds no store of them
+    grnd_rst_batch_ = GodotGrndRstBatch{};
     handover->answers = read_answers();
     handover->status = status;
     return handover;
@@ -3112,6 +3122,9 @@ HostStatus GodotHostResourceManager::fail(const char* step, HostStatus status) {
     salt_.clear();
     salt_generation_ += 1u;
     water_kinds_.clear();
+    grnd_rst_reader_.clear();
+    grnd_rst_batch_ = GodotGrndRstBatch{};
+    grnd_rst_batch_.reset = true;  // the store drops the tiles of the old host when it takes this batch (T.7b)
     template_corners_.clear();
     template_triangles_.clear();
     template_generation_ += 1u;
@@ -4059,6 +4072,12 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         water_kinds_.read(*host_, VivariumWaterKindsPorts{config_.lake_port, config_.sea_port, config_.glacier_port});
     if (water_kinds != ase::kernel::HostStatusOk) {
         return water_kinds;
+    }
+    // The height raster of the ground skin (usecase:101339 show the ground around plant, T.7b): only the tiles changed
+    // after the revision held, onto the batch the hand-over carries.
+    const HostStatus raster = grnd_rst_reader_.read(*host_, config_.terrain_raster_port, grnd_rst_batch_);
+    if (raster != ase::kernel::HostStatusOk) {
+        return raster;
     }
     const HostStatus templates = read_templates();
     if (templates != ase::kernel::HostStatusOk) {
@@ -6644,6 +6663,16 @@ uint64_t GodotHostResourceManager::glacier_generation() const {
     return water_kinds_.glacier_generation();
 }
 
+GodotGrndRstResourceManager& GodotHostResourceManager::ground_raster() {
+    // Without a host thread this manager read the batch itself; with one the front's batch only ever carries the
+    // reset of a clear, and the tiles came with the adopted set.
+    if (grnd_rst_batch_.reset || !grnd_rst_batch_.heads.empty()) {
+        (void)grnd_rst_.store_batch(grnd_rst_batch_);
+        grnd_rst_batch_ = GodotGrndRstBatch{};
+    }
+    return grnd_rst_;
+}
+
 const std::vector<VivariumTemplateCornerView>& GodotHostResourceManager::get_template_corners() const {
     return template_corners_;
 }
@@ -7118,6 +7147,9 @@ void GodotHostResourceManager::clear_all() {
     salt_.clear();
     salt_generation_ += 1u;  // and its salt
     water_kinds_.clear();    // and its lakes, its sea and its glacier
+    grnd_rst_reader_.clear();  // and the revision of its ground skin raster
+    grnd_rst_batch_ = GodotGrndRstBatch{};
+    grnd_rst_batch_.reset = true;  // and its tiles, once the store takes this batch (T.7b)
     template_corners_.clear();
     template_triangles_.clear();
     template_generation_ += 1u;  // and its templates

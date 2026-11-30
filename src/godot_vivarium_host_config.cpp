@@ -129,6 +129,12 @@ bool VivariumView::load_host_config(const ::godot::Dictionary& root) {
         return fail_config("ports.terrain");
     }
     start_.terrain_port = utf8_of(text);
+    // The height raster of the ground skin (usecase:101339 show the ground around plant, PLAN_ASE_VIVARIUM_PHASE_11_TERR
+    // T.7b): a raster port of the host, one tile per chunk and drawing level, beside the record ports above.
+    if (!read_text(ports, "terrain_raster", text)) {
+        return fail_config("ports.terrain_raster");
+    }
+    start_.terrain_raster_port = utf8_of(text);
     // The cells of the ground (PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.11 step 2): ase-render-data names the
     // four corners of every grid square; the view hands them to the index buffer as they are.
     if (!read_text(ports, "ground_cell", text)) {

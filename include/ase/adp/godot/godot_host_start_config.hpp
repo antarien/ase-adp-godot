@@ -198,6 +198,7 @@ struct VivariumStartConfig {
     std::string lake_port;           // host port of the lake and pond bodies (ase-pl-water: water.lake.v1, H.13), read once offered
     std::string sea_port;            // host port of the salt chunks of the sea (ase-pl-water: water.sea.v1, H.13), read once offered
     std::string glacier_port;        // host port of the chunks with glacier ice (ase-pl-water: water.glacier.v1, H.13), read once offered
+    std::string terrain_raster_port; // raster port of the ground skin, one tile per chunk and drawing level (ase-pl-ptg: ptg.terrain.raster.v1, usecase:101339, T.7b), read once offered
     std::string salt_port;           // host port of the salt of every chunk, water half, soil half and sum (ase-pl-hydrogeology: hydrogeology.salt.v1, H.9 I-4), read once offered
     std::string level_port;          // host port the player levels a patch through (ase-pl-flora: flora.level.v1)
     std::string flatten_port;        // host port the player flattens the ground at a place through (ase-pl-ptg: ptg.flatten.v1)

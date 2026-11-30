@@ -228,9 +228,16 @@ bool VivariumHud::release(const ::godot::Vector2& point, VivariumHudFrame& now, 
 
 bool VivariumHud::tick(double clock, double real, VivariumHudFrame& now, std::vector<VivariumHudRequest>& out,
                        std::string& failed) {
-    (void)now;
     (void)failed;
     clock_ = clock;
+    // A PRESS WHOSE RELEASE ANOTHER OWNER TOOK ENDS WITHOUT AN ACT: the view marks it on the frame when figure_input
+    // keeps the release of a press the HUD saw (VivariumView::unhandled_input); the press never stays down, so its long
+    // press never opens the tool place on a finger that is gone (run 20261129-205415-hudrest, hud mode=rack 440 ms
+    // after a tap on the fire in the player camera)
+    if (now.press_taken) {
+        press_ = HudPress{};
+        now.press_taken = false;
+    }
     // THE LONG PRESS COUNTS WALL SECONDS (m.html 1003, 1004: setTimeout 450 and 480): the HUD's clock grows at most
     // hud_frame_dt_max a frame, and at 11 frames a second a hold of 0.75 s reached 0.41 s on it and never opened sys
     // (run 20261113-v19-ring1, V0052).

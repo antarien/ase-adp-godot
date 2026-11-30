@@ -77,6 +77,18 @@ void VivariumView::unhandled_input(const ::godot::Ref<::godot::InputEvent>& even
     // cam.mode take their touches first (godot_vivarium_figure_controls.cpp, 07.9).
     if (figure_input(local)) {
         node_->get_viewport()->set_input_as_handled();
+        // THE RELEASE THE FIGURE TOOK ENDS THE HUD'S PRESS TOO: a press figure_input left to the HUD (hud_input set
+        // hud_down_) can end on the figure's reach, whose tap figure_input keeps; without its release the HUD's press
+        // stayed down and its long press opened the tool place (run 20261129-205415-hudrest: a tap on the fire in the
+        // player camera, hud mode=rack 440 ms later). The first finger and the mouse are the HUD's; the frame carries
+        // the end to VivariumHud::tick.
+        const bool first_up = touch.is_valid() && touch->get_index() == 0 && !touch->is_pressed();
+        const bool mouse_up = mouse.is_valid() && mouse->get_button_index() == ::godot::MOUSE_BUTTON_LEFT &&
+                              !mouse->is_pressed();
+        if ((first_up || mouse_up) && hud_state_.hud_down_) {
+            hud_state_.hud_down_ = false;
+            hud_state_.hud_now_.press_taken = true;
+        }
         return;
     }
     if (hud_live()) {

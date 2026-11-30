@@ -15,8 +15,10 @@
  *              window. While the pack or the pouch stands open the view mark BagWindow::MARK_OPEN holds and the rules
  *              hud.modes.hides of vivarium_start.json leave the flags of the body and a sign's open reading out, the
  *              pictograms stay; a tapped sign closes the pack and an opened pack ends the sign's reading (row 142,
- *              R1.2, R1.6). The resolution itself is pinned in test_godot_hud_context_resolver.cpp. Pure
- *              computation, no Godot type.
+ *              R1.2, R1.6). The resolution itself is pinned in test_godot_hud_context_resolver.cpp. A flag keeps across
+ *              the change of camera and a press whose release the figure took never fires its long press (row 16a,
+ *              runs 20261129-204717 and 20261129-205415): the chain from the view's input to VivariumHud::tick is read
+ *              in its sources. Pure computation, no Godot type.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -272,4 +274,47 @@ TEST_CASE("EXT_2 row 142: an open bag window closes every other flag, a sign's r
     const std::string branch = act.substr(tree, next - tree);
     CHECK(branch.find("window_.toggle_pack();") != std::string::npos);
     CHECK(branch.find("window_.close_pouch();") != std::string::npos);
+}
+
+TEST_CASE("EXT_2 row 16a: a flag keeps across cam.mode, a release the figure took never fires the HUD's long press") {
+    const std::string flag = tree_text("src/godot_vivarium_hud_flag.cpp");
+    REQUIRE_MESSAGE(!flag.empty(), "src/godot_vivarium_hud_flag.cpp");
+    const std::string input = tree_text("src/godot_vivarium_input.cpp");
+    REQUIRE_MESSAGE(!input.empty(), "src/godot_vivarium_input.cpp");
+    const std::string gesture = tree_text("src/godot_hud_compose_gesture.cpp");
+    REQUIRE_MESSAGE(!gesture.empty(), "src/godot_hud_compose_gesture.cpp");
+    const std::string hud = tree_text("src/godot_vivarium_hud.cpp");
+    REQUIRE_MESSAGE(!hud.empty(), "src/godot_vivarium_hud.cpp");
+    const std::string frame = tree_text("include/ase/adp/godot/godot_hud_compose_frame.hpp");
+    REQUIRE_MESSAGE(!frame.empty(), "include/ase/adp/godot/godot_hud_compose_frame.hpp");
+
+    // a press on cam.mode is never beside a flag: the HUD's hit names nothing there (hud tap act=none), the switch does
+    CHECK(flag.find("const bool on_switch = figure.led_known && figure.cam_switch.hit(point);") != std::string::npos);
+    CHECK(flag.find("const bool on_world = !on_switch && (hit.act == nullptr ||") != std::string::npos);
+    // positive control: a tap beside in the world still closes the open flag
+    CHECK(flag.find("hud_flags_close(\"by a tap beside\");") != std::string::npos);
+
+    // the release figure_input keeps ends the HUD's press: the view marks it on the frame, inside the figure's branch
+    const std::size_t taken = input.find("if (figure_input(local)) {");
+    REQUIRE(taken != std::string::npos);
+    const std::string branch = input.substr(taken, input.find("\n    }\n", taken) - taken);
+    CHECK(branch.find("hud_state_.hud_down_ = false;") != std::string::npos);
+    CHECK(branch.find("hud_state_.hud_now_.press_taken = true;") != std::string::npos);
+    CHECK(branch.find("!touch->is_pressed()") != std::string::npos);  // only a release, never a press or a move
+    CHECK(branch.find("!mouse->is_pressed()") != std::string::npos);
+
+    // the mark survives a fill of the frame and starts unset
+    CHECK(frame.find("bool press_taken = false;") != std::string::npos);
+    CHECK(hud.find("hud_state_.hud_now_.press_taken = press_taken;") != std::string::npos);
+
+    // tick lets the press go before it reads the long press, and clears the mark
+    const std::size_t tick = gesture.find("bool VivariumHud::tick(");
+    REQUIRE(tick != std::string::npos);
+    const std::size_t let_go = gesture.find("if (now.press_taken) {\n        press_ = HudPress{};\n        now.press_taken = false;", tick);
+    const std::size_t long_press = gesture.find("if (press_.down && press_.long_after > 0.0", tick);
+    REQUIRE(let_go != std::string::npos);
+    REQUIRE(long_press != std::string::npos);
+    CHECK(let_go < long_press);
+    // counter-check: the long press itself stays and still opens the tool place or the system ring
+    CHECK(gesture.find("set_mode(rail ? MODE_SYS : MODE_RACK);") != std::string::npos);
 }
