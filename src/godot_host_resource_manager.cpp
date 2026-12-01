@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-01
- * @version     00.00.32.00032 [refine]
+ * @version     00.00.33.00033 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -308,6 +308,12 @@ constexpr const char* kSkillKeyPrg = "prg";                           // skill p
 constexpr const char* kSkillKeyVel = "vel";                           // skill prg: smoothed rate of experience
 constexpr const char* kSkillKeyMsr = "msr";                           // skill prg: seconds the entry has been measured
 constexpr const char* kSkillKeyVol = "vol";                           // skill prg: units of work booked while the session runs
+constexpr const char* kSkillKeyTucLeft = "tuc_left";                  // skill prg: seconds of practice until the post-learning is full
+constexpr const char* kSkillKeyTulGain = "tul_gain";                  // skill prg: seconds the post-learning grew in the last pass
+constexpr const char* kSkillKeySlcGain = "slc_gain";                  // skill prg: units the running slice gained in the last tick
+constexpr const char* kSkillKeySlcBest = "slc_best";                  // skill prg: the fullest slice of the ring
+constexpr const char* kSkillKeyKind = "kind";                         // skill evt: SKL_RSM_EVENT_* of ase-skill
+constexpr const char* kSkillKeyValue = "value";                       // skill evt: the number the notice fills in
 constexpr const char* kSurvivalKeySpoil = "spoil";                   // survival food: ENT_FOOD_ROT_CARRIED, 0 fresh to 1 rotten (U07)
 constexpr const char* kSurvivalKeySoot = "soot";                      // survival smoke: GIS_LOCAL_SOOT, kg of soot in the air of the figure's cell (U06, D2500)
 constexpr const char* kSurvivalKeySmell = "smell";                    // survival smoke: PER_SMELL_SMOKE, share of smoke the figure's nose caught (B3)
@@ -2733,6 +2739,7 @@ void GodotHostResourceManager::visit_views(GodotHostViews& v, Visit&& visit) {
     visit(survival_rests_, v.survival_rests_);
     visit(skills_, v.skills_);
     visit(skill_bars_, v.skill_bars_);
+    visit(skill_events_, v.skill_events_);
     visit(survival_foods_, v.survival_foods_);
     visit(survival_smokes_, v.survival_smokes_);
     visit(survival_fires_, v.survival_fires_);
@@ -2980,7 +2987,8 @@ GodotHostAnswers GodotHostResourceManager::read_answers() const {
     // ports its requests go through (a request to a port the host does not offer answers NotFound at once)
     const std::string* const asked[] = {
         &config_.toolrack_scene_port, &config_.toolrack_rack_port, &config_.survival_body_port, &config_.skill_port,
-        &config_.skill_qnt_port, &config_.skill_prg_port, &config_.skill_bar_port, &config_.survival_rest_port,
+        &config_.skill_qnt_port, &config_.skill_prg_port, &config_.skill_bar_port, &config_.skill_evt_port,
+        &config_.survival_rest_port,
         &config_.survival_food_port, &config_.survival_smoke_port, &config_.camp_place_port, &config_.camp_hull_port,
         &config_.camp_part_port, &config_.camp_body_port, &config_.camp_refuel_port, &config_.survival_fire_port,
         &config_.survival_left_port, &config_.survival_stock_port, &config_.loosen_port, &config_.patch_port,
@@ -4411,6 +4419,10 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     if (skill_bars != ase::kernel::HostStatusOk) {
         return skill_bars;
     }
+    const HostStatus skill_evts = read_skill_evts();
+    if (skill_evts != ase::kernel::HostStatusOk) {
+        return skill_evts;
+    }
     const HostStatus foods = read_survival_foods();
     if (foods != ase::kernel::HostStatusOk) {
         return foods;
@@ -5440,11 +5452,14 @@ HostStatus GodotHostResourceManager::read_skill_prgs() {
     // THE MEASUREMENTS OF EACH ENTRY ARE READ EVERY SNAPSHOT (usecase:101305, MIG_ASE_SKILL_RSM B3): avatar.skill.prg.v1
     // lays one record per learning entry, its object id the entry the skill port's record has, with the progress toward
     // the next plateau, the smoothed rate of experience, the seconds the entry has been measured and the units of work
-    // booked while the session runs. The values join the entries by that id; a record of no entry of the skill port is
-    // dropped, an entry without a record keeps NaN in these values. A host without the port offers none.
+    // booked while the session runs, and the goal values of PLAN_ASE_VIVARIUM_RSM_HUD_EXT: the practice left until the
+    // post-learning is full, the growth of the post-learning, the gain of the running slice and the fullest slice. The
+    // values join the entries by that id; a record of no entry of the skill port is dropped, an entry without a record
+    // keeps NaN in these values. A host without the port offers none. Every number is the server's.
     const double none = std::numeric_limits<double>::quiet_NaN();
     for (VivariumSkillView& entry : skills_) {
         entry.prg = entry.vel = entry.msr = entry.vol = none;
+        entry.tuc_left = entry.tul_gain = entry.slc_gain = entry.slc_best = none;
     }
     if (!skill_prg_offered() || skills_.empty()) {
         return ase::kernel::HostStatusOk;
@@ -5464,7 +5479,12 @@ HostStatus GodotHostResourceManager::read_skill_prgs() {
             entry.vel = record_value(record, kSkillKeyVel);
             entry.msr = record_value(record, kSkillKeyMsr);
             entry.vol = record_value(record, kSkillKeyVol);
-            for (const double value : {entry.prg, entry.vel, entry.msr, entry.vol}) {
+            entry.tuc_left = record_value(record, kSkillKeyTucLeft);
+            entry.tul_gain = record_value(record, kSkillKeyTulGain);
+            entry.slc_gain = record_value(record, kSkillKeySlcGain);
+            entry.slc_best = record_value(record, kSkillKeySlcBest);
+            for (const double value : {entry.prg, entry.vel, entry.msr, entry.vol, entry.tuc_left, entry.tul_gain,
+                                       entry.slc_gain, entry.slc_best}) {
                 if (std::isinf(value)) {
                     skills_.clear();
                     return refuse_record(*host_, config_.skill_prg_port, record.object_id, "skill prg value not finite");
@@ -5507,6 +5527,42 @@ HostStatus GodotHostResourceManager::read_skill_bars() {
         }
         skill_bar_order(skills_, view);
         skill_bars_.push_back(view);
+    }
+    return ase::kernel::HostStatusOk;
+}
+
+HostStatus GodotHostResourceManager::read_skill_evts() {
+    // THE SKILL EVENTS ARE READ EVERY SNAPSHOT (usecase:101305, PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.3): one record per event
+    // row of ase-skill whose bearer is a figure, its object id the event row. A row stands from one pass of ase-skill to
+    // the next, so the same event shows in several snapshots under the same id; the notice lane shows a new id once.
+    // The kind and the value are the server's; the adapter neither names nor computes them. A host without the port
+    // offers none.
+    skill_events_.clear();
+    if (!skill_evt_offered()) {
+        return ase::kernel::HostStatusOk;
+    }
+    uint32_t written = 0u;
+    const HostStatus status = snapshot_all(*host_, config_.skill_evt_port, organ_records_, written);
+    if (status != ase::kernel::HostStatusOk) {
+        return status;
+    }
+    skill_events_.reserve(written);
+    for (uint32_t i = 0u; i < written; ++i) {
+        const KernelHostRecord& record = organ_records_[i];
+        VivariumSkillEventView view;
+        view.object_id = record.object_id;
+        view.entry = record_value(record, kSkillKeyEntry);
+        view.bearer = record_value(record, kSkillKeyBearer);
+        view.action = record_value(record, kSkillKeyAction);
+        view.kind = record_value(record, kSkillKeyKind);
+        view.value = record_value(record, kSkillKeyValue);
+        for (const double value : {view.entry, view.bearer, view.action, view.kind, view.value}) {
+            if (std::isinf(value)) {
+                skill_events_.clear();
+                return refuse_record(*host_, config_.skill_evt_port, record.object_id, "skill event value not finite");
+            }
+        }
+        skill_events_.push_back(view);
     }
     return ase::kernel::HostStatusOk;
 }
@@ -7032,6 +7088,14 @@ bool GodotHostResourceManager::skill_bar_offered() const {
     return has_host() &&!config_.skill_bar_port.empty() && port_offered(config_.skill_bar_port.c_str());
 }
 
+const std::vector<VivariumSkillEventView>& GodotHostResourceManager::get_skill_events() const {
+    return skill_events_;
+}
+
+bool GodotHostResourceManager::skill_evt_offered() const {
+    return has_host() &&!config_.skill_evt_port.empty() && port_offered(config_.skill_evt_port.c_str());
+}
+
 bool GodotHostResourceManager::survival_rest_offered() const {
     return has_host() &&!config_.survival_rest_port.empty() && port_offered(config_.survival_rest_port.c_str());
 }
@@ -7470,6 +7534,7 @@ void GodotHostResourceManager::clear_all() {
     survival_rests_.clear();    // and their rest
     skills_.clear();            // and their learning entries
     skill_bars_.clear();        // and their time slices
+    skill_events_.clear();      // and their skill events
     survival_foods_.clear();    // and the spoil of their food
     survival_smokes_.clear();   // and the soot in the air of their cells
     survival_fires_.clear();    // and its fire cells

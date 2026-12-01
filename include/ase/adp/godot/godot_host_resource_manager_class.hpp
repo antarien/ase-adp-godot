@@ -25,8 +25,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
- * @modified    2026-11-30
- * @version     00.00.03.00003 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.04.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -188,6 +188,24 @@ struct VivariumSkillView {
     double   vel = 0.0;            // smoothed rate of experience (avatar.skill.prg.v1)
     double   msr = 0.0;            // seconds the entry has been measured (avatar.skill.prg.v1)
     double   vol = 0.0;            // units of work booked while the session runs (avatar.skill.prg.v1)
+    double   tuc_left = 0.0;       // seconds of practice until the post-learning is full, never below 0 (avatar.skill.prg.v1, EXT.4)
+    double   tul_gain = 0.0;       // seconds the post-learning grew in the last pass of ase-skill (avatar.skill.prg.v1, EXT.3)
+    double   slc_gain = 0.0;       // units of work the running slice gained in the last tick (avatar.skill.prg.v1, EXT.2)
+    double   slc_best = 0.0;       // the fullest slice of the ring (avatar.skill.prg.v1, EXT.2)
+};
+
+/**
+ * One skill event of a figure as the last snapshot of the skill event port showed it - a copy (usecase:101305,
+ * PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.3). ase-skill files the row when one of its owners marks the event and keeps it to
+ * its next pass; the object id is the event row, so a new id is a new event and the notice lane shows each one once.
+ */
+struct VivariumSkillEventView {
+    uint32_t object_id = 0;        // the event row
+    double   entry = 0.0;          // the object id of the learning entry, InvalidEntityId for a level or savepoint event
+    double   bearer = 0.0;         // the figure entity id the event belongs to
+    double   action = 0.0;         // the action of the entry, the activity of a level row, 0 for a savepoint
+    double   kind = 0.0;           // SKL_RSM_EVENT_* of ase-skill: 0 post-learning begins, 1 practice full, 2 new record of the slice, 3 level reached, 4 level secured
+    double   value = 0.0;          // the number the notice fills in, named per kind
 };
 
 /** One time slice of a figure as the last snapshot of the skill bar port showed it - a copy (usecase:101305, B3). */
@@ -308,6 +326,7 @@ struct GodotHostViews {
     std::vector<VivariumSurvivalRestView>            survival_rests_;   // each figure's rest of the survival rest port, last read
     std::vector<VivariumSkillView>                   skills_;           // every learning entry of the skill port, last read
     std::vector<VivariumSkillBarView>                skill_bars_;       // every time slice of the skill bar port, last read
+    std::vector<VivariumSkillEventView>              skill_events_;     // every skill event of the skill event port, last read
     std::vector<VivariumSurvivalFoodView>            survival_foods_;   // the spoil of each figure's food of the survival food port, last read
     std::vector<VivariumSurvivalSmokeView>           survival_smokes_;  // the soot in the air of each figure's cell of the survival smoke port, last read
     std::vector<VivariumSurvivalFireView>            survival_fires_;   // every fire cell of the fire port, last read
@@ -825,6 +844,10 @@ public:
     [[nodiscard]] const std::vector<VivariumSkillBarView>& get_skill_bars() const;
     /** true when the running host offers the skill bar port of the start configuration. */
     [[nodiscard]] bool skill_bar_offered() const;
+    /** Every skill event of every figure as the skill event port showed it, read with every snapshot; empty without the port. */
+    [[nodiscard]] const std::vector<VivariumSkillEventView>& get_skill_events() const;
+    /** true when the running host offers the skill event port of the start configuration (the notice lane, EXT.3). */
+    [[nodiscard]] bool skill_evt_offered() const;
     /** The spoil of the food of every figure that carries food, read with every snapshot; empty without the port. */
     [[nodiscard]] const std::vector<VivariumSurvivalFoodView>& get_survival_foods() const;
     /** true when the running host offers the survival food port of the start configuration. */
@@ -1039,6 +1062,7 @@ private:
     ase::kernel::HostStatus read_skill_qnts();
     ase::kernel::HostStatus read_skill_prgs();
     ase::kernel::HostStatus read_skill_bars();
+    ase::kernel::HostStatus read_skill_evts();
     ase::kernel::HostStatus read_survival_foods();
     ase::kernel::HostStatus read_survival_smokes();
     ase::kernel::HostStatus read_survival_fires();
@@ -1138,6 +1162,7 @@ private:
     std::vector<VivariumSurvivalRestView>            survival_rests_;   // each figure's rest of the survival rest port, last read
     std::vector<VivariumSkillView>                   skills_;           // every learning entry of the skill port, last read
     std::vector<VivariumSkillBarView>                skill_bars_;       // every time slice of the skill bar port, last read
+    std::vector<VivariumSkillEventView>              skill_events_;     // every skill event of the skill event port, last read
     std::vector<VivariumSurvivalFoodView>            survival_foods_;   // the spoil of each figure's food of the survival food port, last read
     std::vector<VivariumSurvivalSmokeView>           survival_smokes_;  // the soot in the air of each figure's cell of the survival smoke port, last read
     std::vector<VivariumSurvivalFireView>            survival_fires_;   // every fire cell of the fire port, last read
