@@ -27,7 +27,7 @@
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
  * @modified    2026-11-30
- * @version     00.00.28.00028 [refine]
+ * @version     00.00.28.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,6 +39,7 @@
 #include <ase/adp/godot/godot_plant_scene.hpp>
 #include <ase/adp/godot/godot_vivarium_water_marks.hpp>
 #include <ase/adp/godot/ground/godot_grnd_clip_view.hpp>
+#include <ase/adp/godot/ground/godot_grnd_flat_view.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/scene/types.hpp>
 
@@ -74,6 +75,7 @@ struct VivariumSceneState {
     uint64_t                 scene_terrain_ = 0;   // terrain generation the ground was last built from
     PlantGroundSurface       ground_surface_;      // the ground as last handed to Godot, the input of its patch (P0690)
     GodotGrndClipState       ground_clip_;         // the raster skin of the ground per drawing level (usecase:101339, T.7b)
+    GodotGrndFlatState       ground_flat_;         // the levelling classes drawn as next pass of the finest skin level (usecase:101339, T.25)
     uint64_t                 scene_raster_ = 0;    // revision of the window store of the skin the ground under the water was last laid from
     PlantMeshArrays          water_ground_;        // the skin under every bed, wet pit and glacier chunk, read from the window store (lay_raster_ground, T.7b point 4)
     uint64_t                 water_ground_revision_ = 0;  // counts every lay of water_ground_, the revision its readers follow (P0692)

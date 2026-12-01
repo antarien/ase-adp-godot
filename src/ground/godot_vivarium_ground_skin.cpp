@@ -20,7 +20,7 @@
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
  * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -62,9 +62,13 @@ void VivariumView::follow_ground_skin() {
     (void)mark_raster(store, scene_state_.ground_discs_, scene_state_.ground_beds_, scene_state_.ground_marks_);
     (void)draw_ground_clip(scene_state_.scene_, store, chunk_x, chunk_z, chunk_m, ground_material(),
                            scene_state_.ground_marks_, scene_state_.ground_clip_);
+    // the levelling classes as next pass of the finest level, shown while the flatten mode is on (T.25 point 2)
+    (void)draw_ground_flat(resources_.ground_flat(), chunk_x, chunk_z, scene_state_.flattening_,
+                           scene_state_.ground_clip_, scene_state_.ground_flat_);
 }
 
 void VivariumView::clear_ground_skin() {
+    clear_ground_flat(scene_state_.ground_clip_, scene_state_.ground_flat_);
     clear_ground_clip(scene_state_.scene_, scene_state_.ground_clip_);
 }
 

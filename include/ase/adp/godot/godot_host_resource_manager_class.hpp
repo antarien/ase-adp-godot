@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.05.00008 [refine]
+ * @version     00.00.05.00009 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -851,6 +851,12 @@ public:
      */
     [[nodiscard]] const GodotGrndRstResourceManager& get_ground_raster() const;
     /**
+     * The window store of the levelling classes of the finest skin level (usecase:101339 show the ground around plant,
+     * PLAN_ASE_VIVARIUM_PHASE_11_TERR T.25 point 2): one class per node as the height of a tile of the flat port, laid
+     * down from the batch the ticks read, in the same windows as the skin so draw_ground_flat lays them under its tiles.
+     */
+    GodotGrndRstResourceManager& ground_flat();
+    /**
      * The corners of the organ templates as the template corner port showed them, every code together
      * (usecase:101011 tessellate the organ templates). ase-render-data builds the templates once when the host
      * starts, so the ports are read with every snapshot until both carry a set, and not again until a
@@ -1267,6 +1273,9 @@ private:
     GodotGrndMicReader                               grnd_mic_reader_;  // the revision of the micro raster port and the tile its parts lay per chunk, held where the host ticks
     GodotGrndRstBatch                                grnd_rst_batch_;   // the tiles read since the last hand-over (or, without a thread, since the last ground_raster)
     GodotGrndRstResourceManager                      grnd_rst_;         // the window store the view draws, laid down from the batches
+    GodotGrndMicReader                               grnd_flat_reader_; // the revision of the flat port and the tile its class parts lay per chunk (T.25 point 2)
+    GodotGrndRstBatch                                grnd_flat_batch_;  // the class tiles read since the last hand-over (or, without a thread, since the last ground_flat)
+    GodotGrndRstResourceManager                      grnd_flat_;        // the window store of the levelling classes draw_ground_flat lays out
     GodotHostAnswers                                 answers_;  // a front: what the thread handed over of the host's own state
 };
 

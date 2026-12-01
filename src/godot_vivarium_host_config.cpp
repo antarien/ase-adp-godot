@@ -18,7 +18,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-18
  * @modified    2026-11-25
- * @version     00.00.22.00023 [refine]
+ * @version     00.00.22.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -151,6 +151,13 @@ bool VivariumView::load_host_config(const ::godot::Dictionary& root) {
         return fail_config("ports.terrain_raster_mic");
     }
     start_.terrain_raster_mic_port = utf8_of(text);
+    // The levelling classes of the ground skin (usecase:101339 show the ground around plant, T.25 point 2): a raster
+    // port of the host beside terrain_raster_mic, keyed as the micro parts, whose height block carries the class of
+    // the levelling tile of every node; a second GodotGrndMicReader lays them into one tile per chunk.
+    if (!read_text(ports, "terrain_raster_flat", text)) {
+        return fail_config("ports.terrain_raster_flat");
+    }
+    start_.terrain_raster_flat_port = utf8_of(text);
     // The blend band of the ground skin (usecase:101339 show the ground around plant, T.7b point 3): one record of
     // ase-pl-ptg with the width in which every ring of the skin blends into the next coarser level.
     if (!read_text(ports, "ground_skin", text)) {

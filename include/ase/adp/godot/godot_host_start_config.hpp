@@ -19,7 +19,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.07.00028 [seed]
+ * @version     00.00.07.00029 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -216,6 +216,7 @@ struct VivariumStartConfig {
     std::string glacier_port;        // host port of the chunks with glacier ice (ase-pl-water: water.glacier.v1, H.13), read once offered
     std::string terrain_raster_port; // raster port of the ground skin, one tile per chunk and drawing level (ase-pl-ptg: ptg.terrain.raster.v1, usecase:101339, T.7b), read once offered
     std::string terrain_raster_mic_port; // raster port of the 16 micro parts of a chunk at the finest level (ase-pl-ptg: ptg.terrain.raster.mic.v1, usecase:101339, P.6 point 7), read once offered
+    std::string terrain_raster_flat_port; // raster port of the levelling classes of the 16 micro parts, one class per node as its height block (ase-pl-ptg: ptg.terrain.raster.flat.v1, usecase:101339, T.25 point 2), read once offered
     std::string ground_skin_port;    // host port of the blend band of the ground skin, one record (ase-pl-ptg: ptg.ground.skin.v1, usecase:101339, T.7b point 3), read once offered
     std::string salt_port;           // host port of the salt of every chunk, water half, soil half and sum (ase-pl-hydrogeology: hydrogeology.salt.v1, H.9 I-4), read once offered
     std::string level_port;          // host port the player levels a patch through (ase-pl-flora: flora.level.v1)

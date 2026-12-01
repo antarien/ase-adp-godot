@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-01
- * @version     00.00.33.00041 [refine]
+ * @version     00.00.33.00042 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -113,6 +113,7 @@
 #include <ase/adp/godot/arc/types.hpp>
 #include <ase/adp/godot/cap/types.hpp>
 #include <ase/adp/godot/forecast/types.hpp>
+#include <ase/adp/godot/ground_micro/types.hpp>
 #include <ase/adp/godot/lod/types.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/loose/types.hpp>
@@ -2687,6 +2688,7 @@ struct GodotHostHandover {
     VivariumBundleInfo                        bundle;
     std::unique_ptr<GodotKnotResourceManager> knots;
     GodotGrndRstBatch                         raster;  // the ground skin tiles read since the last set, never the store (T.7b)
+    GodotGrndRstBatch                         flat;    // the levelling class tiles read since the last set, never the store (T.25 point 2)
     GodotHostAnswers                          answers;
     HostStatus                                status = ase::kernel::HostStatusOk;  // the status of the tick(s) this set ends
 };
@@ -2895,6 +2897,8 @@ bool GodotHostResourceManager::serve_hand(GodotHostWorker& hand) {
         // in front of the tiles of this tick (T.7b).
         append_grnd_rst_batch(hand.ready->raster, done->raster);
         done->raster = std::move(hand.ready->raster);
+        append_grnd_rst_batch(hand.ready->flat, done->flat);  // the class tiles are changes as well (T.25 point 2)
+        done->flat = std::move(hand.ready->flat);
     }
     hand.ready = std::move(done);
     return true;
@@ -3010,6 +3014,7 @@ void GodotHostResourceManager::adopt(GodotHostHandover& handover) {
     bundle_ = std::move(handover.bundle);
     knots_->take_from(*handover.knots);
     (void)grnd_rst_.store_batch(handover.raster);  // the tiles the ticks changed, into the store the view draws (T.7b)
+    (void)grnd_flat_.store_batch(handover.flat);   // and the class tiles, into the store of the levelling classes (T.25)
     answers_ = std::move(handover.answers);
 }
 
@@ -3021,6 +3026,8 @@ std::unique_ptr<GodotHostHandover> GodotHostResourceManager::hand_over(HostStatu
     handover->knots->assign_from(*knots_);
     handover->raster = std::move(grnd_rst_batch_);  // only the changed tiles travel; the back holds no store of them
     grnd_rst_batch_ = GodotGrndRstBatch{};
+    handover->flat = std::move(grnd_flat_batch_);  // the class tiles travel the same way (T.25 point 2)
+    grnd_flat_batch_ = GodotGrndRstBatch{};
     handover->answers = read_answers();
     handover->status = status;
     return handover;
@@ -3423,6 +3430,9 @@ HostStatus GodotHostResourceManager::fail(const char* step, HostStatus status) {
     grnd_mic_reader_.clear_all();  // the micro parts and the tiles they laid belong to the old host as well
     grnd_rst_batch_ = GodotGrndRstBatch{};
     grnd_rst_batch_.reset = true;  // the store drops the tiles of the old host when it takes this batch (T.7b)
+    grnd_flat_reader_.clear_all();  // and its levelling classes (T.25 point 2)
+    grnd_flat_batch_ = GodotGrndRstBatch{};
+    grnd_flat_batch_.reset = true;
     template_corners_.clear();
     template_triangles_.clear();
     template_generation_ += 1u;
@@ -4409,6 +4419,13 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     if (micro != ase::kernel::HostStatusOk) {
         return micro;
     }
+    // The levelling classes of the finest level (T.25 point 2): ase-pl-ptg files them keyed as the micro parts, with the
+    // class of every node as its height, so a second micro reader lays them into one tile per chunk of their own batch.
+    const HostStatus flat = grnd_flat_reader_.read(*host_, config_.terrain_raster_flat_port, grnd_flat_batch_,
+                                                   grnd_flat_batch_.heads.size());
+    if (flat != ase::kernel::HostStatusOk) {
+        return flat;
+    }
     // The skin of the ground (T.7b points 1 and 3): the set ase-pl-ptg files on the ground skin port once something
     // moved, onto the batch the hand-over carries. The skin record carries the blend band and the chunk edge, one
     // level record per drawing level its level and the reach of its window; a record whose value is missing or out
@@ -4429,6 +4446,10 @@ HostStatus GodotHostResourceManager::read_snapshot() {
                                          "ground skin level or reach missing or out of range");
                 }
                 grnd_rst_batch_.reaches[static_cast<uint32_t>(level)] = static_cast<uint32_t>(reach);
+                if (static_cast<uint32_t>(level) == GODOT_GRND_MIC_LEVEL) {
+                    // the classes lie in the window of the finest level, so draw_ground_flat finds them tile for tile
+                    grnd_flat_batch_.reaches[GODOT_GRND_MIC_LEVEL] = static_cast<uint32_t>(reach);
+                }
                 continue;
             }
             const double band = record_value(organ_records_[i], "skin_morph_m");
@@ -4439,6 +4460,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
             }
             grnd_rst_batch_.morph_m = static_cast<float>(band);
             grnd_rst_batch_.chunk_m = static_cast<float>(chunk);
+            grnd_flat_batch_.morph_m = static_cast<float>(band);
+            grnd_flat_batch_.chunk_m = static_cast<float>(chunk);
         }
     }
     const HostStatus templates = read_templates();
@@ -7231,6 +7254,17 @@ const GodotGrndRstResourceManager& GodotHostResourceManager::get_ground_raster()
     return grnd_rst_;
 }
 
+GodotGrndRstResourceManager& GodotHostResourceManager::ground_flat() {
+    // Like ground_raster: without a host thread this manager read the class batch itself; with one the class tiles
+    // came with the adopted set and the front's batch only ever carries the reset of a clear.
+    if (grnd_flat_batch_.reset || !grnd_flat_batch_.heads.empty() || grnd_flat_batch_.morph_m > 0.0f ||
+        grnd_flat_batch_.chunk_m > 0.0f) {
+        (void)grnd_flat_.store_batch(grnd_flat_batch_);
+        grnd_flat_batch_ = GodotGrndRstBatch{};
+    }
+    return grnd_flat_;
+}
+
 const std::vector<VivariumTemplateCornerView>& GodotHostResourceManager::get_template_corners() const {
     return template_corners_;
 }
@@ -7757,6 +7791,9 @@ void GodotHostResourceManager::clear_all() {
     grnd_mic_reader_.clear_all();  // and the micro parts of its finest level
     grnd_rst_batch_ = GodotGrndRstBatch{};
     grnd_rst_batch_.reset = true;  // and its tiles, once the store takes this batch (T.7b)
+    grnd_flat_reader_.clear_all();  // and its levelling classes (T.25 point 2)
+    grnd_flat_batch_ = GodotGrndRstBatch{};
+    grnd_flat_batch_.reset = true;
     template_corners_.clear();
     template_triangles_.clear();
     template_generation_ += 1u;  // and its templates
