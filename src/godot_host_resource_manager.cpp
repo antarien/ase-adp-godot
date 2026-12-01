@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-01
- * @version     00.00.33.00035 [refine]
+ * @version     00.00.33.00036 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -2675,6 +2675,7 @@ struct GodotHostWorker {
     double                           longest_s = 0.0;  // the longest of those frames
     uint32_t                         frames = 0;
     std::vector<GodotHostRequest>    requests;
+    std::vector<GodotHostRequest>    held;     // thread only: what a full port could not take, first after the next tick
     std::vector<GodotHostMeasureJob> measures;
     std::unique_ptr<GodotHostHandover> ready;  // the last finished tick, until the front takes it
     std::unordered_map<const CycleMeasure*, CycleMeasure> cycles;  // thread only: the cursors, by the caller's struct
@@ -2836,8 +2837,17 @@ bool GodotHostResourceManager::serve_hand(GodotHostWorker& hand) {
         hand.longest_s = 0.0;
         hand.frames = 0u;
     }
-    // between two ticks: what the main thread asked since the last one goes in first, so the tick sees it
+    // between two ticks: what the main thread asked since the last one goes in first, so the tick sees it; what a
+    // full port held back goes before it, in its order, and waits in hand.held (never in hand.requests, which would
+    // wake the thread at once with no tick to empty the port)
+    if (!hand.held.empty()) {
+        hand.held.insert(hand.held.end(), std::make_move_iterator(requests.begin()),
+                         std::make_move_iterator(requests.end()));
+        requests.swap(hand.held);
+        hand.held.clear();
+    }
     deliver_requests(requests);
+    hand.held.swap(requests);
     run_measures(hand, jobs);
     if (frames == 0u || !running()) {
         return true;
@@ -2862,12 +2872,30 @@ void GodotHostResourceManager::deliver_requests(std::vector<GodotHostRequest>& r
     if (host_ == nullptr) {
         return;
     }
-    for (const GodotHostRequest& request : requests) {
+    // A FULL QUEUE IS NO REFUSAL. The caller got Ok when it queued the request, so the thread keeps what a port
+    // cannot take yet: a port queues HostRequestsMax requests until its plugin takes them on the next tick, and the
+    // camp files more hull corners than that at once (465 against 32, measured 2026-12-01; 433 corners were dropped
+    // and 16 camp parts got no body). A request past the room of its port stays in `requests`, in its order, and
+    // goes first on the next delivery; the later requests of that port wait behind it, so their order holds.
+    std::vector<GodotHostRequest> held;
+    std::unordered_map<std::string, uint32_t> sent;  // requests each port took in this delivery
+    for (GodotHostRequest& request : requests) {
         if (request.note) {
             (void)host_->note(GODOT_LOG_SOURCE, request.text.c_str());
             continue;
         }
+        uint32_t& taken = sent[request.port];
+        if (taken >= ase::kernel::HostRequestsMax) {
+            held.push_back(std::move(request));  // the port is full for this tick, or held a request already
+            continue;
+        }
         const HostStatus status = host_->submit(request.port.c_str(), request.operation.c_str(), &request.input);
+        if (status == ase::kernel::HostStatusCapacity) {
+            taken = ase::kernel::HostRequestsMax;  // the plugin left requests in it: the rest of the port waits
+            held.push_back(std::move(request));
+            continue;
+        }
+        taken += 1u;
         if (status != ase::kernel::HostStatusOk) {
             // the caller got Ok when it queued the request: the refusal is said here, never dropped
             const std::string line = "request refused: port " + request.port + " operation " + request.operation +
@@ -2875,6 +2903,7 @@ void GodotHostResourceManager::deliver_requests(std::vector<GodotHostRequest>& r
             (void)host_->note(GODOT_LOG_SOURCE, line.c_str());
         }
     }
+    requests.swap(held);
 }
 
 void GodotHostResourceManager::run_measures(GodotHostWorker& hand, std::vector<GodotHostMeasureJob>& jobs) {
