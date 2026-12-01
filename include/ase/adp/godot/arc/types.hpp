@@ -26,8 +26,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-29
- * @version     00.00.27.00027 [init]
+ * @modified    2026-12-01
+ * @version     00.00.27.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -134,7 +134,7 @@ constexpr const char* GODOT_ARC_GAP_CODES = "flora.event_code.v1";  // gap field
 constexpr const char* GODOT_ARC_GAP_UNKNOWN = "flora.almanac.v1.kind";  // gap field: an occurrence whose kind or ring no code names
 
 // The debug flank lines of the arc (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT, "Sonde und Geräte").
-constexpr const char* GODOT_ARC_LINE_NOW = "debug arc now";         // flank line: the three shares of now and the frame time, every frame
+constexpr const char* GODOT_ARC_LINE_NOW = "debug arc now";         // flank line: a window of frames, its last frame's shares of now and t, its counts and spreads (ArcNowLine, B1432)
 constexpr const char* GODOT_ARC_LINE_SIGN = "debug arc sign";       // flank line: a drawn sign in logical pixels, on a new set
 constexpr const char* GODOT_ARC_LINE_NEXT = "debug arc next";       // flank line: the reading under the needle, on every change
 constexpr const char* GODOT_ARC_LINE_DATE = "debug arc date";       // flank line: the SURA date under the needle (period, year, epoch, cycle, month, day, hour), on every change (E08, E10)
@@ -142,6 +142,16 @@ constexpr const char* GODOT_ARC_LINE_SURFACE = "debug surface";     // flank lin
 constexpr const char* GODOT_ARC_PLACE_ARC = "arc";                  // debug place part: the hit area of the arc
 constexpr const char* GODOT_ARC_PLACE_NEEDLE = "arc_needle";        // debug place part: the needle
 constexpr int32_t GODOT_ARC_NOW_DECIMALS = 7;                       // decimals of a share of now in the flank line: two frames never read alike
+// The now line folds its frames (B1432). Its reader is vivarium_acceptance.py: E04 takes a picture every second and
+// reads the shares of now written before it, so a window closes after half a second and a line stands between any two
+// pictures; frame times, steps and the arc's CPU time travel as counts and spreads of the window.
+constexpr uint64_t GODOT_ARC_NOW_WINDOW_USEC = 500000u;              // wall microseconds a window of the now line spans at most before it is written
+constexpr const char* GODOT_ARC_NOW_ENTER = "enter";                // why= of the line of a window's first frame: the first draw, a new set, a change of still
+constexpr const char* GODOT_ARC_NOW_WINDOW = "window";              // why= of the line that closes a window after GODOT_ARC_NOW_WINDOW_USEC
+constexpr const char* GODOT_ARC_NOW_END = "end";                    // why= of the line that closes a window because the next frame has another set or stillness
+constexpr int32_t GODOT_ARC_STEP_DECIMALS = 10;                     // decimals of a step of a share from frame to frame: a step at 1x is far below the share's 7
+constexpr int32_t GODOT_ARC_MS_DECIMALS = 3;                        // decimals of a frame time in milliseconds in the now line
+constexpr double GODOT_ARC_STEP_LARGE_SHARE = 2.0;                  // a step above this share of its window's median counts as large (E06: "kein Schritt größer als das Doppelte des Medians")
 constexpr int32_t GODOT_ARC_PIXEL_DECIMALS = 1;                     // decimals of a place in logical pixels in the flank line
 constexpr const char* GODOT_ARC_SURA_GAP = " ";                     // between the period name and the SURA number of the readout
 constexpr const char* GODOT_ARC_SURA_PART_GAP = ".";                // between two parts of the SURA number of the readout

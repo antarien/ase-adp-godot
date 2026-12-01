@@ -20,7 +20,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-20
  * @modified    2026-12-01
- * @version     00.00.26.00027 [refine]
+ * @version     00.00.26.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

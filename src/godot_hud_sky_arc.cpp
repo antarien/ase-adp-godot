@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-28
- * @version     00.00.27.00027 [init]
+ * @modified    2026-12-01
+ * @version     00.00.27.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -25,6 +25,8 @@
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/hud/touch/types.hpp>
+
+#include <godot_cpp/classes/time.hpp>
 
 #include <initializer_list>
 #include <utility>
@@ -40,6 +42,7 @@ bool SkyArc::bind(const UiTheme& theme, std::string& failed) {
         }
     }
     flank_.clear();
+    now_ = ArcNowWindow();
     if (!sign_.bind(theme, failed) || !needle_.bind(theme, failed) || !readout_.bind(theme, sign_, failed)) {
         return false;
     }
@@ -52,11 +55,9 @@ bool SkyArc::bind(const UiTheme& theme, std::string& failed) {
 }
 
 bool SkyArc::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArcFrame& now, std::string& failed) {
-    flank_.push_back(std::string(GODOT_ARC_LINE_NOW) + " day=" +
-                     hud_decimals(now.rings[GODOT_ARC_SLOT_DAY].now, GODOT_ARC_NOW_DECIMALS) + " lun=" +
-                     hud_decimals(now.rings[GODOT_ARC_SLOT_LUN].now, GODOT_ARC_NOW_DECIMALS) + " year=" +
-                     hud_decimals(now.rings[GODOT_ARC_SLOT_YEAR].now, GODOT_ARC_NOW_DECIMALS) + " seq=" +
-                     std::to_string(now.seq) + " t=" + hud_decimals(now.elapsed, GODOT_ARC_NOW_DECIMALS));
+    std::vector<ArcNowLine> lines;
+    arc_now_fold(now_, now, static_cast<uint64_t>(::godot::Time::get_singleton()->get_ticks_usec()), lines);
+    note_now(lines);
     // The highest ring first: the year, the month, the day, as the mockup stacks them.
     for (uint32_t ring = GODOT_ARC_RINGS; ring > 0u; --ring) {
         const uint32_t index = ring - 1u;
@@ -82,6 +83,51 @@ bool SkyArc::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArc
 
 const char* SkyArc::hit(const ::godot::Vector2& point) const {
     return arc_place().has_point(point) ? GODOT_HUD_ACT_SKY : nullptr;
+}
+
+void SkyArc::fold_cpu(uint64_t cpu_usec) {
+    std::vector<ArcNowLine> lines;
+    arc_now_cpu(now_, cpu_usec, GODOT_ARC_NOW_WINDOW_USEC, lines);
+    note_now(lines);
+}
+
+void SkyArc::note_now(const std::vector<ArcNowLine>& lines) {
+    // The ring words as the line has always named them, in the order of the slots GODOT_ARC_SLOT_*.
+    const char* const rings[GODOT_ARC_RINGS] = {"day", "lun", "year"};
+    for (const ArcNowLine& line : lines) {
+        std::string text = GODOT_ARC_LINE_NOW;
+        for (uint32_t ring = 0u; ring < GODOT_ARC_RINGS; ++ring) {
+            text += std::string(" ") + rings[ring] + "=" + hud_decimals(line.last[ring], GODOT_ARC_NOW_DECIMALS);
+        }
+        text += " seq=" + std::to_string(line.seq) + " t=" + hud_decimals(line.last_t, GODOT_ARC_NOW_DECIMALS) +
+                " why=" + line.why + " frames=" + std::to_string(line.frames) +
+                " still=" + std::to_string(line.still ? 1 : 0);
+        for (uint32_t ring = 0u; ring < GODOT_ARC_RINGS; ++ring) {
+            text += std::string(" first_") + rings[ring] + "=" + hud_decimals(line.first[ring], GODOT_ARC_NOW_DECIMALS);
+        }
+        text += " first_t=" + hud_decimals(line.first_t, GODOT_ARC_NOW_DECIMALS) +
+                " gaps=" + std::to_string(line.gaps) +
+                " frame_p50_ms=" + hud_decimals(line.frame_p50_ms, GODOT_ARC_MS_DECIMALS) +
+                " frame_p95_ms=" + hud_decimals(line.frame_p95_ms, GODOT_ARC_MS_DECIMALS) +
+                " frame_max_ms=" + hud_decimals(line.frame_max_ms, GODOT_ARC_MS_DECIMALS) +
+                " frame_sum_ms=" + hud_decimals(line.frame_sum_ms, GODOT_ARC_MS_DECIMALS) +
+                " cpu_frames=" + std::to_string(line.cpu_frames) +
+                " draw_cpu_usec_p50=" + hud_decimals(line.cpu_p50_usec, 0) +
+                " draw_cpu_usec_p95=" + hud_decimals(line.cpu_p95_usec, 0) +
+                " draw_cpu_usec_max=" + hud_decimals(line.cpu_max_usec, 0);
+        for (uint32_t ring = 0u; ring < GODOT_ARC_RINGS; ++ring) {
+            const ArcNowSteps& steps = line.steps[ring];
+            const std::string name = rings[ring];
+            text += " " + name + "_steps=" + std::to_string(steps.count) +
+                    " " + name + "_step_min=" + hud_decimals(steps.min, GODOT_ARC_STEP_DECIMALS) +
+                    " " + name + "_step_p50=" + hud_decimals(steps.p50, GODOT_ARC_STEP_DECIMALS) +
+                    " " + name + "_step_max=" + hud_decimals(steps.max, GODOT_ARC_STEP_DECIMALS) +
+                    " " + name + "_still=" + std::to_string(steps.still) +
+                    " " + name + "_rewinds=" + std::to_string(steps.rewinds) +
+                    " " + name + "_large=" + std::to_string(steps.large);
+        }
+        flank_.push_back(text);
+    }
 }
 
 std::vector<std::string> SkyArc::take_flank() {

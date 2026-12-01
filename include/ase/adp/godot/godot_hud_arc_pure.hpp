@@ -24,8 +24,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-28
- * @version     00.00.28.00028 [init]
+ * @modified    2026-12-01
+ * @version     00.00.28.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -139,5 +139,66 @@ bool arc_kind_code(const VivariumEventCodeView& codes, const char* name, double&
 
 /** The slot of the ring `code` (GODOT_ARC_SLOT_*) by the codes of the calendar; false when no ring has it. */
 bool arc_ring_index(const VivariumEventCodeView& codes, double code, uint32_t& index);
+
+/** The steps of one ring from frame to frame inside a window of the now line, within one set (E06). */
+struct ArcNowSteps {
+    uint32_t count = 0u;    // steps measured: frames whose predecessor stood on the same set
+    double min = 0.0;       // the smallest step, a rewind below 0
+    double p50 = 0.0;       // the median of the steps with a gain
+    double max = 0.0;       // the largest step
+    uint32_t still = 0u;    // steps without a gain
+    uint32_t rewinds = 0u;  // steps below 0
+    uint32_t large = 0u;    // steps above GODOT_ARC_STEP_LARGE_SHARE times the median
+};
+
+/** One now line (B1432): a window of frames, why it was written, its first and last frame whole and its spreads. */
+struct ArcNowLine {
+    const char* why = nullptr;              // GODOT_ARC_NOW_ENTER, GODOT_ARC_NOW_WINDOW or GODOT_ARC_NOW_END
+    uint32_t frames = 0u;                   // frames of the window, its first and last included
+    uint64_t seq = 0u;                      // the set every frame of the window stands on
+    bool still = false;                     // every motion held in every frame of the window
+    double first[GODOT_ARC_RINGS] = {};     // the shares of now of the first frame
+    double first_t = 0.0;                   // the view's clock of the first frame
+    double last[GODOT_ARC_RINGS] = {};      // the shares of now of the last frame
+    double last_t = 0.0;                    // the view's clock of the last frame
+    uint32_t gaps = 0u;                     // wall intervals measured, each from a frame's predecessor, also across windows
+    double frame_p50_ms = 0.0;              // their median
+    double frame_p95_ms = 0.0;              // their 95th percentile
+    double frame_max_ms = 0.0;              // the longest
+    double frame_sum_ms = 0.0;              // their sum: the wall time the window spans
+    uint32_t cpu_frames = 0u;               // frames whose CPU time of the layer arc was folded
+    double cpu_p50_usec = 0.0;              // its median
+    double cpu_p95_usec = 0.0;              // its 95th percentile
+    double cpu_max_usec = 0.0;              // the longest
+    ArcNowSteps steps[GODOT_ARC_RINGS];     // the steps of each ring
+};
+
+/** The window of the now line the arc folds its frames into; the last frame stays across windows. */
+struct ArcNowWindow {
+    bool drawn = false;                             // a frame was folded since the arc was bound
+    ArcNowLine line;                                // frames, set, stillness and first and last frame of the window
+    uint64_t begun_usec = 0u;                       // the wall clock of the window's first frame
+    uint64_t last_usec = 0u;                        // the wall clock of the frame folded last
+    double last_shares[GODOT_ARC_RINGS] = {};       // its shares of now, the base of the next step
+    uint64_t last_seq = 0u;                         // its set
+    bool last_still = false;                        // its stillness
+    std::vector<double> frame_ms;                   // the wall intervals of the window
+    std::vector<double> cpu_usec;                   // the CPU times of the layer arc of the window
+    std::vector<double> steps[GODOT_ARC_RINGS];     // the steps of each ring of the window
+};
+
+/**
+ * Folds the frame `now`, drawn at the wall clock `wall_usec`, into `window`. A frame of another set or stillness first
+ * closes the running window into `out` (GODOT_ARC_NOW_END); the first frame after the bind or after such a change is
+ * written at once as a line of its own (GODOT_ARC_NOW_ENTER), before the signs of the same frame, and stays the first
+ * frame of the window it opens.
+ */
+void arc_now_fold(ArcNowWindow& window, const SkyArcFrame& now, uint64_t wall_usec, std::vector<ArcNowLine>& out);
+
+/**
+ * Folds the CPU time of the layer arc of the frame folded last and closes the window into `out` (GODOT_ARC_NOW_WINDOW)
+ * once its frames span `window_usec` of the wall clock.
+ */
+void arc_now_cpu(ArcNowWindow& window, uint64_t cpu_usec, uint64_t window_usec, std::vector<ArcNowLine>& out);
 
 }  // namespace ase::adp::godot

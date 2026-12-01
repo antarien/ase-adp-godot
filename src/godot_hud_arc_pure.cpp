@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-28
- * @version     00.00.28.00028 [init]
+ * @modified    2026-12-01
+ * @version     00.00.28.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -27,6 +27,7 @@
 
 #include <ase/math/math.hpp>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstring>
 
@@ -292,6 +293,125 @@ bool arc_ring_index(const VivariumEventCodeView& codes, double code, uint32_t& i
         }
     }
     return false;
+}
+
+namespace {
+
+// The value at `share` of the sorted values, nearest rank (vivarium_acceptance.py arc_percentile); 0 for none.
+double now_percentile(std::vector<double> values, double share) {
+    if (values.empty()) {
+        return 0.0;
+    }
+    std::sort(values.begin(), values.end());
+    const double rank = share * static_cast<double>(values.size() - 1u);
+    return values[static_cast<std::size_t>(rank + 0.5)];
+}
+
+// The steps of one ring of the window: count, spread, frames without gain, rewinds and steps above twice the median.
+ArcNowSteps now_steps(const std::vector<double>& steps) {
+    ArcNowSteps out;
+    out.count = static_cast<uint32_t>(steps.size());
+    if (steps.empty()) {
+        return out;
+    }
+    std::vector<double> gains;
+    out.min = steps.front();
+    out.max = steps.front();
+    for (const double step : steps) {
+        out.min = ase::math::min(out.min, step);
+        out.max = ase::math::max(out.max, step);
+        out.still += step == 0.0 ? 1u : 0u;
+        out.rewinds += step < 0.0 ? 1u : 0u;
+        if (step > 0.0) {
+            gains.push_back(step);
+        }
+    }
+    out.p50 = now_percentile(gains, 0.5);
+    for (const double step : steps) {
+        out.large += !gains.empty() && step > GODOT_ARC_STEP_LARGE_SHARE * out.p50 ? 1u : 0u;
+    }
+    return out;
+}
+
+// The line of the window as it stands, written for `why`.
+ArcNowLine now_line(const ArcNowWindow& window, const char* why) {
+    ArcNowLine out = window.line;
+    out.why = why;
+    out.gaps = static_cast<uint32_t>(window.frame_ms.size());
+    out.frame_p50_ms = now_percentile(window.frame_ms, 0.5);
+    out.frame_p95_ms = now_percentile(window.frame_ms, 0.95);
+    out.frame_max_ms = now_percentile(window.frame_ms, 1.0);
+    out.frame_sum_ms = 0.0;
+    for (const double interval : window.frame_ms) {
+        out.frame_sum_ms += interval;
+    }
+    out.cpu_frames = static_cast<uint32_t>(window.cpu_usec.size());
+    out.cpu_p50_usec = now_percentile(window.cpu_usec, 0.5);
+    out.cpu_p95_usec = now_percentile(window.cpu_usec, 0.95);
+    out.cpu_max_usec = now_percentile(window.cpu_usec, 1.0);
+    for (uint32_t ring = 0u; ring < GODOT_ARC_RINGS; ++ring) {
+        out.steps[ring] = now_steps(window.steps[ring]);
+    }
+    return out;
+}
+
+// Writes the window into `out` and empties it; the last frame stays as the base of the next step and interval.
+void now_close(ArcNowWindow& window, const char* why, std::vector<ArcNowLine>& out) {
+    out.push_back(now_line(window, why));
+    window.line = ArcNowLine();
+    window.frame_ms.clear();
+    window.cpu_usec.clear();
+    for (std::vector<double>& steps : window.steps) {
+        steps.clear();
+    }
+}
+
+}  // namespace
+
+void arc_now_fold(ArcNowWindow& window, const SkyArcFrame& now, uint64_t wall_usec, std::vector<ArcNowLine>& out) {
+    const bool changed = window.drawn && (now.seq != window.last_seq || now.still != window.last_still);
+    if (changed && window.line.frames > 0u) {
+        now_close(window, GODOT_ARC_NOW_END, out);
+    }
+    if (window.line.frames == 0u) {
+        window.line.seq = now.seq;
+        window.line.still = now.still;
+        window.line.first_t = now.elapsed;
+        window.begun_usec = wall_usec;
+        for (uint32_t ring = 0u; ring < GODOT_ARC_RINGS; ++ring) {
+            window.line.first[ring] = now.rings[ring].now;
+        }
+    }
+    if (window.drawn && wall_usec >= window.last_usec) {
+        window.frame_ms.push_back(static_cast<double>(wall_usec - window.last_usec) / 1000.0);
+    }
+    for (uint32_t ring = 0u; ring < GODOT_ARC_RINGS; ++ring) {
+        if (window.drawn && now.seq == window.last_seq) {
+            window.steps[ring].push_back(now.rings[ring].now - window.last_shares[ring]);
+        }
+        window.line.last[ring] = now.rings[ring].now;
+        window.last_shares[ring] = now.rings[ring].now;
+    }
+    window.line.last_t = now.elapsed;
+    ++window.line.frames;
+    const bool enter = !window.drawn || changed;
+    window.drawn = true;
+    window.last_usec = wall_usec;
+    window.last_seq = now.seq;
+    window.last_still = now.still;
+    if (enter) {
+        out.push_back(now_line(window, GODOT_ARC_NOW_ENTER));
+    }
+}
+
+void arc_now_cpu(ArcNowWindow& window, uint64_t cpu_usec, uint64_t window_usec, std::vector<ArcNowLine>& out) {
+    if (window.line.frames == 0u) {
+        return;
+    }
+    window.cpu_usec.push_back(static_cast<double>(cpu_usec));
+    if (window.last_usec - window.begun_usec >= window_usec) {
+        now_close(window, GODOT_ARC_NOW_WINDOW, out);
+    }
 }
 
 }  // namespace ase::adp::godot

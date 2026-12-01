@@ -20,8 +20,12 @@
  *              THE TOUCH. hit() names GODOT_HUD_ACT_SKY inside the rect hud_arc_hit_*, which opens the calendar sheet as
  *              the band does; the sheet's mode keeps the arc standing and turning.
  *
- *              THE FLANK. draw writes `debug arc now day= lun= year= seq= t=` every frame; the signs and the readout
- *              add their own lines. The view takes them with take_flank after the frame and logs them.
+ *              THE FLANK. draw folds every frame into the window of the now line (arc_now_fold, B1432): the first frame
+ *              after the bind, a new set or a change of still is written at once (why=enter), before the signs and the
+ *              readout add their own lines; a window of another set closes on the change (why=end), and fold_cpu
+ *              closes a window after GODOT_ARC_NOW_WINDOW_USEC (why=window). Each line carries the shares of now and
+ *              t of its last frame as before, its first frame whole, the frame count and the spreads of the frame
+ *              times, the arc's CPU time and every ring's steps. The view takes them with take_flank and logs them.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -31,8 +35,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-29
- * @version     00.00.27.00027 [init]
+ * @modified    2026-12-01
+ * @version     00.00.27.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -41,6 +45,7 @@
 
 #include <ase/adp/godot/godot_hud_arc_frame.hpp>
 #include <ase/adp/godot/godot_hud_arc_needle.hpp>
+#include <ase/adp/godot/godot_hud_arc_pure.hpp>
 #include <ase/adp/godot/godot_hud_arc_readout.hpp>
 #include <ase/adp/godot/godot_hud_arc_ring.hpp>
 #include <ase/adp/godot/godot_hud_arc_sign.hpp>
@@ -93,6 +98,9 @@ public:
     /** The room kept round the frames per second 1c that ends a ring (UiArcFade::keep_place, T05). */
     ::godot::Rect2 keep_place() const { return fades_[GODOT_ARC_SLOT_DAY].keep_place(); }
 
+    /** Folds the CPU time of the layer arc of the frame drawn last into the now window; a full window is written. */
+    void fold_cpu(uint64_t cpu_usec);
+
     /** The flank lines of the frames drawn since the last call, in their order; the list is emptied. */
     std::vector<std::string> take_flank();
 
@@ -107,6 +115,8 @@ private:
     double hit_w_ = 0.0;   // hud_arc_hit_w
     double hit_h_ = 0.0;   // hud_arc_hit_h
     std::vector<std::string> flank_;  // the lines written since the last take_flank
+    ArcNowWindow now_;                // the frames since the last now line (B1432)
+    void note_now(const std::vector<ArcNowLine>& lines);  // writes each now line into flank_
 };
 
 }  // namespace ase::adp::godot
