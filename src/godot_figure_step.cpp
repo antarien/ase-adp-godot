@@ -13,8 +13,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.27.00027 [init]
+ * @modified    2026-12-01
+ * @version     00.00.28.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -51,11 +51,13 @@ void figure_step_take(FigureStepWay& way, double x, double y, double z, double d
     way.to_y = y;
     way.to_z = z;
     way.span = way.since;
-    way.since = 0.0;
+    // a frame as long as the whole span carries the step of its own (frames slower than the port): drawn at once;
+    // a port slower than the frames is blended over its span, however long that span is
+    way.since = dt >= way.span ? way.span : 0.0;
 }
 
 double figure_step_along(const FigureStepWay& way) {
-    if (way.span <= 0.0 || way.span > kFigureStepSpanMax) {
+    if (way.span <= 0.0) {
         return kFigureStepWhole;
     }
     return ase::math::clamp(way.since / way.span, 0.0, kFigureStepWhole);
