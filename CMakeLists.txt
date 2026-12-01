@@ -195,6 +195,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/leaf/types.hpp
     include/ase/adp/godot/lineage/types.hpp
     include/ase/adp/godot/port/types.hpp
+    include/ase/adp/godot/port/real/types.hpp
     include/ase/adp/godot/scene/types.hpp
     include/ase/adp/godot/asset/types.hpp
     include/ase/adp/godot/patch/types.hpp

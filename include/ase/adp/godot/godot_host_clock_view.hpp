@@ -38,7 +38,8 @@ struct VivariumClockView {
     double seconds_per_hour = 0.0;  // game seconds of a game hour, ase-time's own constant (TIM_CONST_SECONDS_PER_HOUR)
     bool   shoot_known = false;  // false while the clock record carries no cycle end of ase-phytomer's growth clock
     double shoot_s = 0.0;        // game seconds up to which the growth clock ran its cycles (PHY_CLK_LAST_S)
-    double real_laid_s = 0.0;    // real position ase-time last set its clock forward to in one write, 0 = never (TIM_REAL_LAID_S)
+    double real_laid_s = 0.0;    // real position ase-time last set its clock forward to in one write, 0 = never, composed from TIM_REAL_LAID_DAY and TIM_REAL_LAID_S
+    double real_day_s = 0.0;     // real seconds of the real day a position is filed and laid in, ase-time's own constant (TIM_CONST_REAL_SECONDS_PER_DAY)
     bool   seek_known = false;   // false while the clock record carries no verdict of ase-time on a seek or date request
     double seek_seq = 0.0;       // number of the request ase-time last judged (TIM_SEEK_SEQ)
     double seek_order = 0.0;     // ase-time's verdict on it, GODOT_SEEK_ORDER_* (TIM_SEEK_ORDER)

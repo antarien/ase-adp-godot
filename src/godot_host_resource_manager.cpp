@@ -118,6 +118,8 @@
 #include <ase/adp/godot/loose/types.hpp>
 #include <ase/adp/godot/patch/types.hpp>
 #include <ase/adp/godot/port/types.hpp>
+// The keys of the real position, carried as whole real days and the seconds of that day (B1233)
+#include <ase/adp/godot/port/real/types.hpp>
 #include <ase/adp/godot/shape/types.hpp>
 #include <ase/adp/godot/template/types.hpp>
 #include <ase/adp/godot/types.hpp>
@@ -1887,23 +1889,69 @@ HostStatus pour(KernelEmbeddedHost& host, const VivariumStartConfig& config, uin
     return host.submit(config.patch_port.c_str(), config.op_irrigate.c_str(), &input);
 }
 
-/** File the absolute real position on the real port; the plugin hands it to ase-time in its next Reception run. */
-HostStatus file_real(KernelEmbeddedHost& host, const VivariumStartConfig& config, double real_s) {
+/**
+ * The whole real days of a non-negative real position by the length of the real day ase-time carries it
+ * in, cut in whole numbers (ase::math::floor works in float, which loses the day past 2^24). One float
+ * carries a second exactly only up to 2^24 s (B1233), so a position travels as these days and the seconds
+ * of that day, as a seek target travels as day and hour.
+ */
+double real_days_of(double real_s, double real_day_s) {
+    return static_cast<double>(static_cast<int64_t>(real_s / real_day_s));
+}
+
+/** A real position as the star carries it: its whole real days and the float seconds of that day, composed. */
+double carried_real(double real_s, double real_day_s) {
+    const double days = real_days_of(real_s, real_day_s);
+    return days * real_day_s + static_cast<double>(static_cast<float>(real_s - days * real_day_s));
+}
+
+/**
+ * File the absolute real position on the real port as whole real days and the seconds of that day; the
+ * plugin hands both to ase-time in its next Reception run. Refused without a positive length of the day
+ * or for a negative position.
+ */
+HostStatus file_real(KernelEmbeddedHost& host, const VivariumStartConfig& config, double real_s, double real_day_s) {
+    if (!(real_day_s > 0.0) || !std::isfinite(real_day_s) || !std::isfinite(real_s) || real_s < 0.0) {
+        return ase::kernel::HostStatusInvalidArgument;
+    }
+    const double days = real_days_of(real_s, real_day_s);
     KernelHostInput input{};
-    if (!put_value(input, GODOT_KEY_REAL_S, real_s)) {
+    if (!put_value(input, GODOT_KEY_REAL_DAY, days) ||
+        !put_value(input, GODOT_KEY_REAL_S, real_s - days * real_day_s)) {
         return ase::kernel::HostStatusInvalidArgument;
     }
     return host.submit(config.real_port.c_str(), config.op_real.c_str(), &input);
 }
 
-/** The real position the clock record says ase-time laid its clock to; NaN while the record carries none. */
-double laid_real(KernelEmbeddedHost& host, const VivariumStartConfig& config, VivariumSelfTestState& state) {
+/**
+ * The length of the real day and the real position laid as the clock record carries them, the position
+ * composed from its whole real days and the seconds of that day; false while the record carries none.
+ */
+bool clock_real(KernelEmbeddedHost& host, const VivariumStartConfig& config, VivariumSelfTestState& state,
+                double& real_day_s, double& laid_s) {
     uint32_t written = 0u;
     if (snapshot_all(host, config.clock_port, state.records, written) != ase::kernel::HostStatusOk ||
         written != 1u) {
-        return std::nan("");
+        return false;
     }
-    return record_value(state.records[0], GODOT_KEY_REAL_LAID);
+    real_day_s = record_value(state.records[0], GODOT_KEY_REAL_DAY_S);
+    laid_s = record_value(state.records[0], GODOT_KEY_REAL_LAID_DAY) * real_day_s +
+             record_value(state.records[0], GODOT_KEY_REAL_LAID);
+    return real_day_s > 0.0 && std::isfinite(real_day_s) && std::isfinite(laid_s);
+}
+
+/** The real position the clock record says ase-time laid its clock to; NaN while the record carries none. */
+double laid_real(KernelEmbeddedHost& host, const VivariumStartConfig& config, VivariumSelfTestState& state) {
+    double real_day_s = 0.0;
+    double laid_s = 0.0;
+    return clock_real(host, config, state, real_day_s, laid_s) ? laid_s : std::nan("");
+}
+
+/** The length of the real day the clock record carries; NaN while the record carries none. */
+double real_day_length(KernelEmbeddedHost& host, const VivariumStartConfig& config, VivariumSelfTestState& state) {
+    double real_day_s = 0.0;
+    double laid_s = 0.0;
+    return clock_real(host, config, state, real_day_s, laid_s) ? real_day_s : std::nan("");
 }
 
 /**
@@ -1916,7 +1964,7 @@ bool frame(KernelEmbeddedHost& host, const VivariumStartConfig& config, Vivarium
         return false;
     }
     state.real_s += state.frame_s;
-    return file_real(host, config, state.real_s) == ase::kernel::HostStatusOk;
+    return file_real(host, config, state.real_s, real_day_length(host, config, state)) == ase::kernel::HostStatusOk;
 }
 
 /** The host port of the start file's port name `name` the digest of the camp walk folds; empty for another name. */
@@ -2276,14 +2324,16 @@ bool run_action(KernelEmbeddedHost& host, const toml::table& action, const Vivar
         }
         state.real_s += seconds;
         const double filed = state.real_s;
-        if (file_real(host, config, filed) != ase::kernel::HostStatusOk) {
+        const double real_day_s = real_day_length(host, config, state);
+        if (file_real(host, config, filed, real_day_s) != ase::kernel::HostStatusOk) {
             report_broken(label, GODOT_SELFTEST_KEY_AWAY, "the real position was refused", result, report);
             return false;
         }
         // ase-time lays the clock forward to it in one write in its next Dissemination run and reports
         // the position it laid; the bound is a few frames to see that run, never a target. The filed
-        // position and the laid one meet in the float the hub carries, and float rounding is monotone.
-        const double filed_f = static_cast<double>(static_cast<float>(filed));
+        // position and the laid one meet as whole real days and the float seconds of that day, and float
+        // rounding of the seconds is monotone.
+        const double filed_f = carried_real(filed, real_day_s);
         bool laid = false;
         int64_t frames = 0;
         for (; frames < bound && !laid; ++frames) {
@@ -3462,9 +3512,14 @@ HostStatus GodotHostResourceManager::tick_host(double elapsed_s, double longest_
     if (laid != ase::kernel::HostStatusOk) {
         return fail(GODOT_STEP_LAY, laid);
     }
-    const HostStatus filed = file_real(*host_, config_, elapsed_in_s_);
-    if (filed != ase::kernel::HostStatusOk) {
-        return fail(GODOT_STEP_ADVANCE, filed);
+    // The position goes as whole real days and the seconds of that day by the length of the real day the
+    // clock record carries (B1233). Before the first clock record no length stands and no position is
+    // filed; the position is absolute, so the first frame after that record files it whole.
+    if (clock_.known) {
+        const HostStatus filed = file_real(*host_, config_, elapsed_in_s_, clock_.real_day_s);
+        if (filed != ase::kernel::HostStatusOk) {
+            return fail(GODOT_STEP_ADVANCE, filed);
+        }
     }
     // A long frame opens a return: its seconds stand as pending until the clock record shows
     // ase-time laid the position this frame filed.
@@ -3479,9 +3534,10 @@ HostStatus GodotHostResourceManager::tick_host(double elapsed_s, double longest_
     if (read != ase::kernel::HostStatusOk) {
         return fail(GODOT_STEP_SNAPSHOT, read);
     }
-    // The filed position and the laid one meet in the float the hub carries; float rounding is monotone.
+    // The filed position and the laid one meet as whole real days and the float seconds of that day the
+    // star carries; float rounding of the seconds is monotone.
     if (return_real_s_ > 0.0 && clock_.known &&
-        clock_.real_laid_s >= static_cast<double>(static_cast<float>(return_real_s_))) {
+        clock_.real_laid_s >= carried_real(return_real_s_, clock_.real_day_s)) {
         return_real_s_ = 0.0;
         pending_s_ = 0.0;
     }
@@ -3850,9 +3906,17 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     // (FloraHostClkExptSystem, PHY_CLK_LAST_S); the host only shows it, nothing waits on it.
     clock.shoot_s = record_value(clock_records[0], GODOT_KEY_SHOOT);
     clock.shoot_known = std::isfinite(clock.shoot_s);
-    // The real position ase-time last laid its clock to (TIM_REAL_LAID_S, 0 = never): the end of a
-    // return from the background, read here instead of being counted in ticks.
-    clock.real_laid_s = record_value(clock_records[0], GODOT_KEY_REAL_LAID);
+    // The real position ase-time last laid its clock to (0 = never): the end of a return from the
+    // background, read here instead of being counted in ticks. It comes as whole real days
+    // (TIM_REAL_LAID_DAY) and the seconds of that day (TIM_REAL_LAID_S) with the length of the real day
+    // (TIM_CONST_REAL_SECONDS_PER_DAY), because one float carries a second only up to 2^24 s (B1233).
+    clock.real_day_s = record_value(clock_records[0], GODOT_KEY_REAL_DAY_S);
+    if (!std::isfinite(clock.real_day_s) || clock.real_day_s <= 0.0) {
+        return refuse_record(*host_, config_.clock_port, clock_records[0].object_id,
+                             "length of the real day missing or not positive");
+    }
+    clock.real_laid_s = record_value(clock_records[0], GODOT_KEY_REAL_LAID_DAY) * clock.real_day_s +
+                        record_value(clock_records[0], GODOT_KEY_REAL_LAID);
     if (!std::isfinite(clock.real_laid_s) || clock.real_laid_s < 0.0) {
         return refuse_record(*host_, config_.clock_port, clock_records[0].object_id,
                              "real position laid missing or negative");

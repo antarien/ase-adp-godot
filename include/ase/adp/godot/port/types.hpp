@@ -96,8 +96,6 @@ constexpr double GODOT_SEEK_FORM_NONE = -1.0;                 // a seek form the
 constexpr int GODOT_SEEK_ORDER_AHEAD = 1;                     // verdict: the clock was set to the target in one write (TIME_SEEK_ORDER_AHEAD)
 constexpr int GODOT_SEEK_ORDER_AT = 2;                        // verdict: the clock already stood at the target (TIME_SEEK_ORDER_AT)
 constexpr int GODOT_SEEK_ORDER_BEHIND = 3;                    // verdict: the target lies behind the clock, which only runs forward (TIME_SEEK_ORDER_BEHIND)
-constexpr const char* GODOT_KEY_REAL_S = "real_s";            // real request: the absolute real seconds since the host started, filed every frame (TIM_REQ_TIME_REAL_S)
-constexpr const char* GODOT_KEY_REAL_LAID = "real_laid_s";    // clock record: real position ase-time last set its clock forward to in one write, 0 = never (TIM_REAL_LAID_S)
 constexpr const char* GODOT_KEY_ELAPSED = "elapsed_s";        // clock record: game time, seconds (TIM_ELAPSED_GAME)
 constexpr const char* GODOT_KEY_DAY = "day";                  // clock record: game day (TIM_DAY_COUNT)
 constexpr const char* GODOT_KEY_HOUR = "hour";                // clock record: hour of the game day (TIM_CURRENT_HOUR)
