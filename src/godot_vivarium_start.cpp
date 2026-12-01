@@ -16,10 +16,14 @@
  *              screen on, so it stands full in the frame the screen lifts. The spinner turns with the
  *              wall clock, so the screen moves while the host loads.
  *
- *              THE VERSIONS COME FROM THE BUILD, NEVER FROM A HAND: one line per part, the game above and
- *              the adapter under it, "<name> <version> [<status>]". scripts/stage_native.py writes name,
- *              version and status of each part from its VERSION file into build.identity at build time,
- *              and the view reads them from there; a line whose values are missing stays empty.
+ *              THE VERSIONS COME FROM THE BUILD, NEVER FROM A HAND: the build of the product first, then one
+ *              line per part, the game above and the adapter under it, "<name> <version> [<status>]".
+ *              The build line "<product> v<MM.mm.pp.BBBBB>" is the version of the published folder
+ *              builds/avt/<platform>/ (operator order 2026-12-01: the number of the build the keeper runs
+ *              stood nowhere on the screen). scripts/stage_native.py writes product name and build version
+ *              from the project file and build/product.version, name, version and status of each part from
+ *              its VERSION file, into build.identity at build time, and the view reads them from there; a
+ *              line whose values are missing stays empty.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -28,8 +32,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-14
- * @modified    2026-11-21
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-01
+ * @version     00.00.23.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -78,6 +82,19 @@ namespace {
         return {};
     }
     return name + " " + version + " [" + status + "]";
+}
+
+/**
+ * The build line of the start screen, "<product> v<MM.mm.pp.BBBBB>", read from build.identity: the name of the
+ * product and the version of its published build folder. Empty when one of the two is missing.
+ */
+::godot::String product_line(const ::godot::Dictionary& identity) {
+    ::godot::String name;
+    ::godot::String version;
+    if (!read_text(identity, "product_name", name) || !read_text(identity, "product_version", version)) {
+        return {};
+    }
+    return name + " " + version;
 }
 
 /** One chip of the choice: its glyph start_glyph.<key> over its word start.<key>, both words of SHA. */
@@ -404,14 +421,18 @@ void VivariumView::draw_start_screen(const ::godot::Rect2& visible) {
         }
     }
 
-    // the versions, bottom right in the margin of the build line: the game above, the adapter under it
+    // the versions, bottom right in the margin of the build line: the build of the product on top, the game
+    // under it, the adapter last; the block grows upward from the bottom margin by one line per entry
     use_canvas();
     const ::godot::String versions[] = {
+        product_line(identity_),
         version_line(identity_, "client_name", "client_version", "client_status"),
         version_line(identity_, "adapter_name", "adapter_version", "adapter_status")};
     const float margin = layout_.build_at.x;
     const float line_height = font->get_height(GODOT_FONT_SMALL);
-    float baseline = visible.get_end().y - margin - font->get_descent(GODOT_FONT_SMALL) - line_height;
+    const uint32_t lines = static_cast<uint32_t>(sizeof(versions) / sizeof(versions[0]));
+    const float rows_above = static_cast<float>(lines - 1u);
+    float baseline = visible.get_end().y - margin - font->get_descent(GODOT_FONT_SMALL) - line_height * rows_above;
     for (const ::godot::String& line : versions) {
         if (!line.is_empty()) {
             node_->draw_string(font, ::godot::Vector2(visible.position.x + margin, baseline), line,
