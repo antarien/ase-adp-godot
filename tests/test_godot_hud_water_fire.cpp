@@ -18,8 +18,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-01
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -160,6 +160,40 @@ TEST_CASE("EXT_2 row 133: a mark at every vessel that holds water, at the body o
     CHECK(holds(mark, "for (const SurvivalWaterPlace& place : places_) {"));
     // the skill decides how much of the grade shows: empty, half or full, never filled by the view
     CHECK(holds(mark, "fill_share(canvas, drop_, centre, drop_size_, place.known, calm);"));
+}
+
+TEST_CASE("RSM EXT Z8: the drop's fill is the row of the perception stage ase-skill files, read from SHA") {
+    using ase::adp::godot::water_known_share;
+
+    const std::vector<double> shares = {0.0, 0.5, 1.0};
+    // stage 0 (no stage filed) and no rows fill nothing
+    CHECK(water_known_share(shares, 0u) == doctest::Approx(0.0));
+    CHECK(water_known_share({}, 2u) == doctest::Approx(0.0));
+    // stage I empty, II half, III full
+    CHECK(water_known_share(shares, 1u) == doctest::Approx(0.0));
+    CHECK(water_known_share(shares, 2u) == doctest::Approx(0.5));
+    CHECK(water_known_share(shares, 3u) == doctest::Approx(1.0));
+    // a stage above the last takes the last row; a row outside 0 to 1 is held inside
+    CHECK(water_known_share(shares, 4u) == doctest::Approx(1.0));
+    CHECK(water_known_share({1.5}, 1u) == doctest::Approx(1.0));
+
+    // the rows stand in SHA, one per stage of hud.perception.levels
+    const std::string theme = tree_text("../../clients/sha-client-web/sha-web-styles/src/theme.css");
+    REQUIRE(!theme.empty());
+    CHECK(holds(theme, "--ase-hud-survival-water-known-1: 0;"));
+    CHECK(holds(theme, "--ase-hud-survival-water-known-2: 0.5;"));
+    CHECK(holds(theme, "--ase-hud-survival-water-known-3: 1;"));
+    // the stage the HUD resolved from flora.skill.v1 reaches the mark, which picks its row for every place
+    const std::string compose = tree_text("src/godot_hud_compose_draw.cpp");
+    const std::string view = tree_text("src/godot_hud_survival_view.cpp");
+    const std::string mark = tree_text("src/godot_hud_survival_water_mark.cpp");
+    REQUIRE(!compose.empty());
+    REQUIRE(!view.empty());
+    REQUIRE(!mark.empty());
+    CHECK(holds(compose, "view.level = shown_.level;"));
+    CHECK(holds(view, "water.level = now.level;"));
+    CHECK(holds(mark, "const double known = water_known_share(known_, water.level);"));
+    CHECK(holds(mark, "place.known = known;"));
 }
 
 TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line plus the margin, between the bounds") {
@@ -370,6 +404,10 @@ TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a ta
     // open after a tap on the fire, and while the led figure lays wood on it
     CHECK(holds(bridge, "fire.opened = hud_state_.hud_fire_open_;"));
     CHECK(holds(bridge, "fire.opened = fire.opened || refuel.keeper == figure_state_.figure_controls_.led;"));
+    // and while the led figure learns a fire skill, as the skill port marks it (RSM EXT Z8): no action code here
+    CHECK(holds(bridge, "rsm_fire_learns(skill.fire, skill.phase));"));
+    CHECK(!holds(bridge, "166"));
+    CHECK(!holds(bridge, "167"));
     // the press of the HUD hands its hit to the one open flag (godot_vivarium_hud_flag.cpp)
     const std::string input = tree_text("src/godot_vivarium_hud_input.cpp");
     const std::string flag = tree_text("src/godot_vivarium_hud_flag.cpp");

@@ -17,7 +17,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.28.00028 [init]
+ * @version     00.00.28.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -38,6 +38,7 @@ constexpr double kTurnRate = 8.0;        // a rate of the turn per second, as SH
 }  // namespace
 
 using ase::adp::godot::figure_step_along;
+using ase::adp::godot::figure_step_lag;
 using ase::adp::godot::figure_step_take;
 using ase::adp::godot::figure_turn_closed;
 using ase::adp::godot::FigureStepWay;
@@ -106,6 +107,42 @@ TEST_CASE("usecase:101588: a port slower than 20 Hz under faster frames is blend
         figure_step_take(way, 1.0, 0.0, 0.0, kFrame, false);
     }
     CHECK(figure_step_along(way) == doctest::Approx(0.5));  // half the frames of the span: half the way
+}
+
+TEST_CASE("usecase:101588: the camera keeps its distance to the drawn figure in every frame of a walk") {
+    // RED-WHEN: aim_figure_camera sets the eye from the raw place of the port (godot_figure_scene.cpp before
+    // figure_way_lag): the eye then leaps a whole step at each move of the port while the figure is blended over the
+    // step, so the figure jerks back and forth against the camera at every fixed step of Dynamics
+    constexpr double kEyeBehind = -4.0;  // m - the eye behind the figure along x, as the follow camera holds it
+    constexpr double kFrameWay = 0.25;   // m - a walk of 1 m per step drawn over four frames moves 0.25 m a frame
+    FigureStepWay way;
+    figure_step_take(way, 0.0, 0.0, 0.0, kFrame, true);
+    for (int frame = 0; frame < 3; ++frame) {
+        figure_step_take(way, 0.0, 0.0, 0.0, kFrame, false);
+    }
+    double last_eye = kEyeBehind;
+    int frames = 0;
+    for (int move = 1; move <= 3; ++move) {
+        for (int frame = 0; frame < 4; ++frame) {
+            figure_step_take(way, static_cast<double>(move), 0.0, 0.0, kFrame, false);
+            double lag_x = 0.0;
+            double lag_y = 0.0;
+            double lag_z = 0.0;
+            figure_step_lag(way, lag_x, lag_y, lag_z);
+            const double drawn_figure = way.from_x + (way.to_x - way.from_x) * figure_step_along(way);
+            const double drawn_eye = way.to_x + kEyeBehind + lag_x;
+            CHECK(drawn_eye - drawn_figure == doctest::Approx(kEyeBehind));
+            CHECK(lag_y == doctest::Approx(0.0));
+            CHECK(lag_z == doctest::Approx(0.0));
+            // the frame of the first move still draws the place before; from then on the eye moves evenly
+            if (frames > 0) {
+                CHECK(drawn_eye - last_eye == doctest::Approx(kFrameWay));
+            }
+            last_eye = drawn_eye;
+            ++frames;
+        }
+    }
+    CHECK(frames == 12);
 }
 
 TEST_CASE("usecase:101588: the share of the turn is free of the frame rate") {

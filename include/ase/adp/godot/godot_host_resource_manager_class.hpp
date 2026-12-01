@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.05.00006 [refine]
+ * @version     00.00.05.00007 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -193,6 +193,7 @@ struct VivariumSkillView {
     double   slc_gain = 0.0;       // units of work the running slice gained since ase-skill last filed the entry (avatar.skill.prg.v1, EXT.2)
     double   slc_best = 0.0;       // the fullest slice of the ring (avatar.skill.prg.v1, EXT.2)
     double   strk = 0.0;           // world days in a row the activity entered its post-learning, NaN without a streak row (avatar.skill.prg.v1, CAUSA_ASE_SKILL L11)
+    double   fire = 0.0;           // 1 where the entry learns a fire skill, 0 where not, NaN without a record (avatar.skill.prg.v1, PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z8)
 };
 
 /**

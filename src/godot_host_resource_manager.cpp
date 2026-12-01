@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-01
- * @version     00.00.33.00037 [refine]
+ * @version     00.00.33.00038 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -315,6 +315,7 @@ constexpr const char* kSkillKeyTulGain = "tul_gain";                  // skill p
 constexpr const char* kSkillKeySlcGain = "slc_gain";                  // skill prg: units the running slice gained since ase-skill last filed the entry
 constexpr const char* kSkillKeySlcBest = "slc_best";                  // skill prg: the fullest slice of the ring
 constexpr const char* kSkillKeyStrk = "strk";                         // skill prg: world days in a row with a post-learning (CAUSA_ASE_SKILL L11)
+constexpr const char* kSkillKeyFire = "fire";                         // skill prg: 1 where the entry learns a fire skill (PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z8)
 constexpr const char* kSkillKeyKind = "kind";                         // skill evt: SKL_RSM_EVENT_* of ase-skill
 constexpr const char* kSkillKeyValue = "value";                       // skill evt: the number the notice fills in
 constexpr const char* kSkillKeyLevel = "level";                       // flora skill: SKL_PERCEPTION_STAGE of ase-skill, 1 words, 2 measure, 3 number (FLRA_HOST_KEY_SKL_LEVEL)
@@ -5503,6 +5504,7 @@ HostStatus GodotHostResourceManager::read_skill_prgs() {
         entry.prg = entry.vel = entry.msr = entry.vol = none;
         entry.tuc_left = entry.tul_gain = entry.slc_gain = entry.slc_best = none;
         entry.strk = none;
+        entry.fire = none;
     }
     if (!skill_prg_offered() || skills_.empty()) {
         return ase::kernel::HostStatusOk;
@@ -5528,8 +5530,10 @@ HostStatus GodotHostResourceManager::read_skill_prgs() {
             entry.slc_best = record_value(record, kSkillKeySlcBest);
             // The day streak stands only where ase-skill keeps one for the entry; the adapter counts no day.
             entry.strk = record_value(record, kSkillKeyStrk);
+            // Whether the entry learns a fire skill is the plugin's word; the adapter holds no action code of fire.
+            entry.fire = record_value(record, kSkillKeyFire);
             for (const double value : {entry.prg, entry.vel, entry.msr, entry.vol, entry.tuc_left, entry.tul_gain,
-                                       entry.slc_gain, entry.slc_best, entry.strk}) {
+                                       entry.slc_gain, entry.slc_best, entry.strk, entry.fire}) {
                 if (std::isinf(value)) {
                     skills_.clear();
                     return refuse_record(*host_, config_.skill_prg_port, record.object_id, "skill prg value not finite");

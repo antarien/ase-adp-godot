@@ -21,8 +21,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-01
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -57,5 +57,12 @@ uint32_t brook_spots(double x, double z, double end_x, double end_z, double spac
  */
 uint32_t vessel_spots(const std::vector<VivariumFigureGearView>& gear, const std::vector<VivariumFigureView>& figures,
                       double lift, std::vector<WaterSpot>& out);
+
+/**
+ * The share of a drop filled for perception stage `level` (PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z8, EXT_2 13f): `shares`
+ * holds SHA's hud_survival_water_known_<stage> from stage 1 on; the stage ase-skill files on flora.skill.v1 picks its
+ * row, a stage above the last takes the last. Stage 0 or no row fills nothing. The share stays within 0 and 1.
+ */
+double water_known_share(const std::vector<double>& shares, uint32_t level);
 
 }  // namespace ase::adp::godot

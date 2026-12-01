@@ -12,8 +12,8 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-01
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -152,6 +152,11 @@ double debug_rsm_cell_y(double top, double step, double gap, uint32_t band, uint
     const double rows = static_cast<double>(band * GODOT_RSM_COLUMN_ROWS + cell + 1u);
     const double gaps = static_cast<double>(2u * band + (cell >= GODOT_RSM_ROWS_ABOVE_RULE ? 1u : 0u));
     return top + rows * step + gaps * gap;
+}
+
+bool rsm_fire_learns(double fire, double phase) {
+    return std::isfinite(fire) && fire > 0.0 && std::isfinite(phase) &&
+           phase == static_cast<double>(GODOT_RSM_RED_PHASE);
 }
 
 uint32_t debug_view_choose(uint32_t current, uint32_t hit) {

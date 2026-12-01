@@ -22,7 +22,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-01
- * @version     00.00.27.00027 [refine]
+ * @version     00.00.27.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -130,6 +130,7 @@ SurvivalViewFrame VivariumHud::survival(const VivariumHudFrame& now) const {
     view.still = now.still;
     view.all = mode_ == MODE_ALL;
     view.bag_open = window_.pack_open();
+    view.level = shown_.level;  // PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z8: the stage of flora.skill.v1, the water marks' fill
     return view;
 }
 

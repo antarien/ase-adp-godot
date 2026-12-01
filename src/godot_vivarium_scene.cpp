@@ -25,7 +25,7 @@
  * @register    N0487 (the stem base as a body its owner reports through its port), carrier N0448
  * @created     2026-10-18
  * @modified    2026-11-30
- * @version     00.00.38.00038 [refine]
+ * @version     00.00.38.00039 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -278,7 +278,8 @@ void VivariumView::follow_scene(double elapsed_s) {
         scene_state_.scene_bark_ = bark;
         scene_state_.scene_origins_ = std::move(origins);
         fill_plant_organs(scene_state_.scene_, resources_, scene_state_.scene_origins_, scene_state_.order_budget_.shown, scene_state_.scene_look_);
-        scene_state_.scene_focus_ = GODOT_NO_PLACE;  // the stem bases may have moved: aim again
+        // aim again only where a stem base moved; a refill of standing stems keeps the aim (B1379)
+        scene_state_.scene_focus_ = patch_focus_after_fill(scene_state_.scene_focus_, stood_moved);
     }
     // select a patch (03.1 point 2): the camera moves to the plant on the selected place, without a
     // selection to the first place of the configuration (godot_patch_focus.hpp).

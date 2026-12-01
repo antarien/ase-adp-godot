@@ -33,8 +33,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0532, B0657, B0662, E0257, D2500, N0639, carrier N0448
  * @created     2026-11-28
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -43,6 +43,7 @@
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_bridge_read.hpp>
+#include <ase/adp/godot/godot_hud_debug_rsm.hpp>
 #include <ase/adp/godot/godot_plant_brook.hpp>
 #include <ase/adp/godot/godot_host_current_view.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_water_places_pure.hpp>
@@ -124,6 +125,13 @@ void VivariumView::bridge_fire(SurvivalFireFrame& fire) {
     if (figure_state_.figure_controls_.led_known) {
         for (const VivariumCampRefuelView& refuel : resources_.get_camp_refuels()) {
             fire.opened = fire.opened || refuel.keeper == figure_state_.figure_controls_.led;
+        }
+        // AND WHILE THE SEAT'S FIGURE LEARNS A FIRE SKILL (PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z8): ase-skill files every
+        // learning entry with its phase on avatar.skill.v1, and ase-pl-avatar marks an entry of kindling or laying
+        // wood with fire 1 on avatar.skill.prg.v1 (AvatarHostSklPrgExptSystem); the bridge holds no action code.
+        for (const VivariumSkillView& skill : resources_.get_skills()) {
+            fire.opened = fire.opened || (skill.bearer == static_cast<double>(figure_state_.figure_controls_.led) &&
+                                          rsm_fire_learns(skill.fire, skill.phase));
         }
     }
     const uint32_t burnt = static_cast<uint32_t>(cell->body);
@@ -263,11 +271,10 @@ void VivariumView::bridge_water(SurvivalWaterFrame& water) {
     // THE GRADE OF THE WATER (N0639): whether that water is fit to drink follows from the effect of rot in drunk
     // water on the body, which ase-metabolism does not compute (CAUSA_ASE_SIGNATURE, same section), so the fill
     // after the figure's skill has no grade to show and the gap stays logged with the key it waits for.
-    // THE SHARE THE FIGURE RECOGNIZES (EXT_2 13f): how much of that grade the seat's figure sees follows its skill and
-    // is never shown by itself; no owner yet lays that share per figure, so every mark stands empty (known 0, nothing
-    // recognized) under the same gap, never filled by a number of the view.
-    open_gap(SurvivalWaterFrame::GAP_GRADE, "metabolism grade of drunk water (rot, bloom, salt of water.quality.v1); "
-                                            "skill share of that grade the figure recognizes, 0 to 1 per figure");
+    // THE SHARE THE FIGURE RECOGNIZES (EXT_2 13f, PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z8): how much of the water the seat's
+    // figure sees follows its skill and is never shown by itself. The mark takes it from the perception stage ase-skill
+    // files on flora.skill.v1 (SurvivalWaterFrame::level, water_known_share), so the bridge lays no share per place.
+    open_gap(SurvivalWaterFrame::GAP_GRADE, "metabolism grade of drunk water (rot, bloom, salt of water.quality.v1)");
     std::vector<const VivariumCurrentView*> answered;
     for (const VivariumCurrentView& cell : resources_.get_currents()) {
         if (std::isfinite(cell.hue_deg) && std::isfinite(cell.x) && std::isfinite(cell.z)) {

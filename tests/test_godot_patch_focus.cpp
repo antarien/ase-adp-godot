@@ -15,8 +15,8 @@
  * @usecase     usecase:100386 - select a patch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-26
- * @modified    2026-11-07
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -119,6 +119,21 @@ TEST_CASE("select a patch: the zoom rail of the fixed view sets the field of vie
           doctest::Approx(GODOT_VIEW_FOV_MIN_DEG));
     // no field configured asks for no widening
     CHECK(patch_focus_angle(0.0f, 2.0f) == doctest::Approx(GODOT_VIEW_ANGLE_START));
+}
+
+TEST_CASE("B1379: a refill of the plant scene keeps the aim while the stem bases stand, and aims again once one moved") {
+    constexpr uint32_t kBirchPlace = 7u;   // a place of the start configuration, a number of the test
+    constexpr uint32_t kStillRefills = 5u; // refills of the organ views whose stem bases stood still
+    // Entry: nothing aimed yet - the refill keeps nothing to aim at, the next frame aims.
+    CHECK(patch_focus_after_fill(GODOT_NO_PLACE, false) == GODOT_NO_PLACE);
+    // Repeat: refills whose stem bases stood still keep the aim, so the camera is not aimed at the same eye again.
+    uint32_t aimed = kBirchPlace;
+    for (uint32_t refill = 0u; refill < kStillRefills; ++refill) {
+        aimed = patch_focus_after_fill(aimed, false);
+    }
+    CHECK(aimed == kBirchPlace);
+    // Change: a moved stem base drops the aim, and the next frame aims anew at the new height.
+    CHECK(patch_focus_after_fill(aimed, true) == GODOT_NO_PLACE);
 }
 
 }  // namespace ase::adp::godot

@@ -26,8 +26,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-12
- * @modified    2026-11-30
- * @version     00.00.23.00023 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.23.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -175,6 +175,11 @@ struct VivariumHudPlaces {
 
     /** The tool place's hit box while the world answers taps (hit_world: ACT_RACK); false when it does not. */
     static bool rack_place(const VivariumHud& hud, ::godot::Rect2& box);
+
+    /** The calendar sheet over its dimmed ground as last drawn (mockup units, CalendarSheet::ground), while the mode
+     *  sky shows it; false otherwise. The window acceptance judges List 1.4 row Z123 on it, since a mode picture
+     *  without debug_on writes no `debug drawn` set (EXT_2 AW-EXT2 1.4). */
+    static bool sheet_place(const VivariumHud& hud, ::godot::Rect2& sheet);
 
     /**
      * The static parts the mode shows this frame, each as the rect its block hit-tests: the sky band and the sky arc on

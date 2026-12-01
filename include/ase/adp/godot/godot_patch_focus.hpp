@@ -25,8 +25,8 @@
  * @usecase     usecase:100386 - select a patch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-12
- * @modified    2026-11-07
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -60,6 +60,14 @@ struct PatchFocusAim {
 
 /** The place the view looks at: the selected one, and without a selection (GODOT_NO_PLACE) `first_place`. */
 [[nodiscard]] uint32_t patch_focus_place(uint32_t selected_place, uint32_t first_place);
+
+/**
+ * The place the camera counts as aimed at after a refill of the plant scene: `aimed` while the stem bases stood
+ * still, GODOT_NO_PLACE once one moved (`stood_moved`), so the next frame aims again. A refill whose stem bases
+ * stood still keeps the aim: the organ views are read anew with every Dissemination run, and a reset there aimed
+ * the camera at the same eye and wrote the same view eye line again (register B1379).
+ */
+[[nodiscard]] uint32_t patch_focus_after_fill(uint32_t aimed, bool stood_moved);
 
 /**
  * The near view onto `origin`: `distance_m` behind it against `heading_deg` and `height_m` above, looking at

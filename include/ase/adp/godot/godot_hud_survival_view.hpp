@@ -28,8 +28,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-30
- * @version     00.00.04.00004 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.04.00005 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -66,6 +66,7 @@ struct SurvivalViewFrame {
     bool still = false;                        // every motion held
     bool all = false;                          // the mode "show everything" (EXT_2 U.0): contextual marks stand too
     bool bag_open = false;                     // the bag window is the one open flag (EXT_2 row 142): the ring names ESTRAGO
+    uint32_t level = 0;                        // the perception stage the HUD resolved from flora.skill.v1: the water marks' fill (Z8)
 };
 
 /** The eight survival marks of the HUD. */

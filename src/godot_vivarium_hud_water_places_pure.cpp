@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-01
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -73,6 +73,14 @@ uint32_t vessel_spots(const std::vector<VivariumFigureGearView>& gear, const std
         }
     }
     return laid;
+}
+
+double water_known_share(const std::vector<double>& shares, uint32_t level) {
+    if (level == 0u || shares.empty()) {
+        return 0.0;
+    }
+    const std::size_t row = level < shares.size() ? static_cast<std::size_t>(level) : shares.size();
+    return static_cast<double>(ase::math::clamp(static_cast<float>(shares[row - 1u]), 0.0f, 1.0f));
 }
 
 }  // namespace ase::adp::godot

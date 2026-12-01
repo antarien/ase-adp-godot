@@ -12,8 +12,8 @@
  * @usecase     usecase:100386 - select a patch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-12
- * @modified    2026-11-07
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -29,6 +29,10 @@ namespace ase::adp::godot {
 
 uint32_t patch_focus_place(uint32_t selected_place, uint32_t first_place) {
     return selected_place != GODOT_NO_PLACE ? selected_place : first_place;
+}
+
+uint32_t patch_focus_after_fill(uint32_t aimed, bool stood_moved) {
+    return stood_moved ? GODOT_NO_PLACE : aimed;
 }
 
 PatchFocusAim patch_focus_aim(const PlantSceneCamera& camera, const PlantOrigin& origin) {

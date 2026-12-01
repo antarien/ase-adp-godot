@@ -17,8 +17,9 @@
  *              The activity bars stand among them (MIG_ASE_SKILL_RSM B6), and the brook's place, a search of its
  *              own over the terrain, stands in godot_vivarium_hud_place_brook.cpp; how each line is written
  *              (place_line, drawn_line, place_part) stands in godot_vivarium_hud_place_line.cpp. Beside the taps the
- *              sky's measured parts stand here too: the weather group (T07), the SURA date and its fan (T06) and the
- *              ends of the three rings with the room kept round the frames per second (T05).
+ *              sky's measured parts stand here too: the weather group (T07) in this file; the SURA date and its fan
+ *              (T06), the ends of the three rings with the room kept round the frames per second (T05) and the
+ *              calendar sheet of the mode sky (List 1.4 row Z123) in godot_vivarium_hud_place_sky.cpp.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -29,7 +30,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-01
- * @version     00.00.42.00044 [init]
+ * @version     00.00.42.00045 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,6 +40,7 @@
 #include <ase/adp/godot/godot_hud_compose_place.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_place_brook.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_place_line.hpp>
+#include <ase/adp/godot/godot_vivarium_hud_place_sky.hpp>
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/hud/drag/types.hpp>
 #include <ase/adp/godot/hud/hand/types.hpp>
@@ -220,35 +222,9 @@ void VivariumView::note_hud_places() {
     if (!said.empty()) {
         note(::godot::String::utf8(said.c_str()));
     }
-    // The SURA date a finger lights the fan through, and the fan while it is lit (EXT_2 row 3a, T06): the fan comes
-    // when a number of the date changes or a finger stands over it, goes after hold and fade; key=<change|finger>;
-    // part datefan, because part rack and take are the chips of the action fan above.
-    ::godot::Rect2 date;
-    ::godot::Rect2 date_fan;
-    std::string date_fan_key;
-    bool date_hidden = true;
-    bool date_fan_hidden = true;
-    VivariumHudPlaces::date_fan_place(hud_state_.hud_, date, date_hidden, date_fan, date_fan_key, date_fan_hidden);
-    if (!date_hidden && date.has_area()) {
-        lines.push_back(place_line("date", UINT32_MAX, none, hud_state_.hud_frame_, date));  // a finger lights the fan
-    }
-    if (!date_fan_hidden) {
-        lines.push_back(place_line("datefan", UINT32_MAX, date_fan_key, hud_state_.hud_frame_, date_fan));
-    }
-    // The ends of the three rings of the sky arc and the room kept round the frames per second (EXT_2 row 2a, T05):
-    // key=<ring>_<kept|open>, kept where that room ended the ring, open where it left the picture.
-    ::godot::Rect2 ring_ends[GODOT_ARC_RINGS];
-    bool ring_kept[GODOT_ARC_RINGS] = {};
-    ::godot::Rect2 rate_keep;
-    bool ends_hidden = true;
-    VivariumHudPlaces::ring_end_places(hud_state_.hud_, ring_ends, ring_kept, rate_keep, ends_hidden);
-    if (!ends_hidden) {
-        for (uint32_t slot = 0u; slot < GODOT_ARC_RINGS; ++slot) {
-            const std::string end_key = std::to_string(slot) + (ring_kept[slot] ? "_kept" : "_open");
-            lines.push_back(place_line("ringend", UINT32_MAX, end_key, hud_state_.hud_frame_, ring_ends[slot]));
-        }
-        lines.push_back(place_line("ratekeep", UINT32_MAX, none, hud_state_.hud_frame_, rate_keep));
-    }
+    // The sky's measured parts: the SURA date and its fan (T06), the ring ends and the room kept round the frames per
+    // second (T05), the calendar sheet while the mode sky shows it (List 1.4 row Z123), godot_vivarium_hud_place_sky.cpp
+    sky_place_lines(hud_state_.hud_, hud_state_.hud_frame_, lines);
     // T03 THE PEARL CHAINS (EXT_2 rows 10, 11, 12): every line piece `chainline key=<chain>_<n>` and every pearl it
     // breaks for `chainbead key=<chain>_<n>`, so the acceptance judges the gap of half a diameter on the drawn chain
     std::vector<std::pair<std::string, ::godot::Rect2>> chain_lines;

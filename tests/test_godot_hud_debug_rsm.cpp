@@ -20,7 +20,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-11-29
- * @version     00.00.03.00004 [init]
+ * @version     00.00.03.00005 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -265,6 +265,19 @@ TEST_CASE("debug rsm: the cells touch, the divider and the gap between the bands
           doctest::Approx(step + gap));
     // the first cell of a band is the baseline one step under its top
     CHECK(debug_rsm_cell_y(top, step, gap, 0u, 0u) == doctest::Approx(top + step));
+}
+
+TEST_CASE("rsm: a fire skill opens the fire card only while its entry learns (EXT Z8)") {
+    const double learning = static_cast<double>(GODOT_RSM_RED_PHASE);
+    CHECK(rsm_fire_learns(1.0, learning));
+    // an entry of no fire skill, or one the port did not mark, opens nothing
+    CHECK_FALSE(rsm_fire_learns(0.0, learning));
+    CHECK_FALSE(rsm_fire_learns(std::numeric_limits<double>::quiet_NaN(), learning));
+    // a fire skill after its run, in relearning, locked or dormant opens nothing
+    for (uint32_t phase = GODOT_RSM_RED_PHASE + 1u; phase < GODOT_RSM_PHASES; ++phase) {
+        CHECK_FALSE(rsm_fire_learns(1.0, static_cast<double>(phase)));
+    }
+    CHECK_FALSE(rsm_fire_learns(1.0, std::numeric_limits<double>::quiet_NaN()));
 }
 
 TEST_CASE("debug rsm: a tap on a view chip chooses the view, a tap that names none leaves it") {

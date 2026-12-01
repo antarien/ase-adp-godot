@@ -33,7 +33,10 @@
  *              answered one, the rule the brook's own water draws by (hue_of_water); the calm drop then stands in
  *              DOMAIN_WATER turned to that hue with its own saturation and value, as plant_water.gdshader turns the
  *              water, and in OVERLAY_INK_FAINT where no cell answered. Whether that water is fit to drink no owner
- *              grades yet (N0639: ase-metabolism computes no effect of rot in drunk water), so the fill stays empty.
+ *              grades yet (N0639: ase-metabolism computes no effect of rot in drunk water). How much of the water the
+ *              figure recognizes follows its skill (PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z8): the perception stage ase-skill
+ *              files on flora.skill.v1 (SurvivalWaterFrame::level) picks the row hud_survival_water_known_<stage> of
+ *              SHA (water_known_share), empty at stage I, half at II, full at III; the mark computes no skill.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -45,8 +48,8 @@
  *              carries no gustatory signature yet, so no meal sets TAG_MTB_POISONED and the poison form has no case),
  *              N0639 (no owner grades brook water fit or unfit to drink), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -83,6 +86,7 @@ struct SurvivalWaterFrame {
     static constexpr const char* GAP_GRADE = "N0639";  // the bridge gap: no owner grades the water fit or unfit to drink
     std::vector<SurvivalWaterPlace> places;             // every mark of this frame
     bool opened = false;                                 // a tap on a drop opened the marks' flag (or "show everything"): the word stands (EXT_2 Anhang A R1)
+    uint32_t level = 0;                                  // the perception stage of the seat's figure as the HUD resolved it from flora.skill.v1 (Z8)
 };
 
 /** The water marks in the world. */
@@ -111,6 +115,7 @@ private:
     std::vector<UiSvgOutline> drop_;        // hud_survival_glyph_thirst: GL.thirst
     std::vector<UiSvgOutline> cross_;       // hud_rail_state_poison_mark: the cross of GL.poison
     std::vector<SurvivalWaterPlace> places_;  // the marks of this frame
+    std::vector<double> known_;             // hud_survival_water_known_<stage> from stage 1 on: the drop's fill per perception stage (Z8)
     ::godot::Color faint_;                  // OVERLAY_INK_FAINT (--hud3): the calm drop where no cell answered a hue
     ::godot::Color water_;                  // DOMAIN_WATER: the calm drop, turned to the hue of the water at its place
     ::godot::Color alert_;                  // DOMAIN_ALERT: the poisoned drop, its cross and the word

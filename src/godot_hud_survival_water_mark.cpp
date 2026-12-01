@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, N0639, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -24,10 +24,13 @@
 #include <ase/adp/godot/godot_hud_survival_water_mark.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
+#include <ase/adp/godot/godot_vivarium_hud_water_places_pure.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
 
 #include <godot_cpp/variant/vector2.hpp>
+
+#include <string>
 
 namespace ase::adp::godot {
 
@@ -164,6 +167,17 @@ bool SurvivalWaterMark::bind(const UiTheme& theme, std::string& failed) {
         !read_glyph(theme, "hud_rail_state_poison_mark", cross_, failed)) {
         return false;
     }
+    // Z8: one fill per perception stage, rows hud_survival_water_known_1, _2, ... as SHA states them; the rows end
+    // at the first stage SHA names none for, and a theme without stage 1 is refused
+    known_.clear();
+    double share = 0.0;
+    while (theme.measure(("hud_survival_water_known_" + std::to_string(known_.size() + 1u)).c_str(), share)) {
+        known_.push_back(share);
+    }
+    if (known_.empty()) {
+        failed = "hud_survival_water_known_1";
+        return false;
+    }
     std::vector<HudRun> runs;
     if (!theme.words("survival.water.murky", runs)) {
         failed = "survival.water.murky";
@@ -186,6 +200,11 @@ bool SurvivalWaterMark::set(const SurvivalBodyFrame& body, const SurvivalWaterFr
     opened_ = water.opened;
     // EXT_2 row 13f: the marks stand where the bridge projected the brook's places this frame, never on a fixed point.
     places_ = water.places;
+    // Z8: the fill of every drop is the row of the stage ase-skill filed for the seat's figure, never a number of the view
+    const double known = water_known_share(known_, water.level);
+    for (SurvivalWaterPlace& place : places_) {
+        place.known = known;
+    }
     return true;
 }
 

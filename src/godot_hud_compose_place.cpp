@@ -18,8 +18,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-12
- * @modified    2026-11-30
- * @version     00.00.23.00023 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.23.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -340,6 +340,15 @@ void VivariumHudPlaces::grip_places(const VivariumHud& hud, ::godot::Rect2& pack
 bool VivariumHudPlaces::rack_place(const VivariumHud& hud, ::godot::Rect2& box) {
     // hit_world() answers ACT_RACK only while the mode lays the world's hits, and only off the things lying there.
     return hud.lays(VivariumHud::HITS_WORLD) && hud.world_.rack_place(box);
+}
+
+bool VivariumHudPlaces::sheet_place(const VivariumHud& hud, ::godot::Rect2& sheet) {
+    // the same box static_places takes for the sheet: its ground as last drawn, on the middle band, while sky shows
+    if (!hud.shows(VivariumHud::LAYER_SKY) || !hud.sheet_.ground().has_area()) {
+        return false;
+    }
+    sheet = hud.sheet_.ground();
+    return true;
 }
 
 void VivariumHudPlaces::chain_places(const VivariumHud& hud, std::vector<std::pair<std::string, ::godot::Rect2>>& lines,

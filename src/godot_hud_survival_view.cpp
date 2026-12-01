@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-30
- * @version     00.00.04.00004 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.04.00005 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -78,6 +78,7 @@ bool SurvivalView::draw_body(UiPen& canvas, const ::godot::Transform2D& frame, c
     air.opened = air.opened || now.all;
     SurvivalWaterFrame water = *now.water;
     water.opened = water.opened || now.all;
+    water.level = now.level;  // Z8: the stage ase-skill filed picks the drop's fill
     // CONFORTO hangs on the heat row (s.html corpo): it opens with the heat row's own flag, never with a tap on
     // another row of the rail (operator order 2026-11-30: one tap, one flag)
     if (!body_.set(*now.body, now.all, failed)) {

@@ -41,7 +41,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-11-25
- * @version     00.00.02.00003 [init]
+ * @version     00.00.02.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -143,5 +143,10 @@ uint32_t debug_view_choose(uint32_t current, uint32_t hit);
 /** The place of action code `action` (an entry's skill_id, BDI_CONST_ACTION_*) among the column words, 0 for
  *  GODOT_RSM_ACTION_FIRST; false where it is no number or lies outside GODOT_RSM_ACTION_FIRST to _LAST. */
 bool debug_rsm_action_slot(double action, uint32_t& out);
+
+/** True where an entry with the port word `fire` (1 for a fire skill, avatar.skill.prg.v1) in phase `phase` learns
+ *  now: its phase is GODOT_RSM_RED_PHASE, the value HUB_SKL_RSM_PHASE carries while the entry learns. The fire card
+ *  stands while the led figure practises a fire skill (PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z8); NaN is no fire. */
+bool rsm_fire_learns(double fire, double phase);
 
 }  // namespace ase::adp::godot
