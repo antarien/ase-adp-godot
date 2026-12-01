@@ -26,7 +26,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.04.00008 [refine]
+ * @version     00.00.04.00009 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -107,6 +107,10 @@ constexpr const char* GODOT_RSM_ACT_BAND = "skill_band";  // the act of the band
 constexpr uint32_t GODOT_RSM_RING_DCD = 0u;               // the upper ring: the largest share of the grace left, texts.hud.skill_ring.dcd
 constexpr uint32_t GODOT_RSM_RING_ACD = 1u;               // the lower ring: the largest share of the fluctuation, texts.hud.skill_ring.acd
 constexpr uint32_t GODOT_RSM_RINGS = 2u;                  // rings of the game HUD, as the prototype's two wheels
+constexpr const char* GODOT_RSM_ACT_RING = "skill_ring";  // the act a touch on a ring or its word names: the ring's hint stands over the hand (PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.2)
+constexpr const char* GODOT_RSM_RING_HINT_DCD = "skill_ring.dcd_hint";  // texts.hud key of the upper ring's hint: what the grace means to the player
+constexpr const char* GODOT_RSM_RING_HINT_ACD = "skill_ring.acd_hint";  // texts.hud key of the lower ring's hint: what the fluctuation means to the player
+constexpr const char* GODOT_RSM_RING_HINT_COLOUR = "DOMAIN_TIME";       // SHA colour token the hint stands in, as the rings' time domain
 
 // THE LOOK OF THE BARS AND RINGS (PLAN_ASE_VIVARIUM_RSM_HUD_EXT step 5): two canvas_item shaders of SHA, staged by
 // avt-stage into res://shaders/sha/; each part lays its triangles on a UiShade with its material.
@@ -142,5 +146,13 @@ constexpr const char* GODOT_RSM_GOAL_KEY_LEFT = "rsm_goal_left";   // {left}: th
 constexpr const char* GODOT_RSM_GOAL_KEY_FULL = "rsm_goal_full";   // practice full: the strip gold (step 7)
 constexpr const char* GODOT_RSM_GOAL_KEY_STREAK = "rsm_goal_streak"; // {days} {action}: the day streak of CAUSA_ASE_SKILL L11 (D2783)
 constexpr const char* GODOT_RSM_GOAL_KEY_GAIN = "rsm_goal_gain";     // {gain}: the post-learning the practice so far brings (EXT.4 item 2)
+constexpr const char* GODOT_RSM_GOAL_KEY_NEXT_LEVEL = "rsm_goal_next_level";  // {action} {level}: the next plateau's level, a longer limit (EXT.4 item 3)
+constexpr const char* GODOT_RSM_GOAL_KEY_RULE_L01 = "rsm_goal_rule_l01";      // the learning rule L01: limit times 1.1 (EXT.4 item 3)
+constexpr const char* GODOT_RSM_GOAL_KEY_LEVEL_SAVE = "rsm_goal_level_save";  // the level secured at the next plateau (EXT.4 item 3, DSGN_037 33.1.1)
+constexpr uint32_t GODOT_RSM_BONUS_NEXT_LEVEL = 0u;  // the real bonus of the next level: HUB_SKL_RSM_NEXT_LVL above HUB_SKL_RSM_LVL
+constexpr uint32_t GODOT_RSM_BONUS_RULE_L01 = 1u;    // the real bonus of the learning rule L01: HUB_SKL_RSM_L01 holds
+constexpr uint32_t GODOT_RSM_BONUS_LEVEL_SAVE = 2u;  // the real bonus of the savepoint: HUB_SKL_RSM_SSP_NEXT holds
+constexpr uint32_t GODOT_RSM_BONUSES = 3u;           // real bonuses EXT.4 item 3 names, in the plan's order
+constexpr double GODOT_RSM_GOAL_ON = 1.0;            // the value HUB_SKL_RSM_L01 and HUB_SKL_RSM_SSP_NEXT carry while the goal holds (SKL_RSM_GOAL_ON of ase-skill)
 
 }  // namespace ase::adp::godot

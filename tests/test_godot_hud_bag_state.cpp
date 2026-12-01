@@ -21,7 +21,10 @@
  *              in its sources. A toast covers the shaded activity bars and skill rings only while it stands, on the
  *              clock every toast is posted on (B1441, B1450): the composer reads Toast::standing on wall_, never
  *              Toast::posted, which stays true after the first toast of a session, and a drop posts its toast on
- *              wall_ as well. Pure computation, no Godot type.
+ *              wall_ as well. A touch on a skill ring or its word shows the ring's hint (F1396, EXT.2): the hit asks
+ *              SkillRings::hit on the top band before the sky arc, the act posts texts.hud.skill_ring.dcd_hint or
+ *              acd_hint as a toast in DOMAIN_TIME, and both words stand in the HUD's word files of SHA. Pure
+ *              computation, no Godot type.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -30,7 +33,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
  * @modified    2026-12-01
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -369,4 +372,59 @@ TEST_CASE("B1441: a toast flattens the shaded bars and rings only while it stand
     // a drop posts its toast on wall_ too (B1450): on the capped HUD clock it stood shorter than hud_toast_ms
     CHECK(gesture.find("drag_.release(now.drag, toast_, wall_, let_go, failed)") != std::string::npos);
     CHECK(gesture.find("drag_.release(now.drag, toast_, clock,") == std::string::npos);
+}
+
+TEST_CASE("F1398: the real bonuses stand one line each above the streak, their words in SHA (EXT.4 item 3)") {
+    const std::string draw = tree_text("src/godot_hud_activity_goal_draw.cpp");
+    const std::string words_pt = tree_text("../../clients/sha-client-web/sha-web-translations/hud/pt-br.yaml");
+    REQUIRE(!draw.empty());
+    const std::size_t streak = draw.find("streak_.draw(canvas, frame, line);");
+    const std::size_t bonuses = draw.find("activity_goal_bonuses(goal, bonuses_);");
+    REQUIRE(streak != std::string::npos);
+    REQUIRE(bonuses != std::string::npos);
+    CHECK(streak < bonuses);  // the bonuses stack above the streak, never under it
+    CHECK(draw.find("bonus_[which].draw(canvas, frame, line);") != std::string::npos);
+    // the keys stand by GODOT_RSM_BONUS_* in the plan's order: next level, rule L01, level save
+    const std::size_t next = draw.find("GODOT_RSM_GOAL_KEY_NEXT_LEVEL, GODOT_RSM_GOAL_KEY_RULE_L01");
+    const std::size_t save = draw.find("GODOT_RSM_GOAL_KEY_LEVEL_SAVE};");
+    REQUIRE(next != std::string::npos);
+    REQUIRE(save != std::string::npos);
+    CHECK(next < save);
+    CHECK(draw.find("HudPortValue{\"level\", level}") != std::string::npos);
+    for (const char* key : {"rsm_goal_next_level:", "rsm_goal_rule_l01:", "rsm_goal_level_save:"}) {
+        CHECK(words_pt.find(key) != std::string::npos);
+    }
+}
+
+TEST_CASE("F1396: a touch on a skill ring shows its hint as a toast, the ring's word in SHA (EXT.2)") {
+    const std::string hit = tree_text("src/godot_hud_compose_hit.cpp");
+    const std::string act = tree_text("src/godot_hud_compose_act.cpp");
+    const std::string rings = tree_text("src/godot_hud_skill_rings_draw.cpp");
+    const std::string types = tree_text("include/ase/adp/godot/rsm/types.hpp");
+    const std::string words_de = tree_text("../../clients/sha-client-web/sha-web-translations/hud/de.yaml");
+    const std::string words_pt = tree_text("../../clients/sha-client-web/sha-web-translations/hud/pt-br.yaml");
+    REQUIRE(!hit.empty());
+    REQUIRE(!act.empty());
+    REQUIRE(!rings.empty());
+    // the hit asks the rings on the top band, before the sky arc that stands beside them
+    const std::size_t ring_hit = hit.find("rings_.hit(point - ::godot::Vector2(0.0f, static_cast<float>(cover_.head)), which)");
+    const std::size_t arc_hit = hit.find("arc_.hit(point - ");
+    REQUIRE(ring_hit != std::string::npos);
+    REQUIRE(arc_hit != std::string::npos);
+    CHECK(ring_hit < arc_hit);
+    CHECK(hit.find("out.act = GODOT_RSM_ACT_RING;") != std::string::npos);
+    // the rings answer from the squares they drew last, never from a fixed place
+    CHECK(rings.find("bool SkillRings::hit(") != std::string::npos);
+    CHECK(rings.find("drawn_[index].has_point(point)") != std::string::npos);
+    // the act posts the ring's hint as a toast on the wall clock every toast stands on
+    CHECK(act.find("same(a, GODOT_RSM_ACT_RING)") != std::string::npos);
+    CHECK(act.find("GODOT_RSM_RING_HINT_COLOUR, wall_, failed)") != std::string::npos);
+    CHECK(types.find("GODOT_RSM_RING_HINT_DCD = \"skill_ring.dcd_hint\"") != std::string::npos);
+    CHECK(types.find("GODOT_RSM_RING_HINT_ACD = \"skill_ring.acd_hint\"") != std::string::npos);
+    CHECK(types.find("GODOT_RSM_RING_HINT_COLOUR = \"DOMAIN_TIME\"") != std::string::npos);
+    // both hints stand in the word files the stage turns into texts.hud
+    CHECK(words_de.find("skill_ring.dcd_hint:") != std::string::npos);
+    CHECK(words_de.find("skill_ring.acd_hint:") != std::string::npos);
+    CHECK(words_pt.find("skill_ring.dcd_hint:") != std::string::npos);
+    CHECK(words_pt.find("skill_ring.acd_hint:") != std::string::npos);
 }

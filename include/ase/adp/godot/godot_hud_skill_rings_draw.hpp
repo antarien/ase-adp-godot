@@ -46,7 +46,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.02.00002 [refine]
+ * @version     00.00.02.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -96,6 +96,10 @@ public:
     /** Appends each ring's square with its word as last drawn, under the frame of the top band: static parts a world
      *  sign never covers (EXT_2 row 511); nothing before the first draw. */
     void places(std::vector<::godot::Rect2>& out) const;
+
+    /** True with `which` (GODOT_RSM_RING_*) when `point`, in the frame of the top band, lies on a ring's square or its
+     *  word as last drawn: the touch that shows the ring's hint (PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.2). */
+    bool hit(const ::godot::Vector2& point, uint32_t& which) const;
 
 private:
     /** Appends to the arrays the strip of quads from 0 over `sweep` degrees of the ring at `centre`, in screen pixels,

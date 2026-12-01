@@ -21,7 +21,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -190,6 +190,16 @@ VivariumHudHit VivariumHud::hit(const ::godot::Vector2& point, const VivariumHud
         if (rail_.hit_sign(point, index) && index >= 0 && static_cast<size_t>(index) < shown_.signs.size()) {
             out.act = ACT_SIGN;
             out.index = shown_.signs[static_cast<size_t>(index)].sign;
+            return out;
+        }
+    }
+    if (shows(LAYER_SKILL)) {
+        // The skill rings stand on the top band beside the sky arc (cover_.head off the middle one); a touch on a ring
+        // or its word shows what the ring means (PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.2), the act asks the world nothing.
+        uint32_t which = GODOT_RSM_RINGS;
+        if (rings_.hit(point - ::godot::Vector2(0.0f, static_cast<float>(cover_.head)), which)) {
+            out.act = GODOT_RSM_ACT_RING;
+            out.index = which;
             return out;
         }
     }

@@ -22,6 +22,10 @@
  *              (HUB_SKL_RSM_STRK); it is said from hud_rsm_streak_min_days on, since one day is no streak yet.
  *              THE GAIN (EXT.4 item 2) is how long the figure learns after it stops: the TUC of the entry, said once
  *              there is practice.
+ *              THE REAL BONUSES (EXT.4 item 3, N0663) are what the simulation truly rewards next, each read from the
+ *              row of its owner in ase-skill: the next level while HUB_SKL_RSM_NEXT_LVL stands above HUB_SKL_RSM_LVL,
+ *              the learning rule L01 while HUB_SKL_RSM_L01 holds, the savepoint while HUB_SKL_RSM_SSP_NEXT holds. A
+ *              value that is no number, or one the port never laid, names no bonus.
  *
  *              NO GODOT TYPE, so the host tests drive it with any goals. ActivityBars::draw_goal
  *              (godot_hud_activity_goal_draw.cpp) draws it.
@@ -34,7 +38,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -57,6 +61,10 @@ struct ActivityGoal {
     double tuc_left = 0.0;                     // seconds of practice until the post-learning is full (avatar.skill.prg.v1)
     double slc_best = 0.0;                     // the fullest slice of the ring (avatar.skill.prg.v1)
     double strk = 0.0;                         // world days in a row with a post-learning, 0 without a streak (avatar.skill.prg.v1)
+    double level = 0.0;                        // the level of the activity the entry practises (HUB_SKL_RSM_LVL)
+    double next_level = 0.0;                   // the level the next plateau of that activity reaches (HUB_SKL_RSM_NEXT_LVL)
+    double l01 = 0.0;                          // GODOT_RSM_GOAL_ON while the learning rule L01 holds for the bearer (HUB_SKL_RSM_L01)
+    double ssp_next = 0.0;                     // GODOT_RSM_GOAL_ON while the bearer holds a savepoint to take (HUB_SKL_RSM_SSP_NEXT)
 };
 
 /** What the strip and the line show of one goal. */
@@ -91,6 +99,13 @@ uint32_t activity_goal_streak(const ActivityGoal& goal, double min_days);
  * phase); the adapter reads the field and computes nothing. A value that is no number says nothing.
  */
 double activity_goal_gain(const ActivityGoal& goal);
+
+/**
+ * The real bonuses of `goal` into `out` as GODOT_RSM_BONUS_*, in the plan's order (EXT.4 item 3): the next level while
+ * its owner names one above the level, the rule L01 and the savepoint while their value holds; the adapter compares
+ * the fields as the port laid them and computes no level of its own.
+ */
+void activity_goal_bonuses(const ActivityGoal& goal, std::vector<uint32_t>& out);
 
 /** Steps the line's memory to `goal` at the clock `now`; true while the line stands gold, `gold_s` after a rise. */
 bool activity_record_step(ActivityRecordState& state, const ActivityGoal& goal, double now, double gold_s);

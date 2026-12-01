@@ -25,6 +25,10 @@
  *              THE GAIN (EXT.4 item 2) stands one line above the goal's words, hud_rsm_gain_dy higher, right-aligned in
  *              the HUD white: texts.hud.rsm_goal_gain with {gain} written by texts.hud.rsm_notice.time, the TUC of the
  *              entry (activity_goal_gain), once there is practice. While it stands the streak moves one line higher.
+ *              THE REAL BONUSES (EXT.4 item 3, N0663) stand one line each above the streak, hud_rsm_gain_dy apart,
+ *              right-aligned in the HUD white, in the plan's order (activity_goal_bonuses): texts.hud.rsm_goal_next_level
+ *              with {action} and {level}, texts.hud.rsm_goal_rule_l01, texts.hud.rsm_goal_level_save, each only while
+ *              the row of its owner in ase-skill says so.
  *              Every number is a field of the entry as the port laid it (godot_hud_activity_goal.hpp); the block counts
  *              nothing.
  *
@@ -36,7 +40,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -94,6 +98,9 @@ private:
     /** Sets the gain's words for `seconds` when they differ from the last written ones. */
     bool write_gain(double seconds, std::string& failed);
 
+    /** Sets the words of bonus `which` (GODOT_RSM_BONUS_*) of `goal` when they differ from the last written ones. */
+    bool write_bonus(uint32_t which, const ActivityGoal& goal, std::string& failed);
+
     /** `seconds` as texts.hud.rsm_notice.time writes a duration, into `out`; false with the missing word. */
     bool duration(double seconds, std::string& out, std::string& failed) const;
 
@@ -119,6 +126,9 @@ private:
     std::string streak_written_;  // the action and the days of the streak's words last set
     UiTextBlock gain_;            // rsm_goal_gain
     std::string gain_written_;    // the filler of the gain's words last set
+    std::vector<UiTextBlock> bonus_;          // the words of each real bonus, by GODOT_RSM_BONUS_*
+    std::vector<std::string> bonus_written_;  // the action and level of each bonus's words last set, by GODOT_RSM_BONUS_*
+    std::vector<uint32_t> bonuses_;           // the bonuses of this frame, activity_goal_bonuses
     ActivityRecordState record_;  // the record line's memory between two frames
 };
 

@@ -22,7 +22,7 @@
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-17
  * @modified    2026-12-01
- * @version     00.00.23.00024 [init]
+ * @version     00.00.23.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

@@ -28,7 +28,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-28
  * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -102,6 +102,10 @@ bool VivariumHud::act(const VivariumHudHit& hit, const ::godot::Vector2& point, 
         set_mode(mode_ == MODE_SKY ? std::string(GODOT_HUD_MODE_REST) : std::string(MODE_SKY));
     } else if (same(a, GODOT_RSM_ACT_BAND)) {
         bars_.toggle();  // the band switch: the next frame turns the bottom band to the other content and holds it
+    } else if (same(a, GODOT_RSM_ACT_RING)) {
+        // EXT.2: the touched ring's hint stands over the hand as a toast, what the grace or the fluctuation means
+        return toast_.post(hit.index == GODOT_RSM_RING_DCD ? GODOT_RSM_RING_HINT_DCD : GODOT_RSM_RING_HINT_ACD, {},
+                           GODOT_RSM_RING_HINT_COLOUR, wall_, failed);
     } else if (same(a, GODOT_HUD_ACT_DEBUG)) {
         debug_on_ = !debug_on_;
         drawer_open_ = true;

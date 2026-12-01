@@ -13,7 +13,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -63,6 +63,13 @@ bool ActivityGoalBlock::bind(const UiTheme& theme, std::string& failed) {
     }
     if (!words_.bind_title(theme, failed) || !streak_.bind_title(theme, failed) || !gain_.bind_title(theme, failed)) {
         return false;
+    }
+    bonus_.assign(GODOT_RSM_BONUSES, UiTextBlock());
+    bonus_written_.assign(GODOT_RSM_BONUSES, std::string());
+    for (UiTextBlock& bonus : bonus_) {
+        if (!bonus.bind_title(theme, failed)) {
+            return false;
+        }
     }
     gold_s_ = gold_ms / GODOT_MS_PER_SECOND;
     theme_ = &theme;
@@ -134,6 +141,42 @@ bool ActivityGoalBlock::write_gain(double seconds, std::string& failed) {
         return false;
     }
     gain_written_ = gain;
+    return true;
+}
+
+bool ActivityGoalBlock::write_bonus(uint32_t which, const ActivityGoal& goal, std::string& failed) {
+    const char* const keys[] = {GODOT_RSM_GOAL_KEY_NEXT_LEVEL, GODOT_RSM_GOAL_KEY_RULE_L01,
+                                GODOT_RSM_GOAL_KEY_LEVEL_SAVE};
+    if (which >= GODOT_RSM_BONUSES || which >= bonus_.size()) {
+        failed = "hud.rsm_goal.bonus";
+        return false;
+    }
+    // the next level names its action and the level its owner laid, a whole level as ase-skill counts them
+    const bool named = which == GODOT_RSM_BONUS_NEXT_LEVEL;
+    const std::string level =
+        named ? std::to_string(static_cast<int64_t>(ase::math::round(static_cast<float>(goal.next_level)))) : std::string();
+    const std::string written = named ? std::to_string(goal.action) + "|" + level : std::string(keys[which]);
+    if (written == bonus_written_[which]) {
+        return true;  // the words of the last frame: no new shaping
+    }
+    std::vector<HudPortValue> values;
+    if (named) {
+        std::string word;
+        if (!plain_word(*theme_, GODOT_RSM_ACTION_WORD + std::to_string(goal.action), word, failed)) {
+            return false;
+        }
+        values.push_back(HudPortValue{"action", word});
+        values.push_back(HudPortValue{"level", level});
+    }
+    std::vector<HudRun> runs;
+    if (!theme_->words(keys[which], runs)) {
+        failed = std::string("texts.hud.") + keys[which];
+        return false;
+    }
+    if (!fill_words(runs, values, failed) || !bonus_[which].set(runs, failed)) {
+        return false;
+    }
+    bonus_written_[which] = written;
     return true;
 }
 
@@ -244,11 +287,30 @@ bool ActivityGoalBlock::draw(UiPen& canvas, const ::godot::Transform2D& frame, c
         if (streak_wide > text_max_w_ && streak_wide > 0.0) {
             streak_size = ase::math::max(text_min_size_, text_size_ * text_max_w_ / streak_wide);
         }
+        above -= streak_dy_;
         UiTextPlace line = text;
-        line.at = ::godot::Vector2(static_cast<float>(right), static_cast<float>(above - streak_dy_));
+        line.at = ::godot::Vector2(static_cast<float>(right), static_cast<float>(above));
         line.size = streak_size;
         line.color = now.tone;
         streak_.draw(canvas, frame, line);
+    }
+    // THE REAL BONUSES one line each above, in the plan's order, each while its owner's row says so (EXT.4 item 3)
+    activity_goal_bonuses(goal, bonuses_);
+    for (const uint32_t which : bonuses_) {
+        if (!write_bonus(which, goal, failed)) {
+            return false;
+        }
+        double bonus_size = text_size_;
+        const double bonus_wide = bonus_[which].width(canvas, frame, text_size_);
+        if (bonus_wide > text_max_w_ && bonus_wide > 0.0) {
+            bonus_size = ase::math::max(text_min_size_, text_size_ * text_max_w_ / bonus_wide);
+        }
+        above -= gain_dy_;
+        UiTextPlace line = text;
+        line.at = ::godot::Vector2(static_cast<float>(right), static_cast<float>(above));
+        line.size = bonus_size;
+        line.color = ink_;
+        bonus_[which].draw(canvas, frame, line);
     }
     canvas.draw_set_transform_matrix(::godot::Transform2D());
     return true;

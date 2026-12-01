@@ -8,7 +8,8 @@
  *              the strip's share is tuc over tuc_max, 0 to 1, and it is full once ase-skill says no practice is left;
  *              the record line stands where a slice of slc_best would end, by the unit of the action's measure and
  *              never over the tallest bar; it turns gold for its time when slc_best of the same entry rises, and the
- *              first sight of an entry is no record. The unit knows no action code: the domain of a code is data
+ *              first sight of an entry is no record. The real bonuses of EXT.4 item 3 stand in the plan's order, each
+ *              only while the field its owner laid says so, and a field that is no number names none. The unit knows no action code: the domain of a code is data
  *              (hud.bars), so the codes here are numbers no BDI_CONST_ACTION_* carries, on purpose, as the activity
  *              bars test does; the layout and the seconds are numbers of the test, never a value of the adapter.
  *
@@ -19,7 +20,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -31,6 +32,7 @@
 #include <ase/adp/godot/godot_hud_activity_goal.hpp>
 
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 namespace ase::adp::godot {
@@ -110,6 +112,31 @@ TEST_CASE("activity goal: the day streak is said from its floor on, as whole day
     CHECK(activity_goal_streak(goal, 2.0) == 0u);  // one day is no streak yet
     goal.strk = 5.0;
     CHECK(activity_goal_streak(goal, 2.0) == 5u);
+}
+
+TEST_CASE("activity goal: the real bonuses stand in the plan's order, each only while its owner's field says so") {
+    ActivityGoal goal = goal_of(kFirst, 1.0, 171.0, 170.0, 0.0);
+    std::vector<uint32_t> bonuses{GODOT_RSM_BONUS_LEVEL_SAVE};
+    activity_goal_bonuses(goal, bonuses);
+    CHECK(bonuses.empty());  // nothing laid: no bonus, and the list of the last frame is gone
+    goal.level = -10.0;
+    goal.next_level = -9.0;
+    goal.l01 = GODOT_RSM_GOAL_ON;
+    goal.ssp_next = GODOT_RSM_GOAL_ON;
+    activity_goal_bonuses(goal, bonuses);
+    REQUIRE(bonuses.size() == GODOT_RSM_BONUSES);
+    CHECK(bonuses[0] == GODOT_RSM_BONUS_NEXT_LEVEL);
+    CHECK(bonuses[1] == GODOT_RSM_BONUS_RULE_L01);
+    CHECK(bonuses[2] == GODOT_RSM_BONUS_LEVEL_SAVE);
+    goal.next_level = goal.level;  // the last plateau: no level above
+    goal.l01 = 0.0;
+    activity_goal_bonuses(goal, bonuses);
+    REQUIRE(bonuses.size() == 1u);
+    CHECK(bonuses[0] == GODOT_RSM_BONUS_LEVEL_SAVE);
+    goal.ssp_next = std::numeric_limits<double>::quiet_NaN();  // none: the port never laid the column
+    goal.next_level = std::numeric_limits<double>::quiet_NaN();
+    activity_goal_bonuses(goal, bonuses);
+    CHECK(bonuses.empty());
 }
 
 TEST_CASE("activity goal: the record line turns gold for its time when the best of the same entry rises") {

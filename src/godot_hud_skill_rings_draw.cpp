@@ -14,7 +14,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.02.00002 [refine]
+ * @version     00.00.02.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -281,6 +281,16 @@ void SkillRings::places(std::vector<::godot::Rect2>& out) const {
             out.push_back(place);
         }
     }
+}
+
+bool SkillRings::hit(const ::godot::Vector2& point, uint32_t& which) const {
+    for (uint32_t index = 0; index < drawn_.size(); ++index) {
+        if (drawn_[index].has_area() && drawn_[index].has_point(point)) {
+            which = index;
+            return true;
+        }
+    }
+    return false;
 }
 
 }  // namespace ase::adp::godot

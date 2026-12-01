@@ -13,7 +13,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -61,6 +61,20 @@ uint32_t activity_goal_streak(const ActivityGoal& goal, double min_days) {
 double activity_goal_gain(const ActivityGoal& goal) {
     // the TUC as the port laid it; none (NaN fails the comparison) or none yet says nothing
     return goal.tuc > 0.0 ? goal.tuc : 0.0;
+}
+
+void activity_goal_bonuses(const ActivityGoal& goal, std::vector<uint32_t>& out) {
+    out.clear();
+    // each comparison fails on none (NaN), so a field the port never laid names no bonus
+    if (goal.next_level > goal.level) {
+        out.push_back(GODOT_RSM_BONUS_NEXT_LEVEL);
+    }
+    if (goal.l01 >= GODOT_RSM_GOAL_ON) {
+        out.push_back(GODOT_RSM_BONUS_RULE_L01);
+    }
+    if (goal.ssp_next >= GODOT_RSM_GOAL_ON) {
+        out.push_back(GODOT_RSM_BONUS_LEVEL_SAVE);
+    }
 }
 
 bool activity_record_step(ActivityRecordState& state, const ActivityGoal& goal, double now, double gold_s) {
