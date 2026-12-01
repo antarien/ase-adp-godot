@@ -5,10 +5,10 @@
  *
  * @file        godot_figure_way.hpp
  * @brief       Keeps the way of a figure as meta on its node and gives the place a frame draws the body at
- * @description The way a frame draws a figure on between two fixed steps of its port is computed without a
- *              Godot type (godot_figure_step.hpp). The figure scene builds and places the nodes and holds no
- *              state of its own across frames, so the way stands on the body node, as its other measures do
- *              (godot_figure_node.hpp): one meta value carries the eight numbers of FigureStepWay. A body that
+ * @description The place of the port and the decaying offset of the drawn mesh are computed without a Godot
+ *              type (godot_figure_step.hpp). The figure scene builds and places the nodes and holds no state of
+ *              its own across frames, so the way stands on the body node, as its other measures do
+ *              (godot_figure_node.hpp): one meta value carries the six numbers of FigureStepWay. A body that
  *              leaves the scene takes its way with it, and a new body starts without one.
  *
  * @module      ase-adp-godot
@@ -19,7 +19,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.27.00029 [init]
+ * @version     00.00.28.00030 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
