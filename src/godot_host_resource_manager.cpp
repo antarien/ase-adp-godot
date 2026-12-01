@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-01
- * @version     00.00.33.00033 [refine]
+ * @version     00.00.33.00034 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -309,11 +309,12 @@ constexpr const char* kSkillKeyVel = "vel";                           // skill p
 constexpr const char* kSkillKeyMsr = "msr";                           // skill prg: seconds the entry has been measured
 constexpr const char* kSkillKeyVol = "vol";                           // skill prg: units of work booked while the session runs
 constexpr const char* kSkillKeyTucLeft = "tuc_left";                  // skill prg: seconds of practice until the post-learning is full
-constexpr const char* kSkillKeyTulGain = "tul_gain";                  // skill prg: seconds the post-learning grew in the last pass
-constexpr const char* kSkillKeySlcGain = "slc_gain";                  // skill prg: units the running slice gained in the last tick
+constexpr const char* kSkillKeyTulGain = "tul_gain";                  // skill prg: seconds the post-learning grew since ase-skill last filed the entry
+constexpr const char* kSkillKeySlcGain = "slc_gain";                  // skill prg: units the running slice gained since ase-skill last filed the entry
 constexpr const char* kSkillKeySlcBest = "slc_best";                  // skill prg: the fullest slice of the ring
 constexpr const char* kSkillKeyKind = "kind";                         // skill evt: SKL_RSM_EVENT_* of ase-skill
 constexpr const char* kSkillKeyValue = "value";                       // skill evt: the number the notice fills in
+constexpr const char* kSkillKeyLevel = "level";                       // flora skill: SKL_PERCEPTION_STAGE of ase-skill, 1 words, 2 measure, 3 number (FLRA_HOST_KEY_SKL_LEVEL)
 constexpr const char* kSurvivalKeySpoil = "spoil";                   // survival food: ENT_FOOD_ROT_CARRIED, 0 fresh to 1 rotten (U07)
 constexpr const char* kSurvivalKeySoot = "soot";                      // survival smoke: GIS_LOCAL_SOOT, kg of soot in the air of the figure's cell (U06, D2500)
 constexpr const char* kSurvivalKeySmell = "smell";                    // survival smoke: PER_SMELL_SMOKE, share of smoke the figure's nose caught (B3)
@@ -594,11 +595,12 @@ uint32_t organ_class_of(const std::string& word) {
  * PtgHostGrndCellExptSystem).
  */
 bool ground_cell_view_of(const KernelHostRecord& record, VivariumGroundCellView& out) {
+    constexpr const char* KEY_KIND = "kind";  // PTG_HOST_KEY_KIND: the cell kind, RND_CONST_CELL_KIND_* (skin, floor, ceiling, wall, apron)
     out = VivariumGroundCellView{};
     out.object_id = record.object_id;
-    const double ids[5] = {record_value(record, GODOT_KEY_BODY), record_value(record, GODOT_KEY_SW),
+    const double ids[6] = {record_value(record, GODOT_KEY_BODY), record_value(record, GODOT_KEY_SW),
                            record_value(record, GODOT_KEY_SE), record_value(record, GODOT_KEY_NE),
-                           record_value(record, GODOT_KEY_NW)};
+                           record_value(record, GODOT_KEY_NW), record_value(record, KEY_KIND)};
     for (const double id : ids) {
         if (!whole(id) || id > static_cast<double>(UINT32_MAX)) {
             return false;
@@ -609,6 +611,7 @@ bool ground_cell_view_of(const KernelHostRecord& record, VivariumGroundCellView&
     out.se = static_cast<uint32_t>(ids[2]);
     out.ne = static_cast<uint32_t>(ids[3]);
     out.nw = static_cast<uint32_t>(ids[4]);
+    out.kind = static_cast<uint32_t>(ids[5]);
     return true;
 }
 
@@ -2740,6 +2743,7 @@ void GodotHostResourceManager::visit_views(GodotHostViews& v, Visit&& visit) {
     visit(skills_, v.skills_);
     visit(skill_bars_, v.skill_bars_);
     visit(skill_events_, v.skill_events_);
+    visit(skill_levels_, v.skill_levels_);
     visit(survival_foods_, v.survival_foods_);
     visit(survival_smokes_, v.survival_smokes_);
     visit(survival_fires_, v.survival_fires_);
@@ -2988,6 +2992,7 @@ GodotHostAnswers GodotHostResourceManager::read_answers() const {
     const std::string* const asked[] = {
         &config_.toolrack_scene_port, &config_.toolrack_rack_port, &config_.survival_body_port, &config_.skill_port,
         &config_.skill_qnt_port, &config_.skill_prg_port, &config_.skill_bar_port, &config_.skill_evt_port,
+        &config_.skill_level_port,
         &config_.survival_rest_port,
         &config_.survival_food_port, &config_.survival_smoke_port, &config_.camp_place_port, &config_.camp_hull_port,
         &config_.camp_part_port, &config_.camp_body_port, &config_.camp_refuel_port, &config_.survival_fire_port,
@@ -4423,6 +4428,10 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     if (skill_evts != ase::kernel::HostStatusOk) {
         return skill_evts;
     }
+    const HostStatus skill_levels = read_skill_levels();
+    if (skill_levels != ase::kernel::HostStatusOk) {
+        return skill_levels;
+    }
     const HostStatus foods = read_survival_foods();
     if (foods != ase::kernel::HostStatusOk) {
         return foods;
@@ -5563,6 +5572,37 @@ HostStatus GodotHostResourceManager::read_skill_evts() {
             }
         }
         skill_events_.push_back(view);
+    }
+    return ase::kernel::HostStatusOk;
+}
+
+HostStatus GodotHostResourceManager::read_skill_levels() {
+    // THE PERCEPTION STAGE IS READ EVERY SNAPSHOT (usecase:101440, PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z1): one record per
+    // figure whose stage ase-skill filed, its object id the figure, the key level. ase-skill computes the stage from the
+    // plateau of the figure's agriculture row (SkillPerStgeSystem); the adapter neither computes nor rounds it. A record
+    // without a level, or with one that is not a whole stage of at least 1, is refused. A host without the port offers
+    // none.
+    skill_levels_.clear();
+    if (!skill_level_offered()) {
+        return ase::kernel::HostStatusOk;
+    }
+    uint32_t written = 0u;
+    const HostStatus status = snapshot_all(*host_, config_.skill_level_port, organ_records_, written);
+    if (status != ase::kernel::HostStatusOk) {
+        return status;
+    }
+    skill_levels_.reserve(written);
+    for (uint32_t i = 0u; i < written; ++i) {
+        const KernelHostRecord& record = organ_records_[i];
+        VivariumSkillLevelView view;
+        view.object_id = record.object_id;
+        view.level = record_value(record, kSkillKeyLevel);
+        if (!whole(view.level) || view.level < 1.0) {
+            skill_levels_.clear();
+            return refuse_record(*host_, config_.skill_level_port, record.object_id,
+                                 "skill level missing or no whole stage of at least 1");
+        }
+        skill_levels_.push_back(view);
     }
     return ase::kernel::HostStatusOk;
 }
@@ -7096,6 +7136,14 @@ bool GodotHostResourceManager::skill_evt_offered() const {
     return has_host() &&!config_.skill_evt_port.empty() && port_offered(config_.skill_evt_port.c_str());
 }
 
+const std::vector<VivariumSkillLevelView>& GodotHostResourceManager::get_skill_levels() const {
+    return skill_levels_;
+}
+
+bool GodotHostResourceManager::skill_level_offered() const {
+    return has_host() &&!config_.skill_level_port.empty() && port_offered(config_.skill_level_port.c_str());
+}
+
 bool GodotHostResourceManager::survival_rest_offered() const {
     return has_host() &&!config_.survival_rest_port.empty() && port_offered(config_.survival_rest_port.c_str());
 }
@@ -7535,6 +7583,7 @@ void GodotHostResourceManager::clear_all() {
     skills_.clear();            // and their learning entries
     skill_bars_.clear();        // and their time slices
     skill_events_.clear();      // and their skill events
+    skill_levels_.clear();      // and their perception stages
     survival_foods_.clear();    // and the spoil of their food
     survival_smokes_.clear();   // and the soot in the air of their cells
     survival_fires_.clear();    // and its fire cells

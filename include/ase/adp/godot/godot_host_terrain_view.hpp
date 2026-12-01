@@ -17,7 +17,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.04.00025 [seed]
+ * @version     00.00.04.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -68,6 +68,7 @@ struct VivariumGroundCellView {
     uint32_t se = 0;          // object id of the south-east corner sample
     uint32_t ne = 0;          // object id of the north-east corner sample
     uint32_t nw = 0;          // object id of the north-west corner sample
+    uint32_t kind = 0;        // cell kind as ase-pl-ptg files it (RND_CONST_CELL_KIND_*: skin, floor, ceiling, wall, apron)
 };
 
 }  // namespace ase::adp::godot

@@ -21,7 +21,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
  * @modified    2026-11-24
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -248,6 +248,7 @@ TEST_CASE("03.11: the ground reaches the view - unit normals on every sample, ce
     // ase-terrain measures the square the game host laid once its chunk stands; ase-render-data adds the
     // vertex and the cell in the same Cyclic tick, and the plugin lays both on the ports in the frame after.
     constexpr uint32_t kBoundFrames = 64u;
+    constexpr uint32_t kTestCellKindSkin = 0u;  // RND_CONST_CELL_KIND_SKIN, the kind ase-pl-ptg gives a skin cell
     for (uint32_t frame = 0u; frame < kBoundFrames && resources.get_ground_cells().empty(); ++frame) {
         advance_frames(resources, 1u);
     }
@@ -271,6 +272,7 @@ TEST_CASE("03.11: the ground reaches the view - unit normals on every sample, ce
             CHECK(found);
         }
         CHECK(cell.sw == cell.object_id);  // the cell stands on its south-west sample
+        CHECK(cell.kind == kTestCellKindSkin);  // the scene lays no gallery: every cell is skin
     }
 }
 

@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.04.00004 [refine]
+ * @version     00.00.05.00005 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -189,8 +189,8 @@ struct VivariumSkillView {
     double   msr = 0.0;            // seconds the entry has been measured (avatar.skill.prg.v1)
     double   vol = 0.0;            // units of work booked while the session runs (avatar.skill.prg.v1)
     double   tuc_left = 0.0;       // seconds of practice until the post-learning is full, never below 0 (avatar.skill.prg.v1, EXT.4)
-    double   tul_gain = 0.0;       // seconds the post-learning grew in the last pass of ase-skill (avatar.skill.prg.v1, EXT.3)
-    double   slc_gain = 0.0;       // units of work the running slice gained in the last tick (avatar.skill.prg.v1, EXT.2)
+    double   tul_gain = 0.0;       // seconds the post-learning grew since ase-skill last filed the entry (avatar.skill.prg.v1, EXT.3)
+    double   slc_gain = 0.0;       // units of work the running slice gained since ase-skill last filed the entry (avatar.skill.prg.v1, EXT.2)
     double   slc_best = 0.0;       // the fullest slice of the ring (avatar.skill.prg.v1, EXT.2)
 };
 
@@ -206,6 +206,12 @@ struct VivariumSkillEventView {
     double   action = 0.0;         // the action of the entry, the activity of a level row, 0 for a savepoint
     double   kind = 0.0;           // SKL_RSM_EVENT_* of ase-skill: 0 post-learning begins, 1 practice full, 2 new record of the slice, 3 level reached, 4 level secured
     double   value = 0.0;          // the number the notice fills in, named per kind
+};
+
+/** The perception stage of one figure as the last snapshot of the flora skill port showed it - a copy (usecase:101440, Z1). */
+struct VivariumSkillLevelView {
+    uint32_t object_id = 0;        // the figure entity
+    double   level = 0.0;          // SKL_PERCEPTION_STAGE of ase-skill: 1 words, 2 measure, 3 number (flora.skill.v1)
 };
 
 /** One time slice of a figure as the last snapshot of the skill bar port showed it - a copy (usecase:101305, B3). */
@@ -327,6 +333,7 @@ struct GodotHostViews {
     std::vector<VivariumSkillView>                   skills_;           // every learning entry of the skill port, last read
     std::vector<VivariumSkillBarView>                skill_bars_;       // every time slice of the skill bar port, last read
     std::vector<VivariumSkillEventView>              skill_events_;     // every skill event of the skill event port, last read
+    std::vector<VivariumSkillLevelView>              skill_levels_;     // the perception stage of each figure of the flora skill port, last read
     std::vector<VivariumSurvivalFoodView>            survival_foods_;   // the spoil of each figure's food of the survival food port, last read
     std::vector<VivariumSurvivalSmokeView>           survival_smokes_;  // the soot in the air of each figure's cell of the survival smoke port, last read
     std::vector<VivariumSurvivalFireView>            survival_fires_;   // every fire cell of the fire port, last read
@@ -848,6 +855,10 @@ public:
     [[nodiscard]] const std::vector<VivariumSkillEventView>& get_skill_events() const;
     /** true when the running host offers the skill event port of the start configuration (the notice lane, EXT.3). */
     [[nodiscard]] bool skill_evt_offered() const;
+    /** The perception stage of every figure ase-skill filed one for, as the flora skill port showed it; empty without the port. */
+    [[nodiscard]] const std::vector<VivariumSkillLevelView>& get_skill_levels() const;
+    /** true when the running host offers the flora skill port of the start configuration (the perception stage, Z1). */
+    [[nodiscard]] bool skill_level_offered() const;
     /** The spoil of the food of every figure that carries food, read with every snapshot; empty without the port. */
     [[nodiscard]] const std::vector<VivariumSurvivalFoodView>& get_survival_foods() const;
     /** true when the running host offers the survival food port of the start configuration. */
@@ -1063,6 +1074,7 @@ private:
     ase::kernel::HostStatus read_skill_prgs();
     ase::kernel::HostStatus read_skill_bars();
     ase::kernel::HostStatus read_skill_evts();
+    ase::kernel::HostStatus read_skill_levels();
     ase::kernel::HostStatus read_survival_foods();
     ase::kernel::HostStatus read_survival_smokes();
     ase::kernel::HostStatus read_survival_fires();
@@ -1163,6 +1175,7 @@ private:
     std::vector<VivariumSkillView>                   skills_;           // every learning entry of the skill port, last read
     std::vector<VivariumSkillBarView>                skill_bars_;       // every time slice of the skill bar port, last read
     std::vector<VivariumSkillEventView>              skill_events_;     // every skill event of the skill event port, last read
+    std::vector<VivariumSkillLevelView>              skill_levels_;     // the perception stage of each figure of the flora skill port, last read
     std::vector<VivariumSurvivalFoodView>            survival_foods_;   // the spoil of each figure's food of the survival food port, last read
     std::vector<VivariumSurvivalSmokeView>           survival_smokes_;  // the soot in the air of each figure's cell of the survival smoke port, last read
     std::vector<VivariumSurvivalFireView>            survival_fires_;   // every fire cell of the fire port, last read

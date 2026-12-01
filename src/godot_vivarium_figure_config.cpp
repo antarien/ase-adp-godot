@@ -22,7 +22,7 @@
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-17
  * @modified    2026-12-01
- * @version     00.00.22.00022 [init]
+ * @version     00.00.23.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -96,6 +96,12 @@ bool VivariumView::load_figure_config(const ::godot::Dictionary& root) {
         return fail_config("ports.skill_evt");
     }
     start_.skill_evt_port = utf8_of(text);
+    // The perception stage of each figure (usecase:101440, PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z1): the key is required,
+    // the port optional; a host without it keeps the start stage of the HUD and logs the gap.
+    if (!read_text(ports, "skill_level", text)) {
+        return fail_config("ports.skill_level");
+    }
+    start_.skill_level_port = utf8_of(text);
     // Every fire cell for the card FOGUEIRA (usecase:101440, U04, B0657): the key is required, the port optional; a
     // host without it draws the SHA defaults of the bridge (VivariumView::bridge_fire).
     if (!read_text(ports, "survival_fire", text)) {
