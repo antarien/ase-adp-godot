@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-01
- * @version     00.00.33.00038 [refine]
+ * @version     00.00.33.00039 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -324,6 +324,31 @@ constexpr const char* kSurvivalKeySoot = "soot";                      // surviva
 constexpr const char* kSurvivalKeySmell = "smell";                    // survival smoke: PER_SMELL_SMOKE, share of smoke the figure's nose caught (B3)
 constexpr const char* kSurvivalKeyKind = "kind";                      // survival stock: the hash of the item_art.json key of the food (T.8)
 constexpr const char* kSurvivalKeyKg = "kg";                          // survival stock: the fresh mass of the piece, kg (T.8)
+// survival.comfort.v1 and survival.danger.v1 of ase-pl-survival (T0449, EXT_2 row 11): SURVIVAL_HOST_KEY_* in its types.hpp
+constexpr const char* kSurvivalKeyTempGoodLow = "temp_good_low";        // survival comfort: MTB_RANGE_TEMP_GOOD_LOW
+constexpr const char* kSurvivalKeyTempGoodHigh = "temp_good_high";      // survival comfort: MTB_RANGE_TEMP_GOOD_HIGH
+constexpr const char* kSurvivalKeyHungerGoodLow = "hunger_good_low";    // survival comfort: MTB_RANGE_HUNGER_GOOD_LOW
+constexpr const char* kSurvivalKeyHungerGoodHigh = "hunger_good_high";  // survival comfort: MTB_RANGE_HUNGER_GOOD_HIGH
+constexpr const char* kSurvivalKeyThirstGoodLow = "thirst_good_low";    // survival comfort: MTB_RANGE_THIRST_GOOD_LOW
+constexpr const char* kSurvivalKeyThirstGoodHigh = "thirst_good_high";  // survival comfort: MTB_RANGE_THIRST_GOOD_HIGH
+constexpr const char* kSurvivalKeyEnergyGoodLow = "energy_good_low";    // survival comfort: MTB_RANGE_ENERGY_GOOD_LOW
+constexpr const char* kSurvivalKeyEnergyGoodHigh = "energy_good_high";  // survival comfort: MTB_RANGE_ENERGY_GOOD_HIGH
+constexpr const char* kSurvivalKeyFatigueGoodLow = "fatigue_good_low";  // survival comfort: MTB_RANGE_FATIGUE_GOOD_LOW
+constexpr const char* kSurvivalKeyFatigueGoodHigh = "fatigue_good_high";  // survival comfort: MTB_RANGE_FATIGUE_GOOD_HIGH
+constexpr const char* kSurvivalKeyHealthGoodLow = "health_good_low";    // survival comfort: MTB_RANGE_HEALTH_GOOD_LOW
+constexpr const char* kSurvivalKeyHealthGoodHigh = "health_good_high";  // survival comfort: MTB_RANGE_HEALTH_GOOD_HIGH
+constexpr const char* kSurvivalKeyTempBadLow = "temp_bad_low";          // survival danger: MTB_RANGE_TEMP_BAD_LOW
+constexpr const char* kSurvivalKeyTempBadHigh = "temp_bad_high";        // survival danger: MTB_RANGE_TEMP_BAD_HIGH
+constexpr const char* kSurvivalKeyHungerBadLow = "hunger_bad_low";      // survival danger: MTB_RANGE_HUNGER_BAD_LOW
+constexpr const char* kSurvivalKeyHungerBadHigh = "hunger_bad_high";    // survival danger: MTB_RANGE_HUNGER_BAD_HIGH
+constexpr const char* kSurvivalKeyThirstBadLow = "thirst_bad_low";      // survival danger: MTB_RANGE_THIRST_BAD_LOW
+constexpr const char* kSurvivalKeyThirstBadHigh = "thirst_bad_high";    // survival danger: MTB_RANGE_THIRST_BAD_HIGH
+constexpr const char* kSurvivalKeyEnergyBadLow = "energy_bad_low";      // survival danger: MTB_RANGE_ENERGY_BAD_LOW
+constexpr const char* kSurvivalKeyEnergyBadHigh = "energy_bad_high";    // survival danger: MTB_RANGE_ENERGY_BAD_HIGH
+constexpr const char* kSurvivalKeyFatigueBadLow = "fatigue_bad_low";    // survival danger: MTB_RANGE_FATIGUE_BAD_LOW
+constexpr const char* kSurvivalKeyFatigueBadHigh = "fatigue_bad_high";  // survival danger: MTB_RANGE_FATIGUE_BAD_HIGH
+constexpr const char* kSurvivalKeyHealthBadLow = "health_bad_low";      // survival danger: MTB_RANGE_HEALTH_BAD_LOW
+constexpr const char* kSurvivalKeyHealthBadHigh = "health_bad_high";    // survival danger: MTB_RANGE_HEALTH_BAD_HIGH
 // The camp ports of ase-pl-ingle (PLAN_ASE_VIVARIUM_PHASE_08_FIRECAMP T.3, T.7; IGL_HOST_KEY_* of its types.hpp).
 constexpr const char* kCampKeyEast = "x";        // camp and part request: metres east (IGL_HOST_KEY_X)
 constexpr const char* kCampKeyNorth = "y";       // camp and part request: metres north, the second horizontal axis (IGL_HOST_KEY_Y)
@@ -2749,6 +2774,8 @@ void GodotHostResourceManager::visit_views(GodotHostViews& v, Visit&& visit) {
     visit(skill_events_, v.skill_events_);
     visit(skill_levels_, v.skill_levels_);
     visit(survival_foods_, v.survival_foods_);
+    visit(survival_comforts_, v.survival_comforts_);
+    visit(survival_dangers_, v.survival_dangers_);
     visit(survival_smokes_, v.survival_smokes_);
     visit(survival_fires_, v.survival_fires_);
     visit(camp_bodies_, v.camp_bodies_);
@@ -3027,7 +3054,7 @@ GodotHostAnswers GodotHostResourceManager::read_answers() const {
         &config_.toolrack_scene_port, &config_.toolrack_rack_port, &config_.survival_body_port, &config_.skill_port,
         &config_.skill_qnt_port, &config_.skill_prg_port, &config_.skill_bar_port, &config_.skill_evt_port,
         &config_.skill_level_port,
-        &config_.survival_rest_port,
+        &config_.survival_rest_port, &config_.survival_comfort_port, &config_.survival_danger_port,
         &config_.survival_food_port, &config_.survival_smoke_port, &config_.camp_place_port, &config_.camp_hull_port,
         &config_.camp_part_port, &config_.camp_body_port, &config_.camp_refuel_port, &config_.survival_fire_port,
         &config_.survival_left_port, &config_.survival_stock_port, &config_.loosen_port, &config_.patch_port,
@@ -4470,6 +4497,14 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     if (foods != ase::kernel::HostStatusOk) {
         return foods;
     }
+    const HostStatus comforts = read_survival_comforts();
+    if (comforts != ase::kernel::HostStatusOk) {
+        return comforts;
+    }
+    const HostStatus dangers = read_survival_dangers();
+    if (dangers != ase::kernel::HostStatusOk) {
+        return dangers;
+    }
     const HostStatus smokes = read_survival_smokes();
     if (smokes != ase::kernel::HostStatusOk) {
         return smokes;
@@ -5673,6 +5708,100 @@ HostStatus GodotHostResourceManager::read_survival_foods() {
             return refuse_record(*host_, config_.survival_food_port, record.object_id, "survival food value not finite");
         }
         survival_foods_.push_back(view);
+    }
+    return ase::kernel::HostStatusOk;
+}
+
+HostStatus GodotHostResourceManager::read_survival_comforts() {
+    // THE COMFORT ZONE IS READ EVERY SNAPSHOT (EXT_2 row 11, T0449, N0643): ase-metabolism derives the good bounds of
+    // every body value per figure, widened by the conditioning skill SKL_CONDITIONING_LEVEL (MetabolismDervRngSystem,
+    // MetabolismRngPubSystem as MTB_RANGE_*_GOOD_LOW and _GOOD_HIGH), and ase-pl-survival lays one record per figure
+    // (SurvivalHostCmftExptSystem), each bound on the scale of its value on survival.body.v1. A bound not measured is
+    // left out of the record and stays NaN here; a bound that stands but is not finite is refused. A host without the
+    // port offers none, and the rail draws the bridge's bands.
+    survival_comforts_.clear();
+    if (!survival_comfort_offered()) {
+        return ase::kernel::HostStatusOk;
+    }
+    uint32_t written = 0u;
+    const HostStatus status = snapshot_all(*host_, config_.survival_comfort_port, organ_records_, written);
+    if (status != ase::kernel::HostStatusOk) {
+        return status;
+    }
+    survival_comforts_.reserve(written);
+    for (uint32_t i = 0u; i < written; ++i) {
+        const KernelHostRecord& record = organ_records_[i];
+        VivariumSurvivalComfortView view;
+        view.object_id = record.object_id;
+        view.temp_good_low = record_value(record, kSurvivalKeyTempGoodLow);
+        view.temp_good_high = record_value(record, kSurvivalKeyTempGoodHigh);
+        view.hunger_good_low = record_value(record, kSurvivalKeyHungerGoodLow);
+        view.hunger_good_high = record_value(record, kSurvivalKeyHungerGoodHigh);
+        view.thirst_good_low = record_value(record, kSurvivalKeyThirstGoodLow);
+        view.thirst_good_high = record_value(record, kSurvivalKeyThirstGoodHigh);
+        view.energy_good_low = record_value(record, kSurvivalKeyEnergyGoodLow);
+        view.energy_good_high = record_value(record, kSurvivalKeyEnergyGoodHigh);
+        view.fatigue_good_low = record_value(record, kSurvivalKeyFatigueGoodLow);
+        view.fatigue_good_high = record_value(record, kSurvivalKeyFatigueGoodHigh);
+        view.health_good_low = record_value(record, kSurvivalKeyHealthGoodLow);
+        view.health_good_high = record_value(record, kSurvivalKeyHealthGoodHigh);
+        for (const double value : {view.temp_good_low, view.temp_good_high, view.hunger_good_low, view.hunger_good_high,
+                                   view.thirst_good_low, view.thirst_good_high, view.energy_good_low,
+                                   view.energy_good_high, view.fatigue_good_low, view.fatigue_good_high,
+                                   view.health_good_low, view.health_good_high}) {
+            if (std::isinf(value)) {
+                survival_comforts_.clear();
+                return refuse_record(*host_, config_.survival_comfort_port, record.object_id,
+                                     "survival comfort bound not finite");
+            }
+        }
+        survival_comforts_.push_back(view);
+    }
+    return ase::kernel::HostStatusOk;
+}
+
+HostStatus GodotHostResourceManager::read_survival_dangers() {
+    // THE BAD ENDS ARE READ EVERY SNAPSHOT (EXT_2 row 11, T0449, N0644): ase-metabolism derives the bad bounds of every
+    // body value per figure (MTB_RANGE_*_BAD_LOW and _BAD_HIGH), and ase-pl-survival lays one record per figure
+    // (SurvivalHostDngrExptSystem) on the scale of survival.body.v1. A bound not measured stays NaN; a bound that
+    // stands but is not finite is refused. A host without the port offers none, and the rail draws the bridge's bands.
+    survival_dangers_.clear();
+    if (!survival_danger_offered()) {
+        return ase::kernel::HostStatusOk;
+    }
+    uint32_t written = 0u;
+    const HostStatus status = snapshot_all(*host_, config_.survival_danger_port, organ_records_, written);
+    if (status != ase::kernel::HostStatusOk) {
+        return status;
+    }
+    survival_dangers_.reserve(written);
+    for (uint32_t i = 0u; i < written; ++i) {
+        const KernelHostRecord& record = organ_records_[i];
+        VivariumSurvivalDangerView view;
+        view.object_id = record.object_id;
+        view.temp_bad_low = record_value(record, kSurvivalKeyTempBadLow);
+        view.temp_bad_high = record_value(record, kSurvivalKeyTempBadHigh);
+        view.hunger_bad_low = record_value(record, kSurvivalKeyHungerBadLow);
+        view.hunger_bad_high = record_value(record, kSurvivalKeyHungerBadHigh);
+        view.thirst_bad_low = record_value(record, kSurvivalKeyThirstBadLow);
+        view.thirst_bad_high = record_value(record, kSurvivalKeyThirstBadHigh);
+        view.energy_bad_low = record_value(record, kSurvivalKeyEnergyBadLow);
+        view.energy_bad_high = record_value(record, kSurvivalKeyEnergyBadHigh);
+        view.fatigue_bad_low = record_value(record, kSurvivalKeyFatigueBadLow);
+        view.fatigue_bad_high = record_value(record, kSurvivalKeyFatigueBadHigh);
+        view.health_bad_low = record_value(record, kSurvivalKeyHealthBadLow);
+        view.health_bad_high = record_value(record, kSurvivalKeyHealthBadHigh);
+        for (const double value : {view.temp_bad_low, view.temp_bad_high, view.hunger_bad_low, view.hunger_bad_high,
+                                   view.thirst_bad_low, view.thirst_bad_high, view.energy_bad_low, view.energy_bad_high,
+                                   view.fatigue_bad_low, view.fatigue_bad_high, view.health_bad_low,
+                                   view.health_bad_high}) {
+            if (std::isinf(value)) {
+                survival_dangers_.clear();
+                return refuse_record(*host_, config_.survival_danger_port, record.object_id,
+                                     "survival danger bound not finite");
+            }
+        }
+        survival_dangers_.push_back(view);
     }
     return ase::kernel::HostStatusOk;
 }
@@ -7196,6 +7325,22 @@ bool GodotHostResourceManager::survival_food_offered() const {
     return has_host() &&!config_.survival_food_port.empty() && port_offered(config_.survival_food_port.c_str());
 }
 
+const std::vector<VivariumSurvivalComfortView>& GodotHostResourceManager::get_survival_comforts() const {
+    return survival_comforts_;
+}
+
+bool GodotHostResourceManager::survival_comfort_offered() const {
+    return has_host() && !config_.survival_comfort_port.empty() && port_offered(config_.survival_comfort_port.c_str());
+}
+
+const std::vector<VivariumSurvivalDangerView>& GodotHostResourceManager::get_survival_dangers() const {
+    return survival_dangers_;
+}
+
+bool GodotHostResourceManager::survival_danger_offered() const {
+    return has_host() && !config_.survival_danger_port.empty() && port_offered(config_.survival_danger_port.c_str());
+}
+
 const std::vector<VivariumSurvivalSmokeView>& GodotHostResourceManager::get_survival_smokes() const {
     return survival_smokes_;
 }
@@ -7625,6 +7770,8 @@ void GodotHostResourceManager::clear_all() {
     skill_events_.clear();      // and their skill events
     skill_levels_.clear();      // and their perception stages
     survival_foods_.clear();    // and the spoil of their food
+    survival_comforts_.clear(); // and the comfort zones of their body values
+    survival_dangers_.clear();  // and the bad ends of their body values
     survival_smokes_.clear();   // and the soot in the air of their cells
     survival_fires_.clear();    // and its fire cells
     camp_bodies_.clear();       // and the bodies of its camp

@@ -22,7 +22,7 @@
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-17
  * @modified    2026-12-01
- * @version     00.00.23.00023 [init]
+ * @version     00.00.23.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -71,6 +71,16 @@ bool VivariumView::load_figure_config(const ::godot::Dictionary& root) {
         return fail_config("ports.survival_rest");
     }
     start_.survival_rest_port = utf8_of(text);
+    // The good and the bad bounds of every body value per figure for the bands of the rail CORPO (usecase:101440,
+    // T0449): both keys required, both ports optional; a host without them draws the fixed bands of the bridge.
+    if (!read_text(ports, "survival_comfort", text)) {
+        return fail_config("ports.survival_comfort");
+    }
+    start_.survival_comfort_port = utf8_of(text);
+    if (!read_text(ports, "survival_danger", text)) {
+        return fail_config("ports.survival_danger");
+    }
+    start_.survival_danger_port = utf8_of(text);
     // The learning entries and the time slices of each figure for the RSM table of the debug layer and the activity
     // bars (usecase:101305, MIG_ASE_SKILL_RSM B3): both keys required, both ports optional; a host without them
     // shows a table without a column and the view logs the gap.

@@ -19,7 +19,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.07.00027 [seed]
+ * @version     00.00.07.00028 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -179,6 +179,8 @@ struct VivariumStartConfig {
     std::string toolrack_rack_port;  // host port of the tool rack bodies of ase-physics (ase-pl-toolrack: toolrack.rack.v1)
     std::string survival_body_port;  // host port of each figure's body for the rail CORPO (survival.body.v1, N0530, P0715)
     std::string survival_rest_port;  // host port of each figure's rest and sleep for the rest card (survival.rest.v1, U05, N0555)
+    std::string survival_comfort_port; // host port of the good bounds of every body value per figure for the bands of the rail CORPO (survival.comfort.v1, T0449)
+    std::string survival_danger_port;  // host port of the bad bounds of every body value per figure for the bands of the rail CORPO (survival.danger.v1, T0449)
     std::string skill_port;          // host port of every learning entry of a figure for the RSM table of the debug layer (avatar.skill.v1, usecase:101305, MIG_ASE_SKILL_RSM B3)
     std::string skill_qnt_port;      // host port of the running time slice of each learning entry, joined to skill_port by the entry (avatar.skill.qnt.v1, usecase:101305, MIG_ASE_SKILL_RSM B3)
     std::string skill_bar_port;    // host port of every time slice of the activity bars, ordered by the adapter from slot and slc_head (avatar.skill.bar.v1, usecase:101305, MIG_ASE_SKILL_RSM B3)

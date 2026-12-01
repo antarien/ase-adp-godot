@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.05.00007 [refine]
+ * @version     00.00.05.00008 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -241,6 +241,51 @@ struct VivariumSurvivalFoodView {
 };
 
 /**
+ * The comfort zone of every body value of one figure as the last snapshot of the survival comfort port showed it - a
+ * copy (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 row 11, T0449, N0643). ase-metabolism derives MTB_RANGE_*_GOOD_LOW and
+ * _GOOD_HIGH per figure and widens them by the conditioning skill (MetabolismDervRngSystem), SurvivalHostCmftExptSystem
+ * files them; each bound stands on the scale of its value on the body port. A bound the record does not carry stands
+ * as NaN, and the rail then keeps the bridge's band for that end.
+ */
+struct VivariumSurvivalComfortView {
+    uint32_t object_id = 0;           // the figure the zone belongs to
+    double   temp_good_low = 0.0;     // MTB_RANGE_TEMP_GOOD_LOW, degrees C
+    double   temp_good_high = 0.0;    // MTB_RANGE_TEMP_GOOD_HIGH, degrees C
+    double   hunger_good_low = 0.0;   // MTB_RANGE_HUNGER_GOOD_LOW, 0 to 100
+    double   hunger_good_high = 0.0;  // MTB_RANGE_HUNGER_GOOD_HIGH, 0 to 100
+    double   thirst_good_low = 0.0;   // MTB_RANGE_THIRST_GOOD_LOW, 0 to 100
+    double   thirst_good_high = 0.0;  // MTB_RANGE_THIRST_GOOD_HIGH, 0 to 100
+    double   energy_good_low = 0.0;   // MTB_RANGE_ENERGY_GOOD_LOW, energy points
+    double   energy_good_high = 0.0;  // MTB_RANGE_ENERGY_GOOD_HIGH, energy points
+    double   fatigue_good_low = 0.0;  // MTB_RANGE_FATIGUE_GOOD_LOW, share
+    double   fatigue_good_high = 0.0; // MTB_RANGE_FATIGUE_GOOD_HIGH, share
+    double   health_good_low = 0.0;   // MTB_RANGE_HEALTH_GOOD_LOW, share
+    double   health_good_high = 0.0;  // MTB_RANGE_HEALTH_GOOD_HIGH, share
+};
+
+/**
+ * The bad ends of every body value of one figure as the last snapshot of the survival danger port showed it - a copy
+ * (PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT_2 row 11, T0449, N0644). ase-metabolism derives MTB_RANGE_*_BAD_LOW and _BAD_HIGH
+ * per figure, SurvivalHostDngrExptSystem files them on the scale of the body port. A bound the record does not carry
+ * stands as NaN, and the rail then keeps the bridge's band for that end.
+ */
+struct VivariumSurvivalDangerView {
+    uint32_t object_id = 0;           // the figure the bad ends belong to
+    double   temp_bad_low = 0.0;      // MTB_RANGE_TEMP_BAD_LOW: at or below, the body freezes
+    double   temp_bad_high = 0.0;     // MTB_RANGE_TEMP_BAD_HIGH: at or above, the body overheats
+    double   hunger_bad_low = 0.0;    // MTB_RANGE_HUNGER_BAD_LOW: at or below, overfed
+    double   hunger_bad_high = 0.0;   // MTB_RANGE_HUNGER_BAD_HIGH: at or above, starving
+    double   thirst_bad_low = 0.0;    // MTB_RANGE_THIRST_BAD_LOW: at or below, overfull
+    double   thirst_bad_high = 0.0;   // MTB_RANGE_THIRST_BAD_HIGH: at or above, drying out
+    double   energy_bad_low = 0.0;    // MTB_RANGE_ENERGY_BAD_LOW: at or below, exhausted
+    double   energy_bad_high = 0.0;   // MTB_RANGE_ENERGY_BAD_HIGH: at or above, hyperactive
+    double   fatigue_bad_low = 0.0;   // MTB_RANGE_FATIGUE_BAD_LOW: at or below, restless
+    double   fatigue_bad_high = 0.0;  // MTB_RANGE_FATIGUE_BAD_HIGH: at or above, overtired
+    double   health_bad_low = 0.0;    // MTB_RANGE_HEALTH_BAD_LOW: at or below, the health alert
+    double   health_bad_high = 0.0;   // MTB_RANGE_HEALTH_BAD_HIGH: the top of the share
+};
+
+/**
  * The soot in the air of the cell one figure stands in, as the last snapshot of the survival smoke port showed it - a
  * copy (PLAN_ASE_VIVARIUM_PHASE_08_FIRECAMP T.8, the smoke plume of the air mark U06, D2500). ase-fire lays the soot of
  * every fire cell on the raster cell of its fuel body (FireSmokCellCalcSystem), ase-gis sums it per cell under each
@@ -337,6 +382,8 @@ struct GodotHostViews {
     std::vector<VivariumSkillEventView>              skill_events_;     // every skill event of the skill event port, last read
     std::vector<VivariumSkillLevelView>              skill_levels_;     // the perception stage of each figure of the flora skill port, last read
     std::vector<VivariumSurvivalFoodView>            survival_foods_;   // the spoil of each figure's food of the survival food port, last read
+    std::vector<VivariumSurvivalComfortView>         survival_comforts_;  // the comfort zone of each figure's body values of the survival comfort port, last read
+    std::vector<VivariumSurvivalDangerView>          survival_dangers_;   // the bad ends of each figure's body values of the survival danger port, last read
     std::vector<VivariumSurvivalSmokeView>           survival_smokes_;  // the soot in the air of each figure's cell of the survival smoke port, last read
     std::vector<VivariumSurvivalFireView>            survival_fires_;   // every fire cell of the fire port, last read
     std::vector<VivariumCampBodyView>                camp_bodies_;      // every camp part body of ingle.body.v1, last read
@@ -865,6 +912,14 @@ public:
     [[nodiscard]] const std::vector<VivariumSurvivalFoodView>& get_survival_foods() const;
     /** true when the running host offers the survival food port of the start configuration. */
     [[nodiscard]] bool survival_food_offered() const;
+    /** The comfort zone of the body values of every figure, read with every snapshot; empty without the port. */
+    [[nodiscard]] const std::vector<VivariumSurvivalComfortView>& get_survival_comforts() const;
+    /** true when the running host offers the survival comfort port of the start configuration. */
+    [[nodiscard]] bool survival_comfort_offered() const;
+    /** The bad ends of the body values of every figure, read with every snapshot; empty without the port. */
+    [[nodiscard]] const std::vector<VivariumSurvivalDangerView>& get_survival_dangers() const;
+    /** true when the running host offers the survival danger port of the start configuration. */
+    [[nodiscard]] bool survival_danger_offered() const;
     /** The soot in the air of the cell of every figure ase-gis tracks, read with every snapshot; empty without the port. */
     [[nodiscard]] const std::vector<VivariumSurvivalSmokeView>& get_survival_smokes() const;
     /** true when the running host offers the survival smoke port of the start configuration. */
@@ -1078,6 +1133,8 @@ private:
     ase::kernel::HostStatus read_skill_evts();
     ase::kernel::HostStatus read_skill_levels();
     ase::kernel::HostStatus read_survival_foods();
+    ase::kernel::HostStatus read_survival_comforts();
+    ase::kernel::HostStatus read_survival_dangers();
     ase::kernel::HostStatus read_survival_smokes();
     ase::kernel::HostStatus read_survival_fires();
     ase::kernel::HostStatus read_survival_left();
@@ -1179,6 +1236,8 @@ private:
     std::vector<VivariumSkillEventView>              skill_events_;     // every skill event of the skill event port, last read
     std::vector<VivariumSkillLevelView>              skill_levels_;     // the perception stage of each figure of the flora skill port, last read
     std::vector<VivariumSurvivalFoodView>            survival_foods_;   // the spoil of each figure's food of the survival food port, last read
+    std::vector<VivariumSurvivalComfortView>         survival_comforts_;  // the comfort zone of each figure's body values of the survival comfort port, last read
+    std::vector<VivariumSurvivalDangerView>          survival_dangers_;   // the bad ends of each figure's body values of the survival danger port, last read
     std::vector<VivariumSurvivalSmokeView>           survival_smokes_;  // the soot in the air of each figure's cell of the survival smoke port, last read
     std::vector<VivariumSurvivalFireView>            survival_fires_;   // every fire cell of the fire port, last read
     std::vector<VivariumCampBodyView>                camp_bodies_;      // every camp part body of ingle.body.v1, last read
