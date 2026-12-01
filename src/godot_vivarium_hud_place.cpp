@@ -30,7 +30,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-01
- * @version     00.00.42.00045 [init]
+ * @version     00.00.42.00046 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -338,6 +338,12 @@ void VivariumView::note_hud_places() {
     if (!rest_hidden) {
         lines.push_back(place_line("rest", UINT32_MAX, none, hud_state_.hud_frame_, rest));
     }
+    // Every shown row of CORPO (EXT_2 Anhang A R1): a tap on `bodyrow index=<n>` opens that row's flag alone.
+    std::vector<::godot::Rect2> body_rows;
+    VivariumHudPlaces::body_row_places(hud_state_.hud_, body_rows);
+    for (size_t row = 0; row < body_rows.size(); ++row) {
+        lines.push_back(place_line("bodyrow", static_cast<uint32_t>(row), none, hud_state_.hud_frame_, body_rows[row]));
+    }
     for (const PruneMarkPlace& cut : cuts) {
         lines.push_back(place_line("cut", cut.internode, none, hud_state_.hud_frame_, cut.rect));  // a tap here cuts it
     }
@@ -346,6 +352,11 @@ void VivariumView::note_hud_places() {
     }
     for (const SignMarkerPlace& sign : signs) {
         lines.push_back(place_line("sign", sign.sign, none, hud_state_.hud_frame_, sign.rect));  // a tap here opens the sign
+    }
+    // the open sign's reading as drawn: no tap target, the box List 1.4 row Z128 is judged on
+    ::godot::Rect2 reading;
+    if (VivariumHudPlaces::reading_place(hud_state_.hud_, reading)) {
+        lines.push_back(place_line("reading", UINT32_MAX, none, hud_state_.hud_frame_, reading));
     }
     for (const SignMarkerPlace& sign : rail) {
         lines.push_back(place_line("rail", sign.sign, none, hud_state_.hud_frame_, sign.rect));  // a tap opens the rail's sign

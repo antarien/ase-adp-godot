@@ -19,7 +19,7 @@
  * @register    carrier N0448
  * @created     2026-11-12
  * @modified    2026-12-01
- * @version     00.00.23.00024 [refine]
+ * @version     00.00.23.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -279,6 +279,18 @@ void VivariumHudPlaces::rest_place(const VivariumHud& hud, ::godot::Rect2& rest,
     hidden = !hud.shows(VivariumHud::LAYER_BODY) || !hud.survival_.rest_place(rest);
 }
 
+void VivariumHudPlaces::body_row_places(const VivariumHud& hud, std::vector<::godot::Rect2>& out) {
+    // hit_world() asks the rows of CORPO right after the rest pictogram, while the layer body shows.
+    out.clear();
+    if (!hud.shows(VivariumHud::LAYER_BODY)) {
+        return;
+    }
+    ::godot::Rect2 row;
+    for (size_t index = 0; hud.survival_.body_row_place(index, row); ++index) {
+        out.push_back(row);
+    }
+}
+
 void VivariumHudPlaces::weather_place(const VivariumHud& hud, ::godot::Rect2& weather, std::string& key,
                                       bool& hidden) {
     hidden = !hud.band_.weather_place(weather, key);
@@ -348,6 +360,15 @@ bool VivariumHudPlaces::sheet_place(const VivariumHud& hud, ::godot::Rect2& shee
         return false;
     }
     sheet = hud.sheet_.ground();
+    return true;
+}
+
+bool VivariumHudPlaces::reading_place(const VivariumHud& hud, ::godot::Rect2& reading) {
+    // the reading stands on the middle band beside its marker, and only while the layer sign_open shows it
+    if (!hud.shows(VivariumHud::LAYER_SIGN_OPEN) || !hud.signs_.reading_box().has_area()) {
+        return false;
+    }
+    reading = hud.signs_.reading_box();
     return true;
 }
 

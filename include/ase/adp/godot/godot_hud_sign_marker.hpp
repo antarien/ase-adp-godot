@@ -38,7 +38,7 @@
  * @register    N0461 (the state fields of each sign case), N0449 (the weather signatures), carrier N0448
  * @created     2026-11-10
  * @modified    2026-11-28
- * @version     00.00.22.00022 [init]
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -153,6 +153,9 @@ public:
 
     /** The square round each marker drawn last, hud_sign_hit_radius from its centre: where hit() answers a sign. */
     void places(std::vector<SignMarkerPlace>& out) const;
+
+    /** The text box of the open sign's reading as last drawn (SignReading::drawn), no area before its first draw. */
+    const ::godot::Rect2& reading_box() const { return reading_.drawn(); }
 
     /**
      * Lays the brook's line into `out` as SignMarkerFrame::brook carries it (B0285): `seen` holds the points of

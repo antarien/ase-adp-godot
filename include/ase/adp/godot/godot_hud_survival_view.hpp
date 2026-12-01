@@ -29,7 +29,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.04.00005 [refine]
+ * @version     00.00.04.00006 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -120,6 +120,10 @@ public:
 
     /** Appends the targets of the body rail's shown rows (CORPO), static parts a world sign never covers (EXT_2). */
     void body_places(std::vector<::godot::Rect2>& out) const;
+
+    /** The target of the body rail's shown row at place `index` as last drawn (SurvivalBodyRail::row_place), the
+     *  rect hit_body() asks; false past the last shown row. */
+    bool body_row_place(size_t index, ::godot::Rect2& out) const;
 
     /** Appends the body rail's pearl chain as last drawn (SurvivalBodyRail::chain, T03): its line pieces and the
      *  boxes of the symbols the line breaks for. */

@@ -14,7 +14,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.04.00005 [refine]
+ * @version     00.00.04.00006 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -139,6 +139,10 @@ void SurvivalView::body_places(std::vector<::godot::Rect2>& out) const {
         out.push_back(row);
     }
     body_.places(out);
+}
+
+bool SurvivalView::body_row_place(size_t index, ::godot::Rect2& out) const {
+    return body_.row_place(index, out);
 }
 
 void SurvivalView::body_chain(std::vector<::godot::Rect2>& lines, std::vector<::godot::Rect2>& beads) const {

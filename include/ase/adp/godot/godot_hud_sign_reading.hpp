@@ -52,7 +52,7 @@
  *              N0460 (season and light), carrier N0448
  * @created     2026-11-10
  * @modified    2026-11-28
- * @version     00.00.22.00022 [init]
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -72,6 +72,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -121,6 +122,11 @@ public:
 
     /** Whether `point` (in mockup units) hits the offer chip drawn last; its tool in `tool`. */
     bool hit(const ::godot::Vector2& point, uint32_t& tool) const;
+
+    /** The flag's text box as last drawn (mockup units): from the cap of the first title row down to depth(), across
+     *  the column to the bar's flush edge; no area before the first draw. The window acceptance judges List 1.4 row
+     *  Z128 on it (VivariumHudPlaces::reading_place). */
+    const ::godot::Rect2& drawn() const { return drawn_; }
 
 private:
     /** The words, tone and bar of one sign. */
@@ -256,6 +262,7 @@ private:
     std::vector<UiTextBlock> where_rows_;    // the place of the offered item broken the same way, face where_
     UiHexChipPlace offer_place_;        // the offer chip drawn last, radius 0 where none
     uint32_t offer_tool_ = UINT32_MAX;  // the tool of that chip
+    ::godot::Rect2 drawn_;              // the flag's text box drawn last, drawn()
     const UiActivityArt* activities_ = nullptr;  // bind_activities: the symbol of every offer chip
 };
 

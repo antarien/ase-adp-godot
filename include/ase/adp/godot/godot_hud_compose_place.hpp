@@ -27,7 +27,7 @@
  * @register    carrier N0448
  * @created     2026-11-12
  * @modified    2026-12-01
- * @version     00.00.23.00024 [refine]
+ * @version     00.00.23.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -118,6 +118,11 @@ struct VivariumHudPlaces {
      *  in `hidden` (EXT_2 rest card, row Z131). */
     static void rest_place(const VivariumHud& hud, ::godot::Rect2& rest, bool& hidden);
 
+    /** The target of every shown row of the rail CORPO (mockup units, the rects hit_world() asks with hit_body), in
+     *  the rows' order, while the layer body shows; empty otherwise. A tap on one opens that row's flag alone (EXT_2
+     *  Anhang A R1), which the window acceptance needs for the body rows of List 1.4. */
+    static void body_row_places(const VivariumHud& hud, std::vector<::godot::Rect2>& out);
+
     /** The weather glyph of the sky band (mockup units, on the top band as the switch) while the group drew at the
      *  last draw, `key` the weather it shows (SkyBand::weather_place), else true in `hidden` (EXT_2 row 5a, T07). */
     static void weather_place(const VivariumHud& hud, ::godot::Rect2& weather, std::string& key, bool& hidden);
@@ -180,6 +185,10 @@ struct VivariumHudPlaces {
      *  sky shows it; false otherwise. The window acceptance judges List 1.4 row Z123 on it, since a mode picture
      *  without debug_on writes no `debug drawn` set (EXT_2 AW-EXT2 1.4). */
     static bool sheet_place(const VivariumHud& hud, ::godot::Rect2& sheet);
+
+    /** The text box of the open sign's reading as last drawn (mockup units, SignMarker::reading_box), while the layer
+     *  sign_open shows it; false otherwise. The window acceptance judges List 1.4 row Z128 on it, as on sheet_place. */
+    static bool reading_place(const VivariumHud& hud, ::godot::Rect2& reading);
 
     /**
      * The static parts the mode shows this frame, each as the rect its block hit-tests: the sky band and the sky arc on

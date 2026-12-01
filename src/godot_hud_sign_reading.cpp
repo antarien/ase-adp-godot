@@ -14,7 +14,7 @@
  * @register    N0461, N0451, N0457, N0460, carrier N0448
  * @created     2026-11-10
  * @modified    2026-11-28
- * @version     00.00.22.00022 [init]
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -329,6 +329,7 @@ bool SignReading::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
                        std::string& failed) {
     offer_place_ = UiHexChipPlace{};
     offer_tool_ = UINT32_MAX;
+    drawn_ = ::godot::Rect2();
     if (now.shown.sign >= signs_.size()) {
         failed = "SignReading: sign " + std::to_string(now.shown.sign) + " outside hud.signs";
         return false;
@@ -370,6 +371,11 @@ bool SignReading::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     double edge = 0.0;
     flag_.box(bx, dir, run, left, edge);
     const Column column{left, 1.0, GODOT_TEXT_ANCHOR_START, edge - left};
+    // the flag's text box as drawn() hands it out: the same top lift() kept inside the region, down to depth()
+    const double top = ey + title_dy_ - title_up - title_size_;
+    drawn_ = ::godot::Rect2(static_cast<float>(::ase::math::min(left, edge)), static_cast<float>(top),
+                            static_cast<float>(::ase::math::abs(edge - left)),
+                            static_cast<float>(ey + depth(now, sign) - top));
     // The leader line and the bar to the flush edge (UiFlag::leader), drawn with hud_anim_draw from the opening on.
     const ::godot::PackedVector2Array leader = flag_.leader(anchor, ey, dir, bx + dir * run);
     canvas.draw_set_transform_matrix(frame);
