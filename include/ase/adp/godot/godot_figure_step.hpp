@@ -5,8 +5,9 @@
  *
  * @file        godot_figure_step.hpp
  * @brief       The place a frame draws a figure at: the place of its port plus a mesh offset that decays to zero
- * @description The Kinetic tier moves a figure in every frame by the real frame time (TickScheduler::tick), and
- *              the body port gives its place. The figure is never blended between two places of its port: the
+ * @description The Kinetic tier moves a figure in every frame by the real frame time, cut into substeps of at
+ *              most 0.05 s, at most eight, the last taking the rest (TickScheduler::tick), and the body port gives
+ *              its place. The figure is never blended between two places of its port: the
  *              body stands at the place the port gives now, and only the drawn mesh carries an offset from it.
  *              When the port moves the body, the offset takes up the jump, so the mesh stays where it was drawn,
  *              and every frame the offset decays towards zero by the share 1 - e^(-dt / tau). A correction
@@ -36,7 +37,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.28.00030 [init]
+ * @version     00.00.29.00031 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

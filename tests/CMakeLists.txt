@@ -130,6 +130,9 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-figzoom-test  The zoom rail cam.zoom: its place under CORPO, its pearl chain, the fade of its
                               metres and its symbol, and the calendar rows the band gave up, read from SHA's
                               theme.css (EXT_2 rows 4a, 7, 8a, 17 to 17e). Pure computation.
+  ase-adp-godot-survivalband-test The band of each CORPO value: every end survival.comfort.v1 and survival.danger.v1
+                              carry replaces the SHA end, a set out of order keeps the SHA band whole (EXT_2
+                              row 11, band_merge). Pure computation.
   ase-adp-godot-bagstate-test The spoil ring ESTRAGO of the bag: red arc as thick as the FocusRing's arcs, the
                               word 12 lg higher, read from SHA's theme.css (EXT_2 row 19b). Pure computation.
   ase-adp-godot-warmth-test   The colours of the flag CONFORTO: its leader by the state of the felt temperature
@@ -238,7 +241,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars rsmnotice activitygoal jumpeclipse handstab weatherline showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars rsmnotice activitygoal jumpeclipse handstab weatherline survivalband showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -371,6 +374,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_hand_stab.cpp)  # usecase:101440 grow the interface with skills, B0941: ten lowers at one finger point act on one ground
     elseif(_adp_godot_pure_test STREQUAL "weatherline")
         set(_adp_godot_pure_source test_godot_hud_weather_line.cpp)  # usecase:101440 grow the interface with skills, B1372: a wind step writes one line and rewrites no place set
+    elseif(_adp_godot_pure_test STREQUAL "survivalband")
+        set(_adp_godot_pure_source test_godot_hud_survival_band.cpp)  # usecase:101440 grow the interface with skills, EXT_2 row 11: each body value's band from survival.comfort.v1 and survival.danger.v1 over the SHA band
     else()
         set(_adp_godot_pure_source test_godot_asset_showcase.cpp)
     endif()

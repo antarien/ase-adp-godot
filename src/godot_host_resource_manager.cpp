@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-01
- * @version     00.00.33.00039 [refine]
+ * @version     00.00.33.00040 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -387,7 +387,7 @@ constexpr const char* kLeftKeyDrying = "drying";        // left record: mark HUB
 constexpr const char* kLeftKeySmoking = "smoking";      // left record: mark HUB_FIRE_CELL_SMOK, 1 while unburnt wood smokes (IGL_HOST_KEY_SMOKING)
 constexpr const char* kWeatherKeyKind = "kind";                // weather record: ATM_WEATHER_KIND (SKY_HOST_KEY_KIND of ase-pl-sky)
 constexpr const char* kWeatherKeyTemperature = "temperature";  // weather record: degrees Celsius (SKY_HOST_KEY_TEMPERATURE of ase-pl-sky)
-constexpr const char* kWeatherKeyWind = "wind";                // current record: ATM_WIND_SPEED, m/s from 0 (SKY_HOST_KEY_WIND of ase-pl-sky)
+constexpr const char* kWeatherKeyWind = "wind";                // current record: ATM_WIND_MEAN_SPEED, the 10 min mean wind, m/s from 0 (SKY_HOST_KEY_WIND of ase-pl-sky)
 constexpr const char* kWeatherKeyNight = "night";              // forecast record: 1 when the middle of the period lies under the horizon
 constexpr const char* kWeatherKeyRainMm = "rain_mm";           // forecast record: the millimetres that fall in the period, from 0
 constexpr const char* kWeatherCodeClear = "clear";             // code record: ATM_CONST_WEATHER_KIND_CLEAR
