@@ -13,7 +13,9 @@
  *              the four to the entry by its id; the RSM table of the debug layer shows them in the rows PRG, VEL,
  *              MSR and VOL. PLAN_ASE_VIVARIUM_RSM_HUD_EXT adds the goal values tuc_left, tul_gain, slc_gain and
  *              slc_best to the same record and the event port avatar.skill.evt.v1 of the notice lane, read by
- *              read_skill_evts.
+ *              read_skill_evts. Step 3 of that plan pins the perception stage: ase-skill computes it on the
+ *              agriculture row of the figure, ase-pl-flora lays it on flora.skill.v1 under the key level, and
+ *              read_skill_levels takes only a whole stage of at least one; the adapter computes none.
  *
  *              ONE GAME HOST PER RUN, in its own executable beside those of test_godot_host_figure.cpp and
  *              test_godot_host_camera.cpp, with the figure ports added to the shared configuration.
@@ -25,7 +27,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.02.00002 [init]
+ * @version     00.00.03.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -60,6 +62,15 @@ constexpr double kStrokeOffsetM = 1.0;
 constexpr double kPercentMax = 100.0;
 /** The last kind of SKL_RSM_EVENT_* of ase-skill types.hpp: 4 level secured. */
 constexpr double kEventKindLast = 4.0;
+/** Seconds of one frame of advance_frames. */
+constexpr double kFrameSeconds = 0.25;
+/** SKL_LEARNING_GRACE_SECONDS of ase-skill types.hpp: the agriculture row is laid once the figure rests this long. */
+constexpr double kLearningGraceS = 60.0;
+/** Frames until the row stands: the grace period and the bound of one answer of the host. */
+constexpr uint32_t kStageBoundFrames = static_cast<uint32_t>(kLearningGraceS / kFrameSeconds) + kFigureBoundFrames;
+/** The first and the last perception stage of PHASE_06_HUD: I words, III number. */
+constexpr double kStageWords = 1.0;
+constexpr double kStageNumber = 3.0;
 
 }  // namespace
 
@@ -123,6 +134,46 @@ TEST_CASE("usecase:101305 show skill progress: the learning entry of a digging f
         CHECK(event.kind >= 0.0);
         CHECK(event.kind <= kEventKindLast);
         CHECK(std::isfinite(event.value));
+    }
+}
+
+TEST_CASE("usecase:101305 show skill progress: a digging figure gets a perception stage of ase-skill on flora.skill.v1") {
+    AdapterEnvironment& env = figure_environment();
+    REQUIRE(env.booted == ase::kernel::HostStatusOk);
+    GodotHostResourceManager& resources = env.resources;
+    // RED when: ase-pl-flora offers no flora.skill.v1 - the HUD keeps gap N0453 and its start stage.
+    REQUIRE(resources.skill_level_offered());
+    const VivariumFigureView* first = the_figure(resources);
+    REQUIRE(first != nullptr);
+    const uint32_t figure = first->object_id;
+    CHECK(resources.lower(first->x - kStrokeOffsetM, first->z - kStrokeOffsetM, kStrokeHalfM, kStrokeDepthM, figure) ==
+          ase::kernel::HostStatusOk);
+
+    // A stroke of the spade tends what is grown; ase-skill lays the agriculture row when the figure has rested the
+    // grace period, and its stage reaches the port in the next Production pass: a bounded number of frames.
+    bool found = false;
+    VivariumSkillLevelView seen;
+    for (uint32_t frame = 0u; frame < kStageBoundFrames && !found; ++frame) {
+        advance_frames(resources, 1u);
+        for (const VivariumSkillLevelView& level : resources.get_skill_levels()) {
+            if (level.object_id == figure) {
+                seen = level;
+                found = true;
+                break;
+            }
+        }
+    }
+    // RED when: ase-skill never files SKL_PERCEPTION_STAGE for the figure or ase-pl-flora never lays it.
+    REQUIRE(found);
+    CHECK(seen.level >= kStageWords);
+    CHECK(seen.level <= kStageNumber);
+    CHECK(seen.level == std::floor(seen.level));
+
+    // Every record the adapter kept is a whole stage of ase-skill; read_skill_levels refuses every other.
+    for (const VivariumSkillLevelView& level : resources.get_skill_levels()) {
+        CHECK(level.object_id != 0u);
+        CHECK(level.level >= kStageWords);
+        CHECK(level.level <= kStageNumber);
     }
 }
 

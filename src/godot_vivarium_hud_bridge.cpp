@@ -40,7 +40,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
  * @modified    2026-11-30
- * @version     00.00.23.00023 [refine]
+ * @version     00.00.24.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -364,11 +364,28 @@ void VivariumView::bridge_stow(DragLayerFrame& drag) {
 }
 
 void VivariumView::bridge_skill(HudGameState& game) {
-    // THE EDGE OF THE BRIDGE FOR N0453: flora.skill.v1 files no level yet (field skill.level), so the level the
-    // resolver opens the skills by is the start level SHA states (hud.perception.start, VivariumHud::level_start),
-    // or the level the launch names (modes.perception, load_hud_bridge).
-    open_gap(VivariumHud::GAP_SKILL, "flora.skill.v1.level");
-    game.level = hud_state_.hud_bridge_level_;
+    // THE PERCEPTION STAGE OF THE LED FIGURE (N0453, PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z1): ase-skill computes the stage
+    // from the plateau of the figure's agriculture row and ase-pl-flora lays it on flora.skill.v1, one record per
+    // figure; the resolver opens the skills by the level of the figure this seat leads and computes nothing. Until
+    // that figure has a record (no figure led, no host, or no agriculture row yet), the level is the start level SHA
+    // states (hud.perception.start, VivariumHud::level_start) or the level the launch names (modes.perception,
+    // load_hud_bridge), and the gap stays open.
+    const VivariumSkillLevelView* seen = nullptr;
+    if (figure_state_.figure_controls_.led_known) {
+        for (const VivariumSkillLevelView& candidate : resources_.get_skill_levels()) {
+            if (candidate.object_id == figure_state_.figure_controls_.led) {
+                seen = &candidate;
+                break;
+            }
+        }
+    }
+    if (seen == nullptr) {
+        open_gap(VivariumHud::GAP_SKILL, "flora.skill.v1.level");
+        game.level = hud_state_.hud_bridge_level_;
+        return;
+    }
+    close_gap(VivariumHud::GAP_SKILL, "flora.skill.v1.level");
+    game.level = static_cast<uint32_t>(seen->level);
 }
 
 void VivariumView::bridge_trail(TrailViewFrame& trail, YearRingFrame& year) {
