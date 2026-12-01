@@ -25,8 +25,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-18
- * @modified    2026-11-29
- * @version     00.00.23.00023 [init]
+ * @modified    2026-12-01
+ * @version     00.00.24.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -85,7 +85,8 @@ inline void add_figure_ports(VivariumStartConfig& config) {
     config.skill_port = "avatar.skill.v1";               // MIG_ASE_SKILL_RSM B3: the learning entries of each figure
     config.skill_qnt_port = "avatar.skill.qnt.v1";       // the running time slice of each entry
     config.skill_bar_port = "avatar.skill.bar.v1";       // every booked time slice
-    config.skill_prg_port = "avatar.skill.prg.v1";       // the progress, rate, measured time and work of each entry
+    config.skill_prg_port = "avatar.skill.prg.v1";       // the progress, rate, measured time, work and goal values of each entry
+    config.skill_evt_port = "avatar.skill.evt.v1";       // every skill event of the notice lane (PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.3)
     config.op_spawn = "spawn";
     config.op_steer = "steer";
     config.op_turn = "turn";

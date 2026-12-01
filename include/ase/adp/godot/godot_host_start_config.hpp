@@ -18,8 +18,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
- * @modified    2026-11-29
- * @version     00.00.05.00025 [seed]
+ * @modified    2026-12-01
+ * @version     00.00.06.00026 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -182,7 +182,8 @@ struct VivariumStartConfig {
     std::string skill_port;          // host port of every learning entry of a figure for the RSM table of the debug layer (avatar.skill.v1, usecase:101305, MIG_ASE_SKILL_RSM B3)
     std::string skill_qnt_port;      // host port of the running time slice of each learning entry, joined to skill_port by the entry (avatar.skill.qnt.v1, usecase:101305, MIG_ASE_SKILL_RSM B3)
     std::string skill_bar_port;    // host port of every time slice of the activity bars, ordered by the adapter from slot and slc_head (avatar.skill.bar.v1, usecase:101305, MIG_ASE_SKILL_RSM B3)
-    std::string skill_prg_port;    // host port of the progress, the rate, the measured time and the work of each learning entry, joined to skill_port by the entry (avatar.skill.prg.v1, usecase:101305, MIG_ASE_SKILL_RSM B3)
+    std::string skill_prg_port;    // host port of the progress, the rate, the measured time, the work and the goal values (tuc_left, tul_gain, slc_gain, slc_best) of each learning entry, joined to skill_port by the entry (avatar.skill.prg.v1, usecase:101305, MIG_ASE_SKILL_RSM B3, PLAN_ASE_VIVARIUM_RSM_HUD_EXT)
+    std::string skill_evt_port;    // host port of every skill event of a figure for the notice lane, object id = the event row, a new id a new event (avatar.skill.evt.v1, usecase:101305, PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.3)
     std::string survival_fire_port;  // host port of every fire cell for the card FOGUEIRA (ase-pl-ingle: ingle.fire.v1, B0657)
     std::string survival_left_port;  // host port of the ash and the burn time of every fire cell for the card FOGUEIRA (ase-pl-ingle: ingle.left.v1, E0257)
     std::string survival_food_port;  // host port of the spoil of the food each figure carries for the ring ESTRAGO (survival.food.v1, U07, N0530)

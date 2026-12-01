@@ -21,8 +21,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-17
- * @modified    2026-11-17
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.22.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -90,6 +90,12 @@ bool VivariumView::load_figure_config(const ::godot::Dictionary& root) {
         return fail_config("ports.skill_prg");
     }
     start_.skill_prg_port = utf8_of(text);
+    // The skill events of the notice lane (usecase:101305, PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.3): the key is required,
+    // the port optional; a host without it shows no notice.
+    if (!read_text(ports, "skill_evt", text)) {
+        return fail_config("ports.skill_evt");
+    }
+    start_.skill_evt_port = utf8_of(text);
     // Every fire cell for the card FOGUEIRA (usecase:101440, U04, B0657): the key is required, the port optional; a
     // host without it draws the SHA defaults of the bridge (VivariumView::bridge_fire).
     if (!read_text(ports, "survival_fire", text)) {
