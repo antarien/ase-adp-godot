@@ -2,9 +2,9 @@
  * ASE ADAPTER TESTS - GODOT HOST CUT OF THE FIGURE
  *
  * @file        test_godot_host_prune.cpp
- * @design      DSGN_074
+ * @design      DSGN_066
  * @brief       Pins what the prune port of one game host does with the tap of the led figure: a branch falls, the stem stands
- * @description usecase:100411 learn skills by experience, MIG_ASE_SKILL_RSM B2 step 12, against the real bundle with
+ * @description usecase:100365 prune a branch, against the real bundle with
  *              the configuration of test_godot_host_support.hpp and the figure ports of the client's start
  *              configuration (test_godot_host_figure_support.hpp). The prune port takes the organ and the figure of
  *              the seat; ase-phytomer fells the branch and books the cut on the count of work of that figure (the
@@ -20,11 +20,11 @@
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @category    process/validation/check
- * @usecase     usecase:100411 - learn skills by experience
- * @actor       Skill Measurement Tracker (SKILMEATRA)
+ * @usecase     usecase:100365 - prune a branch
+ * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-29
  * @modified    2026-11-30
- * @version     00.00.02.00003 [init]
+ * @version     00.00.03.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -48,7 +48,7 @@ using test::advance_frames;
 using test::figure_environment;
 using test::the_figure;
 
-TEST_CASE("usecase:100411 learn skills by experience: the led figure cuts a branch through the prune port, a tap on the stem fells nothing") {
+TEST_CASE("usecase:100365 prune a branch: the led figure cuts a branch through the prune port, a tap on the stem fells nothing") {
     AdapterEnvironment& env = figure_environment();
     REQUIRE(env.booted == ase::kernel::HostStatusOk);
     GodotHostResourceManager& resources = env.resources;

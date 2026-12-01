@@ -14,11 +14,11 @@
  * @layer       5 (Adapter)
  * @design      DSGN_016
  * @category    ecs/module
- * @usecase     usecase:100364 - host the engine embedded
- * @actor       Entity Registry Steward (ENTIREGSTE)
+ * @usecase     usecase:101256 - run the vivarium self-test
+ * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-10-18
- * @modified    2026-11-25
- * @version     00.00.27.00027 [refine]
+ * @modified    2026-11-30
+ * @version     00.00.28.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -26,7 +26,11 @@
  */
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
+#include <ase/adp/godot/godot_patch_focus.hpp>
+#include <ase/adp/godot/godot_plant_scene.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
+#include <ase/math/math.hpp>
+#include <ase/math/scalar.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/hud/log/types.hpp>
 #include <ase/adp/godot/port/types.hpp>
@@ -101,6 +105,25 @@ void VivariumView::measure_frame(uint64_t frame_start_usec, uint64_t host_usec) 
     }
     const uint64_t interval = frame_start_usec - previous;
     const double seconds = static_cast<double>(interval) / GODOT_USEC_PER_SECOND;
+    // THE WALK OF V9 (PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN: observer in the middle, then a walk at 1.4 m/s): while the run
+    // warms up the observer stands in the middle of the stand, while it records it has walked measure_walk_m_s times the
+    // recorded seconds along measure_walk_heading_deg. The observer is the view camera of ase-camera, from whose place
+    // ase-observation measures S0; its eye is filed every frame (flora.view.v1) and the drawn camera aims along it.
+    ase::kernel::HostStatus walked = ase::kernel::HostStatusOk;
+    if (modes_.measure_stand_count > 0u) {
+        const double walked_m =
+            measurement.recording ? modes_.measure_walk_m_s * (modes_.measure_record_seconds - measurement.record_left)
+                                  : 0.0;
+        const float heading = static_cast<float>(modes_.measure_walk_heading_deg) * ase::math::DEG_TO_RAD;
+        const PlantOrigin walker{
+            static_cast<float>(modes_.measure_stand.x + walked_m * static_cast<double>(ase::math::sin(heading))), 0.0f,
+            static_cast<float>(modes_.measure_stand.z + walked_m * static_cast<double>(ase::math::cos(heading)))};
+        PlantSceneCamera camera = patch_focus_zoomed(scene_state_.scene_camera_, scene_state_.zoom_);
+        camera.heading_deg = static_cast<float>(modes_.measure_walk_heading_deg);
+        aim_plant_camera(scene_state_.scene_, camera, walker);
+        const PatchFocusAim aim = patch_focus_aim(camera, walker);
+        walked = resources_.view(aim.eye_x, aim.eye_y, aim.eye_z, aim.target_x, aim.target_y, aim.target_z);
+    }
     if (!measurement.recording) {
         measurement.warmup_left -= seconds;
         if (measurement.warmup_left > 0.0) {
@@ -122,6 +145,14 @@ void VivariumView::measure_frame(uint64_t frame_start_usec, uint64_t host_usec) 
         note("measure begin warmup_s=" + ::godot::String::num(modes_.measure_warmup_seconds, GODOT_LOG_DECIMALS) +
              " record_s=" + ::godot::String::num(modes_.measure_record_seconds, GODOT_LOG_DECIMALS) + " " +
              measure(GODOT_NO_PLACE));
+        if (modes_.measure_stand_count > 0u) {
+            note("measure walk stems=" + ::godot::String::num_uint64(modes_.measure_stand_count) +
+                 " from_x=" + ::godot::String::num(modes_.measure_stand.x, GODOT_LOG_DECIMALS) +
+                 " from_z=" + ::godot::String::num(modes_.measure_stand.z, GODOT_LOG_DECIMALS) +
+                 " heading_deg=" + ::godot::String::num(modes_.measure_walk_heading_deg, GODOT_LOG_DECIMALS) +
+                 " m_s=" + ::godot::String::num(modes_.measure_walk_m_s, GODOT_LOG_DECIMALS) +
+                 " view_status=" + ::godot::String::num_int64(walked));
+        }
         begin_cycles();
         return;
     }

@@ -100,6 +100,8 @@ struct VivariumModes {
     VivariumPatchSpec measure_stand;                  // the first stem of the V9 stand: place, seed, species, soil, centre x/z, half_m, capacity, gravity, age
     uint32_t        measure_stand_count = 0;         // stems of the V9 stand the measure run sows beside the start patches
     double          measure_stand_per_ha = 0.0;      // stems per hectare of the V9 stand
+    double          measure_walk_m_s = 0.0;          // speed of the observer's walk through the V9 stand during the recording, m/s
+    double          measure_walk_heading_deg = 0.0;  // direction of that walk, degrees from north towards east
     ::godot::String assets_argument;         // shows every asset of the list beside the game host (PLAN_ASE_VIVARIUM_PHASE_04_PIPELINE 04.7)
     ::godot::String debug_argument;          // shows the debug buttons: the time lapse and the jump of this host's clock (godot_vivarium_debug.hpp)
     ::godot::String weather_argument;        // the word after it is the stage's weather, a GODOT_HUD_WEATHER_* key the bridge writes for the artefact's (usecase:5606, load_hud_bridge)

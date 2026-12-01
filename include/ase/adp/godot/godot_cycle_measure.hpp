@@ -64,6 +64,9 @@ struct CycleMeasure {
     bool                     pools_read = false; // the census at the begin was readable
     std::vector<std::string> tier_words;     // the word of each resolution tier the line counts (S0, S1, S2), V9
     std::vector<std::string> tier_storages;  // the type of the mark of each tier as the registry prints it, same order
+    uint64_t                 seen_workshop_us = 0;     // cursor of the busy microseconds of the host's workshop threads (kernel_host_workshop.hpp), V9
+    uint64_t                 seen_workshop_tasks = 0;  // cursor of the tasks those threads finished
+    bool                     workshop_read = false;    // the workshop port was readable at the begin, so the cursors hold its totals
 };
 
 /**
@@ -77,7 +80,7 @@ struct CycleMeasure {
  * Answers false when the host refused a read (an unknown unit or schedule, a stopped host); the
  * cursors are then all 0.
  */
-bool cycle_measure_begin(CycleMeasure& measure, const ase::kernel::KernelEmbeddedHost& host);
+bool cycle_measure_begin(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& host);
 
 /**
  * The line of the cycle that just ended, written into `line`, and the cursors moved on:
@@ -85,7 +88,14 @@ bool cycle_measure_begin(CycleMeasure& measure, const ase::kernel::KernelEmbedde
  *   cycle=<n> organs <word>=<count>... orders <order>=<count>... nodes <order>=<count>...
  *   time_us <unit>@<schedule>=<us>/<runs>... time_us_cycle=<us>
  *   ent_born <unit>@<schedule>=<n>... ent_gone <unit>@<schedule>=<n>... pss_kib=<kib|unknown>
- *   entities alive=<n> slots=<n> ceiling=<n> storages <type>=<n>... tiers <word>=<n|absent|beyond>...
+ *   entities alive=<n> slots=<n> ceiling=<n> storages <type>=<n>... workshop_us=<us> workshop_tasks=<n>
+ *   tiers <word>=<n|absent|beyond>...
+ *
+ * workshop_us is the time the workshop threads of the host (the pool T.9 grows the workshop Apps on) spent inside their
+ * tasks in this cycle, workshop_tasks the tasks they finished in it: the difference of the totals the host publishes on
+ * HOST_WORKSHOP_PORT (kernel_host_workshop.hpp) against the cursor. The threads run beside the schedules, so no
+ * time_us entry names them (V9: compute time per schedule and workshop thread per game day). `workshop refused` says
+ * the port was not readable at the begin or now; the cursors then stay as they were.
  *
  * tiers counts the individuals per resolution tier of PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN (V9: S0, S1 and S2 per game
  * day): each tier is the size of the storage of its mark (tier_storages). absent says the registry holds no storage of

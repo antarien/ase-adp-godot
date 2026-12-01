@@ -249,7 +249,11 @@ bool VivariumView::load_modes(const ::godot::Dictionary& root) {
         !std::isfinite(first.z) || !read_number(stand, "half_m", first.half_m) || !(first.half_m > 0.0) ||
         !read_number(stand, GODOT_KEY_CAPACITY_MM, first.capacity_mm) || !std::isfinite(first.capacity_mm) ||
         !read_number(stand, GODOT_KEY_GRAVITY_REL, first.gravity_rel) || !std::isfinite(first.gravity_rel) ||
-        !read_number(stand, GODOT_KEY_AGE_DAYS, first.age_days) || !std::isfinite(first.age_days)) {
+        !read_number(stand, GODOT_KEY_AGE_DAYS, first.age_days) || !std::isfinite(first.age_days) ||
+        !read_number(stand, "walk_m_s", modes_.measure_walk_m_s) || !(modes_.measure_walk_m_s >= 0.0) ||
+        !std::isfinite(modes_.measure_walk_m_s) ||
+        !read_number(stand, "walk_heading_deg", modes_.measure_walk_heading_deg) ||
+        !std::isfinite(modes_.measure_walk_heading_deg)) {
         return fail_config("modes.measure.stand");
     }
     modes_.measure_stand_count = static_cast<uint32_t>(stand_count);

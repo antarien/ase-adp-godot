@@ -284,7 +284,10 @@ void VivariumView::follow_scene(double elapsed_s) {
     // selection to the first place of the configuration (godot_patch_focus.hpp).
     const uint32_t focus = patch_focus_place(selected_place_, start_.patches.front().place);
     const VivariumPatchView* focused = resources_.get_patch_at(focus);
-    if (focus != scene_state_.scene_focus_ && focused != nullptr) {
+    // THE WALK OF V9 OWNS THE CAMERA while the measure run walks the stand (VivariumView::measure_frame): a new focus
+    // would aim it back at the start patch and file that eye as the observer.
+    const bool walking = measurement_.active && modes_.measure_stand_count > 0u;
+    if (!walking && focus != scene_state_.scene_focus_ && focused != nullptr) {
         const auto origin = scene_state_.scene_origins_.find(focused->object_id);
         if (origin != scene_state_.scene_origins_.end()) {
             const PlantSceneCamera zoomed = patch_focus_widened(

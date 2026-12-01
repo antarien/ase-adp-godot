@@ -29,6 +29,7 @@
 #include <ase/adp/godot/godot_cycle_measure.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/port/types.hpp>
+#include <ase/kernel/kernel_host_workshop.hpp>
 
 #include <ase/fileio/text_reader.hpp>
 #include <ase/utils/strops.hpp>
@@ -118,6 +119,30 @@ bool port_records(ase::kernel::KernelEmbeddedHost& host, const std::string& port
     return true;
 }
 
+// The running totals of the host's workshop threads from the one record of HOST_WORKSHOP_PORT; false when the port
+// was refused or its record lacks a key.
+bool workshop_totals(ase::kernel::KernelEmbeddedHost& host, uint64_t& busy_us, uint64_t& tasks) {
+    std::vector<ase::kernel::KernelHostRecord> records;
+    if (!port_records(host, ase::kernel::HOST_WORKSHOP_PORT, records) || records.empty()) {
+        return false;
+    }
+    bool busy_found = false;
+    bool tasks_found = false;
+    const ase::kernel::KernelHostRecord& record = records.front();
+    for (uint32_t i = 0u; i < record.value_count; ++i) {
+        if (ase::utils::str_equal(record.values[i].key, ase::kernel::HOST_WORKSHOP_KEY_BUSY_US,
+                                  ase::kernel::HostKeyBytes)) {
+            busy_us = static_cast<uint64_t>(record.values[i].value);
+            busy_found = true;
+        } else if (ase::utils::str_equal(record.values[i].key, ase::kernel::HOST_WORKSHOP_KEY_TASKS,
+                                         ase::kernel::HostKeyBytes)) {
+            tasks = static_cast<uint64_t>(record.values[i].value);
+            tasks_found = true;
+        }
+    }
+    return busy_found && tasks_found;
+}
+
 // The branching order a record carries, or GODOT_MEASURE_ORDERS when it carries none.
 uint32_t order_of(const ase::kernel::KernelHostRecord& record) {
     for (uint32_t i = 0u; i < record.value_count; ++i) {
@@ -161,13 +186,18 @@ bool cycle_measure_valid(const CycleMeasure& measure) {
     return true;
 }
 
-bool cycle_measure_begin(CycleMeasure& measure, const ase::kernel::KernelEmbeddedHost& host) {
+bool cycle_measure_begin(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& host) {
     const std::size_t pairs = measure.units.size() * measure.schedules.size();
     measure.seen_us.assign(pairs, 0u);
     measure.seen_runs.assign(pairs, 0u);
     measure.seen_born.assign(pairs, 0u);
     measure.seen_gone.assign(pairs, 0u);
     measure.cycle = 0u;
+    // THE WORKSHOP CURSORS (V9, B1291): the totals the host publishes now, so the first line counts its own cycle; a
+    // refused port leaves workshop_read false and every line says `workshop refused`.
+    measure.seen_workshop_us = 0u;
+    measure.seen_workshop_tasks = 0u;
+    measure.workshop_read = workshop_totals(host, measure.seen_workshop_us, measure.seen_workshop_tasks);
     // THE CENSUS AT THE BEGIN (B1076): every storage and the live entities; a refusal leaves pools_read false and the
     // line `measure pools` says so, the cursors of the cycle line stay unaffected.
     uint32_t pools_total = 0u;
@@ -323,6 +353,20 @@ bool cycle_measure_line(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& 
         }
     } else {
         line += " storages refused";
+    }
+    // THE WORKSHOP THREADS (V9, B1291): their busy time and finished tasks in this cycle, the difference of the totals of
+    // HOST_WORKSHOP_PORT against the cursors; the cursors move only on a readable port.
+    uint64_t workshop_us = 0u;
+    uint64_t workshop_tasks = 0u;
+    if (measure.workshop_read && workshop_totals(host, workshop_us, workshop_tasks)) {
+        const uint64_t spent = workshop_us >= measure.seen_workshop_us ? workshop_us - measure.seen_workshop_us : 0u;
+        const uint64_t done =
+            workshop_tasks >= measure.seen_workshop_tasks ? workshop_tasks - measure.seen_workshop_tasks : 0u;
+        line += " workshop_us=" + std::to_string(spent) + " workshop_tasks=" + std::to_string(done);
+        measure.seen_workshop_us = workshop_us;
+        measure.seen_workshop_tasks = workshop_tasks;
+    } else {
+        line += " workshop refused";
     }
     // TIERS (PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN V9): the individuals in S0, S1 and S2, each the entities the storage of
     // its mark holds now. The marks are kept by their owners (ase-observation, ase-phytomer, ase-plant); the line only
