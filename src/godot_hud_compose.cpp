@@ -18,7 +18,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-01
- * @version     00.00.24.00024 [refine]
+ * @version     00.00.24.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -326,7 +326,10 @@ void VivariumHud::fill(VivariumHudFrame& now) const {
     // THE SHADED BARS AND RINGS LIE ON A CHILD ITEM ABOVE EVERY SHAPE OF THE PEN (UiShade). No static part overlaps
     // them (EXT_2 R1, T02), so only a part that comes and goes can stand over them: the bag window, a drag, a toast
     // and the debug view. While one stands they are drawn flat through the pen, in the order of the layers.
-    const bool covered = window_.pack_open() || window_.pouch_open() || !dragged.empty() || toast_.posted() ||
+    // A TOAST COVERS ONLY WHILE IT STANDS (standing on the clock it was posted with), never because one was posted
+    // once: posted() stays true for the rest of the session, and run bars_20261201-161100 drew every bar flat after
+    // the first stab's toast.lowered, without the lift, the soft sides and the grid of hud_rsm_bar.gdshader.
+    const bool covered = window_.pack_open() || window_.pouch_open() || !dragged.empty() || toast_.standing(wall_) ||
                          debug_on_;
     now.bars.flat = covered;
     now.skill.flat = covered;
