@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -63,7 +63,8 @@ std::string whole(double value) {
 /** The key of texts.hud a notice of `kind` is written with. */
 const char* notice_key(uint32_t kind) {
     const char* const keys[] = {GODOT_RSM_NOTICE_KEY_CNSL, GODOT_RSM_NOTICE_KEY_FULL, GODOT_RSM_NOTICE_KEY_PEAK,
-                                GODOT_RSM_NOTICE_KEY_LVL,  GODOT_RSM_NOTICE_KEY_SSP,  GODOT_RSM_NOTICE_KEY_GAIN};
+                                GODOT_RSM_NOTICE_KEY_LVL,  GODOT_RSM_NOTICE_KEY_SSP,  GODOT_RSM_NOTICE_KEY_GAIN,
+                                GODOT_RSM_NOTICE_KEY_STREAK};
     return keys[kind];
 }
 
@@ -183,6 +184,8 @@ bool RsmNoticeLane::write(const RsmNotice& notice, std::string& failed) {
             return false;
         }
         values.push_back(HudPortValue{"gain", gain});
+    } else if (notice.kind == GODOT_RSM_NOTICE_STREAK) {
+        values.push_back(HudPortValue{"days", whole(notice.value)});  // the days in a row ase-skill counted (D2783)
     } else if (notice.kind == GODOT_RSM_NOTICE_LVL || notice.kind == GODOT_RSM_NOTICE_SSP) {
         values.push_back(HudPortValue{"level", whole(notice.value)});
     }

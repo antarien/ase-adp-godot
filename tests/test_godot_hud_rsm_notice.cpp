@@ -21,7 +21,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -166,6 +166,17 @@ TEST_CASE("rsm notice: the post-learning gain of ase-skill is a notice and merge
     CHECK(shown.kind == GODOT_RSM_NOTICE_GAIN);
     CHECK(shown.count == 2u);
     CHECK(queue.waiting() == 0u);
+}
+
+TEST_CASE("rsm notice: the day streak of ase-skill is a notice with the latest days") {
+    RsmNoticeQueue queue = queue_of();
+    queue.feed({event_of(21u, GODOT_RSM_NOTICE_STREAK, kFirst, 2.0)});
+    queue.feed({event_of(22u, GODOT_RSM_NOTICE_STREAK, kFirst, 3.0)});  // the next world day before the first stood
+    queue.step(0.0, false);
+    RsmNotice shown;
+    REQUIRE(queue.showing(shown));
+    CHECK(shown.kind == GODOT_RSM_NOTICE_STREAK);
+    CHECK(shown.value == doctest::Approx(3.0));
 }
 
 TEST_CASE("rsm notice: a duration is whole minutes and two-digit seconds") {
