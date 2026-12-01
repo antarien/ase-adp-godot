@@ -2958,6 +2958,7 @@ HostStatus GodotHostResourceManager::boot_host() {
     return_real_s_ = 0.0;
     tick_count_ = 0u;
     last_steps_ = 0u;
+    patches_laid_ = 0u;
     tick_serial_ = 0u;
     tick_usec_ = 0u;
 
@@ -3126,12 +3127,19 @@ HostStatus GodotHostResourceManager::lay_animals() {
 }
 
 HostStatus GodotHostResourceManager::lay_patches() {
-    for (const VivariumPatchSpec& patch : config_.patches) {
-        const KernelHostInput input = lay_input(patch);
+    // The scene port queues HostRequestsMax requests until ase-pl-flora takes them in its Reception run. A start
+    // file with more patches than that (the V9 stand of the measure run) is filed as the port drains: a full queue
+    // keeps the rest pending for the next tick, nothing is dropped and nothing already laid is touched (B1298).
+    while (patches_laid_ < config_.patches.size()) {
+        const KernelHostInput input = lay_input(config_.patches[patches_laid_]);
         const HostStatus status = host_->submit(config_.scene_port.c_str(), config_.op_lay.c_str(), &input);
+        if (status == ase::kernel::HostStatusCapacity) {
+            return ase::kernel::HostStatusOk;
+        }
         if (status != ase::kernel::HostStatusOk) {
             return status;
         }
+        patches_laid_ += 1u;
     }
     return ase::kernel::HostStatusOk;
 }
@@ -3449,6 +3457,11 @@ HostStatus GodotHostResourceManager::tick_host(double elapsed_s, double longest_
     elapsed_in_s_ += elapsed_s;
     last_steps_ = steps;
     tick_count_ += steps;
+    // The tick drained the scene port: the start patches still pending take the room it freed (B1298).
+    const HostStatus laid = lay_patches();
+    if (laid != ase::kernel::HostStatusOk) {
+        return fail(GODOT_STEP_LAY, laid);
+    }
     const HostStatus filed = file_real(*host_, config_, elapsed_in_s_);
     if (filed != ase::kernel::HostStatusOk) {
         return fail(GODOT_STEP_ADVANCE, filed);

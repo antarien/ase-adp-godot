@@ -1158,6 +1158,7 @@ private:
     uint32_t                                         last_steps_ = 0;
     uint64_t                                         tick_serial_ = 0;   // host ticks run since boot, one per advance that reached the host (P0749)
     uint64_t                                         tick_usec_ = 0;     // wall time of the last of them: advance + snapshots, on the thread that ran them
+    size_t                                           patches_laid_ = 0;  // start patches the scene port took so far; the rest is filed as the port drains, one queue per tick (B1298)
     std::unique_ptr<ase::kernel::KernelEmbeddedHost> host_;
     std::unique_ptr<GodotHostResourceManager>        back_;     // a front: the manager that boots and ticks the host on the host's thread; lives as long as the front, so every generation counter only grows across boots
     std::unique_ptr<GodotHostWorker>                 worker_;   // a front with a host: the thread and the hand it hands over by; null on a back, without a thread and between hosts
