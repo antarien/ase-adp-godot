@@ -18,7 +18,7 @@
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-10-18
  * @modified    2026-12-01
- * @version     00.00.29.00030 [refine]
+ * @version     00.00.29.00031 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -38,6 +38,7 @@
 #include <ase/adp/godot/scene/types.hpp>
 
 #include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/core/math.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/viewport.hpp>
 
@@ -141,12 +142,13 @@ void VivariumView::measure_frame(uint64_t frame_start_usec, uint64_t host_usec) 
         }
         // EVERY STEP OF THE WARM-UP WRITES THE CENSUS TOO (B1335): run heph_window_census_1201a filled the entity space
         // and aborted in entity_at before its warm-up ended, so the census at the end of the warm-up never came. The
-        // step is read from the seconds left on both sides of this frame, so the line comes once per step.
-        const double steps_before = ase::math::floor(measurement.warmup_left / GODOT_MEASURE_WARMUP_CENSUS_S);
+        // step is read from the seconds left on both sides of this frame, so the line comes once per step. The seconds
+        // stay double up to the Godot edge and are floored there by ::godot::Math, never cut to float by ase::math.
+        const double steps_before = ::godot::Math::floor(measurement.warmup_left / GODOT_MEASURE_WARMUP_CENSUS_S);
         measurement.warmup_left -= seconds;
         if (measurement.warmup_left > 0.0) {
             if (measurement.warmup_census_ready &&
-                ase::math::floor(measurement.warmup_left / GODOT_MEASURE_WARMUP_CENSUS_S) != steps_before) {
+                ::godot::Math::floor(measurement.warmup_left / GODOT_MEASURE_WARMUP_CENSUS_S) != steps_before) {
                 std::string pools_line;
                 if (!resources_.measure_pools_note(measurement.warmup_census, "measure warmup ", pools_line)) {
                     note("measure warmup " + text_of(pools_line));
