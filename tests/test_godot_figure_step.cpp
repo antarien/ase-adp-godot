@@ -16,8 +16,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.27.00027 [init]
+ * @modified    2026-12-01
+ * @version     00.00.28.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -88,6 +88,24 @@ TEST_CASE("usecase:101588: a move later than a frame of 20 Hz is drawn at once")
     figure_step_take(way, 0.5, 0.0, 0.0, kSlowFrame, false);
     CHECK(way.span == doctest::Approx(kSlowFrame));
     CHECK(figure_step_along(way) == doctest::Approx(1.0));
+}
+
+TEST_CASE("usecase:101588: a port slower than 20 Hz under faster frames is blended over its whole span") {
+    // RED-WHEN: figure_step_along judges the span between two moves against the frame limit instead of the frame
+    // (godot_figure_step.cpp at e5fc2fd): every move of a slow port is then drawn at once and the figure jumps
+    FigureStepWay way;
+    figure_step_take(way, 0.0, 0.0, 0.0, kFrame, true);
+    int frames = 0;
+    for (; frames < 23; ++frames) {
+        figure_step_take(way, 0.0, 0.0, 0.0, kFrame, false);
+    }
+    figure_step_take(way, 1.0, 0.0, 0.0, kFrame, false);  // the move of a port pass of 24 frames, 200 ms
+    CHECK(way.span == doctest::Approx(kFrame * 24.0));
+    CHECK(figure_step_along(way) == doctest::Approx(0.0));
+    for (frames = 0; frames < 12; ++frames) {
+        figure_step_take(way, 1.0, 0.0, 0.0, kFrame, false);
+    }
+    CHECK(figure_step_along(way) == doctest::Approx(0.5));  // half the frames of the span: half the way
 }
 
 TEST_CASE("usecase:101588: the share of the turn is free of the frame rate") {

@@ -11,9 +11,11 @@
  *              the stutter of a figure that walks. Between two moves the frame therefore draws the body on the way
  *              from the place the port gave before to the place it gives now, by the share of the span between
  *              the two moves that has passed (the render interpolation of a fixed time step). The picture then
- *              trails the port by one step at most and is as smooth as the frames are. A move that comes later
- *              than a frame of 20 Hz after the one before is drawn at once: under that frame rate every frame
- *              carries a step of its own, and the blend would only add a frame of lag.
+ *              trails the port by one step at most and is as smooth as the frames are. A move in a frame longer
+ *              than a frame of 20 Hz is drawn at once: under that frame rate every frame carries a step of its
+ *              own, and the blend would only add a frame of lag. The frame decides this, never the span between
+ *              two moves: a port slower than 20 Hz under faster frames (an engine pass of 200 ms under 60 frames)
+ *              is exactly the case the blend is for, and drawn at once it jumps a whole step five times a second.
  *
  *              A NEW WAY STARTS AT THE PLACE BEFORE, never where the body was drawn: a way that started from the
  *              drawn place would begin each step where the last blend broke off and trail further behind with
@@ -34,8 +36,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.27.00027 [init]
+ * @modified    2026-12-01
+ * @version     00.00.28.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
