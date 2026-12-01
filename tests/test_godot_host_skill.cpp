@@ -27,7 +27,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.03.00003 [init]
+ * @version     00.00.03.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -60,8 +60,8 @@ constexpr double kStrokeDepthM = 0.1;
 constexpr double kStrokeOffsetM = 1.0;
 /** The top of the progress toward the next plateau, HUB_SKL_RSM_PRG: progress_percent runs 0 to 100. */
 constexpr double kPercentMax = 100.0;
-/** The last kind of SKL_RSM_EVENT_* of ase-skill types.hpp: 4 level secured. */
-constexpr double kEventKindLast = 4.0;
+/** The last kind of SKL_RSM_EVENT_* of ase-skill types.hpp: 5 a whole minute of post-learning gained. */
+constexpr double kEventKindLast = 5.0;
 /** Seconds of one frame of advance_frames. */
 constexpr double kFrameSeconds = 0.25;
 /** SKL_LEARNING_GRACE_SECONDS of ase-skill types.hpp: the agriculture row is laid once the figure rests this long. */

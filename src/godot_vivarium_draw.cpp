@@ -23,8 +23,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
- * @modified    2026-11-30
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -211,6 +211,10 @@ void VivariumView::draw() {
     }
     const ::godot::Rect2 visible(0.0f, 0.0f, drawn_surface_.width, drawn_surface_.height);
     use_canvas();
+    // The shaded bars and rings lie on child items of the canvas, which keep their shapes while the canvas is cleared:
+    // emptied here every frame, laid again only by the HUD of this frame.
+    hud_state_.bar_shade_.clear();
+    hud_state_.ring_shade_.clear();
     // The canvas draws over the 3D scene (03.1 point 2): while the scene stands, no background covers it.
     if (scene_state_.scene_ == nullptr) {
         node_->draw_rect(visible, ::godot::Color::hex(GODOT_COLOR_BACKGROUND));
@@ -232,6 +236,9 @@ void VivariumView::draw() {
         // fails there gives the error panel below instead of the screen.
         if (hud_shown()) {
             draw_hud();
+            // the opaque start screen covers the HUD: no shaded shape above it
+            hud_state_.bar_shade_.clear();
+            hud_state_.ring_shade_.clear();
         }
         if (failure_text_.is_empty()) {
             draw_start_screen(visible);
@@ -250,6 +257,9 @@ void VivariumView::draw() {
         if (failure_text_.is_empty()) {
             return;
         }
+        // the failure panel takes the surface: no shaded shape above it
+        hud_state_.bar_shade_.clear();
+        hud_state_.ring_shade_.clear();
         use_canvas();
     }
     // The header colour runs over the whole width and up to the top edge - over a camera

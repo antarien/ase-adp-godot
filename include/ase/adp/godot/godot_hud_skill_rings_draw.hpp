@@ -30,6 +30,13 @@
  *              entries of the seat's figure that avatar.skill.v1 laid this frame (debug_rsm_shares); the rings count
  *              nothing. A frame whose port names no entry keeps the shares drawn last, as the timer table keeps its
  *              last set; before the first learning order both rings stand at 0 %.
+ *              THE LOOK OF A RING (PLAN_ASE_VIVARIUM_RSM_HUD_EXT step 5): track and arc are strips of quads along the
+ *              circle (hud_rsm_ring_segments per turn) on the UiShade the view hands in (SkillRingsFrame::shade), drawn
+ *              with the block's material of hud_rsm_ring.gdshader: a conical gradient from the tail to the head of the
+ *              arc, a glowing head and a shaded inner edge. Radius, width, place and share stay those of the tokens
+ *              hud_skill_ring_* (U.3, T13). While a part that comes and goes stands over the rings
+ *              (SkillRingsFrame::flat), without a shade and while the shader did not load, track and arc are drawn
+ *              flat through UiRing as before.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -38,8 +45,8 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-01
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -47,6 +54,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_ui_ring.hpp>
+#include <ase/adp/godot/godot_hud_ui_shade.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_place.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
@@ -68,6 +76,8 @@ struct SkillRingsFrame {
     double dcd = 0.0;    // DebugRsmShares::dcd: the largest share of the grace left, 0 to 1
     double acd = 0.0;    // DebugRsmShares::acd: the largest share of the fluctuation, 0 to 1
     double tuc = 0.0;    // DebugRsmShares::tuc: the largest share of the time under condition, 0 to 1 (EXT_2 row 19)
+    bool flat = false;   // a layer drawn after the rings stands over them (window, drag, debug, toast), set by the HUD: flat through UiRing
+    UiShade* shade = nullptr;  // the view's shade of hud_rsm_ring.gdshader, set by the view; nullptr: flat through UiRing
 };
 
 /** The two skill rings of the game HUD. */
@@ -88,6 +98,13 @@ public:
     void places(std::vector<::godot::Rect2>& out) const;
 
 private:
+    /** Appends to the arrays the strip of quads from 0 over `sweep` degrees of the ring at `centre`, in screen pixels,
+     *  each corner in `tone`; `along` false gives every corner UV.x 2, the track's mark (hud_rsm_ring.gdshader). */
+    void lay_strip(const ::godot::Transform2D& place, const ::godot::Vector2& centre, double sweep,
+                   const ::godot::Color& tone, bool along, ::godot::PackedVector2Array& points,
+                   ::godot::PackedColorArray& colors, ::godot::PackedVector2Array& uvs,
+                   ::godot::PackedInt32Array& indices) const;
+
     /** Ring `which` at its centre with its share, its per cent and its word; false with the reason. */
     bool ring(UiPen& canvas, const ::godot::Transform2D& frame, uint32_t which, const UiTextPlace& text,
               std::string& failed);
@@ -112,6 +129,13 @@ private:
     std::vector<UiTextBlock> values_;   // the per cent of each ring, by GODOT_RSM_RING_*
     std::vector<double> held_;          // the share of each ring drawn last, by GODOT_RSM_RING_*
     std::vector<::godot::Rect2> drawn_; // each ring's square joined with its word as last drawn, by GODOT_RSM_RING_*
+    ::godot::Ref<::godot::ShaderMaterial> material_;  // hud_rsm_ring.gdshader with its uniforms; null while it did not load
+    double segments_ = 0.0;             // hud_rsm_ring_segments: quads per full turn of a strip
+    bool shaded_ = false;               // this frame lays its track and arc on shade_
+    ::godot::PackedVector2Array points_;  // the strips of this frame in screen pixels
+    ::godot::PackedColorArray colors_;    // the tone of every corner
+    ::godot::PackedVector2Array uvs_;     // along and across of every corner
+    ::godot::PackedInt32Array indices_;   // two triangles per quad
 };
 
 }  // namespace ase::adp::godot

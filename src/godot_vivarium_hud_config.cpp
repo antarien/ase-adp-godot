@@ -23,8 +23,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-12
- * @modified    2026-11-25
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-01
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -71,6 +71,11 @@ bool VivariumView::load_hud(const ::godot::Dictionary& root) {
     }
     // the sky the brook reflects and the strokes of its current from the same theme (row N07)
     if (!hud_state_.hud_brook_reflection_.bind(hud_state_.hud_.theme(), failed)) {
+        return fail_config(("hud " + failed).c_str());
+    }
+    // the lane of learning notices in the upper third: its tokens, its words and the domain tones of hud.bars (RSM
+    // EXT.3 step 6)
+    if (!hud_state_.rsm_notice_.bind(hud_state_.hud_.theme(), root, failed)) {
         return fail_config(("hud " + failed).c_str());
     }
     // the cadence the HUD samples the simulation at and the longest step of its clock from the same theme (row T10)

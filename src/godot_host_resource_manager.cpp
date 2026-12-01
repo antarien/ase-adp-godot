@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-01
- * @version     00.00.33.00036 [refine]
+ * @version     00.00.33.00037 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -99,7 +99,7 @@
 // INCLUDES - ONLY THESE ARE ALLOWED!
 // FORBIDDEN: <vector>, <map>, <unordered_map>, <optional>, <algorithm>
 // ALLOWED:   <cstdint>, <cmath>, <cassert>, ase-* headers
-// EXCEPTION: This file uses std::unordered_map, std::string and std::vector
+// EXCEPTION: This file uses std::unordered_map, std::unordered_set, std::string and std::vector
 //            because ResourceManager is NOT a Component - it's an OOP bridge
 //            to an external host (the Godot process that embeds ASE).
 
@@ -152,6 +152,7 @@
 #include <string>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -313,6 +314,7 @@ constexpr const char* kSkillKeyTucLeft = "tuc_left";                  // skill p
 constexpr const char* kSkillKeyTulGain = "tul_gain";                  // skill prg: seconds the post-learning grew since ase-skill last filed the entry
 constexpr const char* kSkillKeySlcGain = "slc_gain";                  // skill prg: units the running slice gained since ase-skill last filed the entry
 constexpr const char* kSkillKeySlcBest = "slc_best";                  // skill prg: the fullest slice of the ring
+constexpr const char* kSkillKeyStrk = "strk";                         // skill prg: world days in a row with a post-learning (CAUSA_ASE_SKILL L11)
 constexpr const char* kSkillKeyKind = "kind";                         // skill evt: SKL_RSM_EVENT_* of ase-skill
 constexpr const char* kSkillKeyValue = "value";                       // skill evt: the number the notice fills in
 constexpr const char* kSkillKeyLevel = "level";                       // flora skill: SKL_PERCEPTION_STAGE of ase-skill, 1 words, 2 measure, 3 number (FLRA_HOST_KEY_SKL_LEVEL)
@@ -2837,15 +2839,17 @@ bool GodotHostResourceManager::serve_hand(GodotHostWorker& hand) {
         hand.longest_s = 0.0;
         hand.frames = 0u;
     }
-    // between two ticks: what the main thread asked since the last one goes in first, so the tick sees it; what a
-    // full port held back goes before it, in its order, and waits in hand.held (never in hand.requests, which would
-    // wake the thread at once with no tick to empty the port)
-    if (!hand.held.empty()) {
-        hand.held.insert(hand.held.end(), std::make_move_iterator(requests.begin()),
-                         std::make_move_iterator(requests.end()));
-        requests.swap(hand.held);
-        hand.held.clear();
-    }
+    // between two ticks: what the main thread asked since the last one goes in first, so the tick sees it. The room
+    // of a port belongs to the kernel (KernelHostPortRegistry): only its answer to a submit says whether the port
+    // takes a request, never a count on this side (deliver_requests keeps only the set of ports that answered
+    // Capacity in one delivery). What a full port held back goes again at every delivery, before the newer requests
+    // of its port; a port that answers Capacity keeps that request and every later one of that port in hand.held, in
+    // their order, so each delivery asks a full port once. The kernel writes the
+    // first refusal of a full spell whole and counts the rest into one line at the take that ends it.
+    hand.held.insert(hand.held.end(), std::make_move_iterator(requests.begin()),
+                     std::make_move_iterator(requests.end()));
+    requests.swap(hand.held);
+    hand.held.clear();
     deliver_requests(requests);
     hand.held.swap(requests);
     run_measures(hand, jobs);
@@ -2875,27 +2879,27 @@ void GodotHostResourceManager::deliver_requests(std::vector<GodotHostRequest>& r
     // A FULL QUEUE IS NO REFUSAL. The caller got Ok when it queued the request, so the thread keeps what a port
     // cannot take yet: a port queues HostRequestsMax requests until its plugin takes them on the next tick, and the
     // camp files more hull corners than that at once (465 against 32, measured 2026-12-01; 433 corners were dropped
-    // and 16 camp parts got no body). A request past the room of its port stays in `requests`, in its order, and
-    // goes first on the next delivery; the later requests of that port wait behind it, so their order holds.
+    // and 16 camp parts got no body). The room of a port is the kernel's (KernelHostPortRegistry): every request is
+    // submitted until its port answers Capacity, and from that answer on the later requests of that port are held
+    // without asking again, so their order holds. What is held stays in `requests`, in its order, and goes again at
+    // the next delivery before the newer requests of its port (serve_hand).
     std::vector<GodotHostRequest> held;
-    std::unordered_map<std::string, uint32_t> sent;  // requests each port took in this delivery
+    std::unordered_set<std::string> full;  // ports that answered Capacity in this delivery
     for (GodotHostRequest& request : requests) {
         if (request.note) {
             (void)host_->note(GODOT_LOG_SOURCE, request.text.c_str());
             continue;
         }
-        uint32_t& taken = sent[request.port];
-        if (taken >= ase::kernel::HostRequestsMax) {
-            held.push_back(std::move(request));  // the port is full for this tick, or held a request already
+        if (full.count(request.port) != 0u) {
+            held.push_back(std::move(request));  // its port answered Capacity in this delivery
             continue;
         }
         const HostStatus status = host_->submit(request.port.c_str(), request.operation.c_str(), &request.input);
         if (status == ase::kernel::HostStatusCapacity) {
-            taken = ase::kernel::HostRequestsMax;  // the plugin left requests in it: the rest of the port waits
+            full.insert(request.port);  // the kernel said the queue is full: the rest of the port waits behind it
             held.push_back(std::move(request));
             continue;
         }
-        taken += 1u;
         if (status != ase::kernel::HostStatusOk) {
             // the caller got Ok when it queued the request: the refusal is said here, never dropped
             const std::string line = "request refused: port " + request.port + " operation " + request.operation +
@@ -5498,6 +5502,7 @@ HostStatus GodotHostResourceManager::read_skill_prgs() {
     for (VivariumSkillView& entry : skills_) {
         entry.prg = entry.vel = entry.msr = entry.vol = none;
         entry.tuc_left = entry.tul_gain = entry.slc_gain = entry.slc_best = none;
+        entry.strk = none;
     }
     if (!skill_prg_offered() || skills_.empty()) {
         return ase::kernel::HostStatusOk;
@@ -5521,8 +5526,10 @@ HostStatus GodotHostResourceManager::read_skill_prgs() {
             entry.tul_gain = record_value(record, kSkillKeyTulGain);
             entry.slc_gain = record_value(record, kSkillKeySlcGain);
             entry.slc_best = record_value(record, kSkillKeySlcBest);
+            // The day streak stands only where ase-skill keeps one for the entry; the adapter counts no day.
+            entry.strk = record_value(record, kSkillKeyStrk);
             for (const double value : {entry.prg, entry.vel, entry.msr, entry.vol, entry.tuc_left, entry.tul_gain,
-                                       entry.slc_gain, entry.slc_best}) {
+                                       entry.slc_gain, entry.slc_best, entry.strk}) {
                 if (std::isinf(value)) {
                     skills_.clear();
                     return refuse_record(*host_, config_.skill_prg_port, record.object_id, "skill prg value not finite");

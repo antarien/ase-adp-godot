@@ -19,8 +19,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-20
- * @modified    2026-11-30
- * @version     00.00.25.00025 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.26.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -153,6 +153,9 @@ void VivariumView::draw_hud() {
         return;
     }
     const uint64_t cpu_resolved = thread_cpu_usec();
+    // The shaded bars and rings lay their triangles on the view's shades (RSM step 5); VivariumView::draw empties them.
+    hud_state_.hud_now_.bars.shade = &hud_state_.bar_shade_;
+    hud_state_.hud_now_.skill.shade = &hud_state_.ring_shade_;
     if (!hud_state_.hud_.draw(pen, hud_state_.hud_frame_, hud_state_.hud_now_, failed)) {
         fail_hud(failed);
         return;
@@ -178,6 +181,47 @@ void VivariumView::draw_hud() {
     if (hud_state_.hud_.debug_on() && pen.tally_close(switch_drawn.whole, switch_drawn.marks, switch_drawn.frames,
                                                       switch_drawn.sizes, switch_drawn.numerals, switch_drawn.outlines)) {
         hud_state_.hud_.note_drawn(std::move(switch_drawn));
+    }
+    // THE LEARNING NOTICES (RSM EXT.3 step 6): the event rows of avatar.skill.evt.v1 that belong to the figure of this
+    // seat, as ase-skill filed them; the window of a record is the length of the slice of its entry as the skill port
+    // carries it. The adapter counts nothing: the lane takes a row it has not seen, merges and shows one at a time.
+    std::vector<RsmNoticeEvent> events;
+    for (const VivariumSkillEventView& row : resources_.get_skill_events()) {
+        if (figure_state_.figure_controls_.led_known &&
+            row.bearer != static_cast<double>(figure_state_.figure_controls_.led)) {
+            continue;
+        }
+        RsmNoticeEvent event;
+        event.row = row.object_id;
+        event.kind = static_cast<uint32_t>(row.kind);
+        event.action = static_cast<uint32_t>(row.action);
+        event.value = row.value;
+        for (const VivariumSkillView& skill : resources_.get_skills()) {
+            event.window = static_cast<double>(skill.object_id) == row.entry ? skill.qnt_max : event.window;
+        }
+        events.push_back(event);
+    }
+    hud_state_.rsm_notice_.feed(events);
+    // no notice starts while the player works a menu: the system ring, a window grip or a lifted thing is held
+    const RsmNoticeFrame notice_now{hud_state_.hud_clock_,
+                                    hud_state_.hud_.holding_system() || hud_state_.hud_.holding_window() ||
+                                        hud_state_.hud_.dragging(),
+                                    hud_state_.hud_still_};
+    if (hud_state_.hud_.debug_on()) {
+        pen.tally_open();
+    }
+    std::string notice_began;
+    if (!hud_state_.rsm_notice_.draw(pen, hud_state_.hud_frame_, notice_now, notice_began, failed)) {
+        fail_hud(failed);
+        return;
+    }
+    if (!notice_began.empty()) {
+        note(::godot::String::utf8(notice_began.c_str()));
+    }
+    HudDrawnLayer notice_drawn{"rsm_notice", ::godot::Rect2(), {}, {}, {}, {}, {}};
+    if (hud_state_.hud_.debug_on() && pen.tally_close(notice_drawn.whole, notice_drawn.marks, notice_drawn.frames,
+                                                      notice_drawn.sizes, notice_drawn.numerals, notice_drawn.outlines)) {
+        hud_state_.hud_.note_drawn(std::move(notice_drawn));
     }
     const uint64_t cpu_drawn = thread_cpu_usec();
     // THE EDGE OF THE CARRY BRIDGE FOR THE CONTAINERS (N0451): BagWindow::take took this frame's container records

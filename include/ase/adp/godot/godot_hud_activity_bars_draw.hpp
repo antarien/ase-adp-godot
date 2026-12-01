@@ -36,6 +36,16 @@
  *              the same gap; where a chip the hand drew this frame (ActivityBarsFrame::covers) overlaps the switch, the
  *              switch is neither drawn nor hit, so the tap chooses the verb (register B1020, run
  *              rsm_20261128-173942: the tap on amontoar reached the switch).
+ *              THE LOOK OF A BAR (PLAN_ASE_VIVARIUM_RSM_HUD_EXT step 5): each bar is a quad on the UiShade the view
+ *              hands in (ActivityBarsFrame::shade), drawn with the block's material of hud_rsm_bar.gdshader: the
+ *              domain tone at the foot, lifted toward the HUD white (OVERLAY_INK) at the top (hud_rsm_bar_lift, a lit bar hud_rsm_bar_glow
+ *              more), soft sides and a grid line on every whole quantity. The shaded item draws above the pen's item,
+ *              so while a part that comes and goes stands over the band (ActivityBarsFrame::flat: the bag window, a
+ *              drag, the debug view, a toast), without a shade and while the shader did not load, the bar is drawn
+ *              flat through the pen as before.
+ *              THE GOAL OF THE LIT ACTION (PLAN_ASE_VIVARIUM_RSM_HUD_EXT step 7): while the band shows the bars, the
+ *              milestone strip and the record line of the first lit action with a limit stand over the row
+ *              (ActivityGoalBlock, godot_hud_activity_goal_draw.hpp), from ActivityBarsFrame::goals.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -44,8 +54,8 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-11-28
- * @version     00.00.02.00002 [init]
+ * @modified    2026-12-01
+ * @version     00.00.03.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -53,6 +63,8 @@
  */
 
 #include <ase/adp/godot/godot_hud_activity_bars.hpp>
+#include <ase/adp/godot/godot_hud_activity_goal_draw.hpp>
+#include <ase/adp/godot/godot_hud_ui_shade.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
 
@@ -75,6 +87,10 @@ struct ActivityBarsFrame {
     std::string hand;                  // the item in the hand (HandThing::id), set by the HUD; empty while the hand is free
     uint32_t held = UINT32_MAX;        // the action of the bar a finger holds, set by the HUD; GODOT_RSM_ACTION_NONE: none
     std::vector<ActivityRect> covers;  // the verb chips the hand drew this frame (HandThingPlace::verbs), set by the HUD: the switch yields where one overlaps it
+    bool flat = false;                 // a layer drawn after the bars stands over the band (window, drag, debug, toast), set by the HUD: the bars go flat through the pen
+    UiShade* shade = nullptr;          // the view's shade of hud_rsm_bar.gdshader, set by the view; nullptr: flat through the pen
+    std::vector<ActivityGoal> goals;   // the learning entries of the led figure as the skill port laid them, written by the view (step 7)
+    double now = 0.0;                  // the HUD's clock in seconds, set by the HUD: the record line's gold runs on it (step 7)
 };
 
 /** One action of hud.bars: the colour of its domain and the items whose holding lights it. */
@@ -127,6 +143,9 @@ private:
     /** Draws the switch: its frame and the word of the content a tap turns the band to. */
     void draw_toggle(UiPen& canvas, const ::godot::Transform2D& frame, uint32_t band);
 
+    /** Lays every bar of places_ as one quad each on `shade`, the vertices in screen pixels (hud_rsm_bar.gdshader). */
+    void draw_shaded(UiPen& canvas, const ::godot::Transform2D& frame, UiShade& shade);
+
     ActivityBarsLayout layout_;                 // hud_bars_x, _base, _w, _gap, _unit, _h, _hit_pad: the strip beside the slots
     ActivityBarsLayout band_layout_;            // hud_band_bars_*: the bars on the whole band, the slots hidden
     double dim_ = 0.0;                          // hud_bars_dim_alpha: the cover of a bar whose action is not lit
@@ -154,6 +173,10 @@ private:
     std::vector<uint32_t> lit_;                 // the lit actions of the last frame
     std::vector<uint32_t> cubic_;               // the actions whose quantity is cubic metres (hud.bars.<code>.measure)
     std::vector<ActivityBarPlace> places_;      // the bars as last drawn
+    ::godot::Ref<::godot::ShaderMaterial> material_;  // hud_rsm_bar.gdshader with its uniforms; null while it did not load
+    double lift_ = 0.0;                         // hud_rsm_bar_lift: the top corners' tone toward the HUD white ink_
+    double glow_ = 0.0;                         // hud_rsm_bar_glow: a lit bar's top this much more toward ink_
+    ActivityGoalBlock goal_;                    // the milestone strip and the record line over the bars of the band (step 7)
 
     bool drawn_ = false;
 };

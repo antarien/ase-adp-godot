@@ -16,8 +16,8 @@ ASE ADAPTER BUILD GROUP
 @usecase     usecase:100035 - compile used headers
 @design      DSGN_021
 @created     2026-11-21
-@modified    2026-11-28
-@version     00.00.28.00028 [refine]
+@modified    2026-12-01
+@version     00.00.29.00029 [refine]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -112,6 +112,7 @@ target_sources(ase-adp-godot PRIVATE
     include/ase/adp/godot/godot_hud_ui_pen.hpp
     include/ase/adp/godot/godot_hud_ui_pen_cover.hpp    # pen_core, pen_feather: the core and feather of every HUD stroke (usecase:101440, B0678)
     include/ase/adp/godot/godot_hud_ui_stroke.hpp       # ui_stroke: a polyline with round joins and caps as one antialiased mesh (usecase:101440, B0678)
+    include/ase/adp/godot/godot_hud_ui_shade.hpp        # UiShade: one HUD shader on a child canvas item of the pen's item (usecase:101305, RSM step 5)
     include/ase/adp/godot/godot_hud_ui_ring.hpp
     include/ase/adp/godot/godot_hud_ui_leader_line.hpp
     include/ase/adp/godot/godot_hud_ui_text_block.hpp
@@ -142,6 +143,8 @@ target_sources(ase-adp-godot PRIVATE
     include/ase/adp/godot/godot_hud_bag_icon.hpp
     include/ase/adp/godot/godot_hud_activity_bars_draw.hpp  # ActivityBars (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5)
     include/ase/adp/godot/godot_hud_skill_rings_draw.hpp  # SkillRings: the wheels DCD and ACD on the top band of the game HUD (usecase:101305, MIG_ASE_SKILL_RSM B5)
+    include/ase/adp/godot/godot_hud_rsm_notice_draw.hpp   # RsmNoticeLane: the learning notices in the upper third (usecase:101440, EXT.3 step 6)
+    include/ase/adp/godot/godot_hud_activity_goal_draw.hpp  # ActivityGoalBlock: the milestone strip and the record line (usecase:101305, RSM step 7)
     include/ase/adp/godot/godot_hud_fit_check.hpp
     include/ase/adp/godot/godot_hud_screen_shade.hpp
     include/ase/adp/godot/godot_hud_select_label.hpp

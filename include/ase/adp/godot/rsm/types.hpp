@@ -25,8 +25,8 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.02.00002 [init]
+ * @modified    2026-12-01
+ * @version     00.00.04.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -104,5 +104,37 @@ constexpr const char* GODOT_RSM_ACT_BAND = "skill_band";  // the act of the band
 constexpr uint32_t GODOT_RSM_RING_DCD = 0u;               // the upper ring: the largest share of the grace left, texts.hud.skill_ring.dcd
 constexpr uint32_t GODOT_RSM_RING_ACD = 1u;               // the lower ring: the largest share of the fluctuation, texts.hud.skill_ring.acd
 constexpr uint32_t GODOT_RSM_RINGS = 2u;                  // rings of the game HUD, as the prototype's two wheels
+
+// THE LOOK OF THE BARS AND RINGS (PLAN_ASE_VIVARIUM_RSM_HUD_EXT step 5): two canvas_item shaders of SHA, staged by
+// avt-stage into res://shaders/sha/; each part lays its triangles on a UiShade with its material.
+constexpr const char* GODOT_RSM_BAR_SHADER_FILE = "res://shaders/sha/hud_rsm_bar.gdshader";    // the bars' column of energy
+constexpr const char* GODOT_RSM_RING_SHADER_FILE = "res://shaders/sha/hud_rsm_ring.gdshader";  // the rings' conical arc
+constexpr uint32_t GODOT_RSM_BAR_CORNERS = 4u;            // corners of one bar's quad: foot left, foot right, top right, top left
+constexpr uint32_t GODOT_RSM_QUAD_INDICES = 6u;           // indices of one quad as two triangles
+constexpr float GODOT_RSM_RING_TRACK_UV = 2.0f;           // UV.x of every track corner: beyond the arc's 0 to 1, no gradient and no glow
+
+// THE NOTICE LANE (PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.3, step 6): one notice per new event row of HUB_SKL_RSM_EVT, its
+// kind the SKL_RSM_EVENT_* of ase-skill, its words texts.hud.rsm_notice.<kind>.
+constexpr uint32_t GODOT_RSM_NOTICE_CNSL = 0u;            // SKL_RSM_EVENT_CONSOLIDATION: the post-learning begins, value TUL seconds
+constexpr uint32_t GODOT_RSM_NOTICE_FULL = 1u;            // SKL_RSM_EVENT_FULL: the practice reached the TUC bound, value tuc_max
+constexpr uint32_t GODOT_RSM_NOTICE_PEAK = 2u;            // SKL_RSM_EVENT_PEAK: a new record of the slice ring, value slice_best
+constexpr uint32_t GODOT_RSM_NOTICE_LVL = 3u;             // SKL_RSM_EVENT_LEVEL: a higher level, value the new level
+constexpr uint32_t GODOT_RSM_NOTICE_SSP = 4u;             // SKL_RSM_EVENT_SAVEPOINT: a savepoint secured the level, value the plateau
+constexpr uint32_t GODOT_RSM_NOTICE_GAIN = 5u;            // SKL_RSM_EVENT_TUL_GAIN: practice added whole minutes to the coming post-learning, value the minutes (B1354)
+constexpr uint32_t GODOT_RSM_NOTICE_KINDS = 6u;           // kinds of notice, 0 to 5
+constexpr const char* GODOT_RSM_NOTICE_KEY_CNSL = "rsm_notice.cnsl";     // {time} {action}
+constexpr const char* GODOT_RSM_NOTICE_KEY_FULL = "rsm_notice.full";     // no value
+constexpr const char* GODOT_RSM_NOTICE_KEY_PEAK = "rsm_notice.peak";     // {count} {action} {window}
+constexpr const char* GODOT_RSM_NOTICE_KEY_LVL = "rsm_notice.lvl";       // {action} {level}
+constexpr const char* GODOT_RSM_NOTICE_KEY_SSP = "rsm_notice.ssp";       // {level}
+constexpr const char* GODOT_RSM_NOTICE_KEY_GAIN = "rsm_notice.gain";     // {gain}: the minutes as a duration (rsm_notice.time), "+1:00"
+constexpr const char* GODOT_RSM_NOTICE_KEY_MERGED = "rsm_notice.merged"; // {count} {action}: equal notices of one activity merged
+constexpr const char* GODOT_RSM_NOTICE_KEY_TIME = "rsm_notice.time";     // {min} {sec}: a duration a notice fills in
+constexpr const char* GODOT_RSM_ACTION_WORD = "rsm_action.";            // texts.hud.rsm_action.<code>: the player's word of an action code
+constexpr uint32_t GODOT_RSM_NOTICE_SECOND_DIGITS = 2u;   // digits of the seconds of a duration: 2:05, never 2:5
+constexpr uint32_t GODOT_RSM_NOTICE_ROW_NONE = UINT32_MAX; // no event row: the lane shows nothing
+constexpr const char* GODOT_RSM_GOAL_KEY_LEFT = "rsm_goal_left";   // {left}: the practice left to a full post-learning phase (step 7)
+constexpr const char* GODOT_RSM_GOAL_KEY_FULL = "rsm_goal_full";   // practice full: the strip gold (step 7)
+constexpr const char* GODOT_RSM_GOAL_KEY_STREAK = "rsm_goal_streak"; // {days} {action}: the day streak of CAUSA_ASE_SKILL L11 (D2783)
 
 }  // namespace ase::adp::godot

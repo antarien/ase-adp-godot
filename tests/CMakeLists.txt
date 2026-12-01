@@ -47,6 +47,10 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-patchqueue-test The scene port of ase-pl-flora on a game host of its own (usecase:100364 host the
                               engine embedded, B1298): more start patches than the port queues boot, and every
                               one is laid as the port drains, none refused, none dropped.
+  ase-adp-godot-portheld-test The host thread on a game host of its own (usecase:100364 host the engine
+                              embedded, B1340): more hull corners than ingle.hull.v1 queues are filed before
+                              a frame, and no delivery meets the full port, so no full-queue warning and no
+                              refusal line stand in the log.
   ase-adp-godot-layout-test   place_view, band_offset and in_one_band on the surfaces of the Android
                               market (PLAN_ASE_VIVARIUM_PHASE_02_ANDROID 02.3): logical size, a 9:20
                               handset, camera and gesture bar insets, a 3:4 tablet, a safe area too
@@ -105,6 +109,12 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-activitybars-test The activity bars (MIG_ASE_SKILL_RSM B5, usecase:101305): the youngest slice left, at
                               most twenty, a slice without a number left out, the height clamped, the lit sum, the
                               strip and the bar a touch chooses. Pure computation.
+  ase-adp-godot-rsmnotice-test The queue of the learning notice lane (RSM EXT.3 step 6, usecase:101440): a row taken
+                              once, equal notices of one activity merged, one notice at a time with its gap, none
+                              started while a menu is used. Pure computation.
+  ase-adp-godot-activitygoal-test The goal over the activity bars (RSM step 7, usecase:101305): the first lit action
+                              with a limit, the strip share and its fullness, the record height by the unit of the
+                              measure, and the record's gold. Pure computation.
   ase-adp-godot-jumpeclipse-test The landing of an eclipse jump (D2256, usecase:101120): standing on its eclipse,
                               searching on to ase-ephemeris' next prediction up to debug.eclipse_hops, the end as
                               no_eclipse, solar or lunar prediction by the range. Pure computation.
@@ -193,7 +203,7 @@ endif()
 # manager it drives: a .cpp whose name carries resource_manager is a resource manager implementation
 # (file_types.json, resource_mgr_impl). Each target writes its own log file - ABSOLUTE, like the
 # user:// path the node hands over - so no run rotates the file of another.
-foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune camera cap lod skill short patchqueue measure)
+foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune camera cap lod skill short patchqueue portheld measure)
     if(_adp_godot_bundle_test STREQUAL "host")
         set(_adp_godot_bundle_source test_godot_host.cpp)
     else()
@@ -224,7 +234,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars jumpeclipse handstab showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars rsmnotice activitygoal jumpeclipse handstab showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -347,6 +357,10 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_activity_art.cpp)  # usecase:101440 grow the interface with skills, MIG_ASE_SKILL_RSM B7: the thirteen activity symbols
     elseif(_adp_godot_pure_test STREQUAL "activitybars")
         set(_adp_godot_pure_source test_godot_hud_activity_bars.cpp)  # usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5: the order, the places and the hit of the activity bars
+    elseif(_adp_godot_pure_test STREQUAL "rsmnotice")
+        set(_adp_godot_pure_source test_godot_hud_rsm_notice.cpp)  # usecase:101440 grow the interface with skills, RSM EXT.3 step 6: a new row once, the merge, one notice at a time, none while a menu is used
+    elseif(_adp_godot_pure_test STREQUAL "activitygoal")
+        set(_adp_godot_pure_source test_godot_hud_activity_goal.cpp)  # usecase:101305 show skill progress, RSM step 7: the goal picked, the strip share, the record height and its gold
     elseif(_adp_godot_pure_test STREQUAL "jumpeclipse")
         set(_adp_godot_pure_source test_godot_jump_eclipse.cpp)  # usecase:101120 clock the growth cycle, D2256: an eclipse jump stands, searches on to the next prediction or ends as no_eclipse
     elseif(_adp_godot_pure_test STREQUAL "handstab")

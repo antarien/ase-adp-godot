@@ -3,7 +3,8 @@
  *
  * @file        godot_hud_skill_rings_draw.cpp
  * @brief       Draws the two skill rings DCD and ACD of the game HUD in the free corner right of the sky arc
- * @description MIG_ASE_SKILL_RSM step B5, usecase:101305 show skill progress, see godot_hud_skill_rings_draw.hpp.
+ * @description MIG_ASE_SKILL_RSM step B5 and PLAN_ASE_VIVARIUM_RSM_HUD_EXT step 5, usecase:101305 show skill progress,
+ *              see godot_hud_skill_rings_draw.hpp.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -12,8 +13,8 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-01
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -23,9 +24,14 @@
 #include <ase/adp/godot/godot_hud_skill_rings_draw.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
+#include <ase/adp/godot/godot_plant_shader.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/adp/godot/rsm/types.hpp>
 
+#include <ase/math/math.hpp>
+
+#include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
 #include <cmath>
@@ -79,6 +85,37 @@ bool SkillRings::bind(const UiTheme& theme, std::string& failed) {
             return false;
         }
     }
+    // THE LOOK OF A RING: hud_rsm_ring.gdshader with the uniforms of its tokens. A shader that does not load leaves
+    // the shade not ready (load_plant_shader logs it), and the rings are drawn flat through UiRing.
+    double tail = 0.0;
+    double glow = 0.0;
+    double glow_len = 0.0;
+    double inner_shade = 0.0;
+    for (const std::pair<const char*, double*>& slot : std::initializer_list<std::pair<const char*, double*>>{
+             {"hud_rsm_ring_tail", &tail},
+             {"hud_rsm_ring_glow", &glow},
+             {"hud_rsm_ring_glow_len", &glow_len},
+             {"hud_rsm_ring_inner_shade", &inner_shade},
+             {"hud_rsm_ring_segments", &segments_}}) {
+        if (!theme.measure(slot.first, *slot.second)) {
+            failed = slot.first;
+            return false;
+        }
+    }
+    if (!(segments_ >= 1.0)) {
+        failed = "hud_rsm_ring_segments: a strip needs at least one quad per turn";
+        return false;
+    }
+    material_.unref();
+    const ::godot::Ref<::godot::Shader> shader = load_plant_shader(GODOT_RSM_RING_SHADER_FILE);
+    if (shader.is_valid()) {
+        material_.instantiate();
+        material_->set_shader(shader);
+        material_->set_shader_parameter("ring_tail", tail);
+        material_->set_shader_parameter("ring_glow", glow);
+        material_->set_shader_parameter("ring_glow_len", glow_len);
+        material_->set_shader_parameter("ring_inner_shade", inner_shade);
+    }
     if (!theme.words("skill_ring.percent", percent_)) {
         failed = "skill_ring.percent";
         return false;
@@ -128,13 +165,57 @@ bool SkillRings::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Sk
     text.opacity = 1.0;
     text.elapsed = elapsed;
     text.still = still;
+    shaded_ = now.shade != nullptr && material_.is_valid() && !now.flat;
+    points_.clear();
+    colors_.clear();
+    uvs_.clear();
+    indices_.clear();
     for (uint32_t which = 0; which < GODOT_RSM_RINGS; ++which) {
         if (!ring(canvas, frame, which, text, failed)) {
             return false;
         }
     }
+    if (shaded_) {
+        now.shade->bind(material_);
+        now.shade->lay(canvas, frame, indices_, points_, colors_, uvs_);
+    }
     canvas.draw_set_transform_matrix(frame);
     return true;
+}
+
+void SkillRings::lay_strip(const ::godot::Transform2D& place, const ::godot::Vector2& centre, double sweep,
+                           const ::godot::Color& tone, bool along, ::godot::PackedVector2Array& points,
+                           ::godot::PackedColorArray& colors, ::godot::PackedVector2Array& uvs,
+                           ::godot::PackedInt32Array& indices) const {
+    if (!(sweep > 0.0)) {
+        return;
+    }
+    // THE STRIP: quads at hud_rsm_ring_segments per turn, at least one; every step a pair of corners, the inner edge
+    // of the stroke (UV.y 0) and the outer one (UV.y 1), as the stroke of UiRing stands, centred on r.
+    const float steps_wanted = ase::math::ceil(static_cast<float>(segments_ * sweep / GODOT_RING_TURN_DEG));
+    const int32_t steps = steps_wanted < 1.0f ? 1 : static_cast<int32_t>(steps_wanted);
+    const double inner = r_ - line_ * GODOT_HALF;
+    const double outer = r_ + line_ * GODOT_HALF;
+    const int32_t first = static_cast<int32_t>(points.size());
+    for (int32_t step = 0; step <= steps; ++step) {
+        const double share = static_cast<double>(step) / static_cast<double>(steps);
+        const float angle =
+            static_cast<float>((sweep * share - GODOT_RING_TOP_DEG) / GODOT_RING_TURN_DEG) * ase::math::TWO_PI;
+        const ::godot::Vector2 heading(ase::math::cos(angle), ase::math::sin(angle));
+        const float u = along ? static_cast<float>(share) : GODOT_RSM_RING_TRACK_UV;
+        points.push_back(place.xform(centre + heading * static_cast<float>(inner)));
+        colors.push_back(tone);
+        uvs.push_back(::godot::Vector2(u, 0.0f));
+        points.push_back(place.xform(centre + heading * static_cast<float>(outer)));
+        colors.push_back(tone);
+        uvs.push_back(::godot::Vector2(u, 1.0f));
+        if (step > 0) {
+            const int32_t back = first + (step - 1) * 2;  // the inner corner of the previous step
+            for (const int32_t corner : {back, back + 1, back + 3, back, back + 3, back + 2}) {
+                indices.push_back(corner);
+            }
+        }
+    }
 }
 
 bool SkillRings::ring(UiPen& canvas, const ::godot::Transform2D& frame, uint32_t which, const UiTextPlace& text,
@@ -143,14 +224,21 @@ bool SkillRings::ring(UiPen& canvas, const ::godot::Transform2D& frame, uint32_t
     const ::godot::Vector2 centre = at(x_, centre_y);
     const double share = held_[which];
 
-    // PercentageWheel: the full track, then the arc from the top clockwise over the share of a turn.
+    // PercentageWheel: the full track, then the arc from the top clockwise over the share of a turn; shaded as two
+    // strips on shade_, else flat through UiRing.
     canvas.draw_set_transform_matrix(frame);
-    ring_.circle(canvas, centre, r_, track_, line_, 1.0);
-    UiArcStyle style;
-    style.opacity = 1.0;
-    style.round_cap = false;
-    style.drawn = 1.0;
-    ring_.arc(canvas, centre, r_, 0.0, share * GODOT_RING_TURN_DEG, time_, line_, style);
+    if (shaded_) {
+        const ::godot::Transform2D place = canvas.screen() * frame;
+        lay_strip(place, centre, GODOT_RING_TURN_DEG, track_, false, points_, colors_, uvs_, indices_);
+        lay_strip(place, centre, share * GODOT_RING_TURN_DEG, time_, true, points_, colors_, uvs_, indices_);
+    } else {
+        ring_.circle(canvas, centre, r_, track_, line_, 1.0);
+        UiArcStyle style;
+        style.opacity = 1.0;
+        style.round_cap = false;
+        style.drawn = 1.0;
+        ring_.arc(canvas, centre, r_, 0.0, share * GODOT_RING_TURN_DEG, time_, line_, style);
+    }
 
     // The per cent inside the ring, the data face.
     std::vector<HudRun> percent = percent_;

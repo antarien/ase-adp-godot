@@ -31,8 +31,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
- * @modified    2026-11-30
- * @version     00.00.24.00024 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.24.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -340,24 +340,9 @@ bool VivariumView::fill_hud(std::string& failed) {
     // one about every hud_survival_water_spacing_m metres along its bed, projected in every frame like the tree's
     // shade; the grade of the water has no owner yet (N0639, bridge_water).
     bridge_water(hud_state_.hud_now_.water);
-    // The activity bars (usecase:101305, MIG_ASE_SKILL_RSM B5): every time slice of the seat's figure as the skill port
-    // laid it (avatar.skill.bar.v1), copied as it stands; while the seat's figure is not known no bar shows, since a
-    // bar of another figure would read as the own. The order, the place and the lit action belong to ActivityBars;
-    // the adapter counts nothing.
-    hud_state_.hud_now_.bars.bars.clear();
-    if (figure_state_.figure_controls_.led_known) {
-        for (const VivariumSkillBarView& slice : resources_.get_skill_bars()) {
-            if (slice.bearer != static_cast<double>(figure_state_.figure_controls_.led)) {
-                continue;
-            }
-            ActivityBar bar;
-            bar.id = slice.object_id;
-            bar.action = slice.action;
-            bar.qnt = slice.qnt;
-            bar.age = slice.age;
-            hud_state_.hud_now_.bars.bars.push_back(bar);
-        }
-    }
+    // The activity bars and their goals (usecase:101305, MIG_ASE_SKILL_RSM B5, RSM step 7): the seat's figure's time
+    // slices and learning entries as the skill ports laid them (copy_skill_rows, godot_vivarium_hud_skill.cpp).
+    copy_skill_rows(hud_state_.hud_now_.bars);
     // The states of the frames just written, logged on their edges for the acceptance (survival_line, U0245).
     const std::string survival = survival_line(hud_state_.hud_now_);
     if (survival != survival_watch_.line) {

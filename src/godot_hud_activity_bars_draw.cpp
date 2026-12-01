@@ -3,7 +3,7 @@
  *
  * @file        godot_hud_activity_bars_draw.cpp
  * @brief       ActivityBars: binds hud.bars and the tokens hud_bars_*, draws the bars, names the action under a touch
- * @description MIG_ASE_SKILL_RSM step B5, see godot_hud_activity_bars_draw.hpp.
+ * @description MIG_ASE_SKILL_RSM step B5 and PLAN_ASE_VIVARIUM_RSM_HUD_EXT step 5, see godot_hud_activity_bars_draw.hpp.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -12,8 +12,8 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-11-28
- * @version     00.00.02.00002 [init]
+ * @modified    2026-12-01
+ * @version     00.00.03.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -24,11 +24,17 @@
 #include <ase/adp/godot/godot_config_read.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
+#include <ase/adp/godot/godot_plant_shader.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/adp/godot/rsm/types.hpp>
 
+#include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
@@ -191,6 +197,30 @@ bool ActivityBars::bind(const UiTheme& theme, const ::godot::Dictionary& root, s
     if (!data_.bind_data(theme, failed)) {
         return false;
     }
+    // THE LOOK OF A BAR: hud_rsm_bar.gdshader with the uniforms of its tokens. A shader that does not load leaves
+    // the shade not ready (load_plant_shader logs it), and the bars are drawn flat through the pen.
+    double edge = 0.0;
+    double grid_line = 0.0;
+    double grid_alpha = 0.0;
+    if (!read_tokens(theme,
+                     {{"hud_rsm_bar_lift", &lift_}, {"hud_rsm_bar_glow", &glow_}, {"hud_rsm_bar_edge", &edge},
+                      {"hud_rsm_bar_grid_line", &grid_line}, {"hud_rsm_bar_grid_alpha", &grid_alpha}},
+                     failed)) {
+        return false;
+    }
+    material_.unref();
+    const ::godot::Ref<::godot::Shader> shader = load_plant_shader(GODOT_RSM_BAR_SHADER_FILE);
+    if (shader.is_valid()) {
+        material_.instantiate();
+        material_->set_shader(shader);
+        material_->set_shader_parameter("bar_edge", edge);
+        material_->set_shader_parameter("bar_grid_line", grid_line);
+        material_->set_shader_parameter("bar_grid_alpha", grid_alpha);
+    }
+    // the milestone strip and the record line over the bars of the band (PLAN_ASE_VIVARIUM_RSM_HUD_EXT step 7)
+    if (!goal_.bind(theme, failed)) {
+        return false;
+    }
     places_.clear();
     drawn_ = false;
     switch_drawn_ = false;
@@ -283,6 +313,7 @@ bool ActivityBars::draw(UiPen& canvas, const ::godot::Transform2D& frame, const 
     }
     bool lit = false;
     bool lit_m3 = true;  // every lit bar books cubic metres: the sum takes the decimals of that measure
+    const bool shaded = now.shade != nullptr && material_.is_valid() && !now.flat;
     for (const ActivityBarPlace& place : places_) {
         lit_m3 = lit_m3 && (!place.lit || std::find(cubic_.begin(), cubic_.end(), place.action) != cubic_.end());
         const auto found = std::find_if(actions_.begin(), actions_.end(),
@@ -297,11 +328,19 @@ bool ActivityBars::draw(UiPen& canvas, const ::godot::Transform2D& frame, const 
         fill.a = static_cast<float>(place.lit ? 1.0 : dim_);
         const ::godot::Rect2 bar(static_cast<float>(place.x), static_cast<float>(place.y), static_cast<float>(place.w),
                                  static_cast<float>(place.h));
-        canvas.draw_rect(bar, fill, true);
+        if (!shaded) {
+            canvas.draw_rect(bar, fill, true);
+        }
         if (place.lit) {
-            canvas.draw_rect(bar, ink_, false, static_cast<float>(line_));
+            // over the shaded quad the edge would be hidden on its inner half: it lies just outside the quad there
+            const float grow = shaded ? static_cast<float>(line_) * GODOT_HALF : 0.0f;
+            canvas.draw_rect(bar.grow(grow), ink_, false, static_cast<float>(line_));
             lit = true;
         }
+    }
+    if (shaded) {
+        now.shade->bind(material_);
+        draw_shaded(canvas, frame, *now.shade);
     }
     // The sum of the lit bars in the data face, while a shown bar is lit.
     if (lit) {
@@ -320,6 +359,23 @@ bool ActivityBars::draw(UiPen& canvas, const ::godot::Transform2D& frame, const 
         data_.draw(canvas, frame, text);
     }
     canvas.draw_set_transform_matrix(::godot::Transform2D());
+    // THE GOAL OF THE LIT ACTION over the bars of the band (step 7): the strip of its practice, the line of its record
+    ActivityGoalFrame goal_now;
+    goal_now.goals = &now.goals;
+    goal_now.lit = &lit_;
+    goal_now.cubic = &cubic_;
+    goal_now.row = &row;
+    goal_now.row_w = static_cast<double>(GODOT_RSM_BARS_MAX) * (row.w + row.gap) - row.gap;
+    goal_now.now = now.now;
+    ActivityGoal goal;
+    if (band && goal_.pick(goal_now, goal)) {
+        const auto tone = std::find_if(actions_.begin(), actions_.end(),
+                                       [&goal](const ActivityBarsAction& action) { return action.code == goal.action; });
+        goal_now.tone = tone != actions_.end() ? tone->tone : ink_;
+        if (!goal_.draw(canvas, frame, goal_now, goal, failed)) {
+            return false;
+        }
+    }
     drawn_ = true;
     return true;
 }
@@ -362,6 +418,60 @@ void ActivityBars::bars(std::vector<ActivityBarPlace>& out) const {
     if (drawn_) {
         out = places_;
     }
+}
+
+void ActivityBars::draw_shaded(UiPen& canvas, const ::godot::Transform2D& frame, UiShade& shade) {
+    // One quad per bar, its corners through the frame and screen() into screen pixels: foot left, foot right, top
+    // right, top left. The vertex contract stands in the head of hud_rsm_bar.gdshader.
+    const ::godot::Transform2D screen = canvas.screen();
+    const int64_t corners = static_cast<int64_t>(places_.size()) * GODOT_RSM_BAR_CORNERS;
+    ::godot::PackedVector2Array points;
+    ::godot::PackedColorArray colors;
+    ::godot::PackedVector2Array uvs;
+    ::godot::PackedInt32Array indices;
+    points.resize(corners);
+    colors.resize(corners);
+    uvs.resize(corners);
+    indices.resize(static_cast<int64_t>(places_.size()) * GODOT_RSM_QUAD_INDICES);
+    int64_t corner = 0;
+    int64_t index = 0;
+    for (const ActivityBarPlace& place : places_) {
+        const auto found = std::find_if(actions_.begin(), actions_.end(),
+                                        [&place](const ActivityBarsAction& action) { return action.code == place.action; });
+        if (found == actions_.end()) {
+            continue;  // draw() refused the frame before a bar without a domain reaches this
+        }
+        ::godot::Color foot = found->tone;
+        foot.a = static_cast<float>(place.lit ? 1.0 : dim_);
+        ::godot::Color top = foot.lerp(ink_, static_cast<float>(lift_ + (place.lit ? glow_ : 0.0)));
+        top.a = foot.a;  // the lift moves the hue toward the HUD white (OVERLAY_INK), never the cover
+        const float left = static_cast<float>(place.x);
+        const float right = static_cast<float>(place.x + place.w);
+        const float base = static_cast<float>(place.y + place.h);
+        const float crown = static_cast<float>(place.y);
+        const float height = static_cast<float>(place.qnt);
+        const int32_t first = static_cast<int32_t>(corner);
+        points.set(corner, screen.xform(frame.xform(::godot::Vector2(left, base))));
+        colors.set(corner, foot);
+        uvs.set(corner++, ::godot::Vector2(0.0f, 0.0f));
+        points.set(corner, screen.xform(frame.xform(::godot::Vector2(right, base))));
+        colors.set(corner, foot);
+        uvs.set(corner++, ::godot::Vector2(1.0f, 0.0f));
+        points.set(corner, screen.xform(frame.xform(::godot::Vector2(right, crown))));
+        colors.set(corner, top);
+        uvs.set(corner++, ::godot::Vector2(1.0f, height));
+        points.set(corner, screen.xform(frame.xform(::godot::Vector2(left, crown))));
+        colors.set(corner, top);
+        uvs.set(corner++, ::godot::Vector2(0.0f, height));
+        for (const int32_t offset : {0, 1, 2, 0, 2, 3}) {
+            indices.set(index++, first + offset);
+        }
+    }
+    points.resize(corner);
+    colors.resize(corner);
+    uvs.resize(corner);
+    indices.resize(index);
+    shade.lay(canvas, frame, indices, points, colors, uvs);
 }
 
 }  // namespace ase::adp::godot

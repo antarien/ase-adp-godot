@@ -17,8 +17,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-29
- * @version     00.00.23.00023 [init]
+ * @modified    2026-12-01
+ * @version     00.00.24.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -322,6 +322,14 @@ void VivariumHud::fill(VivariumHudFrame& now) const {
     now.window.dragged = dragged;
     now.window.hot = hot;
     now.window.refused = refused;
+
+    // THE SHADED BARS AND RINGS LIE ON A CHILD ITEM ABOVE EVERY SHAPE OF THE PEN (UiShade). No static part overlaps
+    // them (EXT_2 R1, T02), so only a part that comes and goes can stand over them: the bag window, a drag, a toast
+    // and the debug view. While one stands they are drawn flat through the pen, in the order of the layers.
+    const bool covered = window_.pack_open() || window_.pouch_open() || !dragged.empty() || toast_.posted() ||
+                         debug_on_;
+    now.bars.flat = covered;
+    now.skill.flat = covered;
 
     now.world.level = shown_.level;
     now.world.selected = selected_;

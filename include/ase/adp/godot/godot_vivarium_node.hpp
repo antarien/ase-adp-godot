@@ -97,7 +97,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
  * @modified    2026-11-30
- * @version     00.00.30.00030 [refine]
+ * @version     00.00.30.00031 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -320,6 +320,7 @@ private:
     void drag_ground(DragLayerFrame& drag) const;  // where the finger meets the ground (pick_ground, hud_ground_): at every frame AND at the move and the release of a drag, as the mockup's drop reads toUZ at the release point (B0275)
     void bridge_pace(HourglassFrame& glass);  // the factor the clock runs at while flora.pace.v1 reports none: the last asked, else hud_bridge_pace_factor (N0459), its gap logged
     void bridge_skill(HudGameState& game);  // the level while flora.skill.v1 files none: the start level of SHA, hud.perception.start (N0453), its gap logged
+    void copy_skill_rows(ActivityBarsFrame& bars) const;  // the time slices (avatar.skill.bar.v1) and the goals (avatar.skill.v1, .prg.v1) of the seat's figure as the ports laid them, nothing while it is not known (godot_vivarium_hud_skill.cpp)
     void bridge_trail(TrailViewFrame& trail, YearRingFrame& year);  // the past events and the ring's dots of hud_bridge_trail_* of SHA while flora.trail.v1 files none (N0450), its gap logged per record
     void bridge_arc(SkyArcFrame& arc, const VivariumClockView& clock);  // the sky arc from flora.arc.v1, flora.almanac.v1, flora.event_code.v1, hud_bridge_arc_* of SHA while a port files none (N0448), its gap logged per port
     void bridge_body(SurvivalBodyFrame& body);  // the figure's body for the rail CORPO of hud_bridge_survival_* of SHA while no host port reports its MTB_* (N0530), its gap logged

@@ -25,7 +25,7 @@ ASE GODOT ADAPTER BUILD CONFIGURATION
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-10-05
-@modified    2026-11-28
+@modified    2026-12-01
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -125,6 +125,8 @@ add_library(ase-adp-godot-host STATIC
     src/godot_hud_frame_rate.cpp        # HudFrameRate: the frames per second of a window and their verdict against the floor (usecase:101440 grow the interface with skills)
     src/godot_hud_debug_rsm.cpp         # the clock, the column order and the ring shares of the RSM table of the debug layer, without a Godot type (usecase:101305 show skill progress)
     src/godot_hud_activity_bars.cpp     # the order, the places, the lit sum and the hit of the activity bars, without a Godot type (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5)
+    src/godot_hud_rsm_notice.cpp        # the queue, the merge and the clock of the learning notices, without a Godot type (usecase:101440, RSM EXT.3 step 6)
+    src/godot_hud_activity_goal.cpp     # the goal of the lit action, its strip share, its record height and gold, without a Godot type (usecase:101305, RSM step 7)
     src/godot_hud_context.cpp           # the rules of the chip spine the six buttons still run on, until ContextResolver carries them (usecase:101440, 06.11)
     src/godot_figure_pose.cpp           # the pose of a figure at the camp fire from its rest record (usecase:2157 go to Sleep, FIRECAMP T.11)
     src/godot_figure_step.cpp           # the way a figure is drawn on between two fixed steps, its turn free of the frame rate (usecase:101588 move player figure over ground, B0943)
@@ -267,6 +269,8 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_hud_context.hpp
     include/ase/adp/godot/godot_hud_debug_rsm.hpp     # the entries, the clock, the column order and the ring shares of the RSM table without a Godot type (usecase:101305 show skill progress)
     include/ase/adp/godot/godot_hud_activity_bars.hpp # the slices, the layout and the places of the activity bars without a Godot type (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5)
+    include/ase/adp/godot/godot_hud_rsm_notice.hpp    # RsmNoticeQueue: the queue of learning notices without a Godot type (usecase:101440, RSM EXT.3 step 6)
+    include/ase/adp/godot/godot_hud_activity_goal.hpp # ActivityGoal: the milestone strip and the record line without a Godot type (usecase:101305, RSM step 7)
     include/ase/adp/godot/rsm/types.hpp               # the views of the debug status area and the numbers of the RSM table (usecase:101305)
     include/ase/adp/godot/godot_figure_pose.hpp
     include/ase/adp/godot/godot_figure_step.hpp   # FigureStepWay, figure_step_take, figure_turn_closed without a Godot type (usecase:101588 move player figure over ground)
@@ -342,6 +346,7 @@ add_library(ase-adp-godot SHARED
     src/godot_vivarium_hud_draw.cpp     # VivariumView: the HUD's drawing, the debug layer's frame and the error panel (usecase:101440, 06.5)
     src/godot_vivarium_hud_config.cpp   # VivariumView: the HUD's configuration at load and the still mode of the platform (usecase:101440, 06.5, T09)
     src/godot_vivarium_hud_world.cpp    # VivariumView: the frames of the blocks placed in the world, the cut under the trunk among them (usecase:101440, 06.5)
+    src/godot_vivarium_hud_skill.cpp    # VivariumView: the time slices and goals of the seat's figure for the activity bars (usecase:101305, RSM step 7)
     src/godot_vivarium_hud_bridge.cpp   # VivariumView: the mockup's values the bridge writes while a port is silent (usecase:101440, 06.5)
     src/godot_vivarium_hud_bridge_clock.cpp  # VivariumView: the clock record and its pace while their ports are silent, N0460 N0459 (usecase:101440, 06.5)
     src/godot_vivarium_hud_bridge_weather.cpp  # VivariumView: the weather and the forecast while sky.weather.v1 of ase-pl-sky is silent, N0449 (usecase:101440, 06.5)

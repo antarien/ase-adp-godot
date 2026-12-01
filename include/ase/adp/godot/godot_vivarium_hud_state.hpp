@@ -26,8 +26,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
- * @modified    2026-11-29
- * @version     00.00.27.00027 [init]
+ * @modified    2026-12-01
+ * @version     00.00.28.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -42,6 +42,7 @@
 #include <ase/adp/godot/godot_hud_ground_season.hpp>
 #include <ase/adp/godot/godot_hud_horizon_ridge.hpp>
 #include <ase/adp/godot/godot_hud_leaf_season.hpp>
+#include <ase/adp/godot/godot_hud_rsm_notice_draw.hpp>
 #include <ase/adp/godot/godot_hud_survival_air_mark.hpp>
 #include <ase/adp/godot/godot_hud_survival_body_rail.hpp>
 #include <ase/adp/godot/godot_hud_survival_fire_card.hpp>
@@ -52,6 +53,7 @@
 #include <ase/adp/godot/godot_hud_ui_frame_rate.hpp>
 #include <ase/adp/godot/godot_hud_ui_ground.hpp>
 #include <ase/adp/godot/godot_hud_ui_refresh.hpp>
+#include <ase/adp/godot/godot_hud_ui_shade.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_arc.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_carry.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_hand.hpp>
@@ -76,6 +78,9 @@ namespace ase::adp::godot {
 struct VivariumHudState {
     VivariumHud              hud_;              // the HUD of the care view (06.5): every block, its mode and its gestures
     VivariumHudFrame         hud_now_;          // the frame the HUD was last resolved and drawn with
+    UiShade                  bar_shade_;        // hud_rsm_bar.gdshader on a child item of the canvas: the activity bars (RSM step 5)
+    UiShade                  ring_shade_;       // hud_rsm_ring.gdshader on a child item of the canvas: the skill rings (RSM step 5)
+    RsmNoticeLane            rsm_notice_;       // the learning notices in the upper third, one at a time (RSM EXT.3 step 6)
     HorizonRidge             hud_ridge_;        // the two ridges of hills on the horizon, bound from the HUD's theme (N05)
     GroundSeason             hud_ground_season_; // the ground's colour by season, snow, depth and horizon, bound from the HUD's theme (N06)
     LeafSeason               hud_leaf_season_;  // the leaf's colour by season and drought, bound from the HUD's theme (B0278)

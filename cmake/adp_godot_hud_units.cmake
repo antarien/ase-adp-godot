@@ -18,8 +18,8 @@ ASE ADAPTER BUILD GROUP
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-11-28
-@modified    2026-11-29
-@version     00.00.01.00001 [init]
+@modified    2026-12-01
+@version     00.00.02.00002 [refine]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -65,6 +65,7 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_ui_pen_tally.cpp      # UiPen: the rectangle each layer drew, gathered for the debug view's overlap verdict (usecase:101440, EXT_2 U.0)
     src/godot_hud_ui_ink.cpp            # hud_text_ink: the glyph ink of one line, the mark of a text or icon (usecase:101440, EXT_2 U.0, D2725)
     src/godot_hud_ui_stroke.cpp         # ui_stroke: a polyline with round joins and caps as one antialiased mesh in screen pixels (usecase:101440, B0678)
+    src/godot_hud_ui_shade.cpp          # UiShade: one HUD shader on a child canvas item of the pen's item, triangles in screen pixels (usecase:101305, RSM step 5)
     src/godot_hud_ui_ring.cpp           # UiRing: ring, arc from start to end angle, stepped arc, pulse (usecase:101440, 06.3)
     src/godot_hud_ui_leader_line.cpp    # UiLeaderLine: polyline from anchor over knee to row, growing or dashed (usecase:101440, 06.3)
     src/godot_hud_ui_text_block.cpp     # UiTextBlock: one shaped line of t, tb or d with tracking, shadow and fade (usecase:101440, 06.3)
@@ -150,5 +151,7 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_debug_rsm_draw.cpp    # DebugRsmTable: the prototype's timer grid, a column per learning entry (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B4)
     src/godot_hud_activity_bars_draw.cpp  # ActivityBars: the bars of the led figure's time slices right of the hand, hud.bars (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5)
     src/godot_hud_skill_rings_draw.cpp  # SkillRings: the two wheels DCD and ACD of the prototype on the top band of the game HUD (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5)
+    src/godot_hud_rsm_notice_draw.cpp   # RsmNoticeLane: the learning notices in the upper third, one at a time (usecase:101440, PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.3 step 6)
+    src/godot_hud_activity_goal_draw.cpp  # ActivityGoalBlock: the milestone strip and the record line over the bars of the band (usecase:101305, RSM step 7)
     src/godot_hud_debug_layer_lay.cpp   # DebugLayer::lay: where the tabs, the chips of TEMPO, SALTO, DATA, RELEVO and the date fields stand
 )
