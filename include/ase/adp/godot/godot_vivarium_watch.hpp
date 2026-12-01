@@ -22,7 +22,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-13
  * @modified    2026-11-30
- * @version     00.00.24.00024 [refine]
+ * @version     00.00.25.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -63,6 +63,9 @@ struct VivariumMeasurement {
     bool                  cycles_ready = false; // units, schedules and organ ports named, cursors set
     uint64_t              cycle_dawns = 0;      // GameDawn runs the host had counted when the current cycle began
     bool                  cycle_counted = false; // cycle_dawns was read from the running host
+    CycleMeasure          warmup_census;        // the census of every storage, taken at the first measured frame (B1335)
+    bool                  warmup_census_laid = false;  // the wait for a running host was noted once
+    bool                  warmup_census_ready = false; // units named and the census handed to the host
 };
 
 /**

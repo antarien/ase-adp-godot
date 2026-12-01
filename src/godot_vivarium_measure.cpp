@@ -18,7 +18,7 @@
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-10-18
  * @modified    2026-11-30
- * @version     00.00.28.00028 [refine]
+ * @version     00.00.29.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -125,9 +125,29 @@ void VivariumView::measure_frame(uint64_t frame_start_usec, uint64_t host_usec) 
         walked = resources_.view(aim.eye_x, aim.eye_y, aim.eye_z, aim.target_x, aim.target_y, aim.target_z);
     }
     if (!measurement.recording) {
+        // THE CENSUS OF THE WARM-UP (B1335): the census of the recording is taken only when the warm-up ends and
+        // written only at its end, so a run that filled the entity space while warming up and aborted shortly after
+        // (VM100 run 1201b, 62 s) named no storage. The first measured frame of a running host takes a census of its
+        // own (a host still behind the start screen is asked again next frame), and the end of the warm-up writes what
+        // grew since then, before the recording begins.
+        if (!measurement.warmup_census_ready) {
+            lay_cycles(measurement.warmup_census);
+            measurement.warmup_census_ready =
+                cycle_measure_valid(measurement.warmup_census) && resources_.measure_begin(measurement.warmup_census);
+            if (!measurement.warmup_census_ready && !measurement.warmup_census_laid) {
+                measurement.warmup_census_laid = true;
+                note("measure warmup census waits - host not running or units not readable");
+            }
+        }
         measurement.warmup_left -= seconds;
         if (measurement.warmup_left > 0.0) {
             return;
+        }
+        if (measurement.warmup_census_ready) {
+            std::string pools_line;
+            if (!resources_.measure_pools_note(measurement.warmup_census, "measure warmup ", pools_line)) {
+                note("measure warmup " + text_of(pools_line));
+            }
         }
         measurement.recording = true;
         const auto reserved = static_cast<std::size_t>(modes_.measure_record_seconds * GODOT_MEASURE_FRAMES_RESERVED);
