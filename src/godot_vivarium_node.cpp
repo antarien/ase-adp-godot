@@ -57,6 +57,8 @@
 #include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/adp/godot/patch/types.hpp>
 #include <ase/kernel/kernel_types.hpp>
+#include <ase/math/math.hpp>
+#include <ase/math/random.hpp>
 #include <ase/utils/boot_clock.hpp>
 #include <ase/utils/clock.hpp>
 
@@ -82,6 +84,36 @@ namespace {
 
 ::godot::String identity_value(const ::godot::Dictionary& identity, const char* key) {
     return static_cast<::godot::String>(identity.get(key, "?"));
+}
+
+// THE STAND OF V9 (PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN T.10): measure_stand_count stems around the centre of the first,
+// one per square cell of the area one stem has at the density, so no two patches overlap. Every stem takes the next
+// place and the next seed; its seed moves it inside its cell (ase::math::random_hash_float), so the stand stands on no
+// raster and the same seeds lay the same stand on Linux and Android. Each stem is a patch the host lays like a start
+// patch, and grows from its own seed with genome, elements and parents as every individual does.
+void sow_stand(const VivariumModes& modes, std::vector<VivariumPatchSpec>& patches) {
+    const VivariumPatchSpec& first = modes.measure_stand;
+    const uint32_t count = modes.measure_stand_count;
+    const double cell_m =
+        static_cast<double>(ase::math::sqrt(static_cast<float>(GODOT_SQM_PER_HA / modes.measure_stand_per_ha)));
+    uint32_t side = static_cast<uint32_t>(ase::math::sqrt(static_cast<float>(count)));
+    while (side * side < count) {
+        side += 1u;
+    }
+    const double free_m = cell_m - 2.0 * first.half_m;
+    const double origin_x = first.x - 0.5 * static_cast<double>(side) * cell_m;
+    const double origin_z = first.z - 0.5 * static_cast<double>(side) * cell_m;
+    patches.reserve(patches.size() + count);
+    for (uint32_t stem = 0u; stem < count; ++stem) {
+        VivariumPatchSpec patch = first;
+        patch.place = first.place + stem;
+        patch.seed = first.seed + stem;
+        const double east = static_cast<double>(ase::math::random_hash_float(patch.seed, GODOT_STAND_KEY_EAST));
+        const double north = static_cast<double>(ase::math::random_hash_float(patch.seed, GODOT_STAND_KEY_NORTH));
+        patch.x = origin_x + (static_cast<double>(stem % side) + 0.5) * cell_m + (east - 0.5) * free_m;
+        patch.z = origin_z + (static_cast<double>(stem / side) + 0.5) * cell_m + (north - 0.5) * free_m;
+        patches.push_back(patch);
+    }
 }
 
 }  // anonymous namespace
@@ -112,6 +144,10 @@ void VivariumView::ready() {
             run_self_test();
         }
         measurement_.active = launched_with(modes_.measure_argument);
+        // V9: the measure run grows the stand of the configuration beside the start patches, laid at the boot.
+        if (measurement_.active) {
+            sow_stand(modes_, start_.patches);
+        }
         measurement_.warmup_left = modes_.measure_warmup_seconds;
         measurement_.record_left = modes_.measure_record_seconds;
         // THE START SCREEN HOLDS THE WORLD until the keeper chose how it starts (start_input, operator order

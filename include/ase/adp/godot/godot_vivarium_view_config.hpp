@@ -38,6 +38,7 @@
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_host_start_config.hpp>
 #include <ase/adp/godot/godot_view_layout.hpp>
 
 #include <godot_cpp/variant/rect2.hpp>
@@ -96,6 +97,9 @@ struct VivariumModes {
     double          measure_record_seconds = 0.0;  // foreground seconds recorded
     std::vector<std::string> measure_tier_words;     // the resolution tiers the cycle line counts (S0, S1, S2), V9
     std::vector<std::string> measure_tier_storages;  // the type of the mark of each tier as the registry prints it
+    VivariumPatchSpec measure_stand;                  // the first stem of the V9 stand: place, seed, species, soil, centre x/z, half_m, capacity, gravity, age
+    uint32_t        measure_stand_count = 0;         // stems of the V9 stand the measure run sows beside the start patches
+    double          measure_stand_per_ha = 0.0;      // stems per hectare of the V9 stand
     ::godot::String assets_argument;         // shows every asset of the list beside the game host (PLAN_ASE_VIVARIUM_PHASE_04_PIPELINE 04.7)
     ::godot::String debug_argument;          // shows the debug buttons: the time lapse and the jump of this host's clock (godot_vivarium_debug.hpp)
     ::godot::String weather_argument;        // the word after it is the stage's weather, a GODOT_HUD_WEATHER_* key the bridge writes for the artefact's (usecase:5606, load_hud_bridge)

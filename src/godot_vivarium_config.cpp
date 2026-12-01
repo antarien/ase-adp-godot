@@ -38,6 +38,7 @@
 #include <ase/adp/godot/godot_config_read.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/host/types.hpp>
+#include <ase/adp/godot/patch/types.hpp>
 #include <ase/adp/godot/scene/types.hpp>
 #include <ase/math/math.hpp>
 
@@ -53,6 +54,7 @@
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <string>
 
@@ -221,6 +223,45 @@ bool VivariumView::load_modes(const ::godot::Dictionary& root) {
         }
         modes_.measure_tier_words.push_back(utf8_of(word));
         modes_.measure_tier_storages.push_back(utf8_of(storage));
+    }
+    // THE STAND OF V9 (PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN T.10): count stems at stems_per_ha around the centre x/z,
+    // every stem a patch of its own with the next place and the next seed after the first; the measure run sows it
+    // beside the start patches (VivariumView::ready). Place and seed are whole numbers checked by their round trip.
+    ::godot::Dictionary stand;
+    double stand_count = 0.0;
+    double stand_place = 0.0;
+    double stand_seed = 0.0;
+    ::godot::String stand_species;
+    ::godot::String stand_soil;
+    VivariumPatchSpec& first = modes_.measure_stand;
+    if (!read_section(measure, "stand", stand) || !read_number(stand, "count", stand_count) ||
+        !(stand_count >= 1.0) || stand_count > static_cast<double>(UINT32_MAX) ||
+        static_cast<double>(static_cast<uint32_t>(stand_count)) != stand_count ||
+        !read_number(stand, "stems_per_ha", modes_.measure_stand_per_ha) || !(modes_.measure_stand_per_ha > 0.0) ||
+        !read_number(stand, "place_first", stand_place) || !(stand_place >= 0.0) ||
+        stand_place + stand_count > static_cast<double>(UINT32_MAX) ||
+        static_cast<double>(static_cast<uint32_t>(stand_place)) != stand_place ||
+        !read_number(stand, "seed_first", stand_seed) || !(stand_seed >= 0.0) ||
+        stand_seed + stand_count > static_cast<double>(UINT32_MAX) ||
+        static_cast<double>(static_cast<uint32_t>(stand_seed)) != stand_seed ||
+        !read_text(stand, "species", stand_species) || stand_species.is_empty() || !read_text(stand, "soil", stand_soil) ||
+        !read_number(stand, "x", first.x) || !std::isfinite(first.x) || !read_number(stand, "z", first.z) ||
+        !std::isfinite(first.z) || !read_number(stand, "half_m", first.half_m) || !(first.half_m > 0.0) ||
+        !read_number(stand, GODOT_KEY_CAPACITY_MM, first.capacity_mm) || !std::isfinite(first.capacity_mm) ||
+        !read_number(stand, GODOT_KEY_GRAVITY_REL, first.gravity_rel) || !std::isfinite(first.gravity_rel) ||
+        !read_number(stand, GODOT_KEY_AGE_DAYS, first.age_days) || !std::isfinite(first.age_days)) {
+        return fail_config("modes.measure.stand");
+    }
+    modes_.measure_stand_count = static_cast<uint32_t>(stand_count);
+    first.place = static_cast<uint32_t>(stand_place);
+    first.seed = static_cast<uint32_t>(stand_seed);
+    first.species = utf8_of(stand_species);
+    first.soil = GodotHostResourceManager::soil_code(utf8_of(stand_soil));
+    // A cell of the stand holds one stem: its edge is the square root of the area per stem, and the patch fits in it.
+    const double cell_m = static_cast<double>(
+        ase::math::sqrt(static_cast<float>(GODOT_SQM_PER_HA / modes_.measure_stand_per_ha)));
+    if (first.soil >= GODOT_SOIL_COUNT || !(cell_m > 2.0 * first.half_m)) {
+        return fail_config("modes.measure.stand.<soil|half_m>");
     }
     ::godot::Dictionary assets;
     if (!read_section(modes, "assets", assets) || !read_text(assets, "argument", modes_.assets_argument)) {

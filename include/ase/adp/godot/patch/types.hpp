@@ -57,6 +57,9 @@ constexpr uint8_t GODOT_SOIL_COUNT = 2;                       // grounds the vie
 constexpr const char* GODOT_SOIL_WORD_MEADOW = "meadow";      // word of GODOT_SOIL_MEADOW in the start configuration
 constexpr const char* GODOT_SOIL_WORD_FOREST = "forest";      // word of GODOT_SOIL_FOREST in the start configuration
 constexpr const char* GODOT_KEY_AGE_DAYS = "age_days";        // patch of the start configuration, self-test lay and patch lay request: the Startstand, game days since germination at the world start, 0 for a seed (FLORA_HOST_KEY_AGE_DAYS; usecase:100390); ase-pl-flora judges the bounds
+constexpr double GODOT_SQM_PER_HA = 10000.0;                  // square metres of one hectare: the V9 stand gives its density in stems per hectare
+constexpr uint32_t GODOT_STAND_KEY_EAST = 0u;                 // key of ase::math::random_hash_float that moves a stem of the V9 stand east inside its cell, fed with its seed
+constexpr uint32_t GODOT_STAND_KEY_NORTH = 1u;                // key that moves it north inside its cell
 
 /**
  * The stage of a patch (usecase:101635 - show the plant stage, D2455). The patch record carries the stage

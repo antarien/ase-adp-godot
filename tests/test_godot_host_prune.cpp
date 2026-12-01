@@ -24,7 +24,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-29
  * @modified    2026-11-30
- * @version     00.00.02.00002 [init]
+ * @version     00.00.02.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,13 +39,13 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace ase::adp::godot {
 
 using test::AdapterEnvironment;
 using test::advance_frames;
 using test::figure_environment;
-using test::frames_carry;
 using test::the_figure;
 
 TEST_CASE("usecase:100411 learn skills by experience: the led figure cuts a branch through the prune port, a tap on the stem fells nothing") {
@@ -154,20 +154,28 @@ TEST_CASE("usecase:100411 learn skills by experience: the led figure cuts a bran
         return false;
     };
 
-    // The tap of the figure on the branch: the request goes out with the figure, the branch falls off the port
+    // The tap of the figure on the branch and the tap on the stem go out together, and ONE run of frames waits for
+    // both answers (register T0499): the branch falls off the port and PhytomerHubPrneSystem (STEP 3) refuses the
+    // stem as no branch. Each tap is a row HUB_SHOT_PRNE_ASK of its own, and both FloraHostPrneSystem (sdk::row_each)
+    // and PhytomerHubPrneSystem (hub::row_each) walk every row of a pass, so neither answer waits on the other. A
+    // frame of this grown shoot is what bounds the case inside TEST_TIMEOUT_S (T0486 cut the fixed run of the stem
+    // wait already); the two waits one after the other were two runs of such frames. The refusal line also says the
+    // port read the cut, which a standing stem alone does not; the cut line says the same of the branch.
     CHECK(resources.prune(branch, figure) == ase::kernel::HostStatusOk);
-    CHECK(frames_carry(resources, "cut at organ"));
-    for (uint32_t frame = 0u; frame < kBoundFrames && carries_organ(branch); ++frame) {
-        advance_frames(resources, 1u);
-    }
-    CHECK_FALSE(carries_organ(branch));
-
-    // The tap on the stem: the stem is no branch, it stands on. The wait ends on the refusal of PhytomerHubPrneSystem
-    // (STEP 3), not on a fixed run of frames: measured 2026-11-30 (data/probes/runs/prune_alone_1130.txt), the fixed
-    // kFigureBoundFrames were 32 of the 117 frames of this case, and a frame of this host is what bounds it inside
-    // TEST_TIMEOUT_S (register T0486). The line also says the port read the cut, which a standing stem alone does not.
     CHECK(resources.prune(stem, figure) == ase::kernel::HostStatusOk);
-    CHECK(frames_carry(resources, "which is no branch; nothing is cut"));
+    bool cut_seen = false;
+    bool refusal_seen = false;
+    std::vector<std::string> lines;
+    for (uint32_t frame = 0u; frame < kBoundFrames && !(cut_seen && refusal_seen && !carries_organ(branch)); ++frame) {
+        advance_frames(resources, 1u);
+        lines.clear();
+        (void)test::take_log_lines(lines);
+        cut_seen = cut_seen || test::any_line_carries(lines, "cut at organ");
+        refusal_seen = refusal_seen || test::any_line_carries(lines, "which is no branch; nothing is cut");
+    }
+    CHECK(cut_seen);
+    CHECK_FALSE(carries_organ(branch));
+    CHECK(refusal_seen);
     CHECK(carries_organ(stem));
 }
 
