@@ -18,7 +18,10 @@
  *              R1.2, R1.6). The resolution itself is pinned in test_godot_hud_context_resolver.cpp. A flag keeps across
  *              the change of camera and a press whose release the figure took never fires its long press (row 16a,
  *              runs 20261129-204717 and 20261129-205415): the chain from the view's input to VivariumHud::tick is read
- *              in its sources. Pure computation, no Godot type.
+ *              in its sources. A toast covers the shaded activity bars and skill rings only while it stands, on the
+ *              clock every toast is posted on (B1441, B1450): the composer reads Toast::standing on wall_, never
+ *              Toast::posted, which stays true after the first toast of a session, and a drop posts its toast on
+ *              wall_ as well. Pure computation, no Godot type.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -26,8 +29,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-01
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -335,4 +338,35 @@ TEST_CASE("EXT_2 row 16a: a flag keeps across cam.mode, a release the figure too
     CHECK(let_go < long_press);
     // counter-check: the long press itself stays and still opens the tool place or the system ring
     CHECK(gesture.find("set_mode(rail ? MODE_SYS : MODE_RACK);") != std::string::npos);
+}
+
+TEST_CASE("B1441: a toast flattens the shaded bars and rings only while it stands, on the clock it was posted on") {
+    const std::string compose = tree_text("src/godot_hud_compose.cpp");
+    REQUIRE_MESSAGE(!compose.empty(), "src/godot_hud_compose.cpp");
+    const std::string gesture = tree_text("src/godot_hud_compose_gesture.cpp");
+    REQUIRE_MESSAGE(!gesture.empty(), "src/godot_hud_compose_gesture.cpp");
+    const std::string toast_head = tree_text("include/ase/adp/godot/godot_hud_toast.hpp");
+    REQUIRE_MESSAGE(!toast_head.empty(), "include/ase/adp/godot/godot_hud_toast.hpp");
+    const std::string toast = tree_text("src/godot_hud_toast.cpp");
+    REQUIRE_MESSAGE(!toast.empty(), "src/godot_hud_toast.cpp");
+
+    // the toast stands from its post for hud_toast_ms and then goes; posted() stays true for the rest of the session
+    CHECK(toast_head.find("bool standing(double now) const { return posted_ && now < until_; }") != std::string::npos);
+    CHECK(toast.find("until_ = now + stands_;") != std::string::npos);
+
+    // the composer's rule: bars and rings draw flat while a window, a drag, a standing toast or the debug view covers
+    // them, and the toast is asked on wall_, the clock every other toast of the HUD is posted on
+    const std::size_t rule = compose.find("const bool covered = ");
+    REQUIRE(rule != std::string::npos);
+    const std::string covered = compose.substr(rule, compose.find(';', rule) - rule);
+    CHECK(covered.find("toast_.standing(wall_)") != std::string::npos);
+    CHECK(covered.find("toast_.posted()") == std::string::npos);
+    CHECK(covered.find("window_.pack_open()") != std::string::npos);  // positive control: the windows still cover
+    CHECK(covered.find("debug_on_") != std::string::npos);
+    CHECK(compose.find("now.bars.flat = covered;") != std::string::npos);
+    CHECK(compose.find("now.skill.flat = covered;") != std::string::npos);
+
+    // a drop posts its toast on wall_ too (B1450): on the capped HUD clock it stood shorter than hud_toast_ms
+    CHECK(gesture.find("drag_.release(now.drag, toast_, wall_, let_go, failed)") != std::string::npos);
+    CHECK(gesture.find("drag_.release(now.drag, toast_, clock,") == std::string::npos);
 }

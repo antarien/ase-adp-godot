@@ -7,6 +7,7 @@
  *              godot_vivarium_hud_place_line.hpp, cut out of godot_vivarium_hud_place.cpp, which keeps the choice
  *              of the places. A place line carries the rect through the HUD's frame, cut to whole logical pixels;
  *              a drawn line carries the rect as the canvas tallied it, and the corners of a mark's frame rounded.
+ *              The set as its changes (register B1448) stands in godot_vivarium_hud_place_set.cpp.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -17,7 +18,7 @@
  * @register    carrier N0448
  * @created     2026-11-30
  * @modified    2026-12-01
- * @version     00.00.02.00004 [init]
+ * @version     00.00.02.00005 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

@@ -24,8 +24,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.23.00023 [init]
+ * @modified    2026-12-01
+ * @version     00.00.23.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -138,7 +138,10 @@ bool VivariumHud::release(const ::godot::Vector2& point, VivariumHudFrame& now, 
         const bool moved = drag_.moved();
         fill(now);
         DragRelease let_go;
-        if (!drag_.release(now.drag, toast_, clock, let_go, failed)) {
+        // THE TOAST OF A DROP STANDS ON wall_ (B1441): the composer covers the shaded bars and rings while
+        // toast_.standing(wall_), and every other toast is posted on wall_. clock is the capped HUD clock, behind
+        // wall_ after any stalled frame, so a drop toast posted on it stood shorter than hud_toast_ms.
+        if (!drag_.release(now.drag, toast_, wall_, let_go, failed)) {
             return false;
         }
         if (!moved) {

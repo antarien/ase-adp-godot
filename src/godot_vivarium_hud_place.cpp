@@ -11,8 +11,10 @@
  *              the mode focus, whose edge the view logs as "hud mode=focus place=N"), and the play chip of the
  *              trail, which a tap leaves the mode arrive through (the edge "hud mode=rest"), the hand's verb chips, the cut
  *              marks of the mode prune, the rows of the mode rack, the markers of the signs, the signs on the rail,
- *              the event rows of the trail and the things on the ground. The lines are written only
- *              when the set changes and close with "debug place end count=N". The HUD is the one source of
+ *              the event rows of the trail and the things on the ground. A set is written as its changes
+ *              (register B1448): the lines that came, the lines that went as "debug place gone part=...", and
+ *              "debug place end count=N came=A gone=G held=H"; place_set in vivarium_acceptance.py rebuilds the
+ *              whole set from them. The HUD is the one source of
  *              these places: each comes from the same rect its hit() asks (godot_hud_compose_place.cpp).
  *              The activity bars stand among them (MIG_ASE_SKILL_RSM B6), and the brook's place, a search of its
  *              own over the terrain, stands in godot_vivarium_hud_place_brook.cpp; how each line is written
@@ -30,7 +32,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-01
- * @version     00.00.42.00047 [init]
+ * @version     00.00.42.00048 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -40,6 +42,7 @@
 #include <ase/adp/godot/godot_hud_compose_place.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_place_brook.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_place_line.hpp>
+#include <ase/adp/godot/godot_vivarium_hud_place_set.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_place_sky.hpp>
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/hud/drag/types.hpp>
@@ -460,24 +463,26 @@ void VivariumView::note_hud_places() {
         joined += line;
         joined += '\n';
     }
-    joined += rate;
+    std::string after = rate;
     for (const std::string& line : drawn_lines) {
-        joined += line;
-        joined += '\n';
+        after += line;
+        after += '\n';
     }
-    joined += unplaced;
-    if (joined == hud_state_.hud_places_) {
+    after += unplaced;
+    if (joined + after == hud_state_.hud_places_) {
         return;
     }
-    hud_state_.hud_places_ = joined;
-    if (!unplaced.empty()) {
+    // B1448: the place lines as their changes against the set before (place_change_notes), the rest only when it moved
+    std::vector<std::string> changes;
+    const bool rest_changed = place_change_notes(hud_state_.hud_places_, lines, after, changes);
+    hud_state_.hud_places_ = joined + after;
+    if (rest_changed && !unplaced.empty()) {
         note(::godot::String::utf8(unplaced.c_str()));
     }
-    for (const std::string& line : lines) {
+    for (const std::string& line : changes) {
         note(::godot::String::utf8(line.c_str()));
     }
-    note(::godot::String::utf8(("debug place end count=" + std::to_string(lines.size())).c_str()));
-    if (!drawn_lines.empty()) {
+    if (rest_changed && !drawn_lines.empty()) {
         if (!rate.empty()) {
             note(::godot::String::utf8(rate.c_str()));
         }

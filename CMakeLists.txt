@@ -80,6 +80,7 @@ add_library(ase-adp-godot-host STATIC
     src/godot_vivarium_hud_water_places_pure.cpp  # where the water marks stand: along the brooks and at every vessel with water, without a Godot type (usecase:101440, EXT_2 13f, 133)
     src/godot_vivarium_hud_stab_pure.cpp  # which ground a lower or raise acts on: the held one at the same place, without a Godot type (usecase:101440, B0941)
     src/godot_vivarium_hud_weather_pure.cpp  # the kind the place set names the weather group by and the weather line at each change, without a Godot type (usecase:101440, B1372)
+    src/godot_vivarium_hud_place_set.cpp     # place_change_notes: a place set as the lines that came and went, without a Godot type (usecase:101440, B1448)
     src/godot_hud_flag_pure.cpp      # the bar of a flag as long as its widest measured line plus the inner margin, without a Godot type (usecase:101440, EXT_2 R2.2)
     src/godot_organ_records.cpp      # organ, bark, tile, sway and instance records as views (usecase:100974 lay out organ records)
     src/godot_terrain_samples.cpp    # terrain records as ground samples (usecase:100971 lay out terrain samples)
@@ -221,6 +222,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/stroke/types.hpp    # the corner and index counts that bound the stroke mesh's arrays (usecase:101440, P0692)
     include/ase/adp/godot/stroke/godot_stroke_mesh.hpp  # stroke_run, stroke_bound, stroke_lay: the stroke mesh without a Godot type (usecase:101440, T0357)
     include/ase/adp/godot/godot_vivarium_hud_place_line.hpp  # place_line, drawn_line, place_part: the one format of the place and drawn lines, cut from godot_vivarium_hud_place.cpp (usecase:101440, 06.11)
+    include/ase/adp/godot/godot_vivarium_hud_place_set.hpp   # place_change_notes: a place set as the lines that came and went (usecase:101440, B1448)
     include/ase/adp/godot/godot_vivarium_hud_sample.hpp  # VivariumHudSample: the last HUD sample the view holds as hud_shown_, cut from godot_vivarium_node.hpp (R0217)
     include/ase/adp/godot/godot_plant_impostor.hpp
     include/ase/adp/godot/godot_plant_water_band.hpp  # water_band_reach, water_band_tiles, water_band_plane without a Godot type (usecase:101363 band entities by distance, H.13)
