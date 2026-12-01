@@ -196,7 +196,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/lineage/types.hpp
     include/ase/adp/godot/port/types.hpp
     include/ase/adp/godot/port/real/types.hpp
-    include/ase/adp/godot/port/cell/types.hpp   # the cell kind key of the ground cell port, cut from port/types.hpp (usecase:100364, A1839)
+    include/ase/adp/godot/port/cell/types.hpp   # the cell kind key of the ground cell port, a header of its own because port/types.hpp takes no new line (usecase:100364, A1839)
     include/ase/adp/godot/scene/types.hpp
     include/ase/adp/godot/asset/types.hpp
     include/ase/adp/godot/patch/types.hpp
