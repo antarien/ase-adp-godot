@@ -23,8 +23,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-30
- * @version     00.00.02.00002 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.02.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -47,6 +47,12 @@ std::string theme_text() {
     const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
     return ase::fileio::read_text(
         ase::fileio::path_join(adapter, "../../clients/sha-client-web/sha-web-styles/src/theme.css"));
+}
+
+// one source file of the adapter by its path under the adapter's folder
+std::string adapter_text(const std::string& relative) {
+    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    return ase::fileio::read_text(ase::fileio::path_join(adapter, relative));
 }
 
 // the number of the custom property "--ase-<name>: <number>;" in the theme; found is false without it
@@ -230,4 +236,31 @@ TEST_CASE("EXT_2 row 17e: a symbol of the field of view names the zoom rail, no 
     bool found = false;
     CHECK(token(theme, "hud-figure-zoom-symbol-size", found) > 0.0);
     CHECK(found);
+}
+
+TEST_CASE("EXT_2 row 17c, List 1.4: the place zoomends names the near and the far sign the rail drew last") {
+    const std::string zoom = adapter_text("src/godot_hud_figure_zoom.cpp");
+    const std::string place = adapter_text("src/godot_vivarium_hud_place.cpp");
+    REQUIRE_MESSAGE(!zoom.empty(), "src/godot_hud_figure_zoom.cpp");
+    REQUIRE_MESSAGE(!place.empty(), "src/godot_vivarium_hud_place.cpp");
+    // the box is the near and the far sign together, laid right after the far sign keeps its box
+    const std::size_t far_kept = zoom.find("keep(far_, text);");
+    const std::size_t ends_set = zoom.find("ends_ = drawn_[drawn_.size() - 2].merge(drawn_.back());");
+    REQUIRE(far_kept != std::string::npos);
+    REQUIRE(ends_set != std::string::npos);
+    CHECK(zoom.find("keep(near_, text);") < far_kept);
+    CHECK(far_kept < ends_set);
+    // counter-check: the metres, kept after the signs, are no part of the box
+    CHECK(zoom.find("keep(metres_, text);") > ends_set);
+    // a rail not drawn names no ends, and the place line stands only while ends_place answers
+    const std::size_t rest = zoom.find("void FigureZoom::rest()");
+    REQUIRE(rest != std::string::npos);
+    CHECK(zoom.find("ends_ = ::godot::Rect2();", rest) != std::string::npos);
+    CHECK(zoom.find("if (!ends_.has_area()) {") != std::string::npos);
+    const std::size_t drawn = place.find("if (figure.camera_drawn) {");
+    const std::size_t line = place.find("place_line(\"zoomends\"");
+    REQUIRE(drawn != std::string::npos);
+    REQUIRE(line != std::string::npos);
+    CHECK(drawn < line);
+    CHECK(place.find("figure.zoom.ends_place(zoom_ends)") < line);
 }

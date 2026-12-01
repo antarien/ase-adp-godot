@@ -43,8 +43,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-11-30
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.22.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -105,6 +105,10 @@ public:
     /** The rail as hit() takes it, mockup units, centred on its line from its near end to its foot: a tap at a share
      *  of its height sets the distance distance_at() names there. */
     ::godot::Rect2 place() const;
+
+    /** The box of the near sign over the top and the far sign under the foot as last drawn (mockup units, the debug
+     *  place `zoomends`, EXT_2 row 17c); false while the rail was not drawn. */
+    bool ends_place(::godot::Rect2& out) const;
 
     /** Appends the box of everything the rail drew last (mockup units): the capsule, the knob, the near and the far
      *  sign, the metres and, in the debug view, the zone's name, parts a world sign never covers. */
@@ -168,6 +172,7 @@ private:
     std::vector<::godot::Rect2> drawn_;  // the boxes of everything the rail drew last
     std::vector<::godot::Rect2> chain_lines_;  // the ink of the line pieces as last drawn
     std::vector<::godot::Rect2> chain_beads_;  // the knob's box as last drawn
+    ::godot::Rect2 ends_;             // the near and the far sign together as last drawn; empty while not drawn
 };
 
 }  // namespace ase::adp::godot

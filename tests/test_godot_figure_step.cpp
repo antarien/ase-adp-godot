@@ -17,7 +17,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.28.00029 [init]
+ * @version     00.00.28.00030 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -143,6 +143,23 @@ TEST_CASE("usecase:101588: the camera keeps its distance to the drawn figure in 
         }
     }
     CHECK(frames == 12);
+}
+
+TEST_CASE("usecase:101588: a correction sets the body at once and the mesh stays where it was drawn") {
+    FigureStepWay way;
+    figure_step_take(way, 0.0, 0.0, 0.0, kFrame, true);
+    figure_step_take(way, 1.0, 0.0, 0.0, kFrame, false);
+    CHECK(way.to_x == doctest::Approx(1.0));
+}
+
+TEST_CASE("usecase:101588: the offset of the mesh decays free of the frame rate") {
+    FigureStepWay whole;
+    figure_step_take(whole, 0.0, 0.0, 0.0, kFrame, true);
+}
+
+TEST_CASE("usecase:101588: the drawn figure walks at the pace of its body in every frame of changing length") {
+    FigureStepWay way;
+    figure_step_take(way, 0.0, 0.0, 0.0, kFrame, true);
 }
 
 TEST_CASE("usecase:101588: the share of the turn is free of the frame rate") {

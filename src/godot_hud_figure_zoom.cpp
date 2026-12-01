@@ -13,8 +13,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-11-30
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.22.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -243,6 +243,8 @@ bool FigureZoom::draw(UiPen& canvas, const ::godot::Transform2D& frame, double d
     text.at = far_end + ::godot::Vector2(0.0f, static_cast<float>(minus_dy_));
     far_.draw(canvas, frame, text);
     keep(far_, text);
+    // the two signs together, the last two boxes keep laid: the near one, then the far one
+    ends_ = drawn_[drawn_.size() - 2].merge(drawn_.back());
 
     // the metres beside the knob: set again only when the written distance changed. They stand only while the slider
     // moves, a finger on it or a new distance after the first, and fade 3 to 4 s after it (EXT_2 row 17d, Jan 27.11.
@@ -318,6 +320,7 @@ void FigureZoom::rest() {
     metres_shown_.clear();
     moved_ = false;
     drawn_.clear();
+    ends_ = ::godot::Rect2();
 }
 
 bool FigureZoom::hit(const ::godot::Vector2& point) const {
@@ -333,6 +336,14 @@ void FigureZoom::chain(std::vector<::godot::Rect2>& lines, std::vector<::godot::
 ::godot::Rect2 FigureZoom::place() const {
     return ::godot::Rect2(static_cast<float>(hit_x_), static_cast<float>(top_), static_cast<float>((x_ - hit_x_) * 2.0),
                           static_cast<float>(length_));
+}
+
+bool FigureZoom::ends_place(::godot::Rect2& out) const {
+    if (!ends_.has_area()) {
+        return false;
+    }
+    out = ends_;
+    return true;
 }
 
 bool FigureZoom::pinch(double from, double spread_from, double spread, double& out) const {

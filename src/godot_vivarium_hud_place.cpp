@@ -30,7 +30,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-01
- * @version     00.00.42.00046 [init]
+ * @version     00.00.42.00047 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -310,6 +310,11 @@ void VivariumView::note_hud_places() {
     // cam.zoom's rail wherever it was drawn: in the player camera and in the fixed view (EXT_2 row 17)
     if (figure.camera_drawn) {
         lines.push_back(place_line("zoom", UINT32_MAX, none, hud_state_.hud_frame_, figure.zoom.place()));
+        // List 1.4 row 17c: the near and the far sign at the rail's ends, the "+" and the "−"
+        ::godot::Rect2 zoom_ends;
+        if (figure.zoom.ends_place(zoom_ends)) {
+            lines.push_back(place_line("zoomends", UINT32_MAX, none, hud_state_.hud_frame_, zoom_ends));
+        }
         // T03 at 17b: the zoom rail's pearl chain, the ink of its pieces and the knob
         std::vector<::godot::Rect2> zoom_lines;
         std::vector<::godot::Rect2> zoom_beads;
