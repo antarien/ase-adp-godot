@@ -43,7 +43,7 @@
 #   stable = Production ready (set manually)
 #
 # ==============================================================================
-ASE_ADP_GODOT=00.03.24.00174
+ASE_ADP_GODOT=00.03.25.00175
 ASE_ADP_GODOT_NAME=ASE Adp Godot
 ASE_ADP_GODOT_DESC=Godot 4.5 GDExtension adapter that draws and drives one embedded ASE host (AseVivariumView)
 ASE_ADP_GODOT_LAYER=5

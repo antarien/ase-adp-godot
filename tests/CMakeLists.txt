@@ -44,6 +44,9 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-cap-test      The cap port of ase-pl-flora on a game host of its own (usecase:101362 scale
                               the organ templates, B0605): the death cap on place 1 carries the radius of
                               its catalog row, a species without the key carries no record.
+  ase-adp-godot-patchqueue-test The scene port of ase-pl-flora on a game host of its own (usecase:100364 host the
+                              engine embedded, B1298): more start patches than the port queues boot, and every
+                              one is laid as the port drains, none refused, none dropped.
   ase-adp-godot-layout-test   place_view, band_offset and in_one_band on the surfaces of the Android
                               market (PLAN_ASE_VIVARIUM_PHASE_02_ANDROID 02.3): logical size, a 9:20
                               handset, camera and gesture bar insets, a 3:4 tablet, a safe area too
@@ -190,7 +193,7 @@ endif()
 # manager it drives: a .cpp whose name carries resource_manager is a resource manager implementation
 # (file_types.json, resource_mgr_impl). Each target writes its own log file - ABSOLUTE, like the
 # user:// path the node hands over - so no run rotates the file of another.
-foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune camera cap lod skill short)
+foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune camera cap lod skill short patchqueue)
     if(_adp_godot_bundle_test STREQUAL "host")
         set(_adp_godot_bundle_source test_godot_host.cpp)
     else()
