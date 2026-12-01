@@ -23,8 +23,8 @@
  * @usecase     usecase:100365 - prune a branch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-29
- * @modified    2026-11-30
- * @version     00.00.03.00004 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.04.00005 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -106,6 +106,25 @@ TEST_CASE("usecase:100365 prune a branch: the led figure cuts a branch through t
     // first day of IGNIX first (register T0415).
     const bool branched = test::shoot_branched(resources);  // the summer and the days run only without a branch (B1012)
     CAPTURE(branched);
+    // The keeper's care before every later seek (CAUSA_ASE_HYDRO, "Das Spieltempo": watering once a day holds the
+    // plant, an unwatered patch falls under the wilting point in two to four sunny days, and the pace holds over a
+    // jump). A reader of a jump reads the path of the soil from its start (test_hydro.cpp, the pour before a jump
+    // over decades), so the patch is poured up to its capacity before each seek, as before the jump to MADURA
+    // (B1224, run data/probes/runs/b1224_prune_test_0136.txt: the summer seek of 5670 h started on 2.72 mm of 40 mm
+    // left by the jump and the stand died in it).
+    const uint32_t pours_to_capacity = static_cast<uint32_t>(capacity_mm / amount_mm) + 1u;
+    const auto pour_before_seek = [&resources, cared, amount_mm, pours_to_capacity]() {
+        for (uint32_t pour = 0u; pour < pours_to_capacity; ++pour) {
+            const double before_mm = test::patch_at(resources, kBranchingPlace).soil_mm;
+            const double held_mm = test::patch_at(resources, kBranchingPlace).capacity_mm;
+            if (!(before_mm + amount_mm <= held_mm)) break;
+            REQUIRE(resources.irrigate(cared, amount_mm) == ase::kernel::HostStatusOk);
+            for (uint32_t frame = 0u;
+                 frame < kBoundFrames && !(test::patch_at(resources, kBranchingPlace).soil_mm > before_mm); ++frame) {
+                advance_frames(resources, 1u);
+            }
+        }
+    };
     double seq = 2.0;
     const double summer_h = test::hours_to_summer(resources.get_clock());
     CAPTURE(summer_h);
@@ -114,6 +133,7 @@ TEST_CASE("usecase:100365 prune a branch: the led figure cuts a branch through t
         const VivariumClockView& clock = resources.get_clock();
         REQUIRE(clock.seconds_per_hour > 0.0);
         const double target_h = clock.elapsed_s / clock.seconds_per_hour + summer_h;
+        pour_before_seek();
         REQUIRE(resources.seek(seq, GODOT_SEEK_FORM_NONE, summer_h, GODOT_SEEK_FORM_NONE) == ase::kernel::HostStatusOk);
         seq += 1.0;
         (void)test::await_hour(resources, target_h);
@@ -125,6 +145,7 @@ TEST_CASE("usecase:100365 prune a branch: the led figure cuts a branch through t
         REQUIRE(clock.seconds_per_hour > 0.0);
         REQUIRE(clock.hours_per_day > 0.0);
         const double target_h = clock.elapsed_s / clock.seconds_per_hour + clock.hours_per_day;
+        pour_before_seek();
         REQUIRE(resources.seek(seq, GODOT_SEEK_FORM_NONE, clock.hours_per_day, GODOT_SEEK_FORM_NONE) ==
                 ase::kernel::HostStatusOk);
         seq += 1.0;
