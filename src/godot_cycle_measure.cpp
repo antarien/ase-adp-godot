@@ -324,6 +324,28 @@ bool cycle_measure_line(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& 
     } else {
         line += " storages refused";
     }
+    // TIERS (PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN V9): the individuals in S0, S1 and S2, each the entities the storage of
+    // its mark holds now. The marks are kept by their owners (ase-observation, ase-phytomer, ase-plant); the line only
+    // counts them and keeps no second count of its own.
+    if (!measure.tier_words.empty()) {
+        std::vector<std::string> pool_names;
+        std::vector<uint64_t> pool_sizes;
+        uint32_t pool_total = 0u;
+        if (measure.tier_words.size() != measure.tier_storages.size() ||
+            !pool_census(host, pool_names, pool_sizes, pool_total)) {
+            line += " tiers refused";
+        } else {
+            const bool all_named = pool_total <= ase::kernel::KernelEmbeddedHost::HostStorageCensusMax;
+            line += " tiers";
+            for (std::size_t tier = 0u; tier < measure.tier_words.size(); ++tier) {
+                const auto found = std::find(pool_names.begin(), pool_names.end(), measure.tier_storages[tier]);
+                line += " " + measure.tier_words[tier] + "=" +
+                        (found != pool_names.end()
+                             ? std::to_string(pool_sizes[static_cast<std::size_t>(found - pool_names.begin())])
+                             : std::string(all_named ? "absent" : "beyond"));
+            }
+        }
+    }
     return true;
 }
 

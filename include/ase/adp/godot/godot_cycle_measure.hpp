@@ -62,6 +62,8 @@ struct CycleMeasure {
     uint64_t                 alive_begin = 0;  // census at the begin: the live entities of the registry
     uint64_t                 slots_begin = 0;  // census at the begin: the laid-out slots of the entity storage
     bool                     pools_read = false; // the census at the begin was readable
+    std::vector<std::string> tier_words;     // the word of each resolution tier the line counts (S0, S1, S2), V9
+    std::vector<std::string> tier_storages;  // the type of the mark of each tier as the registry prints it, same order
 };
 
 /**
@@ -83,8 +85,12 @@ bool cycle_measure_begin(CycleMeasure& measure, const ase::kernel::KernelEmbedde
  *   cycle=<n> organs <word>=<count>... orders <order>=<count>... nodes <order>=<count>...
  *   time_us <unit>@<schedule>=<us>/<runs>... time_us_cycle=<us>
  *   ent_born <unit>@<schedule>=<n>... ent_gone <unit>@<schedule>=<n>... pss_kib=<kib|unknown>
- *   entities alive=<n> slots=<n> ceiling=<n> storages <type>=<n>...
+ *   entities alive=<n> slots=<n> ceiling=<n> storages <type>=<n>... tiers <word>=<n|absent|beyond>...
  *
+ * tiers counts the individuals per resolution tier of PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN (V9: S0, S1 and S2 per game
+ * day): each tier is the size of the storage of its mark (tier_storages). absent says the registry holds no storage of
+ * that mark, no entity has carried it yet; beyond says the census had more storages than the facade names and the mark
+ * was not among the named ones, so its count is not readable. A measure without tier words writes no tiers.
  * nodes counts the internodes per branching order: the organ records that carry the bark value
  * (GODOT_KEY_BARK), which only a segment record carries. The height of the shoot and its diameter at
  * breast height are no part of this line; ase-phytomer measures them and the patch record carries

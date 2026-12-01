@@ -158,6 +158,9 @@ void VivariumView::lay_cycles(CycleMeasure& cycles) const {
         cycles.organ_words.emplace_back(GodotHostResourceManager::organ_word(c));
         cycles.organ_ports.push_back(start_.organ_ports[c]);
     }
+    // THE TIERS OF V9: the individuals in S0, S1 and S2 per game day, counted on the marks the configuration names.
+    cycles.tier_words = modes_.measure_tier_words;
+    cycles.tier_storages = modes_.measure_tier_storages;
 }
 
 void VivariumView::begin_cycles() {

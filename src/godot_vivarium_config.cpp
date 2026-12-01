@@ -204,6 +204,24 @@ bool VivariumView::load_modes(const ::godot::Dictionary& root) {
         !(modes_.measure_warmup_seconds >= 0.0) || !(modes_.measure_record_seconds > 0.0)) {
         return fail_config("modes.measure");
     }
+    // THE TIERS OF V9 (PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN): the word of each resolution tier and the type of its mark;
+    // the cycle line counts the storage of every mark (cycle_measure_line), in the order the configuration names them.
+    ::godot::Dictionary tiers;
+    if (!read_section(measure, "tiers", tiers) || tiers.is_empty()) {
+        return fail_config("modes.measure.tiers");
+    }
+    modes_.measure_tier_words.clear();
+    modes_.measure_tier_storages.clear();
+    const ::godot::Array tier_words = tiers.keys();
+    for (int64_t tier = 0; tier < tier_words.size(); ++tier) {
+        const ::godot::String word = tier_words[tier];
+        ::godot::String storage;
+        if (word.is_empty() || !read_text(tiers, word.utf8().get_data(), storage) || storage.is_empty()) {
+            return fail_config("modes.measure.tiers.<tier>");
+        }
+        modes_.measure_tier_words.push_back(utf8_of(word));
+        modes_.measure_tier_storages.push_back(utf8_of(storage));
+    }
     ::godot::Dictionary assets;
     if (!read_section(modes, "assets", assets) || !read_text(assets, "argument", modes_.assets_argument)) {
         return fail_config("modes.assets");
