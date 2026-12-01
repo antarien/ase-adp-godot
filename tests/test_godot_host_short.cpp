@@ -7,8 +7,9 @@
  * @description Register D2676: the forecast port answers for CRESCENDO with an hour or with the growing days the stand
  *              lacks (ase-phytomer PHY_SIZE_SHRT_D, ase-plant PLT_GROW_SHRT_D, the forecast record of ase-pl-flora,
  *              GodotHostResourceManager::stage_short_d), never with neither. The case pours the seed until its shoot
- *              stands, moves the clock one game day ahead through the seek port (the apex gets its sun factor and
- *              level only in the cycle of a whole day), and waits until the port answers.
+ *              stands, then pours once and moves the clock one game day ahead through the seek port, day by day
+ *              (the apex gets its sun factor and level only in the cycle of a whole day, and its forecast only once
+ *              the root lifts water into the shoot), until the port answers.
  *
  *              THE BIRCH OF SEED 42 REACHES CRESCENDO (register B1210, D2734). The founder operator of ase-genetics
  *              shifts every gene by its mutation strength of the range width (synt_founder_shift); under the old
@@ -62,6 +63,7 @@ constexpr const char* kBirchSpecies = "betula_pendula";  // its species there (c
 constexpr uint32_t kBirchSeed = 42u;      // its seed there
 constexpr uint32_t kSoilBoundFrames = 32u; // frames the case waits for the soil class of the cell at most
 constexpr uint32_t kBoundFrames = 256u;   // frames the case waits for a shoot or a forecast at most
+constexpr uint32_t kRootDays = 60u;       // game days of care the case gives the root at most to lift its first water
 
 // The forecast port has answered for the growing stage: an hour or a lack.
 bool answered(const GodotHostResourceManager& resources, const VivariumPatchView& patch) {
@@ -110,16 +112,23 @@ TEST_CASE("D2676, B1210: the forecast port gives the birch of seed 42 the hour o
     // cycle of a whole game day (PhytomerClkTickTag); the cycle of the sprout files no PHY_SIZE_SHRT_D yet. A game day
     // is far more than the bound of frames at the default pace, so the case moves the clock one day ahead through
     // the seek port as a player in the debug mode would, and ase-time answers it.
+    // The forecast grows the stem with the water its root lifts (PhytomerMeasFcstSystem, register B1281): ase-kormus
+    // lifts water into the shoot only once ase-radix measured the depth of its root (RDX_DEPTH), and a shoot without
+    // water gets no hour (run 1130z2: the factor of the stand stood, the depth of the root never, the port gave nan).
+    // The case therefore cares as a player does, one pour and one game day at a time, until the port answers.
     const VivariumClockView& clock = resources.get_clock();
     REQUIRE(clock.seconds_per_hour > 0.0);
     REQUIRE(clock.hours_per_day > 0.0);
-    const double target_h = clock.elapsed_s / clock.seconds_per_hour + clock.hours_per_day;
-    REQUIRE(resources.seek(1.0, GODOT_SEEK_FORM_NONE, clock.hours_per_day, GODOT_SEEK_FORM_NONE) ==
-            ase::kernel::HostStatusOk);
-    (void)test::await_hour(resources, target_h);
-
-    for (uint32_t frame = 0u; frame < kBoundFrames && !answered(resources, patch_at(resources, kBirchPlace)); ++frame) {
-        advance_frames(resources, 1u);
+    for (uint32_t day = 0u; day < kRootDays && !answered(resources, patch_at(resources, kBirchPlace)); ++day) {
+        REQUIRE(resources.irrigate(cared, amount_mm) == ase::kernel::HostStatusOk);
+        const double target_h = clock.elapsed_s / clock.seconds_per_hour + clock.hours_per_day;
+        REQUIRE(resources.seek(1.0, GODOT_SEEK_FORM_NONE, clock.hours_per_day, GODOT_SEEK_FORM_NONE) ==
+                ase::kernel::HostStatusOk);
+        (void)test::await_hour(resources, target_h);
+        for (uint32_t frame = 0u; frame < kBoundFrames && !answered(resources, patch_at(resources, kBirchPlace));
+             ++frame) {
+            advance_frames(resources, 1u);
+        }
     }
     const VivariumPatchView& birch = patch_at(resources, kBirchPlace);
     REQUIRE(birch.sprout);
