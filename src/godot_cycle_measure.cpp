@@ -13,7 +13,7 @@
  * @usecase     usecase:101256 - run the vivarium self-test
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-10-10
- * @modified    2026-11-13
+ * @modified    2026-11-30
  * @version     00.00.21.00021 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
@@ -120,11 +120,19 @@ bool port_records(ase::kernel::KernelEmbeddedHost& host, const std::string& port
 }
 
 // The running totals of the host's workshop threads from the one record of HOST_WORKSHOP_PORT; false when the port
-// was refused or its record lacks a key.
+// was refused or its record lacks a key. A readable port without a record is zero work: the host declares the port
+// at birth and publishes the totals after every advance, so before the first advance nothing ran on its workshop and
+// both totals stand at zero (snapshot answers Ok with required 0, KernelHostPortRegistry::snapshot). Read as refused,
+// a cycle measure begun before that advance would print "workshop refused" on every day line.
 bool workshop_totals(ase::kernel::KernelEmbeddedHost& host, uint64_t& busy_us, uint64_t& tasks) {
     std::vector<ase::kernel::KernelHostRecord> records;
-    if (!port_records(host, ase::kernel::HOST_WORKSHOP_PORT, records) || records.empty()) {
+    if (!port_records(host, ase::kernel::HOST_WORKSHOP_PORT, records)) {
         return false;
+    }
+    if (records.empty()) {
+        busy_us = 0u;
+        tasks = 0u;
+        return true;
     }
     bool busy_found = false;
     bool tasks_found = false;

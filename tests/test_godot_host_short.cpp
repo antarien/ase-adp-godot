@@ -32,7 +32,7 @@
  * @actor       VPS Basic Growth Time (VPSGROWTHTIME)
  * @created     2026-11-27
  * @modified    2026-11-30
- * @version     00.00.48.00048 [core]
+ * @version     00.03.22.00172 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -116,15 +116,21 @@ TEST_CASE("D2676, B1210: the forecast port gives the birch of seed 42 the hour o
     // lifts water into the shoot only once ase-radix measured the depth of its root (RDX_DEPTH), and a shoot without
     // water gets no hour (run 1130z2: the factor of the stand stood, the depth of the root never, the port gave nan).
     // The case therefore cares as a player does, one pour and one game day at a time, until the port answers.
+    // EVERY DAY IS A SEEK OF ITS OWN NUMBER (T0500): ase-time judges each request number once, a new jump is a new
+    // number (CAUSA_ASE_TIME, "The Seek Contract"). Under one number for every day the clock jumped once (run
+    // t0500_short_unbound_1130: one TimeClkSeekCalcSystem line for 20 requests), every later day ran both bounds of
+    // 256 frames out, and the program took 203.73 s against the 30 s bound of ctest.
     const VivariumClockView& clock = resources.get_clock();
     REQUIRE(clock.seconds_per_hour > 0.0);
     REQUIRE(clock.hours_per_day > 0.0);
     for (uint32_t day = 0u; day < kRootDays && !answered(resources, patch_at(resources, kBirchPlace)); ++day) {
         REQUIRE(resources.irrigate(cared, amount_mm) == ase::kernel::HostStatusOk);
         const double target_h = clock.elapsed_s / clock.seconds_per_hour + clock.hours_per_day;
-        REQUIRE(resources.seek(1.0, GODOT_SEEK_FORM_NONE, clock.hours_per_day, GODOT_SEEK_FORM_NONE) ==
+        const double seq = static_cast<double>(day + 1u);
+        REQUIRE(resources.seek(seq, GODOT_SEEK_FORM_NONE, clock.hours_per_day, GODOT_SEEK_FORM_NONE) ==
                 ase::kernel::HostStatusOk);
-        (void)test::await_hour(resources, target_h);
+        CAPTURE(day);
+        CHECK(test::await_hour(resources, target_h) < test::kShootBoundFrames);
         for (uint32_t frame = 0u; frame < kBoundFrames && !answered(resources, patch_at(resources, kBirchPlace));
              ++frame) {
             advance_frames(resources, 1u);
