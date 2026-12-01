@@ -13,8 +13,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
- * @modified    2026-11-30
- * @version     00.00.30.00030 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.32.00032 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -116,6 +116,7 @@
 #include <ase/adp/godot/lod/types.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/loose/types.hpp>
+#include <ase/adp/godot/noise/types.hpp>
 #include <ase/adp/godot/patch/types.hpp>
 #include <ase/adp/godot/port/types.hpp>
 // The keys of the real position, carried as whole real days and the seconds of that day (B1233)
@@ -129,6 +130,7 @@
 #include <ase/adp/godot/tube/types.hpp>
 #include <ase/fileio/text_reader.hpp>
 #include <ase/math/math.hpp>
+#include <ase/math/perlin.hpp>  // perlin3 and noise3_corner of the noise action (T.1)
 #include <ase/utils/boot_clock.hpp>
 #include <ase/utils/clock.hpp>  // NANOS_PER_MICRO, the divisor of boot_nanos()
 #include <ase/utils/strops.hpp>
@@ -722,6 +724,14 @@ void mix_into(const KernelHostRecord& record, VivariumTerrainView& sample) {
     sample.sand = record_value(record, KEY_SAND);
     sample.grass = record_value(record, KEY_GRASS);
     sample.dirt = record_value(record, KEY_DIRT);
+    // a gallery sample carries its wall pair and the rock of its chunk on the same record (PTG_HOST_KEY_WALL_U,
+    // PTG_HOST_KEY_WALL_V, PTG_HOST_KEY_ROCK: PtgInpGrndCaveMatlComponent); a sample of the open ground has none
+    constexpr const char* KEY_WALL_U = "wall_u";  // PtgInpGrndCaveMatlComponent.wu, metres along the edge
+    constexpr const char* KEY_WALL_V = "wall_v";  // PtgInpGrndCaveMatlComponent.wv, metres of height
+    constexpr const char* KEY_ROCK = "rock";      // PtgInpGrndCaveMatlComponent.rock, HUB_LITH_CHK_CLASS
+    sample.wall_u = record_value(record, KEY_WALL_U);
+    sample.wall_v = record_value(record, KEY_WALL_V);
+    sample.rock = record_value(record, KEY_ROCK);
 }
 
 /** Whether two shares are the same share, a NaN (no mix record) equal to a NaN. */
@@ -967,7 +977,8 @@ bool same_ground(const std::vector<VivariumTerrainView>& samples, const std::vec
         const VivariumTerrainView& b = held_samples[i];
         if (a.object_id != b.object_id || a.body != b.body || a.x != b.x || a.z != b.z || a.height != b.height ||
             a.nx != b.nx || a.ny != b.ny || a.nz != b.nz || a.u != b.u || a.v != b.v ||
-            !same_share(a.sand, b.sand) || !same_share(a.grass, b.grass) || !same_share(a.dirt, b.dirt)) {
+            !same_share(a.sand, b.sand) || !same_share(a.grass, b.grass) || !same_share(a.dirt, b.dirt) ||
+            !same_share(a.wall_u, b.wall_u) || !same_share(a.wall_v, b.wall_v) || !same_share(a.rock, b.rock)) {
             return false;
         }
     }
@@ -1821,6 +1832,16 @@ const KernelHostRecord* record_at(const std::vector<KernelHostRecord>& records, 
     return nullptr;
 }
 
+/** The record of a port that carries the given object id; nullptr when the set has none. */
+const KernelHostRecord* record_of(const std::vector<KernelHostRecord>& records, uint32_t written, uint32_t object_id) {
+    for (uint32_t i = 0u; i < written; ++i) {
+        if (records[i].object_id == object_id) {
+            return &records[i];
+        }
+    }
+    return nullptr;
+}
+
 /**
  * The value an action names: a patch's (place) or the clock's (record = "clock"). NaN when the
  * snapshot fails or carries no such record or key - every comparison with NaN fails, so a value
@@ -1831,11 +1852,17 @@ double read_value(KernelEmbeddedHost& host, const VivariumStartConfig& config, c
     const std::string key = spec[GODOT_SELFTEST_KEY_KEY].value_or(std::string());
     uint32_t written = 0u;
     if (spec[GODOT_SELFTEST_KEY_RECORD].value_or(std::string()) == GODOT_SELFTEST_RECORD_CLOCK) {
-        if (snapshot_all(host, config.clock_port, state.records, written) != ase::kernel::HostStatusOk ||
-            written != 1u) {
+        if (snapshot_all(host, config.clock_port, state.records, written) != ase::kernel::HostStatusOk) {
             return std::nan("");
         }
-        return record_value(state.records[0], key.c_str());
+        // The key stands on the clock record or on the real record beside it (B1233), each key on one of them.
+        for (uint32_t i = 0u; i < written; ++i) {
+            const double value = record_value(state.records[i], key.c_str());
+            if (std::isfinite(value)) {
+                return value;
+            }
+        }
+        return std::nan("");
     }
     // the soil water stands on the soil port (usecase:101340), one record per patch that carries its place
     const std::string& port = spec[GODOT_SELFTEST_KEY_RECORD].value_or(std::string()) == GODOT_SELFTEST_RECORD_SOIL
@@ -1930,13 +1957,15 @@ HostStatus file_real(KernelEmbeddedHost& host, const VivariumStartConfig& config
 bool clock_real(KernelEmbeddedHost& host, const VivariumStartConfig& config, VivariumSelfTestState& state,
                 double& real_day_s, double& laid_s) {
     uint32_t written = 0u;
-    if (snapshot_all(host, config.clock_port, state.records, written) != ase::kernel::HostStatusOk ||
-        written != 1u) {
+    if (snapshot_all(host, config.clock_port, state.records, written) != ase::kernel::HostStatusOk) {
         return false;
     }
-    real_day_s = record_value(state.records[0], GODOT_KEY_REAL_DAY_S);
-    laid_s = record_value(state.records[0], GODOT_KEY_REAL_LAID_DAY) * real_day_s +
-             record_value(state.records[0], GODOT_KEY_REAL_LAID);
+    const KernelHostRecord* real_at = record_of(state.records, written, GODOT_CLOCK_REAL_ID);
+    if (real_at == nullptr) {
+        return false;
+    }
+    real_day_s = record_value(*real_at, GODOT_KEY_REAL_DAY_S);
+    laid_s = record_value(*real_at, GODOT_KEY_REAL_LAID_DAY) * real_day_s + record_value(*real_at, GODOT_KEY_REAL_LAID);
     return real_day_s > 0.0 && std::isfinite(real_day_s) && std::isfinite(laid_s);
 }
 
@@ -1964,6 +1993,16 @@ bool frame(KernelEmbeddedHost& host, const VivariumStartConfig& config, Vivarium
         return false;
     }
     state.real_s += state.frame_s;
+    // Before the first clock record no length of the real day stands and no position is filed, as on the game
+    // path (GodotHostResourceManager::advance): the position is absolute, so the first frame after that record
+    // files it whole. A port that holds records but no valid real record is refused below by file_real.
+    uint32_t written = 0u;
+    if (snapshot_all(host, config.clock_port, state.records, written) != ase::kernel::HostStatusOk) {
+        return false;
+    }
+    if (written == 0u) {
+        return true;
+    }
     return file_real(host, config, state.real_s, real_day_length(host, config, state)) == ase::kernel::HostStatusOk;
 }
 
@@ -2204,6 +2243,77 @@ bool run_camp_action(KernelEmbeddedHost& host, const toml::table& action, const 
     }
     handled = false;
     return false;
+}
+
+/**
+ * The noise action of the table (PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN T.1): perlin3 at every point and noise3_corner
+ * at every corner of `noise`, each compared bit for bit with the pattern its row names, as the Linux reader
+ * (clients/avt-client-android/tests/avt_headless_table.cpp) and the case "perlin3 - the same bits on every device"
+ * of foundation/ase-math/tests/growth_math_test.cpp compare them. It needs no host: it proves that this build
+ * computes the noise of every growing body with the bits of the Linux build. `handled` false when the action names
+ * no noise; the answer is that of run_action.
+ */
+bool run_noise_action(const toml::table& action, const std::string& label, VivariumSelfTestResult& result,
+                      std::vector<std::string>& report, bool& handled) {
+    const toml::table* noise = action[GODOT_SELFTEST_KEY_NOISE].as_table();
+    handled = noise != nullptr;
+    if (noise == nullptr) {
+        return false;
+    }
+    const std::string check = action[GODOT_SELFTEST_KEY_CHECK].value_or(std::string());
+    const toml::array* points = (*noise)[GODOT_SELFTEST_KEY_POINTS].as_array();
+    const toml::array* corners = (*noise)[GODOT_SELFTEST_KEY_CORNERS].as_array();
+    if (points == nullptr || corners == nullptr || points->empty() || corners->empty()) {
+        report_broken(label, GODOT_SELFTEST_KEY_NOISE, "needs points and corners, neither empty", result, report);
+        return false;
+    }
+    for (const toml::node& node : *points) {
+        const toml::array* row = node.as_array();
+        if (row == nullptr || row->size() != GODOT_NOISE_ROW_FIELDS) {
+            report_broken(label, GODOT_SELFTEST_KEY_POINTS, "a point is no row [x, y, z, bits]", result, report);
+            return false;
+        }
+        const double x = (*row)[GODOT_NOISE_FIELD_X].value_or(std::nan(""));
+        const double y = (*row)[GODOT_NOISE_FIELD_Y].value_or(std::nan(""));
+        const double z = (*row)[GODOT_NOISE_FIELD_Z].value_or(std::nan(""));
+        const int64_t expected = (*row)[GODOT_NOISE_FIELD_EXPECT].value_or(int64_t{-1});
+        if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) || expected < 0 ||
+            expected > static_cast<int64_t>(UINT32_MAX)) {
+            report_broken(label, GODOT_SELFTEST_KEY_POINTS, "a point needs finite x, y, z and bits within 32 bit",
+                          result, report);
+            return false;
+        }
+        const ase::math::Vec3 at{static_cast<float>(x), static_cast<float>(y), static_cast<float>(z)};
+        const uint32_t actual = std::bit_cast<uint32_t>(ase::math::perlin3(at));
+        report_check(check, "action=noise point x=" + decimal(x) + " y=" + decimal(y) + " z=" + decimal(z),
+                     "0x" + hex_of(actual), "0x" + hex_of(static_cast<uint64_t>(expected)),
+                     actual == static_cast<uint32_t>(expected), result, report);
+    }
+    for (const toml::node& node : *corners) {
+        const toml::array* row = node.as_array();
+        if (row == nullptr || row->size() != GODOT_NOISE_ROW_FIELDS) {
+            report_broken(label, GODOT_SELFTEST_KEY_CORNERS, "a corner is no row [ix, iy, iz, hash]", result, report);
+            return false;
+        }
+        const int64_t ix = (*row)[GODOT_NOISE_FIELD_X].value_or(int64_t{INT64_MIN});
+        const int64_t iy = (*row)[GODOT_NOISE_FIELD_Y].value_or(int64_t{INT64_MIN});
+        const int64_t iz = (*row)[GODOT_NOISE_FIELD_Z].value_or(int64_t{INT64_MIN});
+        const int64_t expected = (*row)[GODOT_NOISE_FIELD_EXPECT].value_or(int64_t{-1});
+        if (ix < INT32_MIN || ix > INT32_MAX || iy < INT32_MIN || iy > INT32_MAX || iz < INT32_MIN || iz > INT32_MAX ||
+            expected < 0 || expected > static_cast<int64_t>(UINT32_MAX)) {
+            report_broken(label, GODOT_SELFTEST_KEY_CORNERS, "a corner needs ix, iy, iz within 32 bit and a hash",
+                          result, report);
+            return false;
+        }
+        const uint32_t actual = ase::math::detail::noise3_corner(static_cast<int32_t>(ix), static_cast<int32_t>(iy),
+                                                                 static_cast<int32_t>(iz));
+        report_check(check,
+                     "action=noise corner ix=" + std::to_string(ix) + " iy=" + std::to_string(iy) +
+                         " iz=" + std::to_string(iz),
+                     "0x" + hex_of(actual), "0x" + hex_of(static_cast<uint64_t>(expected)),
+                     actual == static_cast<uint32_t>(expected), result, report);
+    }
+    return true;
 }
 
 /**
@@ -2488,13 +2598,17 @@ bool run_action(KernelEmbeddedHost& host, const toml::table& action, const Vivar
     }
 
     bool handled = false;
+    const bool noised = run_noise_action(action, label, result, report, handled);
+    if (handled) {
+        return noised;
+    }
     const bool ran = run_camp_action(host, action, config, label, state, result, report, handled);
     if (handled) {
         return ran;
     }
     report_broken(label, GODOT_SELFTEST_KEY_DO,
                   "an action names none of frames, remember, irrigate, wait, away, expect, records, lay, view, "
-                  "camp, hull, part, digest",
+                  "camp, hull, part, digest, noise",
                   result, report);
     return false;
 }
@@ -3871,7 +3985,7 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         cnpys_[record.object_id] = cnpy;
     }
 
-    std::vector<KernelHostRecord> clock_records(1u);
+    std::vector<KernelHostRecord> clock_records(2u);
     status = snapshot_all(*host_, config_.clock_port, clock_records, written);
     if (status != ase::kernel::HostStatusOk) {
         return status;
@@ -3882,54 +3996,59 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         clock_ = VivariumClockView{};
         return ase::kernel::HostStatusOk;
     }
-    if (written != 1u) {
-        return refuse_record(*host_, config_.clock_port, clock_records[0].object_id, "more than one clock");
-    }
-    VivariumClockView clock;
-    clock.elapsed_s = record_value(clock_records[0], GODOT_KEY_ELAPSED);
-    clock.day = record_value(clock_records[0], GODOT_KEY_DAY);
-    clock.hour = record_value(clock_records[0], GODOT_KEY_HOUR);
-    if (!std::isfinite(clock.elapsed_s) || !std::isfinite(clock.day) || !std::isfinite(clock.hour)) {
+    // The port carries the clock record and beside it the real record, filed in the same pass because the
+    // clock record holds no more values under HUB_CONST_HOST_VALUES_MAX (B1233); the host finds each by its
+    // object id, never by its place in the set. A set without both, or with more, is no clock.
+    const KernelHostRecord* clock_at = record_of(clock_records, written, GODOT_CLOCK_ID);
+    const KernelHostRecord* real_at = record_of(clock_records, written, GODOT_CLOCK_REAL_ID);
+    if (written != 2u || clock_at == nullptr || real_at == nullptr) {
         return refuse_record(*host_, config_.clock_port, clock_records[0].object_id,
-                             "elapsed, day or hour not finite");
+                             "not one clock record and one real record");
+    }
+    const KernelHostRecord& clock_rec = *clock_at;
+    VivariumClockView clock;
+    clock.elapsed_s = record_value(clock_rec, GODOT_KEY_ELAPSED);
+    clock.day = record_value(clock_rec, GODOT_KEY_DAY);
+    clock.hour = record_value(clock_rec, GODOT_KEY_HOUR);
+    if (!std::isfinite(clock.elapsed_s) || !std::isfinite(clock.day) || !std::isfinite(clock.hour)) {
+        return refuse_record(*host_, config_.clock_port, clock_rec.object_id, "elapsed, day or hour not finite");
     }
     // The length of the day and of the hour are ase-time's constants, filed by the plugin from the star;
     // the view turns the clock into game hours by them and measures nothing.
-    clock.hours_per_day = record_value(clock_records[0], GODOT_KEY_HOURS_PER_DAY);
-    clock.seconds_per_hour = record_value(clock_records[0], GODOT_KEY_SECONDS_PER_HOUR);
+    clock.hours_per_day = record_value(clock_rec, GODOT_KEY_HOURS_PER_DAY);
+    clock.seconds_per_hour = record_value(clock_rec, GODOT_KEY_SECONDS_PER_HOUR);
     if (!std::isfinite(clock.hours_per_day) || !std::isfinite(clock.seconds_per_hour) || clock.hours_per_day <= 0.0 ||
         clock.seconds_per_hour <= 0.0) {
-        return refuse_record(*host_, config_.clock_port, clock_records[0].object_id,
+        return refuse_record(*host_, config_.clock_port, clock_rec.object_id,
                              "hours per day or seconds per hour missing or not positive");
     }
     // The cycle end of ase-phytomer's growth clock rides on the clock record once that clock is ready
     // (FloraHostClkExptSystem, PHY_CLK_LAST_S); the host only shows it, nothing waits on it.
-    clock.shoot_s = record_value(clock_records[0], GODOT_KEY_SHOOT);
+    clock.shoot_s = record_value(clock_rec, GODOT_KEY_SHOOT);
     clock.shoot_known = std::isfinite(clock.shoot_s);
     // The real position ase-time last laid its clock to (0 = never): the end of a return from the
-    // background, read here instead of being counted in ticks. It comes as whole real days
-    // (TIM_REAL_LAID_DAY) and the seconds of that day (TIM_REAL_LAID_S) with the length of the real day
-    // (TIM_CONST_REAL_SECONDS_PER_DAY), because one float carries a second only up to 2^24 s (B1233).
-    clock.real_day_s = record_value(clock_records[0], GODOT_KEY_REAL_DAY_S);
+    // background, read here instead of being counted in ticks. It comes on the real record as whole real
+    // days (TIM_REAL_LAID_DAY) and the seconds of that day (TIM_REAL_LAID_S) with the length of the real
+    // day (TIM_CONST_REAL_SECONDS_PER_DAY), because one float carries a second only up to 2^24 s (B1233).
+    clock.real_day_s = record_value(*real_at, GODOT_KEY_REAL_DAY_S);
     if (!std::isfinite(clock.real_day_s) || clock.real_day_s <= 0.0) {
-        return refuse_record(*host_, config_.clock_port, clock_records[0].object_id,
+        return refuse_record(*host_, config_.clock_port, real_at->object_id,
                              "length of the real day missing or not positive");
     }
-    clock.real_laid_s = record_value(clock_records[0], GODOT_KEY_REAL_LAID_DAY) * clock.real_day_s +
-                        record_value(clock_records[0], GODOT_KEY_REAL_LAID);
+    clock.real_laid_s = record_value(*real_at, GODOT_KEY_REAL_LAID_DAY) * clock.real_day_s +
+                        record_value(*real_at, GODOT_KEY_REAL_LAID);
     if (!std::isfinite(clock.real_laid_s) || clock.real_laid_s < 0.0) {
-        return refuse_record(*host_, config_.clock_port, clock_records[0].object_id,
-                             "real position laid missing or negative");
+        return refuse_record(*host_, config_.clock_port, real_at->object_id, "real position laid missing or negative");
     }
     // ase-time's verdict on the last seek or date request rides on the clock record while it stands
     // (FloraHostClkExptSystem, TIM_SEEK_*); absent before the first request was judged. The view reads
     // it and compares no clock part of its own.
-    clock.seek_seq = record_value(clock_records[0], GODOT_KEY_SEEK_SEQ);
-    clock.seek_order = record_value(clock_records[0], GODOT_KEY_SEEK_ORDER);
+    clock.seek_seq = record_value(clock_rec, GODOT_KEY_SEEK_SEQ);
+    clock.seek_order = record_value(clock_rec, GODOT_KEY_SEEK_ORDER);
     // The target comes as day and hour of the day: an absolute game hour outgrows the exact range of a float
     // slot (VECTUM 154 lies near 18.58 million hours, beyond 2^24), so ase-time splits it (TIM_SEEK_TARGET_DAY).
-    clock.seek_target_day = record_value(clock_records[0], GODOT_KEY_SEEK_TARGET_DAY);
-    clock.seek_target_h = record_value(clock_records[0], GODOT_KEY_SEEK_TARGET_H);
+    clock.seek_target_day = record_value(clock_rec, GODOT_KEY_SEEK_TARGET_DAY);
+    clock.seek_target_h = record_value(clock_rec, GODOT_KEY_SEEK_TARGET_H);
     clock.seek_known = std::isfinite(clock.seek_seq) && std::isfinite(clock.seek_order) &&
                        std::isfinite(clock.seek_target_day) && std::isfinite(clock.seek_target_h);
     // The bounds of a seek request are ase-time's constants (TIM_CONST_SEEK_SEQ_MAX, TIM_CONST_SEEK_ORDER_NONE,

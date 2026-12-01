@@ -27,8 +27,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-11
- * @modified    2026-11-30
- * @version     00.00.23.00023 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.24.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -200,13 +200,13 @@ void fill_plant_ground(::godot::Node3D* scene, const std::vector<VivariumTerrain
         (void)build_ground(samples, cells, surface.arrays, surface.slots);
         const uint64_t mark_start_usec = ticks->get_ticks_usec();
         (void)mark_ground(discs, beds, surface.arrays);
-        (void)mix_ground(samples, surface);  // the shares of the ground mix port on CUSTOM0 (03.11)
+        (void)mix_ground(samples, surface);  // the shares of the ground mix port on CUSTOM0 (03.11), the gallery on CUSTOM1
         surface.discs = discs;  // the marks of a later patch_ground follow only the discs and beds that changed since
         surface.beds = beds;
         surface.cells = cells;
         surface.revision += 1u;  // a ground built anew moves every place a reader derived from (P0692)
         const uint64_t mesh_start_usec = ticks->get_ticks_usec();
-        const ::godot::Ref<::godot::ArrayMesh> built = ground_mesh_of(surface.arrays, surface.mix);
+        const ::godot::Ref<::godot::ArrayMesh> built = ground_mesh_of(surface.arrays, surface.mix, surface.wall);
         const uint64_t set_start_usec = ticks->get_ticks_usec();
         node->set_mesh(built);
         const uint64_t hold_start_usec = ticks->get_ticks_usec();

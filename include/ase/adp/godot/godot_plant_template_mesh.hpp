@@ -24,8 +24,8 @@
  * @usecase     usecase:101342 - hand organ shapes to app
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-23
- * @modified    2026-11-23
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-01
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -52,8 +52,11 @@ namespace ase::adp::godot {
  * mix mix_ground laid (sand, grass, dirt, 1 where known) - on ARRAY_CUSTOM0 as RGBA float, which plant_ground.gdshader
  * splats by. The same header as the template tangents for the same reason: one surface alone fills the channel, and
  * only the scene and the mesh source read it. An empty `mix` gives the mesh of mesh_of; a mix that is not four floats
- * per vertex gives no mesh.
+ * per vertex gives no mesh. A laid `wall` - four floats per vertex, wall_u, wall_v, rock class and 1 on a gallery
+ * sample (mix_ground, PLAN_ASE_VIVARIUM_PHASE_11_TERR T.23 point 6) - goes on ARRAY_CUSTOM1 as RGBA float; an empty
+ * one adds no channel, one of another length than `mix` gives no mesh.
  */
-::godot::Ref<::godot::ArrayMesh> ground_mesh_of(const PlantMeshArrays& arrays, const std::vector<float>& mix);
+::godot::Ref<::godot::ArrayMesh> ground_mesh_of(const PlantMeshArrays& arrays, const std::vector<float>& mix,
+                                                const std::vector<float>& wall);
 
 }  // namespace ase::adp::godot

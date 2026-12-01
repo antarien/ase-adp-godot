@@ -22,8 +22,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-11
- * @modified    2026-11-14
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -131,6 +131,21 @@ constexpr uint32_t GODOT_COLOR_GROUND_BANK = 0x7D6A52FFu;                  // an
 constexpr uint32_t GODOT_COLOR_GROUND_BED = 0x4B4C45FFu;                   // the bed of a brook: wet gravel
 constexpr uint32_t GODOT_COLOR_GROUND_SAND = 0xC2AE82FFu;                  // sand of the ground mix: pale dry quartz sand
 constexpr uint32_t GODOT_COLOR_GROUND_ROCK = 0x77746CFFu;                  // rock of the ground mix: weathered grey stone
+constexpr const char* GODOT_GROUND_ROCK_CLASSES = "rock_class_colors";     // ground shader uniform: the colour of each rock class, index HUB_LITH_CHK_CLASS (0 the rock of the mix)
+constexpr uint32_t GODOT_GROUND_ROCK_CLASS_SLOTS = 14u;                    // slots of rock_class_colors: no class and LITH_ROCK_GRAVEL (1) .. LITH_ROCK_BASALT (13)
+constexpr uint32_t GODOT_COLOR_ROCK_GRAVEL = 0x8A8275FFu;                  // class 1 gravel: mixed grey and brown pebbles
+constexpr uint32_t GODOT_COLOR_ROCK_SAND = 0xC9B48AFFu;                    // class 2 clean sand: pale quartz
+constexpr uint32_t GODOT_COLOR_ROCK_SILTY_SAND = 0xA89878FFu;              // class 3 silty sand: sand dulled by fines
+constexpr uint32_t GODOT_COLOR_ROCK_SILT = 0xB8A07AFFu;                    // class 4 silt and loess: buff yellow
+constexpr uint32_t GODOT_COLOR_ROCK_TILL = 0x7E7466FFu;                    // class 5 glacial till: grey brown, unsorted
+constexpr uint32_t GODOT_COLOR_ROCK_CLAY = 0x6E7378FFu;                    // class 6 unweathered marine clay: blue grey
+constexpr uint32_t GODOT_COLOR_ROCK_SHALE = 0x4E4F52FFu;                   // class 7 shale: dark grey
+constexpr uint32_t GODOT_COLOR_ROCK_CRYSTAL = 0x9C9690FFu;                 // class 8 unfractured igneous and metamorphic rock: light speckled grey
+constexpr uint32_t GODOT_COLOR_ROCK_SANDSTONE = 0xB07A52FFu;               // class 9 sandstone: reddish tan
+constexpr uint32_t GODOT_COLOR_ROCK_LIMESTONE = 0xC8C2B2FFu;               // class 10 limestone and dolomite: pale cream grey
+constexpr uint32_t GODOT_COLOR_ROCK_KARST = 0xBDB5A0FFu;                   // class 11 karst limestone: cream grey, weathered warmer
+constexpr uint32_t GODOT_COLOR_ROCK_FRACTURED = 0x85807AFFu;               // class 12 fractured igneous and metamorphic rock: grey
+constexpr uint32_t GODOT_COLOR_ROCK_BASALT = 0x3E3D3CFFu;                  // class 13 basalt: near black
 constexpr uint32_t GODOT_COLOR_GROUND_GRID = 0x10140CFFu;                  // grid and contour lines: near black, read on grass and on soil
 constexpr float GODOT_GROUND_SLOPE_BANK_DEG = 18.0f;                       // slope above which the cover gives way to bare earth, degrees
 constexpr float GODOT_GROUND_SLOPE_BANK_SHARE = 0.048943f;                 // 1 - cos(GODOT_GROUND_SLOPE_BANK_DEG): the shader compares 1 - normal.y with it

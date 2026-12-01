@@ -21,8 +21,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
- * @modified    2026-11-13
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,6 +44,7 @@
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/texture2d.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
@@ -220,6 +221,19 @@ PlantSceneTemplate template_of(const VivariumAssetBinding& binding, const ::godo
     // their own colours; the shares come per vertex on CUSTOM0 (mix_ground)
     ground->set_shader_parameter(GODOT_GROUND_SAND, ::godot::Color::hex(GODOT_COLOR_GROUND_SAND));
     ground->set_shader_parameter(GODOT_GROUND_ROCK, ::godot::Color::hex(GODOT_COLOR_GROUND_ROCK));
+    // the stuff of a gallery is its rock class (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.23 point 6, CUSTOM1.z): one colour per
+    // class in the order of HUB_LITH_CHK_CLASS, slot 0 the rock of the mix where no class is filed
+    ::godot::PackedColorArray rock_classes;
+    rock_classes.resize(GODOT_GROUND_ROCK_CLASS_SLOTS);
+    const uint32_t class_colors[GODOT_GROUND_ROCK_CLASS_SLOTS] = {
+        GODOT_COLOR_GROUND_ROCK,    GODOT_COLOR_ROCK_GRAVEL,    GODOT_COLOR_ROCK_SAND,      GODOT_COLOR_ROCK_SILTY_SAND,
+        GODOT_COLOR_ROCK_SILT,      GODOT_COLOR_ROCK_TILL,      GODOT_COLOR_ROCK_CLAY,      GODOT_COLOR_ROCK_SHALE,
+        GODOT_COLOR_ROCK_CRYSTAL,   GODOT_COLOR_ROCK_SANDSTONE, GODOT_COLOR_ROCK_LIMESTONE, GODOT_COLOR_ROCK_KARST,
+        GODOT_COLOR_ROCK_FRACTURED, GODOT_COLOR_ROCK_BASALT};
+    for (uint32_t slot = 0u; slot < GODOT_GROUND_ROCK_CLASS_SLOTS; ++slot) {
+        rock_classes.set(static_cast<int64_t>(slot), ::godot::Color::hex(class_colors[slot]));
+    }
+    ground->set_shader_parameter(GODOT_GROUND_ROCK_CLASSES, rock_classes);
     ground->set_shader_parameter(GODOT_GROUND_GRID, ::godot::Color::hex(GODOT_COLOR_GROUND_GRID));
     ground->set_shader_parameter(GODOT_GROUND_SLOPE_BANK, GODOT_GROUND_SLOPE_BANK_SHARE);
     ground->set_shader_parameter(GODOT_GROUND_SLOPE_STEEP, GODOT_GROUND_SLOPE_STEEP_SHARE);

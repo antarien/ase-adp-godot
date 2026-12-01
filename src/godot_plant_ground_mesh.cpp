@@ -26,8 +26,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-11-13
- * @modified    2026-11-30
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -101,6 +101,7 @@ void hold_ground_surface(const ::godot::Ref<::godot::ArrayMesh>& mesh, PlantGrou
     layout.color_offset = server->mesh_surface_get_format_offset(format, vertices, ::godot::RenderingServer::ARRAY_COLOR);
     layout.uv_offset = server->mesh_surface_get_format_offset(format, vertices, ::godot::RenderingServer::ARRAY_TEX_UV);
     layout.custom0_offset = server->mesh_surface_get_format_offset(format, vertices, ::godot::RenderingServer::ARRAY_CUSTOM0);
+    layout.custom1_offset = server->mesh_surface_get_format_offset(format, vertices, ::godot::RenderingServer::ARRAY_CUSTOM1);
     layout.attribute_stride = server->mesh_surface_get_format_attribute_stride(format, vertices);
 
     const ::godot::AABB box = mesh->get_aabb();

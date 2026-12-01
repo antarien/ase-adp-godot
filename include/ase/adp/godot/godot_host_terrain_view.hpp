@@ -16,8 +16,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
- * @modified    2026-11-21
- * @version     00.00.04.00024 [seed]
+ * @modified    2026-12-01
+ * @version     00.00.04.00025 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -25,6 +25,7 @@
  */
 
 #include <cstdint>
+#include <limits>
 
 namespace ase::adp::godot {
 
@@ -47,16 +48,21 @@ struct VivariumTerrainView {
     double   sand = 0.0;      // share of sand in the ground material, 0..1 (ground mix port); NaN while no mix record names the sample
     double   grass = 0.0;     // share of grass, 0..1; NaN while no mix record names the sample
     double   dirt = 0.0;      // share of dirt, 0..1; NaN while no mix record names the sample
+    double   wall_u = std::numeric_limits<double>::quiet_NaN();  // texture coordinate on a gallery wall, metres along the edge (east plus north); NaN off the gallery
+    double   wall_v = std::numeric_limits<double>::quiet_NaN();  // texture coordinate on a gallery wall, metres of height; NaN off the gallery
+    double   rock = std::numeric_limits<double>::quiet_NaN();    // rock class of the chunk of a gallery sample (HUB_LITH_CHK_CLASS, 1..13, 0 none); NaN off the gallery
 };
 
 /**
  * One ground cell as the last snapshot of the ground cell port showed it - a copy. The four corners
  * name terrain samples by their object id, in the order of the index buffer: the view draws the
  * triangles (sw, se, ne) and (sw, ne, nw), Godot's front face looking up (ase-render-data,
- * RenderDataGrndCellCalcSystem).
+ * RenderDataGrndCellCalcSystem). A cell of the gallery (floor, ceiling or wall of a cave level,
+ * PLAN_ASE_VIVARIUM_PHASE_11_TERR T.23 point 3) comes on the same port and is drawn by the same rule;
+ * its corners are gallery samples of the terrain port, wound so the front faces into the gallery.
  */
 struct VivariumGroundCellView {
-    uint32_t object_id = 0;   // the cell's south-west sample, as the plugin names it on its port
+    uint32_t object_id = 0;   // a skin cell: its south-west sample; a gallery cell: its own row, as the plugin names it on its port
     uint32_t body = 0;        // the ground the cell belongs to
     uint32_t sw = 0;          // object id of the south-west corner sample
     uint32_t se = 0;          // object id of the south-east corner sample

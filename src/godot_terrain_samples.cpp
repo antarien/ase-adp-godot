@@ -14,8 +14,8 @@
  * @usecase     usecase:100971 - lay out terrain samples
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-11-05
- * @modified    2026-11-05
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -54,6 +54,11 @@ bool terrain_view_of(const ase::kernel::KernelHostRecord& record, VivariumTerrai
     out.sand = std::nan("");
     out.grass = std::nan("");
     out.dirt = std::nan("");
+    // the wall pair and the rock class ride the mix record of a gallery sample alone; a sample of the open ground
+    // never carries them
+    out.wall_u = std::nan("");
+    out.wall_v = std::nan("");
+    out.rock = std::nan("");
     return true;
 }
 

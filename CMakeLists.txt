@@ -200,6 +200,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/asset/types.hpp
     include/ase/adp/godot/patch/types.hpp
     include/ase/adp/godot/loose/types.hpp
+    include/ase/adp/godot/noise/types.hpp     # the words of the self-test's noise action, the bits of T.1 on the device (usecase:100364, T0512)
     include/ase/adp/godot/host/types.hpp
     include/ase/adp/godot/pen/types.hpp       # the HUD pen's measures in screen pixels, cut from godot_hud_ui_pen.hpp (usecase:101440, P0722)
     include/ase/adp/godot/godot_hud_ui_pen_decl.hpp   # the name UiPen for a header that passes the pen on by reference (usecase:101440, P0722)

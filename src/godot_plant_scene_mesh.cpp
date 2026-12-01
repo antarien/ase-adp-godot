@@ -25,8 +25,8 @@
  * @usecase     usecase:101613 - lay bark tubes
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
- * @modified    2026-11-14
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.22.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -186,19 +186,26 @@ namespace {
     return mesh;
 }
 
-::godot::Ref<::godot::ArrayMesh> ground_mesh_of(const PlantMeshArrays& arrays, const std::vector<float>& mix) {
+::godot::Ref<::godot::ArrayMesh> ground_mesh_of(const PlantMeshArrays& arrays, const std::vector<float>& mix,
+                                                const std::vector<float>& wall) {
     if (mix.empty()) {
         return mesh_of(arrays);
     }
-    // four floats per vertex or the set is broken: a share shifted by one vertex would paint sand where rock lies
+    // four floats per vertex or the set is broken: a share shifted by one vertex would paint sand where rock lies; the
+    // gallery material, where laid, the same
     if (arrays.positions.empty() || arrays.indices.empty() || mix.size() % 4u != 0u ||
-        mix.size() / 4u != arrays.positions.size() / 3u) {
+        mix.size() / 4u != arrays.positions.size() / 3u || (!wall.empty() && wall.size() != mix.size())) {
         return ::godot::Ref<::godot::ArrayMesh>();
     }
     ::godot::Array surface = surface_of(arrays);
     surface[::godot::Mesh::ARRAY_CUSTOM0] = floats_of(mix);
-    const int64_t format = static_cast<int64_t>(::godot::Mesh::ARRAY_CUSTOM_RGBA_FLOAT)
-                           << ::godot::Mesh::ARRAY_FORMAT_CUSTOM0_SHIFT;
+    int64_t format = static_cast<int64_t>(::godot::Mesh::ARRAY_CUSTOM_RGBA_FLOAT)
+                     << ::godot::Mesh::ARRAY_FORMAT_CUSTOM0_SHIFT;
+    if (!wall.empty()) {
+        surface[::godot::Mesh::ARRAY_CUSTOM1] = floats_of(wall);
+        format |= static_cast<int64_t>(::godot::Mesh::ARRAY_CUSTOM_RGBA_FLOAT)
+                  << ::godot::Mesh::ARRAY_FORMAT_CUSTOM1_SHIFT;
+    }
     ::godot::Ref<::godot::ArrayMesh> mesh;
     mesh.instantiate();
     mesh->add_surface_from_arrays(::godot::Mesh::PRIMITIVE_TRIANGLES, surface, ::godot::TypedArray<::godot::Array>(),

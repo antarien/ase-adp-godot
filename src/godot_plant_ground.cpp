@@ -18,8 +18,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-10-26
- * @modified    2026-11-30
- * @version     00.00.24.00024 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.25.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -280,6 +280,7 @@ bool ground_code_holds(const PlantGroundSurface& surface) {
     probe.layout = surface.layout;
     probe.arrays = surface.arrays;
     probe.mix = surface.mix;  // the mix codes CUSTOM0 on the probe as on the surface, else its 16 bytes never match
+    probe.wall = surface.wall;  // and the gallery material CUSTOM1
     probe.vertex_bytes.assign(surface.vertex_bytes.size(), 0u);
     probe.attribute_bytes.assign(surface.attribute_bytes.size(), 0u);
     if (!encode_ground(probe, 0u)) {
@@ -299,7 +300,8 @@ bool ground_code_holds(const PlantGroundSurface& surface) {
            same(surface.vertex_bytes, probe.vertex_bytes, layout.normal_offset, layout.normal_stride) &&
            same(surface.attribute_bytes, probe.attribute_bytes, layout.color_offset, 4u) &&
            same(surface.attribute_bytes, probe.attribute_bytes, layout.uv_offset, 8u) &&
-           (surface.mix.empty() || same(surface.attribute_bytes, probe.attribute_bytes, layout.custom0_offset, 16u));
+           (surface.mix.empty() || same(surface.attribute_bytes, probe.attribute_bytes, layout.custom0_offset, 16u)) &&
+           (surface.wall.empty() || same(surface.attribute_bytes, probe.attribute_bytes, layout.custom1_offset, 16u));
 }
 
 bool code_ground_streams(PlantGroundSurface& surface, uint32_t vertices) {
@@ -355,6 +357,12 @@ bool patch_ground(const std::vector<VivariumTerrainView>& samples, const std::ve
         }
         const auto vertex = static_cast<uint32_t>(surface.slots[i].vertex);
         const VivariumTerrainView& sample = samples[i];
+        // a gallery sample on a ground built without one needs CUSTOM1, a channel its surface does not carry: built
+        // anew (mix_ground lays the channel)
+        if (surface.wall.empty() && !surface.mix.empty() && std::isfinite(sample.wall_u) &&
+            std::isfinite(sample.wall_v) && std::isfinite(sample.rock)) {
+            return false;
+        }
         float* place = arrays.positions.data() + static_cast<std::size_t>(vertex) * 3u;
         float* normal = arrays.normals.data() + static_cast<std::size_t>(vertex) * 3u;
         float* uv = arrays.uvs.data() + static_cast<std::size_t>(vertex) * 2u;

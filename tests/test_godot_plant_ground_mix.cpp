@@ -12,7 +12,9 @@
  *              cases are numbers of the test, on purpose - shares a float holds exactly and the layout of an
  *              uncompressed surface with CUSTOM0 as RenderingServer names it - never a value of the adapter. The
  *              shader side - the uniforms sand_color and rock_color - stands in test_godot_plant_ground.cpp, which
- *              reads the shader file.
+ *              reads the shader file. PLAN_ASE_VIVARIUM_PHASE_11_TERR T.23 point 6: a gallery sample's wall pair and
+ *              rock class lie on CUSTOM1 beside the mix, four zeros on the open ground, none at all on a ground
+ *              without a gallery; a gallery sample on such a ground is no patch but a new build.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -20,8 +22,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-01
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -143,6 +145,64 @@ TEST_CASE("03.11: the mix is written on CUSTOM0 as four floats, and a share that
 
     // bytes too short for the mix of a vertex: encode_ground writes nothing and says so
     surface.attribute_bytes.resize(2u * 28u + 20u);
+    CHECK_FALSE(encode_ground(surface, 2u));
+}
+
+TEST_CASE("T.23 point 6: a gallery sample's wall pair and rock lie on CUSTOM1, the open ground's four zeros") {
+    // the open ground carries no gallery: no CUSTOM1 at all, and a gallery sample arriving there is a new build
+    std::vector<VivariumTerrainView> samples = mixed_samples();
+    PlantGroundSurface open = mixed_surface(samples);
+    CHECK(open.wall.empty());
+    REQUIRE(open.patchable);
+    samples[1].wall_u = 2.5;
+    samples[1].wall_v = -1.0;
+    samples[1].rock = 5.0;
+    CHECK_FALSE(patch_ground(samples, {}, {}, {}, open));
+
+    // the second sample lies on a gallery: all rock, its wall pair and the rock class of its chunk
+    samples[1].sand = 0.0;
+    samples[1].grass = 0.0;
+    samples[1].dirt = 0.0;
+    PlantGroundSurface surface;
+    (void)build_ground(samples, {}, surface.arrays, surface.slots);
+    (void)mark_ground({}, {}, surface.arrays);
+    CHECK(mix_ground(samples, surface) == 2u);
+    REQUIRE(surface.wall.size() == 12u);
+    const std::vector<float> laid = {0.0f, 0.0f, 0.0f, 0.0f, 2.5f, -1.0f, 5.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+    for (std::size_t i = 0u; i < laid.size(); ++i) {
+        CHECK_MESSAGE(surface.wall[i] == laid[i], i);
+    }
+
+    // an uncompressed surface with CUSTOM0 and CUSTOM1: colour, texture coordinates, mix at 12, gallery at 28 (44 each)
+    surface.layout = PlantGroundLayout{0u, 12u, 36u, 4u, 0u, 4u, 44u, 12u, 28u};
+    surface.vertex_bytes.assign(48u, 0u);
+    surface.attribute_bytes.assign(132u, 0u);
+    for (uint32_t v = 0u; v < 3u; ++v) {
+        REQUIRE(encode_ground(surface, v));
+    }
+    surface.patchable = ground_code_holds(surface);
+    REQUIRE(surface.patchable);
+    CHECK(float_at(surface.attribute_bytes, 44u + 28u) == 2.5f);
+    CHECK(float_at(surface.attribute_bytes, 44u + 32u) == -1.0f);
+    CHECK(float_at(surface.attribute_bytes, 44u + 36u) == 5.0f);
+    CHECK(float_at(surface.attribute_bytes, 44u + 40u) == 1.0f);
+    CHECK(float_at(surface.attribute_bytes, 40u) == 0.0f);
+
+    // the positive control sees a gallery byte of the first vertex, the one ground_code_holds codes, that is not the code
+    PlantGroundSurface off = surface;
+    off.attribute_bytes[28u] ^= 0x01u;
+    CHECK_FALSE(ground_code_holds(off));
+
+    // ase-gis files another rock class for the chunk: only the second vertex's attributes are written
+    samples[1].rock = 7.0;
+    REQUIRE(patch_ground(samples, {}, {}, {}, surface));
+    CHECK(surface.positions.begin == surface.positions.end);
+    CHECK(surface.attributes.begin == 44u);
+    CHECK(surface.attributes.end == 2u * 44u);
+    CHECK(float_at(surface.attribute_bytes, 44u + 36u) == 7.0f);
+
+    // bytes too short for the gallery of a vertex: encode_ground writes nothing and says so
+    surface.attribute_bytes.resize(2u * 44u + 40u);
     CHECK_FALSE(encode_ground(surface, 2u));
 }
 

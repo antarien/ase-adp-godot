@@ -17,10 +17,10 @@
  * @layer       5 (Adapter)
  * @category    process/validation/check
  * @usecase     usecase:101339 - show the ground around plant
- * @actor       Care View Supplier (CARESUPPLY)
+ * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-30
- * @modified    2026-11-30
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-01
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -115,6 +115,58 @@ TEST_CASE("P0760: both places of a slot draw a twice named sample once and leave
         CHECK(slots.back().vertex == -1);
         CHECK(slots.front().vertex == 0);
     }
+}
+
+TEST_CASE("B1316: a gallery floor and a wall that share their south-west corner are both drawn") {
+    // Four floor corners at -2 m and two ceiling corners at -0.5 m over the southern edge, ids as ase-pl-ptg files
+    // them: the gallery samples on the terrain port, the floor cell and the southern wall on the cell port, each
+    // cell under its own row (11 and 12), the wall naming the floor's south-west corner as its own.
+    std::vector<VivariumTerrainView> samples;
+    const auto corner = [&samples](uint32_t id, double x, double height, double z, double ny, double nz) {
+        VivariumTerrainView sample;
+        sample.object_id = id;
+        sample.x = x;
+        sample.height = height;
+        sample.z = z;
+        sample.ny = ny;
+        sample.nz = nz;
+        sample.u = x;
+        sample.v = z;
+        samples.push_back(sample);
+    };
+    corner(1u, 0.0, -2.0, 0.0, 0.6, 0.8);
+    corner(2u, 1.0, -2.0, 0.0, 0.6, 0.8);
+    corner(3u, 1.0, -2.0, 1.0, 1.0, 0.0);
+    corner(4u, 0.0, -2.0, 1.0, 1.0, 0.0);
+    corner(5u, 0.0, -0.5, 0.0, -0.6, 0.8);
+    corner(6u, 1.0, -0.5, 0.0, -0.6, 0.8);
+    std::vector<VivariumGroundCellView> cells;
+    VivariumGroundCellView floor;
+    floor.object_id = 11u;
+    floor.sw = 1u;
+    floor.se = 2u;
+    floor.ne = 3u;
+    floor.nw = 4u;
+    cells.push_back(floor);
+    VivariumGroundCellView wall;
+    wall.object_id = 12u;
+    wall.sw = 1u;
+    wall.se = 2u;
+    wall.ne = 6u;
+    wall.nw = 5u;
+    cells.push_back(wall);
+
+    PlantMeshArrays mesh;
+    std::vector<PlantGroundSlot> slots;
+    CHECK(build_ground(samples, cells, mesh, slots) == 2u);
+    CHECK(mesh.positions.size() == 6u * 3u);
+    REQUIRE(mesh.indices.size() == 2u * 6u);
+    // both cells start at the same vertex, the shared corner: one node, two cells
+    CHECK(mesh.indices[0] == 0);
+    CHECK(mesh.indices[6] == 0);
+    // the wall's upper corners are the ceiling samples, its normal stands as ase-render-data filed it
+    CHECK(mesh.indices[8] == 5);
+    CHECK(mesh.normals[5u * 3u + 1u] == doctest::Approx(-0.6f));
 }
 
 TEST_CASE("P0760: the arrays a build appends to keep what stood in them") {

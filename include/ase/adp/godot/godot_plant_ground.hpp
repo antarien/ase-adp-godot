@@ -27,8 +27,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-10-26
- * @modified    2026-11-30
- * @version     00.00.23.00023 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.24.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -87,6 +87,7 @@ struct PlantGroundLayout {
     uint32_t uv_offset = 0u;
     uint32_t attribute_stride = 0u;
     uint32_t custom0_offset = 0u;   // the ground mix in the attribute stream, four floats (ARRAY_CUSTOM0, RGBA float)
+    uint32_t custom1_offset = 0u;   // the gallery material in the attribute stream, four floats (ARRAY_CUSTOM1, RGBA float)
 };
 
 /** Bytes of one stream to hand to Godot, from `begin` up to `end`; begin == end hands nothing. */
@@ -103,6 +104,7 @@ struct PlantGroundSpan {
 struct PlantGroundSurface {
     PlantMeshArrays                     arrays;
     std::vector<float>                  mix;            // four floats per vertex: sand, grass, dirt, 1 where the mix port named the sample (mix_ground)
+    std::vector<float>                  wall;           // four floats per vertex: wall_u, wall_v, rock class, 1 on a gallery sample; empty while no sample of the ground is one (mix_ground)
     std::vector<PlantGroundSlot>        slots;
     std::vector<VivariumGroundCellView> cells;
     PlantGroundLayout                   layout;
@@ -148,6 +150,9 @@ uint32_t build_ground(const std::vector<VivariumTerrainView>& samples,
  * in the order of the vertices: the shares of sand, grass and dirt the ground mix port carried for the vertex's
  * sample (ase-render-data, PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.11) and 1, or four zeros where no mix record
  * named the sample. The view derives nothing: rock is what the three leave to one, in the shader.
+ * Where any sample is a gallery sample (its wall pair and rock came on its mix record, PLAN_ASE_VIVARIUM_PHASE_11_TERR
+ * T.23 point 6), `surface.wall` takes four floats per vertex as well: wall_u, wall_v, the rock class and 1, or four
+ * zeros on a sample of the open ground; else it stays empty and the mesh carries no CUSTOM1.
  *
  * @return the vertices that carry a mix
  */
@@ -155,7 +160,8 @@ uint32_t mix_ground(const std::vector<VivariumTerrainView>& samples, PlantGround
 
 /**
  * Lays the ground mix of `sample` on vertex `vertex` of `surface.mix` (godot_plant_ground_mix.cpp): its three shares
- * and 1, or four zeros where the mix port named no share of it.
+ * and 1, or four zeros where the mix port named no share of it; where `surface.wall` is laid, also its wall pair,
+ * rock class and 1, or four zeros off the gallery.
  *
  * @return true where a value of the vertex changed - mix_ground counts the mixed vertices by it, patch_ground the
  *         attributes to write
@@ -164,7 +170,8 @@ bool remix_ground(const VivariumTerrainView& sample, PlantGroundSurface& surface
 
 /**
  * Writes the ground mix of vertex `vertex` into the attribute bytes of `surface` at its CUSTOM0 place, four floats as
- * their four bytes each. A surface without a mix (`surface.mix` empty) writes nothing and holds.
+ * their four bytes each, and the gallery material at its CUSTOM1 place where `surface.wall` is laid. A surface without
+ * a mix (`surface.mix` empty) writes nothing and holds.
  *
  * @return false where the mix or the bytes are too short for the vertex - nothing is written then
  */
