@@ -19,7 +19,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -92,6 +92,15 @@ TEST_CASE("activity goal: the record line stands where a slice of the best would
     CHECK(show.best_y == doctest::Approx(80.0));  // a quarter cubic metre of 80
     activity_goal_show(goal_of(kFirst, 1.0, 171.0, 170.0, 50.0), row_of(), false, show);
     CHECK(show.best_y == doctest::Approx(60.0));  // never over the tallest bar
+}
+
+TEST_CASE("activity goal: the gain is the practice so far, said once there is practice") {
+    ActivityGoal goal = goal_of(kFirst, 1.0, 171.0, 170.0, 0.0);
+    CHECK(activity_goal_gain(goal) == doctest::Approx(1.0));  // TUL becomes max(TUL, TUC) at the stop: the TUC
+    goal.tuc = 0.0;
+    CHECK(activity_goal_gain(goal) == doctest::Approx(0.0));  // no practice yet: nothing to say
+    goal.tuc = -3.0;
+    CHECK(activity_goal_gain(goal) == doctest::Approx(0.0));  // below nothing says nothing
 }
 
 TEST_CASE("activity goal: the day streak is said from its floor on, as whole days") {

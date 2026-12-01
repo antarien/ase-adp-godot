@@ -17,7 +17,7 @@
  * @register    carrier N0448
  * @created     2026-11-30
  * @modified    2026-12-01
- * @version     00.00.02.00003 [init]
+ * @version     00.00.02.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -155,25 +155,6 @@ std::string drawn_line(const std::string& layer, uint32_t index, const ::godot::
 
 std::string rate_line(float size, float digit) {
     return "debug rate size=" + tenths(size) + " digit=" + tenths(digit);
-}
-
-std::string weather_kind(const std::string& key) {
-    // The wind is written as a decimal with no underscore, so the last underscore parts the kind from the wind.
-    const size_t cut = key.rfind('_');
-    return cut == std::string::npos ? key : key.substr(0, cut);
-}
-
-std::string weather_line(bool shown, const std::string& key, std::string& seen, uint32_t& frames) {
-    const std::string now = shown ? key : std::string("out");
-    if (now == seen) {
-        frames += 1u;
-        return std::string();
-    }
-    const std::string line = "debug weather key=" + now + " was=" + (seen.empty() ? std::string("out") : seen) +
-                             " held=" + std::to_string(frames);
-    seen = now;
-    frames = 1u;
-    return line;
 }
 
 }  // namespace ase::adp::godot

@@ -20,7 +20,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-11-29
- * @version     00.00.03.00003 [init]
+ * @version     00.00.03.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -235,6 +235,38 @@ TEST_CASE("debug rsm: the age of a slice is qnt plus back times qnt_max") {
     CHECK(std::isnan(rsm_slice_age(12.0, kNan, 60.0)));
 }
 
+TEST_CASE("debug rsm: a column draws the six timer rows above the divider and the five rows of Z4 under it (EXT Z4)") {
+    // above the divider: SES ACD TUC DCD QNT TUL, the value rows 0 to 5
+    for (uint32_t cell = 0; cell < GODOT_RSM_GRID_ROWS; ++cell) {
+        CHECK(debug_rsm_cell_row(cell) == cell);
+    }
+    // under it: TUC LEFT, TUL GAIN, SLC GAIN, SLC BEST, EVT, the value rows from GODOT_RSM_RULE_FIRST on
+    for (uint32_t cell = GODOT_RSM_GRID_ROWS; cell < GODOT_RSM_COLUMN_ROWS; ++cell) {
+        CHECK(debug_rsm_cell_row(cell) == GODOT_RSM_RULE_FIRST + cell - GODOT_RSM_GRID_ROWS);
+    }
+    CHECK(GODOT_RSM_GRID_ROWS + GODOT_RSM_RULE_ROWS == GODOT_RSM_COLUMN_ROWS);
+    CHECK(GODOT_RSM_RULE_FIRST + GODOT_RSM_RULE_ROWS == GODOT_RSM_VALUE_ROWS);
+    // a cell past the column prints no row
+    CHECK(debug_rsm_cell_row(GODOT_RSM_COLUMN_ROWS) == GODOT_RSM_VALUE_ROWS);
+}
+
+TEST_CASE("debug rsm: the cells touch, the divider and the gap between the bands stand a rule gap each (EXT Z4)") {
+    constexpr double top = 100.0;
+    constexpr double step = 8.0;
+    constexpr double gap = 3.0;
+    // the cells of the first band touch above the divider
+    CHECK(debug_rsm_cell_y(top, step, gap, 0u, 1u) - debug_rsm_cell_y(top, step, gap, 0u, 0u) == doctest::Approx(step));
+    // the first cell under the divider stands one gap lower than a touching cell would
+    CHECK(debug_rsm_cell_y(top, step, gap, 0u, GODOT_RSM_GRID_ROWS) -
+              debug_rsm_cell_y(top, step, gap, 0u, GODOT_RSM_GRID_ROWS - 1u) ==
+          doctest::Approx(step + gap));
+    // the second band starts under the last cell of the first, a further gap lower
+    CHECK(debug_rsm_cell_y(top, step, gap, 1u, 0u) - debug_rsm_cell_y(top, step, gap, 0u, GODOT_RSM_COLUMN_ROWS - 1u) ==
+          doctest::Approx(step + gap));
+    // the first cell of a band is the baseline one step under its top
+    CHECK(debug_rsm_cell_y(top, step, gap, 0u, 0u) == doctest::Approx(top + step));
+}
+
 TEST_CASE("debug rsm: a tap on a view chip chooses the view, a tap that names none leaves it") {
     CHECK(debug_view_choose(GODOT_HUD_DEBUG_VIEW_SYSTEM, GODOT_HUD_DEBUG_VIEW_RSM) == GODOT_HUD_DEBUG_VIEW_RSM);
     CHECK(debug_view_choose(GODOT_HUD_DEBUG_VIEW_RSM, GODOT_HUD_DEBUG_VIEW_SYSTEM) == GODOT_HUD_DEBUG_VIEW_SYSTEM);
@@ -295,20 +327,22 @@ TEST_CASE("debug rsm: nothing of the console stands over the scene, every layer 
     CHECK(view_x + static_cast<double>(GODOT_HUD_DEBUG_VIEWS - 1u) * token(theme, "hud-debug-view-step") + tab_w <=
           fold_hit_x);
 
-    // the body of RSM and STATUS: under the view chips, inside the drawer. The grid stands as DebugRsmTable::grid draws
-    // it: the column `place` in band place / band-cols, each band GODOT_RSM_GRID_ROWS touching cells, the second band
-    // a rule gap under the first (row_y); the foot is the last cell of the last band plus the bottom margin
+    // the body of RSM and STATUS: under the view chips, inside the drawer. The grid stands as DebugRsmTable::column draws
+    // it: the column `place` in band place / band-cols, each band GODOT_RSM_COLUMN_ROWS touching cells with the divider
+    // after the sixth, the next band two rule gaps lower (debug_rsm_cell_y); the foot is the last cell of the last band
+    // plus the bottom margin
     const double body_y = token(theme, "hud-debug-y");
     const double row_step = token(theme, "hud-debug-rsm-row-step");
     const double top_dy = token(theme, "hud-debug-rsm-top-dy");
     const double band_cols = token(theme, "hud-debug-rsm-band-cols");
     REQUIRE(band_cols >= 1.0);
     const double bands = std::ceil(token(theme, "hud-debug-rsm-cols") / band_cols);
-    const double grid_rows = bands * static_cast<double>(GODOT_RSM_GRID_ROWS);
+    REQUIRE(bands >= 1.0);
     const double table_top = body_y + top_dy;
-    const double table_foot = body_y - row_step + grid_rows * row_step +
-                              (bands > 1.0 ? token(theme, "hud-debug-rsm-rule-gap") : 0.0) + top_dy +
-                              token(theme, "hud-debug-rsm-cell-h") + token(theme, "hud-debug-rsm-bottom-dy");
+    const double last_base = debug_rsm_cell_y(body_y - row_step, row_step, token(theme, "hud-debug-rsm-rule-gap"),
+                                              static_cast<uint32_t>(bands) - 1u, GODOT_RSM_COLUMN_ROWS - 1u);
+    const double table_foot = last_base + top_dy + token(theme, "hud-debug-rsm-cell-h") +
+                              token(theme, "hud-debug-rsm-bottom-dy");
     CAPTURE(table_foot);
     CHECK(table_top >= view_end);
     CHECK(table_foot <= drawer_end);

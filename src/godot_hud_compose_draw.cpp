@@ -22,7 +22,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-01
- * @version     00.00.26.00026 [refine]
+ * @version     00.00.27.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -98,6 +98,13 @@ bool VivariumHud::draw(UiPen& canvas, const ::godot::Transform2D& frame, Vivariu
             drawn_.push_back(std::move(drawn));
         }
         share(layer);
+    }
+    // THE HAND READIES BEFORE IT SHOWS (P0777): in a frame without the inventory layer, under the start screen and in
+    // the arrival, the hand readies its lines a budget of glyphs a frame (HandSlot::ready), so the first frame of a
+    // mode that draws it finds them rastered; its share is the hand's warm step, as when the layer draws it.
+    if (!shows(LAYER_INVENTORY)) {
+        hand_.ready(canvas, hand_frame(frame));
+        share(HudDrawStep::INV_HAND_WARM);
     }
     return true;
 }

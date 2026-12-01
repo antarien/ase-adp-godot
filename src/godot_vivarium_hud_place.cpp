@@ -29,7 +29,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-01
- * @version     00.00.42.00043 [init]
+ * @version     00.00.42.00044 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -213,7 +213,12 @@ void VivariumView::note_hud_places() {
     bool weather_hidden = true;
     VivariumHudPlaces::weather_place(hud_state_.hud_, weather, weather_key, weather_hidden);
     if (!weather_hidden) {
-        lines.push_back(place_line("weather", UINT32_MAX, weather_key, hud_state_.hud_frame_, weather));
+        lines.push_back(place_line("weather", UINT32_MAX, weather_kind(weather_key), hud_state_.hud_frame_, weather));
+    }
+    // The set names the kind; the wind step stands in its own line at each change and rewrites no set (B1372).
+    const std::string said = weather_line(!weather_hidden, weather_key, hud_state_.hud_weather_);
+    if (!said.empty()) {
+        note(::godot::String::utf8(said.c_str()));
     }
     // The SURA date a finger lights the fan through, and the fan while it is lit (EXT_2 row 3a, T06): the fan comes
     // when a number of the date changes or a finger stands over it, goes after hold and fade; key=<change|finger>;

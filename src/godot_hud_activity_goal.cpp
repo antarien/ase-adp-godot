@@ -13,7 +13,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -56,6 +56,11 @@ uint32_t activity_goal_streak(const ActivityGoal& goal, double min_days) {
         return 0u;
     }
     return static_cast<uint32_t>(goal.strk);
+}
+
+double activity_goal_gain(const ActivityGoal& goal) {
+    // the TUC as the port laid it; none (NaN fails the comparison) or none yet says nothing
+    return goal.tuc > 0.0 ? goal.tuc : 0.0;
 }
 
 bool activity_record_step(ActivityRecordState& state, const ActivityGoal& goal, double now, double gold_s) {

@@ -26,7 +26,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.04.00006 [refine]
+ * @version     00.00.04.00007 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -68,7 +68,10 @@ constexpr uint32_t GODOT_HUD_DEBUG_VIEWS = 3u;         // tab layers of the cons
 constexpr uint32_t GODOT_RSM_PHASES = 5u;              // phases of an entry, 0 to 4: the words texts.hud.debug_rsm.phase.<n>
 constexpr uint32_t GODOT_RSM_ACTION_FIRST = 150u;      // the first action code an entry carries as skill_id: BDI_CONST_ACTION_MOVE_TO; the words texts.hud.debug_rsm.act.<code>
 constexpr uint32_t GODOT_RSM_ACTION_LAST = 171u;       // the last action code: BDI_CONST_ACTION_HEAP; a code of the span no BDI_CONST_ACTION_* carries has no word
-constexpr uint32_t GODOT_RSM_VALUE_ROWS = 13u;         // rows of a column of numbers: SES ACD TUC DCD QNT TUL, QUE LCK EXP PRG VEL MSR VOL
+constexpr uint32_t GODOT_RSM_VALUE_ROWS = 18u;         // rows of a column of numbers: SES ACD TUC DCD QNT TUL, QUE LCK EXP PRG VEL MSR VOL, TUC LEFT TUL GAIN SLC GAIN SLC BEST EVT
+constexpr uint32_t GODOT_RSM_RULE_FIRST = 13u;         // the value row of the first cell under the divider: TUC LEFT (PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z4)
+constexpr uint32_t GODOT_RSM_RULE_ROWS = 5u;           // cells of a column under the divider: TUC LEFT TUL GAIN SLC GAIN SLC BEST EVT (Z4)
+constexpr uint32_t GODOT_RSM_COLUMN_ROWS = 11u;        // cells of a drawn column: the six of the prototype grid above the divider, the five of Z4 under it
 constexpr int32_t GODOT_RSM_RATE_DECIMALS = 2;         // places after the point of the VEL row: the smoothed rate of experience is a fraction per second
 constexpr uint32_t GODOT_RSM_ROWS_ABOVE_RULE = 6u;     // the rows above the divider: SES ACD TUC DCD QNT TUL
 constexpr uint32_t GODOT_RSM_GRID_ROWS = 6u;           // cells of a column of the prototype grid: SES ACD TUC DCD QNT TUL, the first six value rows
@@ -138,5 +141,6 @@ constexpr uint32_t GODOT_RSM_NOTICE_ROW_NONE = UINT32_MAX; // no event row: the 
 constexpr const char* GODOT_RSM_GOAL_KEY_LEFT = "rsm_goal_left";   // {left}: the practice left to a full post-learning phase (step 7)
 constexpr const char* GODOT_RSM_GOAL_KEY_FULL = "rsm_goal_full";   // practice full: the strip gold (step 7)
 constexpr const char* GODOT_RSM_GOAL_KEY_STREAK = "rsm_goal_streak"; // {days} {action}: the day streak of CAUSA_ASE_SKILL L11 (D2783)
+constexpr const char* GODOT_RSM_GOAL_KEY_GAIN = "rsm_goal_gain";     // {gain}: the post-learning the practice so far brings (EXT.4 item 2)
 
 }  // namespace ase::adp::godot

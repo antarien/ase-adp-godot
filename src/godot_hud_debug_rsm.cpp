@@ -13,7 +13,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-11-25
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -139,6 +139,19 @@ void debug_rsm_shown(const std::vector<DebugRsmEntry>& in, uint32_t limit, std::
         debug_rsm_columns(in, limit, held);  // the set of this frame, kept for a frame whose port names no entry
     }
     out = held;
+}
+
+uint32_t debug_rsm_cell_row(uint32_t cell) {
+    if (cell < GODOT_RSM_GRID_ROWS) {
+        return cell;
+    }
+    return cell < GODOT_RSM_COLUMN_ROWS ? GODOT_RSM_RULE_FIRST + (cell - GODOT_RSM_GRID_ROWS) : GODOT_RSM_VALUE_ROWS;
+}
+
+double debug_rsm_cell_y(double top, double step, double gap, uint32_t band, uint32_t cell) {
+    const double rows = static_cast<double>(band * GODOT_RSM_COLUMN_ROWS + cell + 1u);
+    const double gaps = static_cast<double>(2u * band + (cell >= GODOT_RSM_ROWS_ABOVE_RULE ? 1u : 0u));
+    return top + rows * step + gaps * gap;
 }
 
 uint32_t debug_view_choose(uint32_t current, uint32_t hit) {

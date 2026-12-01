@@ -16,7 +16,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.29.00029 [init]
+ * @version     00.00.29.00030 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -63,6 +63,13 @@ double figure_step_along(const FigureStepWay& way) {
         return kFigureStepWhole;
     }
     return ase::math::clamp(way.since / way.span, 0.0, kFigureStepWhole);
+}
+
+void figure_step_lag(const FigureStepWay& way, double& x, double& y, double& z) {
+    const double rest = kFigureStepWhole - figure_step_along(way);
+    x = (way.from_x - way.to_x) * rest;
+    y = (way.from_y - way.to_y) * rest;
+    z = (way.from_z - way.to_z) * rest;
 }
 
 double figure_turn_closed(double dt, double rate) {

@@ -13,7 +13,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-11-25
- * @version     00.00.02.00002 [init]
+ * @version     00.00.02.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -38,18 +38,12 @@ namespace {
 constexpr uint32_t kPercentRow = 6u;                         // QUE: the fill of the queue, written as per cent
 constexpr uint32_t kProgressRow = 9u;                        // PRG: the progress toward the next plateau, written as per cent
 constexpr uint32_t kRingRows[4] = {3u, 1u, 4u, 2u};          // the row of a column each ring stands for: DCD, ACD, QNT, TUC
-constexpr uint32_t kClockRows = (1u << 0) | (1u << 2) | (1u << 5) | (1u << 7) | (1u << 11);  // SES, TUC, TUL, LCK, MSR: HH:MM:SS
+constexpr uint32_t kClockRows = (1u << 0) | (1u << 2) | (1u << 5) | (1u << 7) | (1u << 11) | (1u << 13) | (1u << 14);  // SES, TUC, TUL, LCK, MSR, TUC LEFT, TUL GAIN: HH:MM:SS
 constexpr uint32_t kRateRows = 1u << 10;                     // VEL: GODOT_RSM_RATE_DECIMALS places after the point
 
 /** The point (x, y) in mockup units. */
 ::godot::Vector2 at(double x, double y) {
     return ::godot::Vector2(static_cast<float>(x), static_cast<float>(y));
-}
-
-/** The baseline of grid row `row` counted under `top`: the six rows of the first band, then the rows of the second band,
- *  which stand under the divider a gap lower (GODOT_RSM_ROWS_ABOVE_RULE, the gap hud_debug_rsm_rule_gap). */
-double row_y(double top, double step, double gap, uint32_t row) {
-    return top + static_cast<double>(row + 1u) * step + (row >= GODOT_RSM_ROWS_ABOVE_RULE ? gap : 0.0);
 }
 
 /** The index of `code` in a list of `count` words starting at `first`; false where it is no code of the list. */
@@ -104,7 +98,8 @@ bool DebugRsmTable::bind(const UiTheme& theme, std::string& failed) {
     }
     row_words_.assign(GODOT_RSM_VALUE_ROWS, std::string());
     uint32_t row = 0;
-    for (const char* name : {"ses", "acd", "tuc", "dcd", "qnt", "tul", "que", "lck", "exp", "prg", "vel", "msr", "vol"}) {
+    for (const char* name : {"ses", "acd", "tuc", "dcd", "qnt", "tul", "que", "lck", "exp", "prg", "vel", "msr", "vol",
+                             "tuc_left", "tul_gain", "slc_gain", "slc_best", "evt"}) {
         if (!plain_word(theme, std::string("debug_rsm.") + name, row_words_[row++], failed)) {
             return false;
         }
@@ -172,7 +167,8 @@ bool DebugRsmTable::number(const DebugRsmEntry& entry, uint32_t row, std::string
                                                  entry.dcd,   entry.qnt_left, entry.tul,
                                                  entry.que_fill, entry.lck, entry.dgexp,
                                                  entry.prg / GODOT_RSM_PERCENT, entry.vel, entry.msr,
-                                                 entry.vol};
+                                                 entry.vol,   entry.tuc_left, entry.tul_gain,
+                                                 entry.slc_gain, entry.slc_best, entry.evt};
     if (row >= GODOT_RSM_VALUE_ROWS) {
         failed = "debug rsm: a row of a column beyond the last";
         return false;
@@ -227,16 +223,18 @@ bool DebugRsmTable::learning(const DebugRsmEntry& entry) {
 bool DebugRsmTable::column(UiPen& canvas, const ::godot::Transform2D& frame, const std::vector<std::string>& numbers_of,
                            uint32_t place, bool learning, const UiTextPlace& text, std::string& failed) {
     // THE GRID OF THE PROTOTYPE: the column `place` stands in band place / band_cols at slot place % band_cols; its six
-    // cells touch, so their outlines are the lines of the grid; the second band stands under the divider (row_y)
+    // cells of the timers touch, so their outlines are the lines of the grid; under the divider follow the five cells
+    // of Z4 (TUC LEFT, TUL GAIN, SLC GAIN, SLC BEST, EVT), and the next band stands under them (debug_rsm_cell_y)
     const uint32_t band_cols = static_cast<uint32_t>(band_cols_);
     const uint32_t band = place / band_cols;
     const double left = x_ + static_cast<double>(place % band_cols) * (col_w_ + col_gap_);
-    for (uint32_t row = 0; row < GODOT_RSM_GRID_ROWS; ++row) {
-        const double base = row_y(y_ - row_step_, row_step_, rule_gap_, band * GODOT_RSM_GRID_ROWS + row);
+    for (uint32_t cell = 0; cell < GODOT_RSM_COLUMN_ROWS; ++cell) {
+        const uint32_t row = debug_rsm_cell_row(cell);
+        const double base = debug_rsm_cell_y(y_ - row_step_, row_step_, rule_gap_, band, cell);
         const ::godot::Rect2 box(static_cast<float>(left), static_cast<float>(base + top_dy_), static_cast<float>(col_w_),
                                  static_cast<float>(cell_h_));
         canvas.draw_set_transform_matrix(frame);
-        canvas.draw_rect(box, learning && row == 0u ? run_ : cell_, true);
+        canvas.draw_rect(box, learning && cell == 0u ? run_ : cell_, true);
         canvas.draw_rect(box, field_, false, static_cast<float>(rule_line_));
         canvas.draw_set_transform_matrix(::godot::Transform2D());
 
@@ -248,7 +246,7 @@ bool DebugRsmTable::column(UiPen& canvas, const ::godot::Transform2D& frame, con
         UiTextPlace value = text;
         value.at = at(left + pad_, base);
         value.color = ink_on_;
-        UiTextBlock& block = values_[place * GODOT_RSM_GRID_ROWS + row];
+        UiTextBlock& block = values_[place * GODOT_RSM_COLUMN_ROWS + cell];
         if (!block.set(runs, failed)) {
             return false;
         }
@@ -294,7 +292,7 @@ bool DebugRsmTable::ring(UiPen& canvas, const ::godot::Transform2D& frame, uint3
 bool DebugRsmTable::draw(UiPen& canvas, const ::godot::Transform2D& frame, const std::vector<DebugRsmEntry>& entries,
                          double elapsed, bool still, std::string& failed) {
     const size_t cols = static_cast<size_t>(cols_);
-    if (!grown(values_, cols * GODOT_RSM_GRID_ROWS, true, failed)) {
+    if (!grown(values_, cols * GODOT_RSM_COLUMN_ROWS, true, failed)) {
         return false;
     }
     UiTextPlace text;

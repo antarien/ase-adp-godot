@@ -29,8 +29,8 @@
  * @usecase     usecase:101611 - animate character motion
  * @actor       SS/PC
  * @created     2026-11-13
- * @modified    2026-11-30
- * @version     00.00.27.00028 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.27.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -420,10 +420,17 @@ bool aim_figure_camera(::godot::Node3D* scene, const VivariumFigureCameraView& c
     if (dx * dx + dy * dy + dz * dz < kFigureAimMinSquared) {
         return false;  // ase-camera files an eye on its aim only before its first follow pass
     }
+    // the camera rides the way of the figure it follows (godot_figure_step.hpp): its record comes from the same fixed
+    // step as the body, so eye and aim take the lag the body is drawn with in this frame; set to the record alone,
+    // the camera jumps a step ahead on each move and the figure jerks against it (fill_figures runs before this)
+    const ::godot::Node3D* holder = figure_child_of<::godot::Node3D>(scene, kFigureHolder);
+    const ::godot::Node3D* followed =
+        holder == nullptr ? nullptr : figure_child_of<::godot::Node3D>(holder, figure_node_name(camera.figure));
+    const ::godot::Vector3 lag = figure_way_lag(followed);
     eye->look_at_from_position(::godot::Vector3(static_cast<float>(camera.eye_x), static_cast<float>(camera.eye_y),
-                                                static_cast<float>(camera.eye_z)),
+                                                static_cast<float>(camera.eye_z)) + lag,
                                ::godot::Vector3(static_cast<float>(camera.aim_x), static_cast<float>(camera.aim_y),
-                                                static_cast<float>(camera.aim_z)));
+                                                static_cast<float>(camera.aim_z)) + lag);
     return true;
 }
 

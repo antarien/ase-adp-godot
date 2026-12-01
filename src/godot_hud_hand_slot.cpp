@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -364,6 +364,36 @@ bool HandSlot::without_thing(UiPen& canvas, const ::godot::Transform2D& frame,
                failed);
 }
 
+void HandSlot::ready(const UiPen& canvas, const ::godot::Transform2D& frame) {
+    // Every line of the hand is readied at its raster before it first shows: the reading's value appears with the
+    // first act, and its first draw built the face's raster size in that frame, 71.3 ms (P0692, run p0692-split),
+    // and rastered the letters of the label and value, 40.1 ms (run p0692-warm). The glyphs come a few per frame,
+    // one budget for every line of the hand, so readying spreads over the frames of the rest before the act.
+    // THE ORDER IS THE ORDER OF NEED: the lines the act first shows come first (the reading's value and label, the
+    // name, the instruction), the lines of the rest last, as they were drawn before and are ready by their draw.
+    // Last in the list the value was never reached before the act (run p0692-budget: value 68.9 ms, of it shaping
+    // 34.5 ms, in the act frame, while readying cost at most 1.2 ms a frame).
+    // READYING BEGINS BEFORE THE HAND SHOWS (P0777): VivariumHud calls this in every frame its inventory layer is
+    // not drawn, under the start screen and in the arrival, so the first rest frame finds the lines ready (VM100
+    // v00.81.28.04078: draw_inventory_hand_warm 37526 usec at 16:23:05, the first frame that drew the hand).
+    int64_t budget = UiTextBlock::WARM_GLYPHS_PER_FRAME;
+    const uint64_t warm_start = thread_cpu_usec();
+    for (const std::pair<UiTextBlock*, double>& line : std::initializer_list<std::pair<UiTextBlock*, double>>{
+             {&value_text_, value_size_},
+             {&label_text_, label_size_},
+             {&title_text_, title_size_},
+             {&hint_text_, hint_line_size_},
+             {&case_text_, case_size_},
+             {&count_text_, count_size_},
+             {&stow_text_, stow_label_size_},
+             {&free_text_, empty_label_size_},
+             {&rest_text_, hint_size_}}) {
+        line.first->warm(canvas, frame, line.second, budget);
+    }
+    mode_.warm(canvas, frame, budget);
+    cost_.warm_usec = thread_cpu_usec() - warm_start;
+}
+
 bool HandSlot::draw(UiPen& canvas, const ::godot::Transform2D& frame, const HandSlotFrame& now,
                     std::string& failed) {
     place_ = HandThingPlace();  // the thing and its stow button: nothing drawn yet in this frame
@@ -381,30 +411,7 @@ bool HandSlot::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Hand
                                         static_cast<float>(ase::math::abs(span.second - span.first)),
                                         static_cast<float>(half + half)));
     }
-    // Every line of the hand is readied at its raster before it first shows: the reading's value appears with the
-    // first act, and its first draw built the face's raster size in that frame, 71.3 ms (P0692, run p0692-split),
-    // and rastered the letters of the label and value, 40.1 ms (run p0692-warm). The glyphs come a few per frame,
-    // one budget for every line of the hand, so readying spreads over the frames of the rest before the act.
-    // THE ORDER IS THE ORDER OF NEED: the lines the act first shows come first (the reading's value and label, the
-    // name, the instruction), the lines of the rest last, as they were drawn before and are ready by their draw.
-    // Last in the list the value was never reached before the act (run p0692-budget: value 68.9 ms, of it shaping
-    // 34.5 ms, in the act frame, while readying cost at most 1.2 ms a frame).
-    int64_t budget = UiTextBlock::WARM_GLYPHS_PER_FRAME;
-    const uint64_t warm_start = thread_cpu_usec();
-    for (const std::pair<UiTextBlock*, double>& line : std::initializer_list<std::pair<UiTextBlock*, double>>{
-             {&value_text_, value_size_},
-             {&label_text_, label_size_},
-             {&title_text_, title_size_},
-             {&hint_text_, hint_line_size_},
-             {&case_text_, case_size_},
-             {&count_text_, count_size_},
-             {&stow_text_, stow_label_size_},
-             {&free_text_, empty_label_size_},
-             {&rest_text_, hint_size_}}) {
-        line.first->warm(canvas, frame, line.second, budget);
-    }
-    mode_.warm(canvas, frame, budget);
-    cost_.warm_usec = thread_cpu_usec() - warm_start;
+    ready(canvas, frame);
     const bool held = now.thing != nullptr && !now.dragged;
     uint64_t mark = thread_cpu_usec();
     const bool drawn = held ? with_thing(canvas, frame, now, *now.thing, failed)

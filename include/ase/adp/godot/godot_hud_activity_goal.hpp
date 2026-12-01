@@ -20,6 +20,8 @@
  *              entry is no record.
  *              THE DAY STREAK (CAUSA_ASE_SKILL L11, D2783) is the world days in a row ase-skill counted for the entry
  *              (HUB_SKL_RSM_STRK); it is said from hud_rsm_streak_min_days on, since one day is no streak yet.
+ *              THE GAIN (EXT.4 item 2) is how long the figure learns after it stops: the TUC of the entry, said once
+ *              there is practice.
  *
  *              NO GODOT TYPE, so the host tests drive it with any goals. ActivityBars::draw_goal
  *              (godot_hud_activity_goal_draw.cpp) draws it.
@@ -32,7 +34,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -82,6 +84,13 @@ void activity_goal_show(const ActivityGoal& goal, const ActivityBarsLayout& layo
 
 /** The whole world days of `goal`'s streak to say, 0 below `min_days` (hud_rsm_streak_min_days): one day is no streak. */
 uint32_t activity_goal_streak(const ActivityGoal& goal, double min_days);
+
+/**
+ * The seconds of post-learning the practice of `goal` so far brings, 0 without practice (EXT.4 item 2): the TUC
+ * itself, since ase-skill sets TUL to max(TUL, TUC) when the figure stops (ARCH_ASE_SKILL_RSM, the post-learning
+ * phase); the adapter reads the field and computes nothing. A value that is no number says nothing.
+ */
+double activity_goal_gain(const ActivityGoal& goal);
 
 /** Steps the line's memory to `goal` at the clock `now`; true while the line stands gold, `gold_s` after a rise. */
 bool activity_record_step(ActivityRecordState& state, const ActivityGoal& goal, double now, double gold_s);

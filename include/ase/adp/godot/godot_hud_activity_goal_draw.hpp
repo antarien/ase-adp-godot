@@ -22,6 +22,9 @@
  *              higher, right-aligned at the row's end in the domain tone of the action, at most hud_rsm_goal_text_max_w
  *              wide: texts.hud.rsm_goal_streak with {days} and {action} (texts.hud.rsm_action.<code>), from
  *              hud_rsm_streak_min_days world days on.
+ *              THE GAIN (EXT.4 item 2) stands one line above the goal's words, hud_rsm_gain_dy higher, right-aligned in
+ *              the HUD white: texts.hud.rsm_goal_gain with {gain} written by texts.hud.rsm_notice.time, the TUC of the
+ *              entry (activity_goal_gain), once there is practice. While it stands the streak moves one line higher.
  *              Every number is a field of the entry as the port laid it (godot_hud_activity_goal.hpp); the block counts
  *              nothing.
  *
@@ -33,7 +36,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -68,7 +71,10 @@ struct ActivityGoalFrame {
 /** The milestone strip and the record line of the lit action. */
 class ActivityGoalBlock {
 public:
-    /** Binds hud_rsm_goal_*, hud_rsm_record_*, hud_rsm_streak_*, OVERLAY_INK, RSM_GOAL_GOLD; false with the missing name. */
+    /**
+     * Binds hud_rsm_goal_*, hud_rsm_record_*, hud_rsm_streak_*, hud_rsm_gain_dy, OVERLAY_INK, RSM_GOAL_GOLD; false with
+     * the missing name.
+     */
     bool bind(const UiTheme& theme, std::string& failed);
 
     /** The goal of the lit action of `now` into `out`; false while none of the lit actions has a limit. */
@@ -85,6 +91,12 @@ private:
     /** Sets the streak's words for `days` of `action` when they differ from the last written ones. */
     bool write_streak(uint32_t action, uint32_t days, std::string& failed);
 
+    /** Sets the gain's words for `seconds` when they differ from the last written ones. */
+    bool write_gain(double seconds, std::string& failed);
+
+    /** `seconds` as texts.hud.rsm_notice.time writes a duration, into `out`; false with the missing word. */
+    bool duration(double seconds, std::string& out, std::string& failed) const;
+
     const UiTheme* theme_ = nullptr;
     double gap_ = 0.0;            // hud_rsm_goal_gap
     double h_ = 0.0;              // hud_rsm_goal_h
@@ -98,12 +110,15 @@ private:
     double gold_s_ = 0.0;         // hud_rsm_record_gold_ms in seconds
     double streak_min_ = 0.0;     // hud_rsm_streak_min_days
     double streak_dy_ = 0.0;      // hud_rsm_streak_dy
+    double gain_dy_ = 0.0;        // hud_rsm_gain_dy
     ::godot::Color ink_;          // OVERLAY_INK
     ::godot::Color gold_;         // RSM_GOAL_GOLD
     UiTextBlock words_;           // rsm_goal_left or rsm_goal_full
     std::string written_;         // the key and the filler of the words last set
     UiTextBlock streak_;          // rsm_goal_streak
     std::string streak_written_;  // the action and the days of the streak's words last set
+    UiTextBlock gain_;            // rsm_goal_gain
+    std::string gain_written_;    // the filler of the gain's words last set
     ActivityRecordState record_;  // the record line's memory between two frames
 };
 

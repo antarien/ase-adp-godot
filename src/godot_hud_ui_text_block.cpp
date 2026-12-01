@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-30
- * @version     00.00.23.00023 [init]
+ * @modified    2026-12-01
+ * @version     00.00.24.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -236,6 +236,13 @@ void UiTextBlock::draw(UiPen& canvas, const ::godot::Transform2D& frame, const U
     const double shown = place.fade ? fade_.progress(place.elapsed, place.delay, place.still) : 1.0;
     const double opacity = place.opacity * shown;
     if (opacity <= 0.0) {
+        // A LINE READIES WHILE IT WAITS ON ITS FADE (P0777): the frames of its delay, and the frames under the start
+        // screen, warm its face at its raster a budget of glyphs a frame (warm), as the hand readies its lines, so
+        // the frame it fades in finds its glyphs rastered. VM100 v00.81.28.04078
+        // (data/probes/runs/long_frame_parts_04078_1201.txt): the arrive layer drew in 235 usec under the screen with
+        // its words still waiting, and in 109022 usec at 16:22:56 when they faded in.
+        int64_t budget = WARM_GLYPHS_PER_FRAME;
+        warm(canvas, frame, place.size, budget);
         return;
     }
     // The device transform: the mockup's units into the screen's pixels, through the frame and the canvas's

@@ -46,8 +46,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-25
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-01
+ * @version     00.00.23.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -113,6 +113,14 @@ public:
     /** Draws the hand for this frame; false with the reason in `failed`. */
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const HandSlotFrame& now,
               std::string& failed);
+
+    /**
+     * Readies every line of the hand at its raster under `frame`, one budget of UiTextBlock::WARM_GLYPHS_PER_FRAME
+     * glyphs for all of them, and writes its CPU time into cost().warm_usec. draw() calls it first; VivariumHud calls
+     * it in every frame the inventory layer is not drawn, under the start screen too, so the hand's lines are ready
+     * when a mode first shows it (P0777: draw_inventory_hand_warm 37526 usec in the first rest frame on VM100).
+     */
+    void ready(const UiPen& canvas, const ::godot::Transform2D& frame);
 
     /**
      * The act at `point` as last drawn: GODOT_HUD_ACT_VERB with the verb, GODOT_HUD_ACT_STOW, GODOT_HUD_ACT_POUR

@@ -41,7 +41,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-11-25
- * @version     00.00.02.00002 [init]
+ * @version     00.00.02.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -79,6 +79,11 @@ struct DebugRsmEntry {
     double vel = 0.0;           // smoothed rate of experience: the VEL cell
     double msr = 0.0;           // seconds the entry has been measured: the MSR cell
     double vol = 0.0;           // units of work booked while the session runs: the VOL cell
+    double tuc_left = 0.0;      // seconds of practice until the post-learning is full: the TUC LEFT cell under the divider (Z4)
+    double tul_gain = 0.0;      // seconds the post-learning grew since ase-skill last filed the entry: the TUL GAIN cell
+    double slc_gain = 0.0;      // units of work the running slice gained since the last filing: the SLC GAIN cell
+    double slc_best = 0.0;      // the fullest slice of the ring: the SLC BEST cell
+    double evt = 0.0;           // SKL_RSM_EVENT_* of the newest event row of the entry, NaN without one: the EVT cell
 };
 
 /** The rings: the largest share of the grace left, of the fluctuation, of the running slice and of the TUC, each 0 to 1. */
@@ -121,6 +126,16 @@ double rsm_slice_back(double head, double slot, double places);
 
 /** The seconds a slice has stood: `qnt` of its entry + `back` * `qnt_max`; NaN where any is no number. */
 double rsm_slice_age(double qnt, double back, double qnt_max);
+
+/** The value row a drawn cell of a column prints: cells 0 to 5 the six rows of the prototype grid above the divider,
+ *  cells 6 to 10 the rows from GODOT_RSM_RULE_FIRST on under it (Z4); GODOT_RSM_VALUE_ROWS where `cell` lies past the
+ *  column. */
+uint32_t debug_rsm_cell_row(uint32_t cell);
+
+/** The baseline of cell `cell` of a column in band `band`, counted under `top` in steps of `step`: a band holds
+ *  GODOT_RSM_COLUMN_ROWS cells, the cells under the divider stand `gap` lower, and every band after the first stands a
+ *  further two gaps lower, its own divider and the one between the bands. */
+double debug_rsm_cell_y(double top, double step, double gap, uint32_t band, uint32_t cell);
 
 /** The view after a tap: `hit` where it is a view of GODOT_HUD_DEBUG_VIEWS, else `current`. */
 uint32_t debug_view_choose(uint32_t current, uint32_t hit);

@@ -26,6 +26,13 @@
  *              20 and at 120 frames per second. A share of dt * rate, capped at 1, does not: it turns a figure
  *              faster at few frames and snaps it at a long one.
  *
+ *              THE CAMERA RIDES THE SAME WAY. The player camera follows the figure, and its record comes from the
+ *              same fixed step as the body. A camera set to the record jumps a whole step on each move while the
+ *              body glides one step behind it: the figure then jerks against the camera once per step and the
+ *              ground jerks with the camera (operator 2026-12-01: the figure jumps while it walks). The lag of the
+ *              drawn place behind the port's place, (from - to)(1 - along), is therefore laid on eye and aim as well,
+ *              so the camera keeps its distance to the drawn body in every frame.
+ *
  *              No Godot type stands here, so the way is tested without a Godot process
  *              (tests/test_godot_figure_step.cpp); the node of a figure keeps it as meta (godot_figure_way.hpp).
  *
@@ -37,7 +44,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.28.00028 [init]
+ * @version     00.00.28.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -66,6 +73,12 @@ void figure_step_take(FigureStepWay& way, double x, double y, double z, double d
 
 /** The share of the way the frame draws: 0 at the place before, 1 at the place now. */
 double figure_step_along(const FigureStepWay& way);
+
+/**
+ * The lag of the drawn place behind the place the port gave last, (from - to)(1 - along), into `x`, `y`, `z`:
+ * 0 once the way is drawn whole. The player camera adds it to its eye and its aim (godot_figure_scene.cpp).
+ */
+void figure_step_lag(const FigureStepWay& way, double& x, double& y, double& z);
 
 /** The share of the open course a frame of `dt` seconds closes at `rate` per second: 1 - e^(-rate dt), 0 to 1. */
 double figure_turn_closed(double dt, double rate);

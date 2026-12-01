@@ -22,7 +22,7 @@
  * @register    carrier N0448
  * @created     2026-11-30
  * @modified    2026-12-01
- * @version     00.00.02.00003 [init]
+ * @version     00.00.02.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -30,6 +30,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_debug_layer.hpp>
+#include <ase/adp/godot/godot_vivarium_hud_weather_pure.hpp>  // weather_kind, weather_line: the weather line (B1372)
 
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/rect2.hpp>
@@ -62,15 +63,5 @@ std::string drawn_line(const std::string& layer, uint32_t index, const ::godot::
  *  logical pixels to a tenth, `debug rate size=<n.n> digit=<n.n>`, the floor of every number (EXT_2 T04, plan line
  *  405). The label passes the pen by, so it stands outside the drawn set and its count. */
 std::string rate_line(float size, float digit);
-
-/** The kind of a weather key `<kind>_<wind>` (SkyBand::weather_place): the place set names the weather group by its
- *  kind only, so a step of the wind moves no place and rewrites no set (PLAN_ASE_VIVARIUM_PHASE_13_LOG, B1372). */
-std::string weather_kind(const std::string& key);
-
-/** The weather line, written at change: `shown` whether the sky band's group stands, `key` its `<kind>_<wind>`;
- *  `seen` the key last written and `frames` the frames it held, both kept in VivariumHudState. A frame with the same
- *  key counts and returns ""; a new key returns `debug weather key=<now> was=<before> held=<frames>`, the key
- *  `out` while the group is gone, and starts the count anew (B1372). */
-std::string weather_line(bool shown, const std::string& key, std::string& seen, uint32_t& frames);
 
 }  // namespace ase::adp::godot

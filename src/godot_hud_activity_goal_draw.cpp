@@ -13,7 +13,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -42,9 +42,11 @@ bool ActivityGoalBlock::bind(const UiTheme& theme, std::string& failed) {
     const char* const measures[] = {"hud_rsm_goal_gap",           "hud_rsm_goal_h",          "hud_rsm_goal_track_alpha",
                                     "hud_rsm_goal_text_size",     "hud_rsm_goal_text_min_size", "hud_rsm_goal_text_dy",
                                     "hud_rsm_goal_text_max_w",    "hud_rsm_record_line",     "hud_rsm_record_alpha",
-                                    "hud_rsm_record_gold_ms",     "hud_rsm_streak_min_days", "hud_rsm_streak_dy"};
+                                    "hud_rsm_record_gold_ms",     "hud_rsm_streak_min_days", "hud_rsm_streak_dy",
+                                    "hud_rsm_gain_dy"};
     double* const slots[] = {&gap_,         &h_,          &track_alpha_, &text_size_,    &text_min_size_, &text_dy_,
-                             &text_max_w_,  &record_line_, &record_alpha_, &gold_ms,     &streak_min_,    &streak_dy_};
+                             &text_max_w_,  &record_line_, &record_alpha_, &gold_ms,     &streak_min_,    &streak_dy_,
+                             &gain_dy_};
     for (size_t i = 0; i < sizeof(slots) / sizeof(slots[0]); ++i) {
         if (!theme.measure(measures[i], *slots[i])) {
             failed = measures[i];
@@ -59,13 +61,14 @@ bool ActivityGoalBlock::bind(const UiTheme& theme, std::string& failed) {
         failed = "RSM_GOAL_GOLD";
         return false;
     }
-    if (!words_.bind_title(theme, failed) || !streak_.bind_title(theme, failed)) {
+    if (!words_.bind_title(theme, failed) || !streak_.bind_title(theme, failed) || !gain_.bind_title(theme, failed)) {
         return false;
     }
     gold_s_ = gold_ms / GODOT_MS_PER_SECOND;
     theme_ = &theme;
     written_.clear();
     streak_written_.clear();
+    gain_written_.clear();
     record_ = ActivityRecordState();
     return true;
 }
@@ -79,17 +82,7 @@ bool ActivityGoalBlock::write(const ActivityGoalShow& show, std::string& failed)
     const char* key = show.full ? GODOT_RSM_GOAL_KEY_FULL : GODOT_RSM_GOAL_KEY_LEFT;
     std::string left;
     if (!show.full) {
-        // {left} is a duration written by texts.hud.rsm_notice.time, the same words the notice lane writes one with
-        std::string min;
-        std::string sec;
-        rsm_minutes_seconds(show.left, min, sec);
-        std::vector<HudRun> time;
-        if (!theme_->words(GODOT_RSM_NOTICE_KEY_TIME, time)) {
-            failed = std::string("texts.hud.") + GODOT_RSM_NOTICE_KEY_TIME;
-            return false;
-        }
-        if (!fill_words(time, {HudPortValue{"min", min}, HudPortValue{"sec", sec}}, failed) ||
-            !word_text(time, left, failed)) {
+        if (!duration(show.left, left, failed)) {
             return false;
         }
         values.push_back(HudPortValue{"left", left});
@@ -107,6 +100,40 @@ bool ActivityGoalBlock::write(const ActivityGoalShow& show, std::string& failed)
         return false;
     }
     written_ = written;
+    return true;
+}
+
+bool ActivityGoalBlock::duration(double seconds, std::string& out, std::string& failed) const {
+    // a duration is written by texts.hud.rsm_notice.time, the same words the notice lane writes one with
+    std::string min;
+    std::string sec;
+    rsm_minutes_seconds(seconds, min, sec);
+    std::vector<HudRun> time;
+    if (!theme_->words(GODOT_RSM_NOTICE_KEY_TIME, time)) {
+        failed = std::string("texts.hud.") + GODOT_RSM_NOTICE_KEY_TIME;
+        return false;
+    }
+    return fill_words(time, {HudPortValue{"min", min}, HudPortValue{"sec", sec}}, failed) &&
+           word_text(time, out, failed);
+}
+
+bool ActivityGoalBlock::write_gain(double seconds, std::string& failed) {
+    std::string gain;
+    if (!duration(seconds, gain, failed)) {
+        return false;
+    }
+    if (gain == gain_written_) {
+        return true;  // the words of the last frame: no new shaping
+    }
+    std::vector<HudRun> runs;
+    if (!theme_->words(GODOT_RSM_GOAL_KEY_GAIN, runs)) {
+        failed = std::string("texts.hud.") + GODOT_RSM_GOAL_KEY_GAIN;
+        return false;
+    }
+    if (!fill_words(runs, {HudPortValue{"gain", gain}}, failed) || !gain_.set(runs, failed)) {
+        return false;
+    }
+    gain_written_ = gain;
     return true;
 }
 
@@ -187,6 +214,25 @@ bool ActivityGoalBlock::draw(UiPen& canvas, const ::godot::Transform2D& frame, c
     text.opacity = 1.0;
     text.still = true;
     words_.draw(canvas, frame, text);
+    // THE GAIN one line above: how long the figure learns after it stops, the TUC as the port laid it (EXT.4 item 2)
+    double above = top - text_dy_;
+    const double gain = activity_goal_gain(goal);
+    if (gain > 0.0) {
+        if (!write_gain(gain, failed)) {
+            return false;
+        }
+        double gain_size = text_size_;
+        const double gain_wide = gain_.width(canvas, frame, text_size_);
+        if (gain_wide > text_max_w_ && gain_wide > 0.0) {
+            gain_size = ase::math::max(text_min_size_, text_size_ * text_max_w_ / gain_wide);
+        }
+        above -= gain_dy_;
+        UiTextPlace line = text;
+        line.at = ::godot::Vector2(static_cast<float>(right), static_cast<float>(above));
+        line.size = gain_size;
+        line.color = ink_;
+        gain_.draw(canvas, frame, line);
+    }
     // THE DAY STREAK one line above, in the activity's tone, as ase-skill counted it (HUB_SKL_RSM_STRK)
     const uint32_t days = activity_goal_streak(goal, streak_min_);
     if (days > 0u) {
@@ -199,7 +245,7 @@ bool ActivityGoalBlock::draw(UiPen& canvas, const ::godot::Transform2D& frame, c
             streak_size = ase::math::max(text_min_size_, text_size_ * text_max_w_ / streak_wide);
         }
         UiTextPlace line = text;
-        line.at = ::godot::Vector2(static_cast<float>(right), static_cast<float>(top - text_dy_ - streak_dy_));
+        line.at = ::godot::Vector2(static_cast<float>(right), static_cast<float>(above - streak_dy_));
         line.size = streak_size;
         line.color = now.tone;
         streak_.draw(canvas, frame, line);

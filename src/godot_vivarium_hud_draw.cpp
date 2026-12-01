@@ -20,7 +20,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-20
  * @modified    2026-12-01
- * @version     00.00.26.00026 [refine]
+ * @version     00.00.26.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -40,6 +40,7 @@
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -126,6 +127,20 @@ void VivariumView::fill_hud_debug(const VivariumPatchView* patch) {
         entry.vel = skill.vel;
         entry.msr = skill.msr;
         entry.vol = skill.vol;
+        entry.tuc_left = skill.tuc_left;
+        entry.tul_gain = skill.tul_gain;
+        entry.slc_gain = skill.slc_gain;
+        entry.slc_best = skill.slc_best;
+        // EVT (Z4): the kind of the newest event row of HUB_SKL_RSM_EVT that names this entry, as the port laid it;
+        // the newest row is the one of the highest object id, and an entry no row names prints "-"
+        entry.evt = std::numeric_limits<double>::quiet_NaN();
+        uint32_t newest_event = 0u;
+        for (const VivariumSkillEventView& event : resources_.get_skill_events()) {
+            if (event.entry == static_cast<double>(skill.object_id) && event.object_id >= newest_event) {
+                newest_event = event.object_id;
+                entry.evt = event.kind;
+            }
+        }
         debug.rsm.push_back(entry);
     }
     static_cast<void>(shown_date(debug.date));

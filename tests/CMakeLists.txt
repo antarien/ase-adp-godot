@@ -155,6 +155,10 @@ The same form as plugins/ase-pl-vegetation/tests.
                               computation.
   ase-adp-godot-skyweather-test The weather group of the sky band: its times of rise, hold and fade and its
                               place and size, read from SHA's theme.css (EXT_2 rows 5a to 5c). Pure computation.
+  ase-adp-godot-weatherline-test The weather line of the place set: the kind the set names the group by, one line
+                              at each change of <kind>_<wind> with the key it replaces and its frames, a repeat
+                              only counted, the end as key out (PLAN_ASE_VIVARIUM_PHASE_13_LOG, B1372). Pure
+                              computation.
   ase-adp-godot-hold-test     start_hold_step: the one order in which the steps hold the start screen,
                               the figure file before a jump (07.9, B0357). Pure computation.
   ase-adp-godot-water-test    build_water, build_water_table and build_water_line in the beds (03.11, B0285).
@@ -234,7 +238,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars rsmnotice activitygoal jumpeclipse handstab showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars rsmnotice activitygoal jumpeclipse handstab weatherline showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -365,6 +369,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_jump_eclipse.cpp)  # usecase:101120 clock the growth cycle, D2256: an eclipse jump stands, searches on to the next prediction or ends as no_eclipse
     elseif(_adp_godot_pure_test STREQUAL "handstab")
         set(_adp_godot_pure_source test_godot_hud_hand_stab.cpp)  # usecase:101440 grow the interface with skills, B0941: ten lowers at one finger point act on one ground
+    elseif(_adp_godot_pure_test STREQUAL "weatherline")
+        set(_adp_godot_pure_source test_godot_hud_weather_line.cpp)  # usecase:101440 grow the interface with skills, B1372: a wind step writes one line and rewrites no place set
     else()
         set(_adp_godot_pure_source test_godot_asset_showcase.cpp)
     endif()
