@@ -19,8 +19,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-25
- * @modified    2026-11-28
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-01
+ * @version     00.00.02.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -376,6 +376,27 @@ TEST_CASE("no next event stands as an empty reading, and a kind no code names is
                                     out);
     CHECK(gaps.unnamed);
     CHECK(out.rings[GODOT_ARC_SLOT_DAY].signs.size() == 1u);  // the unnamed occurrence is left out, the others stand
+}
+
+TEST_CASE("a word leaves the whole block of the marks it would cut, never sliding from one onto its neighbour (T02)") {
+    // Three marks closer than the word is wide: each blocks the angles within 2 of it. A word laid at 4.5 stands in
+    // the spans of the second and third mark; the first joins the block through the second.
+    std::vector<ArcSpan> spans;
+    spans.push_back({-2.0, 2.0});
+    spans.push_back({1.0, 5.0});
+    spans.push_back({4.0, 8.0});
+    const double clear = arc_word_clear(4.5, spans);
+    // RED when: the word slides off the marks one hop at a time and ends inside the first span (run 20261130-144704,
+    // the period word cut the dawn glyph by 12, arc:4 and arc:6 in hud_overlap.txt).
+    CHECK(clear == doctest::Approx(8.0));
+    for (const ArcSpan& span : spans) {
+        CHECK((clear <= span.first || clear >= span.last));
+    }
+    // The nearer end wins: laid at 0.5 the word goes to -2, 2.5 away, not to 8.
+    CHECK(arc_word_clear(0.5, spans) == doctest::Approx(-2.0));
+    // A word no span holds stays where it was laid, also beside a block.
+    CHECK(arc_word_clear(9.0, spans) == doctest::Approx(9.0));
+    CHECK(arc_word_clear(3.0, std::vector<ArcSpan>()) == doctest::Approx(3.0));
 }
 
 }  // namespace ase::adp::godot

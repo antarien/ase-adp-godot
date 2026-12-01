@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-01
- * @version     00.00.33.00034 [refine]
+ * @version     00.00.33.00035 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -121,6 +121,7 @@
 #include <ase/adp/godot/port/types.hpp>
 // The keys of the real position, carried as whole real days and the seconds of that day (B1233)
 #include <ase/adp/godot/port/real/types.hpp>
+#include <ase/adp/godot/port/cell/types.hpp>
 #include <ase/adp/godot/shape/types.hpp>
 #include <ase/adp/godot/template/types.hpp>
 #include <ase/adp/godot/types.hpp>
@@ -595,12 +596,11 @@ uint32_t organ_class_of(const std::string& word) {
  * PtgHostGrndCellExptSystem).
  */
 bool ground_cell_view_of(const KernelHostRecord& record, VivariumGroundCellView& out) {
-    constexpr const char* KEY_KIND = "kind";  // PTG_HOST_KEY_KIND: the cell kind, RND_CONST_CELL_KIND_* (skin, floor, ceiling, wall, apron)
     out = VivariumGroundCellView{};
     out.object_id = record.object_id;
     const double ids[6] = {record_value(record, GODOT_KEY_BODY), record_value(record, GODOT_KEY_SW),
                            record_value(record, GODOT_KEY_SE), record_value(record, GODOT_KEY_NE),
-                           record_value(record, GODOT_KEY_NW), record_value(record, KEY_KIND)};
+                           record_value(record, GODOT_KEY_NW), record_value(record, GODOT_KEY_CELL_KIND)};
     for (const double id : ids) {
         if (!whole(id) || id > static_cast<double>(UINT32_MAX)) {
             return false;

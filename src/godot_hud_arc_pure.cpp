@@ -14,7 +14,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-11-28
- * @version     00.00.27.00027 [init]
+ * @version     00.00.28.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -69,6 +69,37 @@ double arc_disc_angle(double share, double now, double half_deg) {
 
 double arc_ring_angle(double degrees) {
     return GODOT_RING_TURN_DEG * static_cast<double>(GODOT_HALF) - degrees;
+}
+
+double arc_word_clear(double turned, const std::vector<ArcSpan>& spans) {
+    double low = turned;
+    double high = turned;
+    bool blocked = false;
+    // One pass per span at most: each pass that grows the block takes in at least one span it did not hold.
+    for (size_t pass = 0; pass <= spans.size(); ++pass) {
+        bool grown = false;
+        for (const ArcSpan& span : spans) {
+            if (span.first >= high || span.last <= low) {
+                continue;  // the word clears this mark, or the span stands outside the block found so far
+            }
+            if (span.first < low) {
+                low = span.first;
+                grown = true;
+            }
+            if (span.last > high) {
+                high = span.last;
+                grown = true;
+            }
+            blocked = true;
+        }
+        if (!grown) {
+            break;
+        }
+    }
+    if (!blocked) {
+        return turned;
+    }
+    return turned - low <= high - turned ? low : high;
 }
 
 double arc_fade_opacity(const ArcFadeStops& stops, double place) {

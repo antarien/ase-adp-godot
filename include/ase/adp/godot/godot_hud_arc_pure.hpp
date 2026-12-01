@@ -25,7 +25,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-11-28
- * @version     00.00.27.00027 [init]
+ * @version     00.00.28.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,8 +39,15 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace ase::adp::godot {
+
+/** The angles a word may not stand at: closer than its distance to one mark, from `first` to `last` (EXT_2 T02). */
+struct ArcSpan {
+    double first = 0.0;  // the lowest blocked angle, degrees from the needle
+    double last = 0.0;   // the highest blocked angle, degrees from the needle
+};
 
 /** The stops of the fade across the frame's width: where each stands as a share of it and the opacity there. */
 struct ArcFadeStops {
@@ -94,6 +101,13 @@ double arc_disc_angle(double share, double now, double half_deg);
 
 /** The angle `degrees` from the needle straight below a ring's centre, as UiRing::point takes it (from the top, clockwise). */
 double arc_ring_angle(double degrees);
+
+/**
+ * The angle nearest `turned` a word may stand at: `turned` itself when no span holds it; else the nearer end of the
+ * block that the span holding it forms with every span overlapping it, directly or through others, so the word never
+ * slides off one mark onto its neighbour and back (run 20261130-144704, arc:4 and arc:6).
+ */
+double arc_word_clear(double turned, const std::vector<ArcSpan>& spans);
 
 /** The opacity at `place` (a share of the frame's width): the line between the two stops it lies between, clamped outside. */
 double arc_fade_opacity(const ArcFadeStops& stops, double place);

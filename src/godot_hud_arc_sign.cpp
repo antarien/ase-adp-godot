@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-30
- * @version     00.00.28.00028 [init]
+ * @modified    2026-12-01
+ * @version     00.00.29.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -400,28 +400,25 @@ double ArcSign::cleared(const ArcSignPlace& place, const ArcLaidSign& sign, doub
         return turned;
     }
     const double word_deg = (half_wide + word_clear_) / radius * static_cast<double>(ase::math::RAD_TO_DEG);
-    // the word's box across the ring reaches from radius - inward to radius + outward; a mark sits on the ring
-    // One pass per mark at most: a slide off one mark may land on the next, never back on one it left.
-    for (size_t pass = 0; pass < place.reaches->size(); ++pass) {
-        bool slid = false;
-        for (const ArcSignReach& mark : *place.reaches) {
-            if (mark.sign == &sign || place.radius - mark.reach >= radius + outward + word_clear_ ||
-                place.radius + mark.reach <= radius - inward - word_clear_) {
-                continue;  // its own mark, or a mark the word's box passes outside or inside
-            }
-            const double apart = word_deg + mark.reach / place.radius * static_cast<double>(ase::math::RAD_TO_DEG);
-            const double from = turned - mark.degrees;
-            if (ase::math::abs(from) >= apart) {
-                continue;
-            }
-            turned = mark.degrees + (from >= 0.0 ? apart : -apart);
-            slid = true;
+    // the word's box across the ring reaches from radius - inward to radius + outward; a mark sits on the ring.
+    // THE BLOCKED SPAN: each mark the box would touch blocks the angles closer than `apart` to it, and spans that
+    // overlap form one block. The word leaves the whole block at its nearer end, so it never slides off one mark onto
+    // its neighbour and back (run 20261130-144704: the period word inside the day ring, slid between the dawn glyph
+    // and a node closer than its width, still cut the glyph, arc:4 and arc:6 by 12); arc_word_clear finds the end.
+    std::vector<ArcSpan> spans;
+    spans.reserve(place.reaches->size());
+    for (const ArcSignReach& mark : *place.reaches) {
+        if (mark.sign == &sign || place.radius - mark.reach >= radius + outward + word_clear_ ||
+            place.radius + mark.reach <= radius - inward - word_clear_) {
+            continue;  // its own mark, or a mark the word's box passes outside or inside
         }
-        if (!slid) {
-            break;
-        }
+        const double apart = word_deg + mark.reach / place.radius * static_cast<double>(ase::math::RAD_TO_DEG);
+        ArcSpan span;
+        span.first = mark.degrees - apart;
+        span.last = mark.degrees + apart;
+        spans.push_back(span);
     }
-    return turned;
+    return arc_word_clear(turned, spans);
 }
 
 void ArcSign::draw(UiPen& canvas, const ::godot::Transform2D& frame, const ArcSignPlace& place, ArcLaidSign& sign,
