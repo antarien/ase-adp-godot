@@ -14,7 +14,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.27.00028 [refine]
+ * @version     00.00.27.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -24,6 +24,7 @@
 #include <ase/adp/godot/godot_hud_sky_arc.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
+#include <ase/adp/godot/godot_vivarium_watch.hpp>
 #include <ase/adp/godot/hud/touch/types.hpp>
 
 #include <godot_cpp/classes/time.hpp>
@@ -55,6 +56,8 @@ bool SkyArc::bind(const UiTheme& theme, std::string& failed) {
 }
 
 bool SkyArc::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArcFrame& now, std::string& failed) {
+    // The arc's own CPU time of the frame (E11): from here to the end, the fold and the lines included.
+    const uint64_t cpu_begun = thread_cpu_usec();
     std::vector<ArcNowLine> lines;
     arc_now_fold(now_, now, static_cast<uint64_t>(::godot::Time::get_singleton()->get_ticks_usec()), lines);
     note_now(lines);
@@ -63,12 +66,14 @@ bool SkyArc::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArc
         const uint32_t index = ring - 1u;
         if (!rings_[index].draw(canvas, frame, now.rings[index], now.seq, now.elapsed, now.still, flank_, failed)) {
             canvas.draw_set_transform_matrix(::godot::Transform2D());
+            fold_cpu(thread_cpu_usec() - cpu_begun);
             return false;
         }
     }
     needle_.draw(canvas, frame);
     const bool shown = readout_.draw(canvas, frame, now, flank_, failed);
     canvas.draw_set_transform_matrix(::godot::Transform2D());
+    fold_cpu(thread_cpu_usec() - cpu_begun);
     return shown;
 }
 

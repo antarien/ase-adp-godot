@@ -3,10 +3,12 @@
  *
  * @file        test_godot_hud_frame_rate.cpp
  * @design      DSGN_067
- * @brief       Holds the number the player reads and its verdict under 30 against series of frame distances
+ * @brief       Holds the number the player reads and its verdict under the floor against series of frame distances
  * @description Operator order 2026-11-24. The window and the budget are the ones of the app: hud_band_rate_window_ms
  *              1000 (operator order 2026-11-30: over the 250 ms of hud_refresh_ms the number jumped) and
- *              view.frame_budget_ms 33.3. Cases: 60, 30 and 29 frames a second as steady series, the number of a slow
+ *              view.frame_budget_ms 16.7, a floor of 60 (operator order 2026-12-01: at least 60 frames per second in
+ *              the third-person camera). Cases: 60, 59.94, 59 and 30 frames a second against that floor, the same
+ *              rounding against a 33.3 ms budget of 30, the number of a slow
  *              host at 2 frames a second, the edge from over to under and back named once each, a stall that shows in
  *              the very next reading, the time the app was away that counts as no frame, a number that changes only
  *              when the reading does, a jittering host that reads one calm number, distances that are no time, and a
@@ -18,8 +20,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
- * @modified    2026-11-30
- * @version     00.00.02.00002 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.02.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -37,12 +39,17 @@ namespace ase::adp::godot {
 namespace {
 
 constexpr double kWindow = 1.0;    // hud_band_rate_window_ms of SHA's design tokens, seconds
-constexpr double kBudget = 33.3;   // view.frame_budget_ms of vivarium_start.json
+constexpr double kBudget = 16.7;     // view.frame_budget_ms of vivarium_start.json, a floor of 60
+constexpr double kBudget30Hz = 33.3; // a budget of 30 frames a second, the floor before 2026-12-01
+
+HudFrameRate rate_at(double budget_ms) {
+    HudFrameRate rate;
+    CHECK(rate.configure(kWindow, budget_ms));
+    return rate;
+}
 
 HudFrameRate app_rate() {
-    HudFrameRate rate;
-    CHECK(rate.configure(kWindow, kBudget));
-    return rate;
+    return rate_at(kBudget);
 }
 
 /** Counts over a steady series: the readings, the numbers that changed and the verdicts that changed. */
@@ -69,8 +76,9 @@ Run run(HudFrameRate& rate, double per_second, double seconds) {
 
 TEST_CASE("the floor is the frame budget of the configuration") {
     const HudFrameRate rate = app_rate();
-    CHECK(rate.floor_rate() == 30);
+    CHECK(rate.floor_rate() == 60);
     CHECK_FALSE(rate.known());
+    CHECK(rate_at(kBudget30Hz).floor_rate() == 30);
 }
 
 TEST_CASE("sixty frames a second read 60, over the floor, one number and one verdict") {
@@ -83,18 +91,40 @@ TEST_CASE("sixty frames a second read 60, over the floor, one number and one ver
     CHECK(seen.edges == 1);
 }
 
-TEST_CASE("thirty frames a second are no finding, twenty-nine are one") {
+TEST_CASE("sixty frames a second are no finding at the app's floor, fifty-nine and thirty are one") {
     HudFrameRate at = app_rate();
+    run(at, 60.0, 10.0);
+    CHECK(at.shown() == 60);
+    CHECK_FALSE(at.under());
+
+    HudFrameRate ntsc = app_rate();
+    run(ntsc, 59.94, 10.0);
+    CHECK(ntsc.shown() == 60);
+    CHECK_FALSE(ntsc.under());
+
+    HudFrameRate below = app_rate();
+    run(below, 59.0, 10.0);
+    CHECK(below.shown() == 59);
+    CHECK(below.under());
+
+    HudFrameRate old_floor = app_rate();
+    run(old_floor, 30.0, 10.0);
+    CHECK(old_floor.shown() == 30);
+    CHECK(old_floor.under());
+}
+
+TEST_CASE("thirty frames a second are no finding, twenty-nine are one") {
+    HudFrameRate at = rate_at(kBudget30Hz);
     run(at, 30.0, 10.0);
     CHECK(at.shown() == 30);
     CHECK_FALSE(at.under());
 
-    HudFrameRate ntsc = app_rate();
+    HudFrameRate ntsc = rate_at(kBudget30Hz);
     run(ntsc, 29.97, 10.0);
     CHECK(ntsc.shown() == 30);
     CHECK_FALSE(ntsc.under());
 
-    HudFrameRate below = app_rate();
+    HudFrameRate below = rate_at(kBudget30Hz);
     run(below, 29.0, 10.0);
     CHECK(below.shown() == 29);
     CHECK(below.under());
@@ -125,7 +155,7 @@ TEST_CASE("a stall shows in the reading it ends in") {
     run(rate, 60.0, 4.0);
     CHECK(rate.frame(1.5));
     CHECK(rate.under());
-    CHECK(rate.shown() < 30);
+    CHECK(rate.shown() < rate.floor_rate());
 }
 
 TEST_CASE("a host that jitters between 40 and 80 frames a second reads one calm number (operator 2026-11-30)") {

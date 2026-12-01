@@ -24,7 +24,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-12
  * @modified    2026-12-01
- * @version     00.00.22.00023 [init]
+ * @version     00.00.22.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -83,7 +83,8 @@ bool VivariumView::load_hud(const ::godot::Dictionary& root) {
         return fail_config(("hud " + failed).c_str());
     }
     // the frames per second in the status line's gap against the floor of view.frame_budget_ms, read by load_view
-    // before load_hud (operator order 2026-11-24: never under 30 frames per second)
+    // before load_hud (operator order 2026-11-24, floor raised by his order of 2026-12-01: never under 60 frames per
+    // second in the third-person camera, view.frame_budget_ms 16.7)
     if (!hud_state_.frame_rate_.bind(hud_state_.hud_.theme(), scene_state_.order_budget_.frame_budget_ms, failed)) {
         return fail_config(("hud " + failed).c_str());
     }

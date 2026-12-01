@@ -25,8 +25,8 @@
  * @usecase     usecase:101611 - animate character motion
  * @actor       SS/PC
  * @created     2026-11-15
- * @modified    2026-11-20
- * @version     00.00.26.00026 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.26.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -143,17 +143,18 @@ bool take_figure_place(::godot::Node3D* scene, uint32_t object_id, double step_m
     return true;
 }
 
-bool take_figure_gait(::godot::Node3D* scene, uint32_t object_id, double gait) {
+bool take_figure_gait(::godot::Node3D* scene, uint32_t object_id, double gait, int32_t decimals) {
     ::godot::Node3D* body = figure_body(scene, object_id);
     if (body == nullptr) {
         return false;
     }
-    // the body port writes the gait as one of the codes of the code port, so a change is any other value than the
-    // one noted; a node built anew carries no noted value and its first gait is noted
-    if (body->has_meta(kFigureMetaGaitNoted) && static_cast<double>(body->get_meta(kFigureMetaGaitNoted)) == gait) {
+    // the gait is compared as the line prints it: a drift below the last printed decimal is no change any reader of
+    // the line can see; a node built anew carries no noted text and its first gait is noted
+    const ::godot::String shown = ::godot::String::num(gait, decimals);
+    if (body->has_meta(kFigureMetaGaitNoted) && static_cast<::godot::String>(body->get_meta(kFigureMetaGaitNoted)) == shown) {
         return false;
     }
-    body->set_meta(kFigureMetaGaitNoted, gait);
+    body->set_meta(kFigureMetaGaitNoted, shown);
     return true;
 }
 

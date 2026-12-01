@@ -22,8 +22,9 @@
  *
  *              THE FLANK. draw folds every frame into the window of the now line (arc_now_fold, B1432): the first frame
  *              after the bind, a new set or a change of still is written at once (why=enter), before the signs and the
- *              readout add their own lines; a window of another set closes on the change (why=end), and fold_cpu
- *              closes a window after GODOT_ARC_NOW_WINDOW_USEC (why=window). Each line carries the shares of now and
+ *              readout add their own lines; a window of another set closes on the change (why=end). The end of draw
+ *              hands fold_cpu the arc's own CPU time of the frame (thread_cpu_usec, the share E11 reads), which closes
+ *              a window after GODOT_ARC_NOW_WINDOW_USEC (why=window). Each line carries the shares of now and
  *              t of its last frame as before, its first frame whole, the frame count and the spreads of the frame
  *              times, the arc's CPU time and every ring's steps. The view takes them with take_flank and logs them.
  *
@@ -36,7 +37,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.27.00028 [refine]
+ * @version     00.00.27.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -98,7 +99,8 @@ public:
     /** The room kept round the frames per second 1c that ends a ring (UiArcFade::keep_place, T05). */
     ::godot::Rect2 keep_place() const { return fades_[GODOT_ARC_SLOT_DAY].keep_place(); }
 
-    /** Folds the CPU time of the layer arc of the frame drawn last into the now window; a full window is written. */
+    /** Folds the CPU time of the layer arc of the frame drawn last into the now window; a full window is written.
+     *  draw calls it with its own time at its end. */
     void fold_cpu(uint64_t cpu_usec);
 
     /** The flank lines of the frames drawn since the last call, in their order; the list is emptied. */

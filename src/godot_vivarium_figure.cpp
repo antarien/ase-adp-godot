@@ -31,8 +31,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
- * @modified    2026-11-25
- * @version     00.00.27.00027 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.27.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -68,6 +68,7 @@ constexpr double kFigureLevelOn = 1.0;           // sprint and jump: the level o
 constexpr double kFigureStickDeadZone = 0.15;    // reach of the thumb (share of the full walk) below which it asks no walk
 constexpr double kFigureStickCurve = 2.0;        // exponent of the response curve over the live reach of the thumb
 constexpr double kFigurePlaceStepM = 0.25;       // metres the led figure moves before its place line is written again
+constexpr int32_t kFigureGaitDecimals = 3;       // decimals of the gait line: its value and the three codes, the resolution a gait change is noted at
 constexpr const char* kFigureCampStoneRole = "camp.stone";  // the role of the ring stones in camp.parts (T.3, T.11)
 
 /** true when `make` is one of the makes the export of the ring stones carries. */
@@ -257,12 +258,16 @@ void VivariumView::follow_figure(double elapsed_s) {
              ::godot::String::num(sole_drop, 4) + " height " + ::godot::String::num(sole_height, 4));
     }
 
-    // the gait of the figure led, at its first stand and then per change (07-F): the value of the body port beside
-    // the three codes of the code port, so the acceptance names stand, walk and run from the log and never guesses
-    if (led != nullptr && codes.known && take_figure_gait(scene_state_.scene_, led->object_id, led->gait)) {
+    // the gait of the figure led, at its first stand and then per change it prints (07-F, B1436): the value of the
+    // body port beside the three codes of the code port, all at kFigureGaitDecimals, so the acceptance names stand,
+    // walk and run from the log and never guesses, and a drift below the last decimal writes no line
+    if (led != nullptr && codes.known &&
+        take_figure_gait(scene_state_.scene_, led->object_id, led->gait, kFigureGaitDecimals)) {
         note(::godot::String("figure gait figure=") + ::godot::String::num_uint64(led->object_id) + " value " +
-             ::godot::String::num(led->gait, 3) + " stand " + ::godot::String::num(codes.gait_stand, 3) + " walk " +
-             ::godot::String::num(codes.gait_walk, 3) + " run " + ::godot::String::num(codes.gait_run, 3));
+             ::godot::String::num(led->gait, kFigureGaitDecimals) + " stand " +
+             ::godot::String::num(codes.gait_stand, kFigureGaitDecimals) + " walk " +
+             ::godot::String::num(codes.gait_walk, kFigureGaitDecimals) + " run " +
+             ::godot::String::num(codes.gait_run, kFigureGaitDecimals));
     }
 
     // the detail level the figure led is drawn on, at its first frame and then per change (07-G, each detail level):

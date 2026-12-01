@@ -241,7 +241,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc rsmtable registro activityart activitybars rsmnotice activitygoal jumpeclipse handstab weatherline survivalband showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice activitygoal jumpeclipse handstab weatherline survivalband showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -360,6 +360,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_figure_step.cpp)  # usecase:101588 move player figure over ground, B0943: smooth between steps, turn free of the frame rate
     elseif(_adp_godot_pure_test STREQUAL "arc")
         set(_adp_godot_pure_source test_godot_hud_arc.cpp)  # usecase:101440 grow the interface with skills, EXT.6: the turn, the fade, the codes and the bridge of the sky arc
+    elseif(_adp_godot_pure_test STREQUAL "arcnow")
+        set(_adp_godot_pure_source test_godot_hud_arc_now.cpp)  # usecase:101440 grow the interface with skills, B1432: the now line of the sky arc folds its frames into windows
     elseif(_adp_godot_pure_test STREQUAL "activityart")
         set(_adp_godot_pure_source test_godot_hud_activity_art.cpp)  # usecase:101440 grow the interface with skills, MIG_ASE_SKILL_RSM B7: the thirteen activity symbols
     elseif(_adp_godot_pure_test STREQUAL "activitybars")

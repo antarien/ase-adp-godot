@@ -18,10 +18,12 @@
  *
  *              THE VERSIONS COME FROM THE BUILD, NEVER FROM A HAND: the build of the product first, then one
  *              line per part, the game above and the adapter under it, "<name> <version> [<status>]".
- *              The build line "<product> v<MM.mm.pp.BBBBB>" is the version of the published folder
+ *              The build line "<product> v<MM.mm.pp.BBBBB> [<status>]" is the version of the published folder
  *              builds/avt/<platform>/ (operator order 2026-12-01: the number of the build the keeper runs
- *              stood nowhere on the screen). scripts/stage_native.py writes product name and build version
- *              from the project file and build/product.version, name, version and status of each part from
+ *              stood nowhere on the screen); its status is the second line of build/product.version, the
+ *              scanner's rule over the summed commits (operator order 2026-12-01: the line carried no
+ *              status while the two under it did). scripts/stage_native.py writes product name, build
+ *              version and status from the project file and build/product.version, name, version and status of each part from
  *              its VERSION file, into build.identity at build time, and the view reads them from there; a
  *              line whose values are missing stays empty.
  *
@@ -33,7 +35,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-14
  * @modified    2026-12-01
- * @version     00.00.23.00023 [init]
+ * @version     00.00.23.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -85,16 +87,12 @@ namespace {
 }
 
 /**
- * The build line of the start screen, "<product> v<MM.mm.pp.BBBBB>", read from build.identity: the name of the
- * product and the version of its published build folder. Empty when one of the two is missing.
+ * The build line of the start screen, "<product> v<MM.mm.pp.BBBBB> [<status>]", read from build.identity: the
+ * name of the product, the version of its published build folder and the status the scanner computed over the
+ * summed commits, in the form of the two part lines under it. Empty when one of the three is missing.
  */
 ::godot::String product_line(const ::godot::Dictionary& identity) {
-    ::godot::String name;
-    ::godot::String version;
-    if (!read_text(identity, "product_name", name) || !read_text(identity, "product_version", version)) {
-        return {};
-    }
-    return name + " " + version;
+    return version_line(identity, "product_name", "product_version", "product_status");
 }
 
 /** One chip of the choice: its glyph start_glyph.<key> over its word start.<key>, both words of SHA. */

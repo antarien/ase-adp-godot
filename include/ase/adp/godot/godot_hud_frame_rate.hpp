@@ -6,15 +6,16 @@
  * @file        godot_hud_frame_rate.hpp
  * @brief       The frames per second of the running view over a short window, against the floor of the configuration
  * @description Operator order 2026-11-24: the player sees the frames per second in a corner of the screen while the
- *              game runs, and a rate under 30 is named as such. HudFrameRate counts frames over real time: it adds up
+ *              game runs, and a rate under the floor is named as such (60 since the operator's order of 2026-12-01: at
+ *              least 60 frames per second in the third-person camera). HudFrameRate counts frames over real time: it adds up
  *              the real distance between two frames until the window of hud_band_rate_window_ms is full, and divides the frames
  *              of the window by the time they took. A frame longer than the window is a window of its own, so a stall
  *              shows in the number at once and is never averaged away by the frames before it.
  *
  *              THE FLOOR IS THE FRAME BUDGET, never a number of this file: view.frame_budget_ms of the start
- *              configuration (33.3 ms) is 30 frames per second, the same budget the order budget samples against. The
+ *              configuration (16.7 ms) is 60 frames per second, the same budget the order budget samples against. The
  *              number shown and the verdict are one reading: the rate is rounded to the whole number the player reads,
- *              and it stands under the floor when that number does. 29.97 of a 30 Hz screen reads 30 and is no finding.
+ *              and it stands under the floor when that number does. 59.94 of a 60 Hz screen reads 60 and is no finding.
  *
  *              THE TIME THE APP WAS AWAY IS NO FRAME. restart() drops the open window and the next frame's distance:
  *              the view calls it when it returns from the background, and the span it slept is not counted as a frame
@@ -30,8 +31,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
- * @modified    2026-11-30
- * @version     00.00.02.00002 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.02.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

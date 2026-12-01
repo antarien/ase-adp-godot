@@ -19,8 +19,8 @@
  * @usecase     usecase:101611 - animate character motion
  * @actor       SS/PC
  * @created     2026-11-15
- * @modified    2026-11-20
- * @version     00.00.26.00026 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.26.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,7 +44,7 @@ inline constexpr const char* kFigureMetaSole = "figure_sole";      // meta of a 
 inline constexpr const char* kFigureMetaSoleNoted = "figure_sole_noted";  // meta of a figure's node: its sole was handed to the view's sole line
 inline constexpr const char* kFigureMetaRigTaken = "figure_rig_taken";  // meta of a figure's node: its rig was handed to the view for the rig port
 inline constexpr const char* kFigureMetaPlaceNoted = "figure_place_noted";  // meta of a figure's node: the place last handed to the view's place line
-inline constexpr const char* kFigureMetaGaitNoted = "figure_gait_noted";    // meta of a figure's node: the gait value last handed to the view's gait line
+inline constexpr const char* kFigureMetaGaitNoted = "figure_gait_noted";    // meta of a figure's node: the gait as the view's gait line last printed it (B1436)
 inline constexpr const char* kFigureMetaLevelDrawn = "figure_lod_drawn";    // meta of a figure's node: the detail level its meshes are drawn on this frame
 inline constexpr const char* kFigureMetaLevelNoted = "figure_lod_noted";    // meta of a figure's node: the detail level last handed to the view's level line
 inline constexpr const char* kFigureMetaWater = "figure_vessel_water_l";    // meta of a figure's node: litres of the carried vessel the gear port showed last, so a rise reads as one draw

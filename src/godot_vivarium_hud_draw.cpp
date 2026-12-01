@@ -20,7 +20,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-20
  * @modified    2026-12-01
- * @version     00.00.26.00028 [refine]
+ * @version     00.00.26.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -258,17 +258,11 @@ void VivariumView::draw_hud() {
     note_hud_places();
     // The flank of the sky arc (EXT.6): the shares of now of this frame, the signs laid on a new set and the reading
     // under the needle on a change, taken out of the arc so that the list does not grow while the log is read.
-    // The now line, written in every frame, carries the CPU time of the layer arc in this frame (draw_cpu_usec, row
-    // E11 of PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT): the arc's own share of VivariumHud::draw, beside the frame time the
-    // stamps of the now lines give, in every window and not only in the frames a ground act watches.
-    uint64_t arc_cpu_usec = 0;
-    for (const HudDrawShare& share : hud_state_.hud_.shares()) {
-        arc_cpu_usec = share.step == VivariumHud::LAYER_ARC ? share.cpu_usec : arc_cpu_usec;
-    }
-    const std::string arc_now = GODOT_ARC_LINE_NOW;
+    // The now lines are windows of frames (B1432): SkyArc::draw folds every frame and its own CPU time of the frame
+    // (row E11 of PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT, draw_cpu_usec_p50, _p95, _max) and writes a line on a window's
+    // entry, after GODOT_ARC_NOW_WINDOW_USEC and on its end, so the view notes them as they come.
     for (const std::string& line : hud_state_.hud_.take_arc_flank()) {
-        const bool now_line = line.compare(0, arc_now.size(), arc_now) == 0;
-        note(::godot::String((now_line ? line + " draw_cpu_usec=" + std::to_string(arc_cpu_usec) : line).c_str()));
+        note(::godot::String(line.c_str()));
     }
     const uint64_t cpu_noted = thread_cpu_usec();
     // the parts of every frame for the long frame line (follow_long_frame), not only in the frames a ground act watches

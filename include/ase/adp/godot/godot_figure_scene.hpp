@@ -57,8 +57,8 @@
  * @usecase     usecase:101611 - animate character motion
  * @actor       SS/PC
  * @created     2026-11-13
- * @modified    2026-11-22
- * @version     00.00.26.00026 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.26.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -172,12 +172,15 @@ bool take_figure_place(::godot::Node3D* scene, uint32_t object_id, double step_m
 
 /**
  * THE GAIT OF A FIGURE, BY CHANGE (07-F, 07-G): true on the first call after the node of figure `object_id` stood and
- * then whenever `gait` - the gait value of the body port as ase-pl-avatar wrote it - differs from the value last
- * returned; the node keeps that value, so the view's gait line is written per change and never per frame. The value
- * is only compared with the one noted, never named or computed here: which gait it is, the acceptance reads against
- * the codes of the code port written beside it. False while the scene stands no such node.
+ * then whenever `gait` - the gait value of the body port as ase-pl-avatar wrote it - printed with `decimals` differs
+ * from the text last returned; the node keeps that text, so the view's gait line is written per change it can show
+ * and never per frame. The gait is a place on the gait scale (PlayerStaGaitComponent.pos, P0773), not one of three
+ * codes: at rest it drifts below the last printed decimal, and a change of that size names no other value in the
+ * line (register B1436, run 2026-12-01 15:50: 1425 of 1471 gait lines printed the same value). The value is only
+ * compared, never named or computed here: which gait it is, the acceptance reads against the codes of the code port
+ * written beside it, as printed. False while the scene stands no such node.
  */
-bool take_figure_gait(::godot::Node3D* scene, uint32_t object_id, double gait);
+bool take_figure_gait(::godot::Node3D* scene, uint32_t object_id, double gait, int32_t decimals);
 
 /**
  * THE DETAIL LEVEL OF A FIGURE, BY CHANGE (07-G, each detail level): true on the first call after the node of figure
