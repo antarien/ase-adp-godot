@@ -38,7 +38,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00003 [init]
+ * @version     00.00.01.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -49,6 +49,7 @@
 #include <ase/adp/godot/rsm/types.hpp>
 
 #include <cstdint>
+#include <limits>
 #include <vector>
 
 namespace ase::adp::godot {
@@ -65,6 +66,7 @@ struct ActivityGoal {
     double next_level = 0.0;                   // the level the next plateau of that activity reaches (HUB_SKL_RSM_NEXT_LVL)
     double l01 = 0.0;                          // GODOT_RSM_GOAL_ON while the learning rule L01 holds for the bearer (HUB_SKL_RSM_L01)
     double ssp_next = 0.0;                     // GODOT_RSM_GOAL_ON while the bearer holds a savepoint to take (HUB_SKL_RSM_SSP_NEXT)
+    double acvt = std::numeric_limits<double>::quiet_NaN();  // SKILL_ACT_* the entry practises (HUB_SKL_RSM_ACVT), NaN without one: finds its sessions
 };
 
 /** What the strip and the line show of one goal. */

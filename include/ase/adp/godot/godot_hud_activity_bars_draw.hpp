@@ -55,7 +55,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.03.00003 [refine]
+ * @version     00.00.03.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -64,6 +64,7 @@
 
 #include <ase/adp/godot/godot_hud_activity_bars.hpp>
 #include <ase/adp/godot/godot_hud_activity_goal_draw.hpp>
+#include <ase/adp/godot/godot_hud_activity_sess_draw.hpp>
 #include <ase/adp/godot/godot_hud_ui_shade.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
@@ -90,6 +91,7 @@ struct ActivityBarsFrame {
     bool flat = false;                 // a layer drawn after the bars stands over the band (window, drag, debug, toast), set by the HUD: the bars go flat through the pen
     UiShade* shade = nullptr;          // the view's shade of hud_rsm_bar.gdshader, set by the view; nullptr: flat through the pen
     std::vector<ActivityGoal> goals;   // the learning entries of the led figure as the skill port laid them, written by the view (step 7)
+    std::vector<ActivitySess> sessions;  // the booked sessions of the led figure as avatar.skill.sess.v1 laid them, written by the view (EXT.5 item 2)
     double now = 0.0;                  // the HUD's clock in seconds, set by the HUD: the record line's gold runs on it (step 7)
 };
 
@@ -177,6 +179,7 @@ private:
     double lift_ = 0.0;                         // hud_rsm_bar_lift: the top corners' tone toward the HUD white ink_
     double glow_ = 0.0;                         // hud_rsm_bar_glow: a lit bar's top this much more toward ink_
     ActivityGoalBlock goal_;                    // the milestone strip and the record line over the bars of the band (step 7)
+    ActivitySessBlock sess_;                    // the session curve of the held bar over the band (EXT.5 item 2)
 
     bool drawn_ = false;
 };

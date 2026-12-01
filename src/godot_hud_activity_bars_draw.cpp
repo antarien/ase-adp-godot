@@ -13,7 +13,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.03.00003 [refine]
+ * @version     00.00.03.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -218,7 +218,7 @@ bool ActivityBars::bind(const UiTheme& theme, const ::godot::Dictionary& root, s
         material_->set_shader_parameter("bar_grid_alpha", grid_alpha);
     }
     // the milestone strip and the record line over the bars of the band (PLAN_ASE_VIVARIUM_RSM_HUD_EXT step 7)
-    if (!goal_.bind(theme, failed)) {
+    if (!goal_.bind(theme, failed) || !sess_.bind(theme, failed)) {
         return false;
     }
     places_.clear();
@@ -374,6 +374,17 @@ bool ActivityBars::draw(UiPen& canvas, const ::godot::Transform2D& frame, const 
         goal_now.tone = tone != actions_.end() ? tone->tone : ink_;
         if (!goal_.draw(canvas, frame, goal_now, goal, failed)) {
             return false;
+        }
+    }
+    // THE SESSION CURVE of the held bar (EXT.5 item 2): its activity is the acvt of the learning entry of the held
+    // action, as ase-skill laid it; the adapter translates no action into an activity
+    if (band && now.held != GODOT_RSM_ACTION_NONE) {
+        const auto entry = std::find_if(now.goals.begin(), now.goals.end(),
+                                        [&now](const ActivityGoal& each) { return each.action == now.held; });
+        const auto tone = std::find_if(actions_.begin(), actions_.end(),
+                                       [&now](const ActivityBarsAction& action) { return action.code == now.held; });
+        if (entry != now.goals.end()) {
+            sess_.draw(canvas, frame, row, now.sessions, entry->acvt, tone != actions_.end() ? tone->tone : ink_);
         }
     }
     drawn_ = true;

@@ -19,7 +19,7 @@ ASE ADAPTER BUILD GROUP
 @design      DSGN_016
 @created     2026-11-28
 @modified    2026-12-01
-@version     00.00.02.00002 [refine]
+@version     00.00.02.00003 [refine]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -153,5 +153,6 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_skill_rings_draw.cpp  # SkillRings: the two wheels DCD and ACD of the prototype on the top band of the game HUD (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5)
     src/godot_hud_rsm_notice_draw.cpp   # RsmNoticeLane: the learning notices in the upper third, one at a time (usecase:101440, PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.3 step 6)
     src/godot_hud_activity_goal_draw.cpp  # ActivityGoalBlock: the milestone strip and the record line over the bars of the band (usecase:101305, RSM step 7)
+    src/godot_hud_activity_sess_draw.cpp  # ActivitySessBlock: the curve of the last sessions of a held bar over the band (usecase:101305, RSM EXT.5 item 2)
     src/godot_hud_debug_layer_lay.cpp   # DebugLayer::lay: where the tabs, the chips of TEMPO, SALTO, DATA, RELEVO and the date fields stand
 )

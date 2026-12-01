@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-01
- * @version     00.00.33.00042 [refine]
+ * @version     00.00.33.00043 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -317,6 +317,13 @@ constexpr const char* kSkillKeySlcGain = "slc_gain";                  // skill p
 constexpr const char* kSkillKeySlcBest = "slc_best";                  // skill prg: the fullest slice of the ring
 constexpr const char* kSkillKeyStrk = "strk";                         // skill prg: world days in a row with a post-learning (CAUSA_ASE_SKILL L11)
 constexpr const char* kSkillKeyFire = "fire";                         // skill prg: 1 where the entry learns a fire skill (PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z8)
+constexpr const char* kSkillKeyLvl = "lvl";                           // skill lvl: level of the activity the entry practises (HUB_SKL_RSM_LVL)
+constexpr const char* kSkillKeyNextLvl = "next_lvl";                  // skill lvl: level the next plateau of that activity reaches (HUB_SKL_RSM_NEXT_LVL)
+constexpr const char* kSkillKeyL01 = "l01";                           // skill lvl: 1 while the learning rule L01 holds for the bearer (HUB_SKL_RSM_L01)
+constexpr const char* kSkillKeySspNext = "ssp_next";                  // skill lvl: 1 while the bearer holds a savepoint to take (HUB_SKL_RSM_SSP_NEXT)
+constexpr const char* kSkillKeyAcvt = "acvt";                         // skill sess: the activity id of the session (HUB_SKL_RSM_SESS)
+constexpr const char* kSkillKeyHead = "head";                         // skill sess: the ring place the next session goes to
+constexpr const char* kSkillKeyLen = "len";                           // skill sess: sessions booked, at most SKL_SESS_HIS_LIMIT
 constexpr const char* kSkillKeyKind = "kind";                         // skill evt: SKL_RSM_EVENT_* of ase-skill
 constexpr const char* kSkillKeyValue = "value";                       // skill evt: the number the notice fills in
 constexpr const char* kSkillKeyLevel = "level";                       // flora skill: SKL_PERCEPTION_STAGE of ase-skill, 1 words, 2 measure, 3 number (FLRA_HOST_KEY_SKL_LEVEL)
@@ -2773,6 +2780,7 @@ void GodotHostResourceManager::visit_views(GodotHostViews& v, Visit&& visit) {
     visit(survival_rests_, v.survival_rests_);
     visit(skills_, v.skills_);
     visit(skill_bars_, v.skill_bars_);
+    visit(skill_sess_, v.skill_sess_);
     visit(skill_events_, v.skill_events_);
     visit(skill_levels_, v.skill_levels_);
     visit(survival_foods_, v.survival_foods_);
@@ -3060,7 +3068,7 @@ GodotHostAnswers GodotHostResourceManager::read_answers() const {
     const std::string* const asked[] = {
         &config_.toolrack_scene_port, &config_.toolrack_rack_port, &config_.survival_body_port, &config_.skill_port,
         &config_.skill_qnt_port, &config_.skill_prg_port, &config_.skill_bar_port, &config_.skill_evt_port,
-        &config_.skill_level_port,
+        &config_.skill_level_port, &config_.skill_lvl_port, &config_.skill_sess_port,
         &config_.survival_rest_port, &config_.survival_comfort_port, &config_.survival_danger_port,
         &config_.survival_food_port, &config_.survival_smoke_port, &config_.camp_place_port, &config_.camp_hull_port,
         &config_.camp_part_port, &config_.camp_body_port, &config_.camp_refuel_port, &config_.survival_fire_port,
@@ -4504,9 +4512,17 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     if (skill_prgs != ase::kernel::HostStatusOk) {
         return skill_prgs;
     }
+    const HostStatus skill_lvls = read_skill_lvls();
+    if (skill_lvls != ase::kernel::HostStatusOk) {
+        return skill_lvls;
+    }
     const HostStatus skill_bars = read_skill_bars();
     if (skill_bars != ase::kernel::HostStatusOk) {
         return skill_bars;
+    }
+    const HostStatus skill_sess = read_skill_sess();
+    if (skill_sess != ase::kernel::HostStatusOk) {
+        return skill_sess;
     }
     const HostStatus skill_evts = read_skill_evts();
     if (skill_evts != ase::kernel::HostStatusOk) {
@@ -5599,6 +5615,86 @@ HostStatus GodotHostResourceManager::read_skill_prgs() {
             }
             break;
         }
+    }
+    return ase::kernel::HostStatusOk;
+}
+
+HostStatus GodotHostResourceManager::read_skill_lvls() {
+    // THE LEVEL AND THE REAL BONUSES OF EACH ENTRY ARE READ EVERY SNAPSHOT (usecase:101305, PLAN_ASE_VIVARIUM_RSM_HUD_EXT
+    // EXT.4 item 3): avatar.skill.lvl.v1 lays one record per learning entry, its object id the entry, with l01 and
+    // ssp_next (0 or 1) and the level lvl and next_lvl of the activity it practises; lvl and next_lvl stand together or
+    // not at all. The values join the entries by that id; an entry without a record keeps NaN, which names no bonus.
+    // A host without the port offers none. Every number is the server's.
+    const double none = std::numeric_limits<double>::quiet_NaN();
+    for (VivariumSkillView& entry : skills_) {
+        entry.lvl = entry.next_lvl = entry.l01 = entry.ssp_next = entry.acvt = none;
+    }
+    if (!skill_lvl_offered() || skills_.empty()) {
+        return ase::kernel::HostStatusOk;
+    }
+    uint32_t written = 0u;
+    const HostStatus status = snapshot_all(*host_, config_.skill_lvl_port, organ_records_, written);
+    if (status != ase::kernel::HostStatusOk) {
+        return status;
+    }
+    for (uint32_t i = 0u; i < written; ++i) {
+        const KernelHostRecord& record = organ_records_[i];
+        for (VivariumSkillView& entry : skills_) {
+            if (entry.object_id != record.object_id) {
+                continue;
+            }
+            entry.lvl = record_value(record, kSkillKeyLvl);
+            entry.next_lvl = record_value(record, kSkillKeyNextLvl);
+            entry.l01 = record_value(record, kSkillKeyL01);
+            entry.ssp_next = record_value(record, kSkillKeySspNext);
+            entry.acvt = record_value(record, kSkillKeyAcvt);  // read by name: it may be absent (avatar.skill.lvl.v1)
+            for (const double value : {entry.lvl, entry.next_lvl, entry.l01, entry.ssp_next, entry.acvt}) {
+                if (std::isinf(value)) {
+                    skills_.clear();
+                    return refuse_record(*host_, config_.skill_lvl_port, record.object_id, "skill lvl value not finite");
+                }
+            }
+            break;
+        }
+    }
+    return ase::kernel::HostStatusOk;
+}
+
+HostStatus GodotHostResourceManager::read_skill_sess() {
+    // THE BOOKED SESSIONS ARE READ EVERY SNAPSHOT (usecase:101305, PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.5, N0662):
+    // avatar.skill.sess.v1 lays one record per booked ring place of an activity of a figure, its object id the session
+    // row, with the activity acvt, the raw place slot, the ring head and length and the time under control tuc. Like the
+    // time slices the port carries no age and no order: back = (head - 1 - slot + len) % len, 0 the newest; a record
+    // without a ring (len below 1) keeps NaN. A host without the port offers none. Every number is the server's.
+    skill_sess_.clear();
+    if (!skill_sess_offered()) {
+        return ase::kernel::HostStatusOk;
+    }
+    uint32_t written = 0u;
+    const HostStatus status = snapshot_all(*host_, config_.skill_sess_port, organ_records_, written);
+    if (status != ase::kernel::HostStatusOk) {
+        return status;
+    }
+    skill_sess_.reserve(written);
+    for (uint32_t i = 0u; i < written; ++i) {
+        const KernelHostRecord& record = organ_records_[i];
+        VivariumSkillSessView view;
+        view.object_id = record.object_id;
+        view.bearer = record_value(record, kSkillKeyBearer);
+        view.acvt = record_value(record, kSkillKeyAcvt);
+        view.slot = record_value(record, kSkillKeySlot);
+        view.head = record_value(record, kSkillKeyHead);
+        view.len = record_value(record, kSkillKeyLen);
+        view.tuc = record_value(record, kSkillKeyTuc);
+        for (const double value : {view.bearer, view.acvt, view.slot, view.head, view.len, view.tuc}) {
+            if (std::isinf(value)) {
+                skill_sess_.clear();
+                return refuse_record(*host_, config_.skill_sess_port, record.object_id, "skill sess value not finite");
+            }
+        }
+        view.back = view.len >= 1.0 ? std::fmod(view.head - 1.0 - view.slot + view.len, view.len)
+                                    : std::numeric_limits<double>::quiet_NaN();
+        skill_sess_.push_back(view);
     }
     return ase::kernel::HostStatusOk;
 }
@@ -7329,6 +7425,18 @@ bool GodotHostResourceManager::skill_prg_offered() const {
 
 bool GodotHostResourceManager::skill_bar_offered() const {
     return has_host() &&!config_.skill_bar_port.empty() && port_offered(config_.skill_bar_port.c_str());
+}
+
+const std::vector<VivariumSkillSessView>& GodotHostResourceManager::get_skill_sess() const {
+    return skill_sess_;
+}
+
+bool GodotHostResourceManager::skill_sess_offered() const {
+    return has_host() &&!config_.skill_sess_port.empty() && port_offered(config_.skill_sess_port.c_str());
+}
+
+bool GodotHostResourceManager::skill_lvl_offered() const {
+    return has_host() &&!config_.skill_lvl_port.empty() && port_offered(config_.skill_lvl_port.c_str());
 }
 
 const std::vector<VivariumSkillEventView>& GodotHostResourceManager::get_skill_events() const {

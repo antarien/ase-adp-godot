@@ -27,7 +27,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.03.00005 [init]
+ * @version     00.00.03.00006 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -85,6 +85,30 @@ TEST_CASE("usecase:101305 show skill progress: the host offers the skill ports o
     CHECK(resources.skill_prg_offered());
     // RED when: ase-pl-avatar offers no avatar.skill.evt.v1 - the notice lane of the HUD never hears of an event.
     CHECK(resources.skill_evt_offered());
+    // RED when: ase-pl-avatar offers no avatar.skill.lvl.v1 - no real bonus ever stands over the bars (EXT.4 item 3).
+    CHECK(resources.skill_lvl_offered());
+    // RED when: ase-pl-avatar offers no avatar.skill.sess.v1 - a held bar draws no session curve (EXT.5).
+    CHECK(resources.skill_sess_offered());
+}
+
+TEST_CASE("usecase:101305 show skill progress: the level, the bonuses and the sessions stand as ase-skill laid them") {
+    AdapterEnvironment& env = figure_environment();
+    REQUIRE(env.booted == ase::kernel::HostStatusOk);
+    GodotHostResourceManager& resources = env.resources;
+    advance_frames(resources, kFigureBoundFrames);
+    // lvl and next_lvl stand together or not at all; l01 and ssp_next are 0 or 1 where a record stood (NaN fails both).
+    for (const VivariumSkillView& skill : resources.get_skills()) {
+        CHECK(std::isnan(skill.lvl) == std::isnan(skill.next_lvl));
+        CHECK((std::isnan(skill.l01) || skill.l01 == 0.0 || skill.l01 == 1.0));
+        CHECK((std::isnan(skill.ssp_next) || skill.ssp_next == 0.0 || skill.ssp_next == 1.0));
+    }
+    // RED when: back leaves the ring - the newest session must be 0 and every other within len.
+    for (const VivariumSkillSessView& session : resources.get_skill_sess()) {
+        REQUIRE(session.len >= 1.0);
+        CHECK(session.back >= 0.0);
+        CHECK(session.back < session.len);
+        CHECK(session.back == std::fmod(session.head - 1.0 - session.slot + session.len, session.len));
+    }
 }
 
 TEST_CASE("usecase:101305 show skill progress: the learning entry of a digging figure carries its progress, rate, measured time and work") {

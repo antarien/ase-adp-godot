@@ -17,7 +17,7 @@ ASE ADAPTER BUILD GROUP
 @design      DSGN_021
 @created     2026-11-21
 @modified    2026-12-01
-@version     00.00.29.00030 [refine]
+@version     00.00.29.00031 [refine]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -146,6 +146,7 @@ target_sources(ase-adp-godot PRIVATE
     include/ase/adp/godot/godot_hud_skill_rings_draw.hpp  # SkillRings: the wheels DCD and ACD on the top band of the game HUD (usecase:101305, MIG_ASE_SKILL_RSM B5)
     include/ase/adp/godot/godot_hud_rsm_notice_draw.hpp   # RsmNoticeLane: the learning notices in the upper third (usecase:101440, EXT.3 step 6)
     include/ase/adp/godot/godot_hud_activity_goal_draw.hpp  # ActivityGoalBlock: the milestone strip and the record line (usecase:101305, RSM step 7)
+    include/ase/adp/godot/godot_hud_activity_sess_draw.hpp  # ActivitySessBlock: the session curve of a held bar (usecase:101305, RSM EXT.5 item 2)
     include/ase/adp/godot/godot_hud_fit_check.hpp
     include/ase/adp/godot/godot_hud_screen_shade.hpp
     include/ase/adp/godot/godot_hud_select_label.hpp

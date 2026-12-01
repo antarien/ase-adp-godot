@@ -1,0 +1,46 @@
+#pragma once
+
+/**
+ * ASE GODOT ADAPTER - VIVARIUM VIEW CAMP: THE HULL CORNERS OF ONE FRAME
+ *
+ * @file        godot_vivarium_camp_hull.hpp
+ * @brief       The window of hull corners one frame files on ingle.hull.v1, never more than the port queue holds
+ * @description PLAN_ASE_VIVARIUM_PHASE_13_LOG, register B1467: VivariumView::follow_camp (godot_vivarium_camp.cpp)
+ *              filed hull corners until the port refused one, 33 per frame against a queue of HostRequestsMax 32, so
+ *              every frame of the camp ended in a sure refusal and KernelHostPortRegistry wrote CAPACITY_REACHED
+ *              (140 WRN lines in the run 2026-12-01 19:43:45-19:44:01). camp_hull_frame names the corners a frame
+ *              files: from the first one not yet taken, at most the room of the queue, never past the last corner.
+ *
+ * @module      ase-adp-godot
+ * @layer       5 (Adapter)
+ * @design      DSGN_068
+ * @category    ecs/module
+ * @usecase     usecase:5436 - kindle fire
+ * @actor       Funken (FNKN)
+ * @register    B1467
+ * @created     2026-12-01
+ * @modified    2026-12-01
+ * @version     00.00.01.00001 [init]
+ *
+ * Copyright (c) Jan Ohlmann. All rights reserved.
+ * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
+ * SPDX-License-Identifier: LicenseRef-ASE-LIC
+ */
+
+#include <cstdint>
+
+namespace ase::adp::godot {
+
+/** The corners one frame files, as indices in the order of the loads: `begin` up to `end`, end excluded. `last` says
+ *  the window reaches the last corner, so the hulls stand filed once its corners went out without a full queue. */
+struct CampHullFrame {
+    uint64_t begin = 0;  // the first corner of the frame, the first one the port has not taken
+    uint64_t end = 0;    // one past the last corner of the frame
+    bool last = false;   // the frame reaches the last corner of the camp
+};
+
+/** The corners a frame files: from `taken`, at most `room` of them, never past `total`. A `taken` at or past `total`
+ *  is an empty last window. */
+CampHullFrame camp_hull_frame(uint64_t taken, uint64_t total, uint64_t room);
+
+}  // namespace ase::adp::godot

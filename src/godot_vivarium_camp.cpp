@@ -29,8 +29,8 @@
  * @usecase     usecase:5436 - kindle fire
  * @actor       Funken (FNKN)
  * @created     2026-11-21
- * @modified    2026-11-23
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -40,8 +40,10 @@
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_camp_load.hpp>
 #include <ase/adp/godot/godot_vivarium_camp.hpp>
+#include <ase/adp/godot/godot_vivarium_camp_hull.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/types.hpp>
+#include <ase/kernel/kernel_types.hpp>  // HostRequestsMax: the room of a port queue, the corners one frame files (B1467)
 
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>
@@ -176,20 +178,28 @@ void VivariumView::follow_camp() {
         return;
     }
     // 3. THE HULLS (T.1): every corner of every make, before the first part of it. The request queue of the port holds
-    // fewer corners than the camp carries and empties once per host tick (IngleHostHullSystem), so a full queue is no
-    // refusal: the corners go on from the first one it did not take, on the next frame, until every corner stands. A
-    // part goes out only after that - IngleHostPartSystem files no body for a make whose corners are short.
+    // HostRequestsMax corners, fewer than the camp carries, and empties once per host tick (IngleHostHullSystem). A
+    // frame files only the corners the queue holds (camp_hull_frame, register B1467: filing until the port refused
+    // one wrote a sure refusal and its CAPACITY_REACHED in every frame); the corners go on from the first one it did not
+    // take, on the next frame, until every corner stands. A full queue that still answers is a host tick that left it
+    // undrained: the corners go on the next frame. A part goes out only after that - IngleHostPartSystem files no body
+    // for a make whose corners are short.
     if (!camp_.hulls_filed) {
-        uint64_t index = 0u;
         uint64_t total = 0u;
+        for (const auto& [role, load] : camp_.loads) {
+            for (const CampMake& make : load.makes) {
+                total += make.hull.size() / 3u;
+            }
+        }
+        const CampHullFrame frame = camp_hull_frame(camp_.hulls_taken, total, ase::kernel::HostRequestsMax);
+        uint64_t index = 0u;
         uint64_t refused = 0u;
         bool full = false;
         for (const auto& [role, load] : camp_.loads) {
             for (const CampMake& make : load.makes) {
                 for (size_t i = 0u; i + 2u < make.hull.size(); i += 3u, ++index) {
-                    total += 1u;
-                    if (full || index < camp_.hulls_taken) {
-                        continue;  // taken on an earlier frame, or the queue is full for this frame
+                    if (full || index < frame.begin || index >= frame.end) {
+                        continue;  // taken on an earlier frame, beyond the room of this frame, or the queue is full
                     }
                     const HostStatus status = resources_.file_hull(static_cast<uint32_t>(i / 3u), make.make,
                                                                    make.hull[i], make.hull[i + 1u], make.hull[i + 2u]);
@@ -206,7 +216,7 @@ void VivariumView::follow_camp() {
         if (refused > 0u) {
             note("camp hulls refused=" + ::godot::String::num_uint64(refused) + " (not a full queue)");
         }
-        if (full) {
+        if (full || !frame.last) {
             return;
         }
         camp_.hulls_filed = true;

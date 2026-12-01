@@ -19,7 +19,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.07.00029 [seed]
+ * @version     00.00.07.00030 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -186,6 +186,8 @@ struct VivariumStartConfig {
     std::string skill_bar_port;    // host port of every time slice of the activity bars, ordered by the adapter from slot and slc_head (avatar.skill.bar.v1, usecase:101305, MIG_ASE_SKILL_RSM B3)
     std::string skill_prg_port;    // host port of the progress, the rate, the measured time, the work and the goal values (tuc_left, tul_gain, slc_gain, slc_best) of each learning entry, joined to skill_port by the entry (avatar.skill.prg.v1, usecase:101305, MIG_ASE_SKILL_RSM B3, PLAN_ASE_VIVARIUM_RSM_HUD_EXT)
     std::string skill_evt_port;    // host port of every skill event of a figure for the notice lane, object id = the event row, a new id a new event (avatar.skill.evt.v1, usecase:101305, PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.3)
+    std::string skill_lvl_port;    // host port of the level and the real bonuses of each learning entry, object id = the entry, keys bearer action l01 ssp_next lvl next_lvl (avatar.skill.lvl.v1, usecase:101305, PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.4 item 3)
+    std::string skill_sess_port;   // host port of the booked sessions of each activity, object id = the session row, keys bearer acvt slot head len tuc (avatar.skill.sess.v1, usecase:101305, PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.5)
     std::string skill_level_port;  // host port of the perception stage of each figure, object id = the figure, the key level (flora.skill.v1, usecase:101440, PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z1)
     std::string survival_fire_port;  // host port of every fire cell for the card FOGUEIRA (ase-pl-ingle: ingle.fire.v1, B0657)
     std::string survival_left_port;  // host port of the ash and the burn time of every fire cell for the card FOGUEIRA (ase-pl-ingle: ingle.left.v1, E0257)

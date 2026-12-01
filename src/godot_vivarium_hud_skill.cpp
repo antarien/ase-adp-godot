@@ -16,7 +16,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -32,6 +32,7 @@ namespace ase::adp::godot {
 void VivariumView::copy_skill_rows(ActivityBarsFrame& bars) const {
     bars.bars.clear();
     bars.goals.clear();
+    bars.sessions.clear();
     if (!figure_state_.figure_controls_.led_known) {
         return;
     }
@@ -60,7 +61,25 @@ void VivariumView::copy_skill_rows(ActivityBarsFrame& bars) const {
         goal.tuc_left = skill.tuc_left;
         goal.slc_best = skill.slc_best;
         goal.strk = skill.strk >= 0.0 ? skill.strk : 0.0;  // NaN without a streak row: no streak
+        // the real bonuses (avatar.skill.lvl.v1, EXT.4 item 3) as the port laid them; NaN names no bonus
+        goal.level = skill.lvl;
+        goal.next_level = skill.next_lvl;
+        goal.l01 = skill.l01;
+        goal.ssp_next = skill.ssp_next;
+        goal.acvt = skill.acvt;
         bars.goals.push_back(goal);
+    }
+    // the booked sessions (avatar.skill.sess.v1, EXT.5 item 2): the curve of a held bar reads them
+    for (const VivariumSkillSessView& row : resources_.get_skill_sess()) {
+        if (row.bearer != led) {
+            continue;
+        }
+        ActivitySess session;
+        session.acvt = row.acvt;
+        session.back = row.back;
+        session.len = row.len;
+        session.tuc = row.tuc;
+        bars.sessions.push_back(session);
     }
 }
 

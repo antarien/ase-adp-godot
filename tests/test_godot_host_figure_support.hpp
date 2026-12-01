@@ -26,7 +26,7 @@
  * @actor       SS/PC
  * @created     2026-11-18
  * @modified    2026-12-01
- * @version     00.00.24.00025 [init]
+ * @version     00.00.24.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -88,6 +88,8 @@ inline void add_figure_ports(VivariumStartConfig& config) {
     config.skill_prg_port = "avatar.skill.prg.v1";       // the progress, rate, measured time, work and goal values of each entry
     config.skill_evt_port = "avatar.skill.evt.v1";       // every skill event of the notice lane (PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.3)
     config.skill_level_port = "flora.skill.v1";          // the perception stage of each figure, key level (Z1, CAUSA_ASE_SKILL L6c)
+    config.skill_lvl_port = "avatar.skill.lvl.v1";       // level and real bonuses of each learning entry (EXT.4 item 3, usecase:101305)
+    config.skill_sess_port = "avatar.skill.sess.v1";     // the booked sessions of each activity, the curve on hold (EXT.5, usecase:101305)
     config.op_spawn = "spawn";
     config.op_steer = "steer";
     config.op_turn = "turn";

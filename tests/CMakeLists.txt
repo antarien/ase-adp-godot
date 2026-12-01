@@ -115,6 +115,9 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-activitygoal-test The goal over the activity bars (RSM step 7, usecase:101305): the first lit action
                               with a limit, the strip share and its fullness, the record height by the unit of the
                               measure, and the record's gold. Pure computation.
+  ase-adp-godot-activitysess-test The curve of the last sessions of a held bar (RSM EXT.5 item 2, usecase:101305): the
+                              oldest left, the newest right, the height over the best time of the activity, only the
+                              held activity, no curve from one session. Pure computation.
   ase-adp-godot-jumpeclipse-test The landing of an eclipse jump (D2256, usecase:101120): standing on its eclipse,
                               searching on to ase-ephemeris' next prediction up to debug.eclipse_hops, the end as
                               no_eclipse, solar or lunar prediction by the range. Pure computation.
@@ -241,7 +244,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice activitygoal jumpeclipse handstab weatherline placeset survivalband showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice activitygoal activitysess jumpeclipse handstab weatherline placeset camphull survivalband showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -370,6 +373,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_rsm_notice.cpp)  # usecase:101440 grow the interface with skills, RSM EXT.3 step 6: a new row once, the merge, one notice at a time, none while a menu is used
     elseif(_adp_godot_pure_test STREQUAL "activitygoal")
         set(_adp_godot_pure_source test_godot_hud_activity_goal.cpp)  # usecase:101305 show skill progress, RSM step 7: the goal picked, the strip share, the record height and its gold
+    elseif(_adp_godot_pure_test STREQUAL "activitysess")
+        set(_adp_godot_pure_source test_godot_hud_activity_sess.cpp)  # usecase:101305 show skill progress, RSM EXT.5 item 2: the session curve of a held bar, its order, shares and activity filter
     elseif(_adp_godot_pure_test STREQUAL "jumpeclipse")
         set(_adp_godot_pure_source test_godot_jump_eclipse.cpp)  # usecase:101120 clock the growth cycle, D2256: an eclipse jump stands, searches on to the next prediction or ends as no_eclipse
     elseif(_adp_godot_pure_test STREQUAL "handstab")
@@ -378,6 +383,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_weather_line.cpp)  # usecase:101440 grow the interface with skills, B1372: a wind step writes one line and rewrites no place set
     elseif(_adp_godot_pure_test STREQUAL "placeset")
         set(_adp_godot_pure_source test_godot_hud_place_set.cpp)  # usecase:101440 grow the interface with skills, B1448: a place set written as the lines that came and went
+    elseif(_adp_godot_pure_test STREQUAL "camphull")
+        set(_adp_godot_pure_source test_godot_camp_hull.cpp)  # usecase:5436 kindle fire, B1467: the hull corners of one camp frame never pass the room of the port queue
     elseif(_adp_godot_pure_test STREQUAL "survivalband")
         set(_adp_godot_pure_source test_godot_hud_survival_band.cpp)  # usecase:101440 grow the interface with skills, EXT_2 row 11: each body value's band from survival.comfort.v1 and survival.danger.v1 over the SHA band
     else()

@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.05.00009 [refine]
+ * @version     00.00.05.00010 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -194,6 +194,11 @@ struct VivariumSkillView {
     double   slc_best = 0.0;       // the fullest slice of the ring (avatar.skill.prg.v1, EXT.2)
     double   strk = 0.0;           // world days in a row the activity entered its post-learning, NaN without a streak row (avatar.skill.prg.v1, CAUSA_ASE_SKILL L11)
     double   fire = 0.0;           // 1 where the entry learns a fire skill, 0 where not, NaN without a record (avatar.skill.prg.v1, PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z8)
+    double   lvl = 0.0;            // level of the activity the entry practises, NaN without one (avatar.skill.lvl.v1, HUB_SKL_RSM_LVL)
+    double   next_lvl = 0.0;       // level the next plateau of that activity reaches, NaN without one (avatar.skill.lvl.v1, HUB_SKL_RSM_NEXT_LVL)
+    double   l01 = 0.0;            // 1 while the learning rule L01 holds for the bearer, NaN without a record (avatar.skill.lvl.v1, HUB_SKL_RSM_L01)
+    double   ssp_next = 0.0;       // 1 while the bearer holds a savepoint to take, NaN without a record (avatar.skill.lvl.v1, HUB_SKL_RSM_SSP_NEXT)
+    double   acvt = 0.0;           // SKILL_ACT_* the entry practises, NaN without one (avatar.skill.lvl.v1, HUB_SKL_RSM_ACVT): the sessions it owns
 };
 
 /**
@@ -227,6 +232,22 @@ struct VivariumSkillBarView {
     double   slice = 0.0;          // the order of the slice, 0 the oldest booked: slc_len - 1 - back; NaN without the entry
     double   qnt = 0.0;            // the quantity of the slice
     double   age = 0.0;            // seconds since the slice began: rsm_slice_age(qnt of its entry, back, qnt_max), NaN without the entry
+};
+
+/**
+ * One booked session of one activity of one figure as the skill session port showed it - a copy (usecase:101305,
+ * PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.5, N0662). ase-skill books the session ring (SkillChtSessSystem) and files it as
+ * HUB_SKL_RSM_SESS; the port carries no age and no order, so back is computed from the ring the record names.
+ */
+struct VivariumSkillSessView {
+    uint32_t object_id = 0;        // the session row
+    double   bearer = 0.0;         // the figure entity id the session belongs to
+    double   acvt = 0.0;           // the activity id, the same value as the level row's activity_id
+    double   slot = 0.0;           // the raw ring place of the session
+    double   head = 0.0;           // the ring place the next session goes to
+    double   len = 0.0;            // sessions booked, at most SKL_SESS_HIS_LIMIT
+    double   tuc = 0.0;            // seconds of time under control the session reached
+    double   back = 0.0;           // places behind the newest session, 0 the newest: (head - 1 - slot + len) % len; NaN without a ring
 };
 
 /**
@@ -379,6 +400,7 @@ struct GodotHostViews {
     std::vector<VivariumSurvivalRestView>            survival_rests_;   // each figure's rest of the survival rest port, last read
     std::vector<VivariumSkillView>                   skills_;           // every learning entry of the skill port, last read
     std::vector<VivariumSkillBarView>                skill_bars_;       // every time slice of the skill bar port, last read
+    std::vector<VivariumSkillSessView>               skill_sess_;       // every booked session of the skill session port, last read
     std::vector<VivariumSkillEventView>              skill_events_;     // every skill event of the skill event port, last read
     std::vector<VivariumSkillLevelView>              skill_levels_;     // the perception stage of each figure of the flora skill port, last read
     std::vector<VivariumSurvivalFoodView>            survival_foods_;   // the spoil of each figure's food of the survival food port, last read
@@ -906,6 +928,12 @@ public:
     [[nodiscard]] const std::vector<VivariumSkillBarView>& get_skill_bars() const;
     /** true when the running host offers the skill bar port of the start configuration. */
     [[nodiscard]] bool skill_bar_offered() const;
+    /** Every booked session of every figure as the skill session port showed it, read with every snapshot; empty without the port. */
+    [[nodiscard]] const std::vector<VivariumSkillSessView>& get_skill_sess() const;
+    /** true when the running host offers the skill session port of the start configuration (the curve on hold, EXT.5). */
+    [[nodiscard]] bool skill_sess_offered() const;
+    /** true when the running host offers the skill level port of the start configuration (its values join the skill entries). */
+    [[nodiscard]] bool skill_lvl_offered() const;
     /** Every skill event of every figure as the skill event port showed it, read with every snapshot; empty without the port. */
     [[nodiscard]] const std::vector<VivariumSkillEventView>& get_skill_events() const;
     /** true when the running host offers the skill event port of the start configuration (the notice lane, EXT.3). */
@@ -1135,7 +1163,9 @@ private:
     ase::kernel::HostStatus read_skills();
     ase::kernel::HostStatus read_skill_qnts();
     ase::kernel::HostStatus read_skill_prgs();
+    ase::kernel::HostStatus read_skill_lvls();
     ase::kernel::HostStatus read_skill_bars();
+    ase::kernel::HostStatus read_skill_sess();
     ase::kernel::HostStatus read_skill_evts();
     ase::kernel::HostStatus read_skill_levels();
     ase::kernel::HostStatus read_survival_foods();
@@ -1239,6 +1269,7 @@ private:
     std::vector<VivariumSurvivalRestView>            survival_rests_;   // each figure's rest of the survival rest port, last read
     std::vector<VivariumSkillView>                   skills_;           // every learning entry of the skill port, last read
     std::vector<VivariumSkillBarView>                skill_bars_;       // every time slice of the skill bar port, last read
+    std::vector<VivariumSkillSessView>               skill_sess_;       // every booked session of the skill session port, last read
     std::vector<VivariumSkillEventView>              skill_events_;     // every skill event of the skill event port, last read
     std::vector<VivariumSkillLevelView>              skill_levels_;     // the perception stage of each figure of the flora skill port, last read
     std::vector<VivariumSurvivalFoodView>            survival_foods_;   // the spoil of each figure's food of the survival food port, last read
