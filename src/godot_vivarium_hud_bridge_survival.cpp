@@ -38,7 +38,7 @@
  * @register    N0530, N0532, N0555, B0657, B0662, D2500 (the soot of survival.smoke.v1 for the smoke plume), carrier N0448
  * @created     2026-11-20
  * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -46,6 +46,7 @@
  */
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
+#include <ase/adp/godot/godot_hud_survival_band_pure.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_bridge_read.hpp>
 #include <ase/adp/godot/types.hpp>
 
@@ -119,8 +120,9 @@ bool VivariumView::load_hud_bridge_survival(const UiTheme& theme) {
         return fail_config("hud_gesture_put_away_swipe: mockup units a swipe down closes the open flag, above 0");
     }
     SurvivalBodyFrame& mock = hud_state_.hud_bridge_body_;
-    // Backend gap of EXT_2 row 11 (register T0449): survival.body.v1 carries no ranges per figure and skill, so the
-    // bands come from SHA's hud-bridge-survival-*-bad/good tokens, set after Jan's examples (plan AW 5a).
+    // EXT_2 row 11 (T0449): the bands of the mockup's body come from SHA's hud-bridge-survival-*-bad/good tokens, set
+    // after Jan's examples (plan AW 5a); bridge_body replaces every end survival.comfort.v1 and survival.danger.v1
+    // carry for the seat's figure.
     if (!read_band(theme, "temp", 1.0, mock.temp.band, failed) ||
         !read_band(theme, "hunger", 1.0, mock.hunger.band, failed) ||
         !read_band(theme, "thirst", 1.0, mock.thirst.band, failed) ||
@@ -205,12 +207,16 @@ void VivariumView::bridge_body(SurvivalBodyFrame& body) {
     // load_hud_bridge_survival) and the gap stays logged, its line naming every field of the record in its order.
     const char* act = "survival.body.v1(effective_temp,temp_stress,hunger,thirst,energy,fatigue,health,poisoned,"
                       "bleeding,emaciated,well_rested)";
-    // THE RANGES OF THE FIGURE (N0637): survival.body.v1 carries no comfort zone and no bad ranges per figure and
-    // value yet, which the figure's skill widens (EXT_2 row 11). Every row takes the mockup's ranges
-    // (hud_bridge_survival_<quantity>_bad_low ... _bad_high of SHA) and the gap stays logged with the keys it waits for.
-    const char* band_act = "survival.body.v1(<quantity>_bad_low,<quantity>_good_low,<quantity>_good_high,"
-                           "<quantity>_bad_high for effective_temp,hunger,thirst,energy,fatigue,health)";
-    open_gap(SurvivalBodyFrame::GAP_BAND, band_act);
+    // THE RANGES OF THE FIGURE (N0637, N0643, N0644, EXT_2 row 11): ase-metabolism derives per figure and value the
+    // comfort zone, widened by the conditioning skill, and the bad ends (MTB_RANGE_*), and ase-pl-survival lays them on
+    // two ports of their own because the body record is full at the width of the host: the good bounds on
+    // survival.comfort.v1, the bad ones on survival.danger.v1 (GodotHostResourceManager::read_survival_comforts and
+    // read_survival_dangers), each on the scale of its value on survival.body.v1. A bound the records carry replaces
+    // the mockup's (hud_bridge_survival_<quantity>_bad_low ... _bad_high of SHA); a bound they lack, or a set that
+    // leaves the order bad_low <= good_low <= good_high <= bad_high, keeps the mockup's band of that value, and the
+    // gap stays logged with the keys it waits for until all four ends of all six values come from the records.
+    const char* band_act = "survival.comfort.v1(<quantity>_good_low,<quantity>_good_high) and survival.danger.v1("
+                           "<quantity>_bad_low,<quantity>_bad_high) for temp,hunger,thirst,energy,fatigue,health";
     // EXT_2 ANHANG A R1 POINT 2: a flag nobody touched for hud_flag_hold_s closes by itself, whichever of the five
     // (rail CORPO, rest card, fire card, air mark, water marks) stands open; the bridge of the body runs in every frame.
     if ((hud_state_.hud_body_open_ || hud_state_.hud_rest_open_ || hud_state_.hud_fire_open_ ||
@@ -235,6 +241,7 @@ void VivariumView::bridge_body(SurvivalBodyFrame& body) {
     }
     if (seat == nullptr) {
         open_gap(SurvivalBodyFrame::GAP_BODY, act);
+        open_gap(SurvivalBodyFrame::GAP_BAND, band_act);
         body = hud_state_.hud_bridge_body_;
         body.opened = hud_state_.hud_body_open_;
         body.open_row = hud_state_.hud_body_row_;
@@ -254,12 +261,65 @@ void VivariumView::bridge_body(SurvivalBodyFrame& body) {
     take(seat->fatigue, body.fatigue);
     take(seat->health, body.health);
     const SurvivalBodyFrame& mock = hud_state_.hud_bridge_body_;
-    body.temp.band = mock.temp.band;
-    body.hunger.band = mock.hunger.band;
-    body.thirst.band = mock.thirst.band;
-    body.energy.band = mock.energy.band;
-    body.fatigue.band = mock.fatigue.band;
-    body.health.band = mock.health.band;
+    const VivariumSurvivalComfortView* comfort = nullptr;
+    for (const VivariumSurvivalComfortView& candidate : resources_.get_survival_comforts()) {
+        if (candidate.object_id == seat->object_id) {
+            comfort = &candidate;
+            break;
+        }
+    }
+    const VivariumSurvivalDangerView* danger = nullptr;
+    for (const VivariumSurvivalDangerView& candidate : resources_.get_survival_dangers()) {
+        if (candidate.object_id == seat->object_id) {
+            danger = &candidate;
+            break;
+        }
+    }
+    // every end the records carry replaces the mockup's (band_merge, godot_hud_survival_band_pure.cpp); `whole` stays
+    // true only while all 24 ends came from them and every value's four ends keep their order
+    bool whole = true;
+    const double none = std::nan("");
+    const auto ranged = [&whole](SurvivalBodyValue& value, const SurvivalBodyBand& mockup, double good_low,
+                                 double good_high, double bad_low, double bad_high) {
+        BandEnds fallback;
+        fallback.bad_low = mockup.bad_low;
+        fallback.good_low = mockup.good_low;
+        fallback.good_high = mockup.good_high;
+        fallback.bad_high = mockup.bad_high;
+        BandEnds record;
+        record.bad_low = bad_low;
+        record.good_low = good_low;
+        record.good_high = good_high;
+        record.bad_high = bad_high;
+        BandEnds merged;
+        whole = band_merge(fallback, record, merged) && whole;
+        value.band.bad_low = merged.bad_low;
+        value.band.good_low = merged.good_low;
+        value.band.good_high = merged.good_high;
+        value.band.bad_high = merged.bad_high;
+    };
+    ranged(body.temp, mock.temp.band, comfort ? comfort->temp_good_low : none, comfort ? comfort->temp_good_high : none,
+           danger ? danger->temp_bad_low : none, danger ? danger->temp_bad_high : none);
+    ranged(body.hunger, mock.hunger.band, comfort ? comfort->hunger_good_low : none,
+           comfort ? comfort->hunger_good_high : none, danger ? danger->hunger_bad_low : none,
+           danger ? danger->hunger_bad_high : none);
+    ranged(body.thirst, mock.thirst.band, comfort ? comfort->thirst_good_low : none,
+           comfort ? comfort->thirst_good_high : none, danger ? danger->thirst_bad_low : none,
+           danger ? danger->thirst_bad_high : none);
+    ranged(body.energy, mock.energy.band, comfort ? comfort->energy_good_low : none,
+           comfort ? comfort->energy_good_high : none, danger ? danger->energy_bad_low : none,
+           danger ? danger->energy_bad_high : none);
+    ranged(body.fatigue, mock.fatigue.band, comfort ? comfort->fatigue_good_low : none,
+           comfort ? comfort->fatigue_good_high : none, danger ? danger->fatigue_bad_low : none,
+           danger ? danger->fatigue_bad_high : none);
+    ranged(body.health, mock.health.band, comfort ? comfort->health_good_low : none,
+           comfort ? comfort->health_good_high : none, danger ? danger->health_bad_low : none,
+           danger ? danger->health_bad_high : none);
+    if (whole) {
+        close_gap(SurvivalBodyFrame::GAP_BAND, band_act);
+    } else {
+        open_gap(SurvivalBodyFrame::GAP_BAND, band_act);
+    }
     body.temp_stress = std::isnan(seat->temp_stress) ? 0.0 : seat->temp_stress;
     // A state key the record lacks is a state not judged (its source NOT_FOUND), and the rail shows it not.
     const auto mark = [](double value) { return !std::isnan(value) && value != 0.0; };
