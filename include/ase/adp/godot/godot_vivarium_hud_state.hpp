@@ -27,7 +27,7 @@
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.28.00029 [refine]
+ * @version     00.00.28.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -152,6 +152,8 @@ struct VivariumHudState {
     bool                     hud_bridge_branch_uncut_ = false; // hud_bridge_mark_branch_uncut: the mockup's crown has an uncut candidate
     std::string              hud_places_;       // the debug places last logged, every line joined: a change logs them anew
     std::string              hud_surface_;      // the debug surface line last logged (safe area, cut-out): a change logs it anew
+    std::string              hud_weather_;      // the weather key last logged, <kind>_<wind> or out: a change logs it anew (B1372)
+    uint32_t                 hud_weather_frames_ = 0;  // frames the key in hud_weather_ held since it was logged (B1372)
 };
 
 }  // namespace ase::adp::godot
