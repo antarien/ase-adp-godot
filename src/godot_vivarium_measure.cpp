@@ -17,8 +17,8 @@
  * @usecase     usecase:101256 - run the vivarium self-test
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-10-18
- * @modified    2026-11-30
- * @version     00.00.29.00029 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.29.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -139,8 +139,19 @@ void VivariumView::measure_frame(uint64_t frame_start_usec, uint64_t host_usec) 
                 note("measure warmup census waits - host not running or units not readable");
             }
         }
+        // EVERY STEP OF THE WARM-UP WRITES THE CENSUS TOO (B1335): run heph_window_census_1201a filled the entity space
+        // and aborted in entity_at before its warm-up ended, so the census at the end of the warm-up never came. The
+        // step is read from the seconds left on both sides of this frame, so the line comes once per step.
+        const double steps_before = ase::math::floor(measurement.warmup_left / GODOT_MEASURE_WARMUP_CENSUS_S);
         measurement.warmup_left -= seconds;
         if (measurement.warmup_left > 0.0) {
+            if (measurement.warmup_census_ready &&
+                ase::math::floor(measurement.warmup_left / GODOT_MEASURE_WARMUP_CENSUS_S) != steps_before) {
+                std::string pools_line;
+                if (!resources_.measure_pools_note(measurement.warmup_census, "measure warmup ", pools_line)) {
+                    note("measure warmup " + text_of(pools_line));
+                }
+            }
             return;
         }
         if (measurement.warmup_census_ready) {

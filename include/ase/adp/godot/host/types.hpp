@@ -22,8 +22,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-22
- * @modified    2026-11-30
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.22.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -176,6 +176,12 @@ constexpr uint32_t GODOT_MEASURE_ORDERS = 16u;                       // orders c
  * names this many storages, the ones with the largest growth since the begin.
  */
 constexpr uint32_t GODOT_MEASURE_POOLS_TOP = 25u;                    // storages named on the line `measure pools`
+
+/**
+ * The census of the warm-up is written at every step of this many seconds while the warm-up runs (B1335): a run
+ * that fills the entity space and aborts before the warm-up ends still leaves the storages that grew in its log.
+ */
+constexpr double GODOT_MEASURE_WARMUP_CENSUS_S = 5.0;               // seconds between two `measure warmup` census lines
 
 /**
  * The frames after one ground act (lower, raise, flatten): the view watches the _process intervals of this
