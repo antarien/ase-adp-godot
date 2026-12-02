@@ -31,8 +31,8 @@
  * @usecase     usecase:6592 - time growth by age
  * @actor       VPS Basic Growth Time (VPSGROWTHTIME)
  * @created     2026-11-27
- * @modified    2026-11-30
- * @version     00.03.22.00173 [refine]
+ * @modified    2026-12-02
+ * @version     00.03.22.00174 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -90,8 +90,16 @@ TEST_CASE("D2676, B1210: the forecast port gives the birch of seed 42 the hour o
 
     advance_frames(resources, 8u);
     const uint32_t cared = patch_at(resources, kBirchPlace).object_id;
+    // THE PATCH STANDS ON ITS GROUND FIRST (register B1587): its y is NaN until ase-gis answers the ground under the
+    // centre and ase-pl-flora lays it on the record, and the host port refuses a view with a value that is no number
+    // (KernelHostPortRegistry::submit, values_fit: build 20261202-191920 asked after 8 frames and got INPUT_REJECTED).
+    // The frames advance until the record carries the height, bounded as the stem base case of the scene test is.
+    for (uint32_t frame = 0u; frame < kBoundFrames && !std::isfinite(patch_at(resources, kBirchPlace).y); ++frame) {
+        advance_frames(resources, 1u);
+    }
     // The camera stands before the patch: only a body inside a detail band around the camera grows its organs.
     const VivariumPatchView& seen = patch_at(resources, kBirchPlace);
+    REQUIRE(std::isfinite(seen.y));
     REQUIRE(resources.view(seen.x, seen.y + 3.0, seen.z + 6.0, seen.x, seen.y, seen.z) == ase::kernel::HostStatusOk);
     // The seed sprouts once its soil holds the share its species needs; the case pours as a player would, bounded by
     // the pours that fill the capacity of the cell once (the same walk as test_godot_host_tree.cpp).
