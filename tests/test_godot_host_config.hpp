@@ -36,7 +36,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-02
  * @modified    2026-12-02
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -202,6 +202,13 @@ inline VivariumStartConfig vivarium_config(std::string& bundle) {
     config.ground_port = "ptg.ground.v1";
     config.brook_port = "water.brook.v1";
     config.terrain_port = "ptg.terrain.v1";
+    // The ground skin (T.7b, P.6 point 7, T.25 point 2): a chunk the skin carries gets no row on the terrain sample
+    // port (RenderDataHubGrndPubSystem STEP 2d), so a test reads the ground where the view draws it, on these four
+    // ports, named as the client's start configuration names them.
+    config.terrain_raster_port = "ptg.terrain.raster.v1";
+    config.terrain_raster_mic_port = "ptg.terrain.raster.mic.v1";
+    config.terrain_raster_flat_port = "ptg.terrain.raster.flat.v1";
+    config.ground_skin_port = "ptg.ground.skin.v1";
     config.sky_port = "sky.scene.v1";
     // The visible star set of ase-pl-sky: boot() asks the set for this port as well.
     config.stars_port = "sky.stars.v1";

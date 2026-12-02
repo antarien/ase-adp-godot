@@ -34,8 +34,8 @@
  * @usecase     usecase:101625 - carry a tool in hand
  * @actor       SS/PC
  * @created     2026-11-14
- * @modified    2026-12-01
- * @version     00.00.24.00026 [init]
+ * @modified    2026-12-02
+ * @version     00.00.24.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -76,6 +76,7 @@ constexpr double kFigureSpawnSlack = 0.5;
 constexpr uint32_t kLevelBoundFrames = 400u;  // frames the stabs of a Nivelar get to bring the patch to its level
 constexpr double kLevelInnerShare = 0.75;     // share of the half edge inside which the samples are judged
 constexpr double kStabHalfStepM = 0.05;       // m - half of TER_CONST_DIG_STEP_M: a corner comes off within it
+constexpr double kLevelProbeStepM = 0.25;     // m - spacing of the places the drawn skin is asked for its height
 /** The soul value of a figure its player leads (SS/PC) the code port must name: the expected value, not the one compared against. */
 constexpr double kFigureSoulPlayer = 1.0;
 /** One turn on the spot, radians, inside the span of one request. */
@@ -305,21 +306,28 @@ TEST_CASE("usecase:5939 adapt area terrain: Nivelar of the led figure levels the
     CHECK(frames_carry(resources, "levelling by figure"));
     CHECK(frames_carry(resources, "stab(s) filed in this pass"));
 
-    // The target is the ground under the centre when the order was given: frames advance until every sample well
-    // inside the patch stands within half a stab step of it, a bounded number; the count shows samples stood there.
+    // The target is the ground under the centre when the order was given: frames advance until every place well
+    // inside the patch stands within half a stab step of it, a bounded number; the count shows places stood there.
+    // The ground is read where the view draws it, on the skin raster (ground_raster lays the tiles the frames read
+    // down, get_height answers on the triangles the shader draws): a chunk the skin carries gets no row on the
+    // terrain sample port (RenderDataHubGrndPubSystem STEP 2d), so get_terrain stays empty under the patch.
     const double inner_m = kLevelInnerShare * test::kPatchHalfM;
     uint32_t inside = 0u;
     bool level = false;
     for (uint32_t frame = 0u; frame < kLevelBoundFrames && !level; ++frame) {
         advance_frames(resources, 1u);
+        const GodotGrndRstResourceManager& skin = resources.ground_raster();
+        const double chunk_m = static_cast<double>(skin.get_chunk_m());
         inside = 0u;
         level = true;
-        for (const VivariumTerrainView& sample : resources.get_terrain()) {
-            const double dx = sample.x - before.x;
-            const double dz = sample.z - before.z;
-            if (dx * dx + dz * dz < inner_m * inner_m) {
-                ++inside;
-                level = level && std::fabs(sample.height - before.y) <= kStabHalfStepM;
+        for (double dx = -inner_m; dx <= inner_m; dx += kLevelProbeStepM) {
+            for (double dz = -inner_m; dz <= inner_m; dz += kLevelProbeStepM) {
+                double ground = 0.0;
+                if (dx * dx + dz * dz < inner_m * inner_m && chunk_m > 0.0 &&
+                    skin.get_height(before.x + dx, before.z + dz, chunk_m, ground)) {
+                    ++inside;
+                    level = level && std::fabs(ground - before.y) <= kStabHalfStepM;
+                }
             }
         }
         level = level && inside > 0u;
