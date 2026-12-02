@@ -96,8 +96,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
- * @modified    2026-11-30
- * @version     00.00.30.00031 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.30.00032 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -226,6 +226,7 @@ private:
     void toggle_bedding();                // the button Cauce: the bed mode on or off (03.8)
     bool bed(const ::godot::Vector2& at);    // in the bed mode: the first tap marks where the bed starts, the second lays it; true once laid
     void toggle_flattening();             // the button Aplanar: the flatten mode on or off (03.8)
+    bool stroke_vertex(float x, float z, bool raises);  // stab the corner of the levelling raster nearest the ground point x, z, lowering it or raising it (T.29, aplanar, cavar, amontoar); true when the port took it
     bool flatten(const ::godot::Vector2& at, float radius_m);  // level a disc of radius_m of the ground under the tap (the flatten mode, a HUD verb); true when the port took it
     bool lower(float x, float z, float radius_m, float depth_m);  // dig a disc of radius_m depth_m down at the ground point x, z (the verb cavar); true when the port took it
     bool raise(float x, float z, float radius_m, float height_m);  // heap a disc of radius_m height_m up at the ground point x, z (the verb amontoar); true when the port took it

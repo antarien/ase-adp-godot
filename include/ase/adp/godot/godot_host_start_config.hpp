@@ -19,7 +19,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.07.00030 [seed]
+ * @version     00.00.07.00031 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -294,6 +294,7 @@ struct VivariumStartConfig {
     std::string op_irrigate;        // submit operation that pours on one patch
     std::string op_prune;            // submit operation that cuts the branch an internode sits on (03.10 step 9)
     std::string op_level;            // submit operation that levels the ground of one patch (03.8 point 2)
+    std::string op_vertex;           // submit operation that stabs one corner of the levelling raster at a place (T.29, ptg.flatten.v1 kind vertex)
     std::string op_flatten;          // submit operation that flattens a disc of the ground at a place (03.8)
     std::string op_lower;            // submit operation that digs a disc of the ground down at a place (a spade stroke)
     std::string op_raise;            // submit operation that heaps a disc of the ground up at a place (a spade stroke)

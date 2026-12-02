@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.05.00010 [refine]
+ * @version     00.00.05.00011 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -552,6 +552,17 @@ public:
      * a second request on it is refused by the plugin. HostStatusNotFound while the host offers no rack port.
      */
     ase::kernel::HostStatus lay_rack(uint32_t patch, double x, double z);
+    /**
+     * Stab one corner of the levelling raster where the player tapped (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.29
+     * point 1, usecase:5939 - adapt area terrain): a vertex request on the flatten port with the ground point
+     * `x`, `z`, world metres, and the direction under the key sign (`raises` false lowers, true raises).
+     * ase-pl-ptg files it as one stab row HUB_TERN_MUT_VTX (PtgHostVtxSystem); ase-terrain snaps the point to the
+     * nearest corner of the 0.5 m raster, moves it by TER_CONST_DIG_STEP_M and lays the four tiles at it flat
+     * between their corners (TerrainMutVtxSystem). No radius and no depth ride along: the step is the kernel's,
+     * the area the four tiles. `figure` is the figure that stabs, carried under kFigureKeyBearer as prune carries
+     * it; its bag gives or takes the earth, so the plugin refuses a stab of GODOT_NO_OBJECT.
+     */
+    ase::kernel::HostStatus stroke_vertex(double x, double z, bool raises, uint32_t figure);
     /**
      * Flatten a disc of the ground where the player tapped (03.8): a flatten request on the flatten port
      * with the centre `x`, `z` and the radius `radius_m`, metres; ase-pl-ptg files it in its next

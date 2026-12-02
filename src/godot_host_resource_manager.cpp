@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-01
- * @version     00.00.33.00043 [refine]
+ * @version     00.00.33.00044 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -269,6 +269,9 @@ constexpr const char* kFigureKeyItem = "item";      // hold request: catalog id 
 constexpr const char* kFigureKeyLitres = "litres";  // drain request: litres the release lets go (AVTR_HOST_KEY_LITRES)
 constexpr const char* kFigureKeyPatch = "patch";    // drain request: patch object the water falls on (AVTR_HOST_KEY_PATCH, N0517)
 constexpr const char* kFigureKeyBearer = "bearer";  // gear record: the figure that carries the piece (AVATAR_HOST_KEY_BEARER); prune request: the figure that made the cut (FLRA_HOST_KEY_BEARER)
+constexpr const char* kVertexKeySign = "sign";      // vertex request: direction of the stab at a corner, negative lowers, positive raises (PTG_HOST_KEY_SIGN)
+constexpr double kVertexSignLower = -1.0;           // vertex request: the value under kVertexKeySign that lowers the corner (PTG_VTX_SIGN_LOWER)
+constexpr double kVertexSignRaise = 1.0;            // vertex request: the value under kVertexKeySign that raises the corner (PTG_VTX_SIGN_RAISE)
 constexpr const char* kSurvivalKeyEffectiveTemp = "effective_temp";  // survival body: MTB_EFFECTIVE_TEMP, degrees (N0530)
 constexpr const char* kSurvivalKeyTempStress = "temp_stress";        // survival body: MTB_TEMP_STRESS, 0 to 1
 constexpr const char* kSurvivalKeyHunger = "hunger";                 // survival body: MTB_HUNGER, 0 to 100
@@ -1645,6 +1648,7 @@ bool ports_named(const VivariumStartConfig& config) {
                  !config.template_tangent_port.empty() &&
                  !config.op_irrigate.empty() &&
                  !config.op_prune.empty() && !config.op_level.empty() && !config.op_flatten.empty() &&
+                 !config.op_vertex.empty() &&
                  !config.op_lay.empty() && !config.real_port.empty() && !config.op_real.empty();
     for (uint32_t c = 0u; c < GODOT_ORGAN_COUNT; ++c) {
         named = named && !config.organ_ports[c].empty();
@@ -6952,6 +6956,23 @@ HostStatus GodotHostResourceManager::lay_brook(const VivariumBrookSpec& brook) {
     }
     const KernelHostInput input = brook_input(brook);
     return submit_request(config_.brook_port.c_str(), config_.op_lay.c_str(), &input);
+}
+
+HostStatus GodotHostResourceManager::stroke_vertex(double x, double z, bool raises, uint32_t figure) {
+    // The request names a ground point and a direction, no radius and no depth: ase-terrain snaps the point to the
+    // nearest corner of its levelling raster and moves it by its own step (TerrainMutVtxSystem). The figure rides
+    // along as the bearer, as with prune; its bag gives or takes the earth, so the plugin refuses a stab without it.
+    if (!running()) {
+        return ase::kernel::HostStatusInvalidState;
+    }
+    KernelHostInput input{};
+    (void)put_value(input, GODOT_KEY_X, x);
+    (void)put_value(input, GODOT_KEY_Z, z);
+    (void)put_value(input, kVertexKeySign, raises ? kVertexSignRaise : kVertexSignLower);
+    if (!put_value(input, kFigureKeyBearer, static_cast<double>(figure))) {
+        return ase::kernel::HostStatusCapacity;
+    }
+    return submit_request(config_.flatten_port.c_str(), config_.op_vertex.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::flatten(double x, double z, double radius_m, uint32_t figure) {

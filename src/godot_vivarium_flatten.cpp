@@ -19,8 +19,8 @@
  * @usecase     usecase:5939 - adapt area terrain
  * @actor       Game Areal Plate (AREAL)
  * @created     2026-10-25
- * @modified    2026-11-30
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-12-01
+ * @version     00.00.22.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -75,6 +75,24 @@ void VivariumView::toggle_flattening() {
     scene_state_.bed_started_ = false;
     note(::godot::String("flatten mode ") + (scene_state_.flattening_ ? "on" : "off"));
     node_->queue_redraw();
+}
+
+bool VivariumView::stroke_vertex(float x, float z, bool raises) {
+    // THE STAB AT A CORNER (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.29 point 1, operator decision of 28.11.2026): the finger
+    // stands on a corner of the tile it chose, and one stab lowers or raises that one corner. The view sends the ground
+    // point as the caller picked it; the nearest of the four corners of the tile under it is the nearest corner of the
+    // raster, and ase-terrain snaps to it with its own tile edge and step (TerrainMutVtxSystem), so no edge and no
+    // radius of the view rides along. The view shows the new ground once the terrain port carries it.
+    ::godot::Time* clock = ::godot::Time::get_singleton();
+    const uint64_t act_start_usec = clock->get_ticks_usec();
+    // the figure of the seat stabs; its bag gives the earth a raise takes and takes the earth a lowering frees
+    const uint32_t figure = figure_state_.figure_controls_.led_known ? figure_state_.figure_controls_.led : GODOT_NO_OBJECT;
+    const HostStatus status = resources_.stroke_vertex(x, z, raises, figure);
+    watch_ground_act(raises ? "stroke_vertex_raise" : "stroke_vertex_lower", clock->get_ticks_usec() - act_start_usec);
+    note("stroke_vertex x=" + ::godot::String::num(x, 2) + " z=" + ::godot::String::num(z, 2) +
+         " dir=" + (raises ? "raise" : "lower") + " result=" + GodotHostResourceManager::status_name(status));
+    node_->queue_redraw();
+    return status == ase::kernel::HostStatusOk;  // the HUD toasts only an act the port took (applyTerr's changed)
 }
 
 bool VivariumView::flatten(const ::godot::Vector2& at, float radius_m) {

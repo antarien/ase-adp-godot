@@ -23,8 +23,8 @@
  * @usecase     usecase:100388 - sow a new seed
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-13
- * @modified    2026-11-13
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -89,7 +89,14 @@ void VivariumView::send_hud_verb(const VivariumHudRequest& request) {
     if (op == VivariumHud::OP_BED) {
         acted = bed(at);
     } else if (op == VivariumHud::OP_FLATTEN) {
-        acted = flatten(at, static_cast<float>(verb.brush_m));
+        // aplanar stabs the corner of the levelling raster nearest the ground under the finger and lowers it (T.29
+        // point 1): no disc, no brush; the ground point is the one picked above for the reticle
+        if (reticle.brush_on) {
+            acted = stroke_vertex(tap_x, tap_z, false);
+        } else {
+            note("hud verb " + ::godot::String(request.key.c_str()) + " at " + ::godot::String::num(at.x, 0) + "," +
+                 ::godot::String::num(at.y, 0) + " result=none nearest_px=" + ::godot::String::num(nearest_px, 1));
+        }
     } else if (op == VivariumHud::OP_LEVEL) {
         if (selected_place_ == GODOT_NO_PLACE && !start_.patches.empty()) {
             select(patch_focus_place(selected_place_, start_.patches.front().place));
@@ -115,8 +122,9 @@ void VivariumView::send_hud_verb(const VivariumHudRequest& request) {
             note("hud verb " + ::godot::String(request.key.c_str()) + " at " + ::godot::String::num(at.x, 0) + "," +
                  ::godot::String::num(at.y, 0) + " result=none nearest_px=" + ::godot::String::num(nearest_px, 1));
         } else {
-            acted = lowers ? lower(hole.x, hole.z, static_cast<float>(verb.brush_m), static_cast<float>(verb.depth_m))
-                           : raise(hole.x, hole.z, static_cast<float>(verb.brush_m), static_cast<float>(verb.depth_m));
+            // cavar lowers and amontoar raises the corner of the levelling raster nearest the hole (T.29 point 1):
+            // one stab of the kernel's step, no brush and no depth of the verb
+            acted = stroke_vertex(hole.x, hole.z, !lowers);
         }
     } else if (op == VivariumHud::OP_LOOSEN) {
         // applyTerr soltar (m.html 980): the stroke goes to the owner on ptg.loosen.v1 (B0649), ase-pl-ptg files

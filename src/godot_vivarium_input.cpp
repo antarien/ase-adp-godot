@@ -16,8 +16,8 @@
  * @usecase     usecase:100386 - select a patch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
- * @modified    2026-11-12
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -157,7 +157,17 @@ void VivariumView::tap(const ::godot::Vector2& at) {
         return;
     }
     if (scene_state_.flattening_) {
-        flatten(at, scene_state_.flatten_m_);  // in the flatten mode a tap in the scene levels a disc of view.flatten_m there and selects no place
+        // In the flatten mode a tap in the scene stabs the corner of the levelling raster nearest the ground under it
+        // and selects no place (T.29 point 1): one stab lowers that corner, the earth goes into the bag of the figure.
+        float x = 0.0f;
+        float z = 0.0f;
+        float nearest_px = -1.0f;
+        if (pick_ground(at, x, z, nearest_px)) {
+            (void)stroke_vertex(x, z, false);
+        } else {
+            note("stroke_vertex at " + ::godot::String::num(at.x, 0) + "," + ::godot::String::num(at.y, 0) +
+                 " result=none nearest_px=" + ::godot::String::num(nearest_px, 1));
+        }
         return;
     }
     for (std::size_t place = 0; place < layout_.place_rects.size(); ++place) {
