@@ -13,8 +13,11 @@
  *              its count with the last refused request at the take that ends it. The case files three queues and five more corners on ingle.hull.v1
  *              before any frame, then ticks: the full-queue warning stands at least once and at most once per tick,
  *              no refusal line of the adapter stands, the thread still ticks, and every corner reaches the plugin
- *              exactly once and in its filing order, read from the line IngleHostHullSystem writes per corner it
- *              lays (ingle.hull.v1 publishes no record per corner). The number of corners, their
+ *              exactly once and in its filing order, read from the two lines IngleHostHullSystem writes per make and
+ *              pass (register B1471: the count of the corners kept in the pass with their bounds, then the last one
+ *              whole; ingle.hull.v1 publishes no record per corner). The corners lie on one line of distinct steps,
+ *              so the passes in filing order are blocks that join without a gap or an overlap, each ending on its
+ *              last corner, and their counts add up to the corners filed. The number of corners, their
  *              spacing and the frames are numbers of the test, on purpose: more than one queue of the port, a line
  *              of distinct corners, enough ticks to take them - never a value of the adapter.
  *
@@ -34,7 +37,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-01
  * @modified    2026-12-02
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -91,20 +94,59 @@ uint32_t hull_queue_full(const std::vector<std::string>& lines) {
     return full;
 }
 
-// The corners IngleHostHullSystem laid, in the order of its lines "corner N of make M" (ingle_host_hull_sys.cpp),
-// compared in the form the lines arrive in.
-std::vector<uint32_t> corners_laid(const std::vector<std::string>& lines) {
-    const std::string marker = "[IngleHostHullSystem] " + displayed("corner") + " ";
-    std::vector<uint32_t> laid;
+// The corners of one pass as IngleHostHullSystem names them (ingle_host_hull_sys.cpp, say_make_corners): how many
+// it kept, the east bounds of the block and the east of the last corner, the one the camp filed last.
+struct PassCorners {
+    uint32_t kept = 0u;
+    double east_lo = 0.0;
+    double east_hi = 0.0;
+    double last_east = 0.0;
+};
+
+// The passes in the order of their lines "make M keeps K corner(s) in this pass: east A to B, ..." and "make M last
+// corner kept at east E ...", compared in the form the lines arrive in.
+std::vector<PassCorners> corners_laid(const std::vector<std::string>& lines) {
+    const std::string head = "[IngleHostHullSystem] " + displayed("make") + " ";
+    const std::string keeps = " " + displayed("keeps") + " ";
+    const std::string last = displayed("last corner kept at") + " ";
+    const std::string east = displayed("east") + " ";
+    const std::string to = " " + displayed("to") + " ";
+    std::vector<PassCorners> passes;
     for (const std::string& line : lines) {
         const std::string plain = without_colour(line);
-        const std::string::size_type at = plain.find(marker);
+        const std::string::size_type at = plain.find(head);
         if (at == std::string::npos) {
             continue;
         }
-        laid.push_back(static_cast<uint32_t>(std::stoul(plain.substr(at + marker.size()))));
+        const std::string::size_type count_at = plain.find(keeps, at);
+        if (count_at != std::string::npos) {
+            const std::string::size_type lo_at = plain.find(east, count_at);
+            const std::string::size_type hi_at = lo_at == std::string::npos ? lo_at : plain.find(to, lo_at);
+            REQUIRE(hi_at != std::string::npos);
+            PassCorners pass;
+            pass.kept = static_cast<uint32_t>(std::stoul(plain.substr(count_at + keeps.size())));
+            pass.east_lo = std::stod(plain.substr(lo_at + east.size()));
+            pass.east_hi = std::stod(plain.substr(hi_at + to.size()));
+            passes.push_back(pass);
+            continue;
+        }
+        const std::string::size_type last_at = plain.find(last, at);
+        if (last_at != std::string::npos && !passes.empty()) {
+            const std::string::size_type e_at = plain.find(east, last_at);
+            REQUIRE(e_at != std::string::npos);
+            passes.back().last_east = std::stod(plain.substr(e_at + east.size()));
+        }
     }
-    return laid;
+    return passes;
+}
+
+// The corners all passes kept together.
+uint32_t corners_kept(const std::vector<PassCorners>& passes) {
+    uint32_t kept = 0u;
+    for (const PassCorners& pass : passes) {
+        kept += pass.kept;
+    }
+    return kept;
 }
 
 void file_corners_past_the_queue() {
@@ -127,7 +169,7 @@ void file_corners_past_the_queue() {
         advance_frames(resources, 1u);
         std::this_thread::sleep_for(std::chrono::milliseconds(kFramePauseMs));
         (void)take_log_lines(lines);
-        if (corners_laid(lines).size() >= kCornerCount) {
+        if (corners_kept(corners_laid(lines)) >= kCornerCount) {
             break;
         }
     }
@@ -144,12 +186,20 @@ void file_corners_past_the_queue() {
     CHECK(ticks > 0u);
 
     // RED-WHEN a held corner is dropped, delivered twice or overtaken by a later one of its port: every corner the
-    // front filed reaches the plugin exactly once, in its filing order.
-    const std::vector<uint32_t> laid = corners_laid(lines);
-    REQUIRE(laid.size() == kCornerCount);
-    for (uint32_t corner = 0u; corner < kCornerCount; ++corner) {
-        CHECK(laid[corner] == corner);
+    // front filed reaches the plugin exactly once, in its filing order. The corners lie kCornerSpacingM apart in
+    // filing order, so each pass is a block that starts one step after the block before, holds one corner per step
+    // between its bounds, and ends on its last filed corner; the blocks together hold every corner filed.
+    const std::vector<PassCorners> passes = corners_laid(lines);
+    REQUIRE(corners_kept(passes) == kCornerCount);
+    double next_east = 0.0;
+    for (const PassCorners& pass : passes) {
+        CHECK(pass.east_lo == doctest::Approx(next_east));
+        CHECK(pass.last_east == doctest::Approx(pass.east_hi));
+        CHECK(pass.kept ==
+              static_cast<uint32_t>((pass.east_hi - pass.east_lo) / kCornerSpacingM + 0.5) + 1u);
+        next_east = pass.east_hi + kCornerSpacingM;
     }
+    CHECK(passes.back().east_hi == doctest::Approx(kCornerSpacingM * static_cast<double>(kCornerCount - 1u)));
 }
 
 }  // namespace

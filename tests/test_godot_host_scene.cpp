@@ -21,7 +21,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
  * @modified    2026-11-24
- * @version     00.00.21.00022 [refine]
+ * @version     00.00.21.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -249,11 +249,26 @@ TEST_CASE("03.11: the ground reaches the view - unit normals on every sample, ce
     // vertex and the cell in the same Cyclic tick, and the plugin lays both on the ports in the frame after.
     constexpr uint32_t kBoundFrames = 64u;
     constexpr uint32_t kTestCellKindSkin = 0u;  // RND_CONST_CELL_KIND_SKIN, the kind ase-pl-ptg gives a skin cell
-    for (uint32_t frame = 0u; frame < kBoundFrames && resources.get_ground_cells().empty(); ++frame) {
+    // A chunk the ground skin carries gets no row on the terrain sample port (RenderDataHubGrndPubSystem STEP 2d):
+    // its ground reaches the view as skin tiles, so the frames advance until the finest level holds a tile, and the
+    // skin answers a height that is a number under the centre of every patch. A sample the port still carries keeps
+    // the checks below.
+    for (uint32_t frame = 0u; frame < kBoundFrames && !resources.ground_raster().holds_tiles(0u); ++frame) {
         advance_frames(resources, 1u);
     }
-    REQUIRE(!resources.get_terrain().empty());
-    REQUIRE(!resources.get_ground_cells().empty());
+    const GodotGrndRstResourceManager& skin = resources.ground_raster();
+    REQUIRE(skin.holds_tiles(0u));
+    const double chunk_m = static_cast<double>(skin.get_chunk_m());
+    REQUIRE(chunk_m > 0.0);
+    CHECK(skin.get_side(0u) > 0u);
+    const uint32_t patches = test::laid_patch_count(resources);
+    REQUIRE(patches > 0u);
+    for (uint32_t place = 0u; place < patches; ++place) {
+        const VivariumPatchView& patch = patch_at(resources, place);
+        double ground = 0.0;
+        CHECK(skin.get_height(patch.x, patch.z, chunk_m, ground));
+        CHECK(std::isfinite(ground));
+    }
     for (const VivariumTerrainView& sample : resources.get_terrain()) {
         const float length = ase::math::sqrt(static_cast<float>(sample.nx * sample.nx + sample.ny * sample.ny +
                                                                 sample.nz * sample.nz));
