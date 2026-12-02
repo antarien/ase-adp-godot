@@ -32,7 +32,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-02
- * @version     00.00.42.00049 [init]
+ * @version     00.00.42.00050 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -393,8 +393,8 @@ void VivariumView::note_hud_places() {
         if (brook_place(hud_state_.hud_ground_, hud_state_.hud_anchor_, hud_state_.hud_frame_,
                         camera->get_global_transform(), brook, hud_state_.hud_now_.cover.surface.position.x,
                         hud_state_.hud_now_.cover.surface.position.x + hud_state_.hud_now_.cover.surface.size.x,
-                        streams.front(), resources_.get_ground_raster(), figure_state_.figure_controls_, tap, detail,
-                        unplaced)) {
+                        streams.front(), resources_.get_ground_raster(), figure_state_.figure_controls_,
+                        scene_state_.scene_, camera, hud_state_.hud_now_.rack_world.bodied, tap, detail, unplaced)) {
             lines.push_back(place_line("brook", UINT32_MAX, none, hud_state_.hud_frame_, tap) + detail);
         }
     }

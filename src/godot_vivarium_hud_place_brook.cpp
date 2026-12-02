@@ -28,10 +28,10 @@
  * @category    ecs/module
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
- * @register    carrier N0448, B1048, B1098
+ * @register    carrier N0448, B1048, B1098, B1619
  * @created     2026-11-25
- * @modified    2026-11-30
- * @version     00.02.24.00124 [refine]
+ * @modified    2026-12-02
+ * @version     00.02.24.00125 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,6 +39,7 @@
  */
 
 #include <ase/adp/godot/godot_vivarium_hud_place_brook.hpp>
+#include <ase/adp/godot/godot_figure_hand.hpp>
 #include <ase/adp/godot/ground/godot_grnd_rst_pick.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/math/math.hpp>
@@ -52,8 +53,8 @@ namespace ase::adp::godot {
 bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::Transform2D& frame,
                  const ::godot::Transform3D& eye, const ::godot::PackedVector2Array& line, float surface_left,
                  float surface_right, const VivariumStreamView& stream, const GodotGrndRstResourceManager& skin,
-                 const VivariumFigureControls& figure, ::godot::Rect2& tap, std::string& detail,
-                 std::string& unplaced) {
+                 const VivariumFigureControls& figure, ::godot::Node3D* scene, const ::godot::Camera3D* camera,
+                 bool rack_bodied, ::godot::Rect2& tap, std::string& detail, std::string& unplaced) {
     detail.clear();
     unplaced.clear();
     // THE FIGURE ANSWERS ITS TAPS BEFORE THE HUD. VivariumView::figure_input keeps a release on the switch cam.mode,
@@ -192,6 +193,12 @@ bool brook_place(const UiGround& ground, const UiAnchor& anchor, const ::godot::
             const ::godot::Vector2 pixel(column_x + GODOT_HALF, top + static_cast<float>(k) + GODOT_HALF);
             if (claimed(back.xform(pixel))) {
                 continue;  // the figure's switch, comb, reach or arc: figure_input keeps this tap
+            }
+            // THE RACK'S BODY TAKES ITS PRESS BEFORE THE GROUND (B1619): VivariumHud::hit turns a press whose ray
+            // meets the rack's body to the rack (godot_hud_compose_hit.cpp, rack_struck), and run rsm_e2e_1202g placed
+            // the brook at 65,882 on the rack standing at the bank: the tap answered `hud tap act=rack`, no draw.
+            if (rack_bodied && rack_struck(scene, camera, pixel)) {
+                continue;
             }
             ::godot::Vector3 from;
             ::godot::Vector3 along;
