@@ -22,7 +22,7 @@
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
  * @modified    2026-11-29
- * @version     00.00.29.00029 [init]
+ * @version     00.00.29.00030 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -36,6 +36,7 @@
 #include <ase/adp/godot/tube/godot_knot_resource_manager.hpp>
 #include <ase/math/math.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <unordered_map>
 #include <vector>
@@ -72,7 +73,19 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
     // The camera stands before the patch: only a body inside a detail band around the camera shows its organs
     // (ase-pl-flora FloraHubPartSyncSystem reads RND_LOD_BAND of ase-render-data). Without a camera the shoot
     // grows and never reaches the organ and bark ports.
+    // THE CAMERA AIMS AT THE LEVELLED STEM BASE. The patch record carries y only once ase-terrain levelled the disc
+    // (read_snapshot: a missing value is NOT MEASURED YET, NaN), and the port registry refuses a request with a value
+    // that is no finite number (KernelHostPortRegistry::submit, values_fit): run ctest 15:25 asked the view with the
+    // y of a patch not yet levelled and the request answered HostStatusInvalidArgument. Frames advance until the
+    // place stands whole, bounded as the soil class is.
+    constexpr uint32_t kLevelBoundFrames = 32u;
+    for (uint32_t frame = 0u; frame < kLevelBoundFrames && !std::isfinite(patch_at(resources, 0u).y); ++frame) {
+        advance_frames(resources, 1u);
+    }
     const VivariumPatchView& seen = patch_at(resources, 0u);
+    REQUIRE(std::isfinite(seen.x));
+    REQUIRE(std::isfinite(seen.y));
+    REQUIRE(std::isfinite(seen.z));
     REQUIRE(resources.view(seen.x, seen.y + 3.0, seen.z + 6.0, seen.x, seen.y, seen.z) == ase::kernel::HostStatusOk);
     // The seed sprouts when its soil holds the share its species needs, a share of the capacity of the cell's soil
     // class (PlantStgeGrmnSystem): a class of nFK 24 Vol.-% holds 96 mm, so one pour of Regar may not reach it. The

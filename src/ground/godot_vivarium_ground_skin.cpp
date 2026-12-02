@@ -19,14 +19,15 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-02
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_hud_ground_reticle.hpp>
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/ground/godot_grnd_clip_view.hpp>
 #include <ase/adp/godot/ground/godot_grnd_rst_mark.hpp>
@@ -62,8 +63,13 @@ void VivariumView::follow_ground_skin() {
     (void)mark_raster(store, scene_state_.ground_discs_, scene_state_.ground_beds_, scene_state_.ground_marks_);
     (void)draw_ground_clip(scene_state_.scene_, store, chunk_x, chunk_z, chunk_m, ground_material(),
                            scene_state_.ground_marks_, scene_state_.ground_clip_);
-    // the levelling classes as next pass of the finest level, shown while the flatten mode is on (T.25 point 2)
-    (void)draw_ground_flat(resources_.ground_flat(), chunk_x, chunk_z, scene_state_.flattening_,
+    // the levelling classes as next pass of the finest level, shown while the flatten mode is on (T.25 point 2) or
+    // while the live HUD holds a verb that stabs a corner of the levelling raster (aplanar, cavar, amontoar; T.25
+    // point 6, the tool of the ground mode): the live HUD takes every tap (VivariumView::input, hud_input), so the
+    // old flatten button is never reached there and the flatten mode alone would never show the tiles in the game
+    const auto chosen = hud_state_.hud_verbs_.find(hud_state_.hud_verb_seen_);
+    const bool stab_chosen = chosen != hud_state_.hud_verbs_.end() && GroundReticle::stabs(chosen->second.op);
+    (void)draw_ground_flat(resources_.ground_flat(), chunk_x, chunk_z, scene_state_.flattening_ || stab_chosen,
                            scene_state_.ground_clip_, scene_state_.ground_flat_);
 }
 
