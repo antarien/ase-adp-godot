@@ -29,8 +29,8 @@
  * @usecase     usecase:101611 - animate character motion
  * @actor       SS/PC
  * @created     2026-11-13
- * @modified    2026-12-01
- * @version     00.00.27.00029 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.27.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -331,6 +331,14 @@ void fill_figures(::godot::Node3D* scene, const std::vector<VivariumFigureView>&
         const ::godot::String name = figure_node_name(figure.object_id);
         carried[name] = true;
         ::godot::Node3D* body = figure_child_of<::godot::Node3D>(holder, name);
+        // A FIGURE WITHOUT A MEASURED PLACE OR COURSE IS NOT SET THIS FRAME: a new one waits unseen, a standing one
+        // keeps the transform it was given last. A NaN set on the body reaches every visual instance under it, its
+        // 48 mesh nodes and its gear, and Godot refuses each one (window walk 2026-12-02 11:55, blocks of 68 per
+        // frame); the camp waits the same way for its frame (godot_vivarium_camp.cpp).
+        if (!std::isfinite(figure.x) || !std::isfinite(figure.y) || !std::isfinite(figure.z) ||
+            !std::isfinite(figure.course)) {
+            continue;
+        }
         const bool fresh = body == nullptr;
         if (fresh) {
             body = new_figure(look, figure.object_id, codes);

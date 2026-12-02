@@ -13,8 +13,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.29.00031 [init]
+ * @modified    2026-12-02
+ * @version     00.00.29.00032 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -24,6 +24,8 @@
 #include <ase/adp/godot/godot_figure_step.hpp>
 
 #include <ase/math/math.hpp>
+
+#include <cmath>
 
 namespace ase::adp::godot {
 
@@ -44,6 +46,13 @@ void figure_step_take(FigureStepWay& way, double x, double y, double z, double d
     way.off_x *= kept;
     way.off_y *= kept;
     way.off_z *= kept;
+    // A PLACE THE PORT HAS NOT MEASURED NEVER ENTERS THE WAY. Taken in, one NaN made the offset NaN for good: it is
+    // kept on the body from frame to frame and NaN times the decay stays NaN, so the figure was drawn at NaN in every
+    // frame after it, and Godot refused each of its visual instances (window walk 2026-12-02 11:55: 1180882 lines of
+    // instance_set_transform !v.is_finite(), blocks of 68 per frame). The body keeps the last place it was given.
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
+        return;
+    }
     // the port set the body anew: the offset takes up the jump, so the mesh stays where it is drawn
     way.off_x += way.to_x - x;
     way.off_y += way.to_y - y;

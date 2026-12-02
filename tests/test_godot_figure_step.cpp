@@ -19,8 +19,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.28.00031 [init]
+ * @modified    2026-12-02
+ * @version     00.00.28.00032 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -30,6 +30,9 @@
 #include <doctest/doctest.h>
 
 #include <ase/adp/godot/godot_figure_step.hpp>
+
+#include <cmath>
+#include <limits>
 
 namespace {
 
@@ -44,6 +47,7 @@ constexpr int kSettleFrames = 120;         // frames of a walk before the pace i
 constexpr double kSlowShareLeft = 0.2;     // most share of a correction a frame of 10 Hz leaves: e^(-0.1 / 0.05) is 0.135
 constexpr double kEyeBehind = -4.0;        // m - the eye behind the figure along x, as the follow camera holds it
 constexpr double kCorrection = 1.0;        // m - a correction of the port that sets the body anew
+constexpr int kUnmeasuredFrames = 5;       // frames in a row the port gives no measured place
 
 }  // namespace
 
@@ -66,6 +70,41 @@ TEST_CASE("usecase:101588: a new figure stands at the place of its port at once"
     CHECK(z == doctest::Approx(3.0));
     CHECK(way.off_x == doctest::Approx(0.0));
     CHECK(way.off_z == doctest::Approx(0.0));
+}
+
+TEST_CASE("usecase:101588: a place the port has not measured never enters the way, and the next measured one is drawn") {
+    // RED-WHEN: figure_step_take takes a NaN place into the offset (window walk 2026-12-02 11:55: the figure drawn at
+    // NaN in every frame after it, blocks of 68 refused transforms per frame): the offset then stays NaN for good
+    const double unmeasured = std::numeric_limits<double>::quiet_NaN();
+    FigureStepWay way;
+    figure_step_take(way, kCorrection, 0.0, kCorrection, kFrame, true);
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+    // ENTRY: the first unmeasured place leaves the way at the last measured one
+    figure_step_take(way, unmeasured, unmeasured, unmeasured, kFrame, false);
+    figure_step_drawn(way, x, y, z);
+    CHECK(std::isfinite(x));
+    CHECK(std::isfinite(y));
+    CHECK(std::isfinite(z));
+    CHECK(way.to_x == doctest::Approx(kCorrection));
+    // REPEAT: frame after frame without a measured place, the way stays finite and where it was
+    for (int frame = 0; frame < kUnmeasuredFrames; ++frame) {
+        figure_step_take(way, kCorrection, unmeasured, kCorrection, kFrame, false);
+    }
+    figure_step_drawn(way, x, y, z);
+    CHECK(std::isfinite(way.off_x));
+    CHECK(std::isfinite(way.off_y));
+    CHECK(std::isfinite(way.off_z));
+    CHECK(x == doctest::Approx(kCorrection));
+    CHECK(z == doctest::Approx(kCorrection));
+    // END: the next measured place is taken up as any correction, the mesh drawn finite between both
+    figure_step_take(way, 2.0 * kCorrection, 0.0, kCorrection, kFrame, false);
+    figure_step_drawn(way, x, y, z);
+    CHECK(way.to_x == doctest::Approx(2.0 * kCorrection));
+    CHECK(std::isfinite(x));
+    CHECK(x >= kCorrection);
+    CHECK(x < 2.0 * kCorrection);
 }
 
 TEST_CASE("usecase:101588: a correction sets the body at once and the mesh stays where it was drawn") {
