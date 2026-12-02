@@ -29,8 +29,8 @@
  * @usecase     usecase:5436 - kindle fire
  * @actor       Funken (FNKN)
  * @created     2026-11-21
- * @modified    2026-12-01
- * @version     00.00.21.00024 [init]
+ * @modified    2026-12-02
+ * @version     00.00.22.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -55,6 +55,7 @@
 #include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <iterator>
 #include <string>
@@ -239,8 +240,14 @@ void VivariumView::follow_camp() {
     }
     // 4. THE PARTS (T.3): in the frame of the patch of camp.place, each once, laid in its turn as the pyramid of
     //    camp.parts names it; ase-physics lets them settle.
+    //    The frame stands once ase-terrain levelled the patch (VivariumPatchView::y, NaN before): a part laid before
+    //    it lies on the unlevelled bed, locks the tiles of its footprint, and the levelling of the bed is refused for
+    //    good (FloraFlatJdgCalcSystem "36 of 36 tile(s) locked", VM100 2026-12-02) - the bed then never gets its
+    //    height, the camp never its frame and the camera never its focus, so the start screen holds at the scene.
     const VivariumPatchView* patch = resources_.get_patch_at(start_.camp_place);
-    if (!camp_.parts_filed && patch != nullptr) {
+    const bool framed = patch != nullptr && std::isfinite(patch->x) && std::isfinite(patch->y) &&
+                        std::isfinite(patch->z);
+    if (!camp_.parts_filed && framed) {
         camp_.parts_filed = true;
         for (const VivariumCampPartSpec& part : start_.camp_parts) {
             const CampMake* make = find_make(camp_, part.role, part.variant);
@@ -271,6 +278,16 @@ void VivariumView::follow_camp() {
         const VivariumPatchView* frame = resources_.get_patch(body.patch);
         const auto mesh = camp_.meshes.find(body.make);
         if (frame == nullptr || mesh == camp_.meshes.end() || mesh->second.is_null()) {
+            continue;
+        }
+        // THE FRAME STANDS ONCE ITS PLACE IS MEASURED. The patch port files y only after ase-terrain levelled the
+        // disc and leaves it NaN until then (VivariumPatchView::y), and a body laid in a frame without a height
+        // has no place in the world: Godot refuses every transform that is not finite and names each refusal in
+        // the log (VM100 v00.94.40.04740, 2026-12-02: 749765 lines of instance_set_transform !v.is_finite() in one
+        // run, gdb probe nan_transform_gdb_1202.py on follow_camp). The body waits unseen, as an unmeasured value
+        // is drawn as nothing; its flame takes its place from the node and waits with it (follow_camp_flames).
+        if (!std::isfinite(frame->x) || !std::isfinite(frame->y) || !std::isfinite(frame->z) ||
+            !std::isfinite(body.x) || !std::isfinite(body.y) || !std::isfinite(body.z)) {
             continue;
         }
         seen.insert(body.object_id);
