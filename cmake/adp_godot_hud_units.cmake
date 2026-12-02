@@ -19,7 +19,7 @@ ASE ADAPTER BUILD GROUP
 @design      DSGN_016
 @created     2026-11-28
 @modified    2026-12-01
-@version     00.00.02.00003 [refine]
+@version     00.00.02.00004 [refine]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -69,6 +69,7 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_ui_ring.cpp           # UiRing: ring, arc from start to end angle, stepped arc, pulse (usecase:101440, 06.3)
     src/godot_hud_ui_leader_line.cpp    # UiLeaderLine: polyline from anchor over knee to row, growing or dashed (usecase:101440, 06.3)
     src/godot_hud_ui_text_block.cpp     # UiTextBlock: one shaped line of t, tb or d with tracking, shadow and fade (usecase:101440, 06.3)
+    src/godot_hud_ui_text_warm.cpp      # UiTextBlock::warm, ready: a line's glyphs readied a budget a frame before it shows (usecase:101440, P0777)
     src/godot_hud_ui_flag.cpp           # UiFlag: the bounds and run of a flag's bar, content wider than the greatest bar in lines below each other (usecase:101440, EXT_2 R2.2, R2.6)
     src/godot_hud_ui_spine.cpp          # UiSpine: the focus column of rows with dot, tick, label, value, bar, pips (usecase:101440, 06.3)
     src/godot_hud_ui_hex_chip.cpp       # UiHexChip: the hexagon chip HX with a glyph and HXI around a thing, with tap target (usecase:101440, 06.3)

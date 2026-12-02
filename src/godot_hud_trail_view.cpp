@@ -11,10 +11,10 @@
  * @category    ecs/module
  * @usecase     usecase:100390 - return to the garden
  * @actor       Plant Keeper (PLNTKEEPER)
- * @register    N0450 (flora.trail.v1: the past events with date, domain, words and case), carrier N0448
+ * @register    N0450 (flora.trail.v1: the past events with date, domain, words and case), carrier N0448, P0777
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -38,6 +38,10 @@ bool TrailView::bind(const UiTheme& theme, std::string& failed) {
     theme_ = &theme;
     drawn_.clear();
     play_drawn_ = false;
+    hold_ = WarmHold();
+    ready_ = false;
+    clock_ = 0.0;
+    spare_ = 0;
     for (const std::pair<const char*, double*>& slot : std::initializer_list<std::pair<const char*, double*>>{
              {"hud_arrive_dim_y", &dim_y_},
              {"hud_arrive_dim_h", &dim_h_},
@@ -78,7 +82,8 @@ bool TrailView::bind(const UiTheme& theme, std::string& failed) {
              {"hud_arrive_play_label_y", &play_label_y_},
              {"hud_arrive_play_label_size", &play_label_size_},
              {"hud_arrive_play_label_delay", &play_label_delay_},
-             {"hud_line", &pulse_line_}}) {
+             {"hud_line", &pulse_line_},
+             {"hud_text_warm_glyphs", &warm_budget_}}) {
         if (!theme.measure(slot.first, *slot.second)) {
             failed = slot.first;
             return false;
@@ -142,6 +147,11 @@ bool TrailView::set_word(UiTextBlock& block, const std::string& key, const std::
 void TrailView::put(UiTextBlock& block, UiPen& canvas, const ::godot::Transform2D& frame,
                     const TrailViewFrame& now, double x, double y, double size, const ::godot::Color& color,
                     double anchor, double delay) const {
+    // A line shows only once every line of the trail is ready, and draws nothing while it waits on its fade: a draw
+    // at no opacity would ready glyphs of its own beside the trail's one budget (UiTextBlock::draw).
+    if (!ready_ || fade_.progress(clock_, delay, now.still) <= 0.0) {
+        return;
+    }
     UiTextPlace place;
     place.at = ::godot::Vector2(static_cast<float>(x), static_cast<float>(y));
     place.size = size;
@@ -150,9 +160,40 @@ void TrailView::put(UiTextBlock& block, UiPen& canvas, const ::godot::Transform2
     place.opacity = 1.0;
     place.fade = true;
     place.delay = delay;
-    place.elapsed = now.elapsed;
+    place.elapsed = clock_;
     place.still = now.still;
     block.draw(canvas, frame, place);
+}
+
+bool TrailView::set_row(const TrailEvent& event, size_t i, std::string& failed) {
+    Row& row = rows_[i];
+    return set_word(row.date, "arrive_date",
+                    {HudPortValue{"lun", hud_whole(event.lun)}, HudPortValue{"tum", hud_whole(event.tum)}}, failed) &&
+           set_word(row.title, "trail." + event.kind + ".title", event.values, failed) &&
+           set_word(row.line, "trail." + event.kind + ".line", event.values, failed) &&
+           row.cased.set(event.case_id, failed);
+}
+
+bool TrailView::ready_lines(const UiPen& canvas, const ::godot::Transform2D& frame, const TrailViewFrame& now,
+                            size_t shown) {
+    // THE ORDER IS THE ORDER OF THE FADES: the title, the span, the rows from the top, the play label; every line
+    // takes from one budget, so a frame readies the first lines that wait and the next frame goes on from there.
+    int64_t budget = static_cast<int64_t>(warm_budget_);
+    bool ready = title_.ready(canvas, frame, title_size_, budget);
+    ready = span_.ready(canvas, frame, span_size_, budget) && ready;
+    for (size_t i = 0; i < shown; ++i) {
+        Row& row = rows_[i];
+        ready = row.date.ready(canvas, frame, date_size_, budget) && ready;
+        ready = row.title.ready(canvas, frame, event_size_, budget) && ready;
+        ready = row.line.ready(canvas, frame, detail_size_, budget) && ready;
+        // the case line is readied where draw_row shows it: debug on, at the level that reaches it
+        if (now.debug_on && now.level >= level_case_) {
+            ready = row.cased.ready(canvas, frame, case_size_, budget) && ready;
+        }
+    }
+    ready = play_label_.ready(canvas, frame, play_label_size_, budget) && ready;
+    spare_ = budget;
+    return ready;
 }
 
 bool TrailView::draw_row(UiPen& canvas, const ::godot::Transform2D& frame, const TrailViewFrame& now,
@@ -163,23 +204,15 @@ bool TrailView::draw_row(UiPen& canvas, const ::godot::Transform2D& frame, const
         return false;
     }
     Row& row = rows_[i];
-    if (!set_word(row.date, "arrive_date",
-                  {HudPortValue{"lun", hud_whole(event.lun)}, HudPortValue{"tum", hud_whole(event.tum)}},
-                  failed) ||
-        !set_word(row.title, "trail." + event.kind + ".title", event.values, failed) ||
-        !set_word(row.line, "trail." + event.kind + ".line", event.values, failed) ||
-        !row.cased.set(event.case_id, failed)) {
-        return false;
-    }
 
     const double delay = row_delay_ + static_cast<double>(i) * row_stagger_;
-    const double shown = fade_.progress(now.elapsed, delay, now.still);
+    const double shown = fade_.progress(clock_, delay, now.still);
     const ::godot::Vector2 dot(static_cast<float>(x_), static_cast<float>(y));
     ::godot::Color tick = tone;
     tick.a *= static_cast<float>(shown);
     canvas.draw_set_transform_matrix(frame);
     if (newest) {
-        ring_.pulse(canvas, dot, pulse_radius_, tone, pulse_line_, now.elapsed, now.still);
+        ring_.pulse(canvas, dot, pulse_radius_, tone, pulse_line_, clock_, now.still);
     }
     ring_.disc(canvas, dot, dot_radius_, tick);
     canvas.draw_line(::godot::Vector2(static_cast<float>(tick_from_), static_cast<float>(y)),
@@ -212,23 +245,32 @@ bool TrailView::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Tra
         return false;
     }
 
-    canvas.draw_set_transform_matrix(frame);
-    canvas.draw_rect(hud_cover_dim(now.cover, dim_y_, dim_h_), scrim_, true);
-    canvas.draw_set_transform_matrix(::godot::Transform2D());
-    put(title_, canvas, frame, now, x_, title_y_, title_size_, ink_, GODOT_TEXT_ANCHOR_START, 0.0);
-
     // The span and the rows stand in full from the frame; who filled it, flora.trail.v1 or the bridge, the view
-    // never asks (VivariumView::fill_hud logs N0450 on its edge).
+    // never asks (VivariumView::fill_hud logs N0450 on its edge). Their words are set first, so the trail readies
+    // what it will draw.
     if (!set_word(span_, "arrive_span",
                   {HudPortValue{"days", hud_whole(now.days)}, HudPortValue{"lun", hud_whole(now.lun)},
                    HudPortValue{"from", hud_whole(now.from)}, HudPortValue{"to", hud_whole(now.to)}},
                   failed)) {
         return false;
     }
-    put(span_, canvas, frame, now, x_, span_y_, span_size_, soft_, GODOT_TEXT_ANCHOR_START, span_delay_);
-
     const size_t shown = now.events.size() < rows_.size() ? now.events.size() : rows_.size();
     const size_t first = now.events.size() - shown;
+    for (size_t i = 0; i < shown; ++i) {
+        if (!set_row(now.events[first + i], i, failed)) {
+            return false;
+        }
+    }
+    // THE TRAIL READIES BEFORE IT SHOWS (P0777): its clock stands at 0 until every line is ready, then runs.
+    ready_ = ready_lines(canvas, frame, now, shown);
+    clock_ = warm_held(now.elapsed, ready_, hold_);
+
+    canvas.draw_set_transform_matrix(frame);
+    canvas.draw_rect(hud_cover_dim(now.cover, dim_y_, dim_h_), scrim_, true);
+    canvas.draw_set_transform_matrix(::godot::Transform2D());
+    put(title_, canvas, frame, now, x_, title_y_, title_size_, ink_, GODOT_TEXT_ANCHOR_START, 0.0);
+    put(span_, canvas, frame, now, x_, span_y_, span_size_, soft_, GODOT_TEXT_ANCHOR_START, span_delay_);
+
     if (shown > 0) {
         // arrive(): the spine runs from its top over (n - 1) steps plus the tail, n the length of the whole trail.
         const double last =
@@ -237,7 +279,7 @@ bool TrailView::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Tra
         spine.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(spine_top_)));
         spine.push_back(::godot::Vector2(static_cast<float>(x_), static_cast<float>(last)));
         canvas.draw_set_transform_matrix(frame);
-        spine_.draw(canvas, spine, faint_, spine_.width(), spine_.drawn(now.elapsed, 0.0, now.still));
+        spine_.draw(canvas, spine, faint_, spine_.width(), spine_.drawn(clock_, 0.0, now.still));
         canvas.draw_set_transform_matrix(::godot::Transform2D());
     }
     for (size_t i = 0; i < shown; ++i) {
@@ -247,7 +289,7 @@ bool TrailView::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Tra
         }
     }
 
-    play_place_.elapsed = now.elapsed;
+    play_place_.elapsed = clock_;
     play_place_.still = now.still;
     play_.draw(canvas, frame, play_place_);
     put(play_label_, canvas, frame, now, play_x_, play_label_y_, play_label_size_, ink_, GODOT_TEXT_ANCHOR_MIDDLE,

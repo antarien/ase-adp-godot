@@ -3,7 +3,9 @@
  *
  * @file        godot_hud_ui_text_block.cpp
  * @brief       Shapes and draws one line of HUD text as the mockup's T does
- * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.3, see godot_hud_ui_text_block.hpp.
+ * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.3, see godot_hud_ui_text_line.hpp. The readying of a line
+ *              ahead of its first draw (warm, ready, P0777) stands in godot_hud_ui_text_warm.cpp; both raster at the
+ *              size raster_of names there.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -13,7 +15,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
  * @modified    2026-12-01
- * @version     00.00.24.00024 [refine]
+ * @version     00.00.24.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -46,15 +48,6 @@ constexpr float GODOT_TEXT_OUTLINE_PER_PX = 4.0f;
     ::godot::Color out = color;
     out.a = static_cast<float>(static_cast<double>(color.a) * opacity);
     return out;
-}
-
-/**
- * `size`, raised to hud_text_floor_size where it lies below: no HUD line is drawn smaller than the smallest font,
- * 3b at 11.2 lg (Jan 27.11. 18:49, EXT_2 T04). bind_face refused a theme without the token, so it is always read.
- */
-double floored(const UiTheme& theme, double size) {
-    double floor = 0.0;
-    return theme.measure("hud_text_floor_size", floor) ? ase::math::max(size, floor) : size;
 }
 
 }  // namespace
@@ -94,6 +87,11 @@ bool UiTextBlock::bind_face(const UiTheme& theme, const ::godot::Ref<::godot::Fo
     }
     if (!theme.measure("hud_text_shadow_width", shadow_width_) || shadow_width_ < 0.0) {
         failed = "hud_text_shadow_width";
+        return false;
+    }
+    // The glyphs one frame readies of a line waiting on its fade (P0777), SHA's --ase-hud-text-warm-glyphs.
+    if (!theme.measure("hud_text_warm_glyphs", warm_budget_) || warm_budget_ < 1.0) {
+        failed = "hud_text_warm_glyphs";
         return false;
     }
     if (!theme.color("OVERLAY_INK", ink_)) {
@@ -150,6 +148,12 @@ bool UiTextBlock::set(const std::vector<HudRun>& runs, std::string& failed) {
             return false;
         }
         icons_.push_back(placed);
+    }
+    // New runs are readied anew (ready). The same runs set again keep their pass: a line held on its fade is set
+    // every frame and never shaped while it waits, so shaped_raster_ stays 0 and the check above lets it through; a
+    // reset here would begin its readying again every frame, and the held layer would never show (P0777).
+    if (!same) {
+        line_warm_ = UiTextWarm();
     }
     runs_ = runs;
     shaped_raster_ = 0;
@@ -216,16 +220,15 @@ void UiTextBlock::shape(int64_t raster) {
 }
 
 double UiTextBlock::width(const UiPen& canvas, const ::godot::Transform2D& frame, double size) {
-    if (theme_ == nullptr) {
+    // The glyphs stand unscaled in screen pixels: one raster pixel is one screen pixel, so the advance in the
+    // mockup's units is the pixel advance over the device scale. The raster never lies below the floor (T04).
+    double pixel = 0.0;
+    const int64_t raster = raster_of(canvas, frame, size, pixel);
+    if (raster <= 0) {
         return 0.0;
     }
-    // The glyphs stand unscaled in screen pixels: one raster pixel is one screen pixel, so the advance in the
-    // mockup's units is the pixel advance over the device scale.
-    const ::godot::Transform2D device = canvas.screen() * frame;
-    const int64_t raster = hud_raster(device, floored(*theme_, size));  // never below the floor (T04)
     shape(raster);
-    const double pixel = static_cast<double>(ase::math::abs(device.get_scale().x));
-    return pixel > 0.0 ? advance_ / pixel : 0.0;
+    return advance_ / pixel;
 }
 
 void UiTextBlock::draw(UiPen& canvas, const ::godot::Transform2D& frame, const UiTextPlace& place) {
@@ -241,7 +244,7 @@ void UiTextBlock::draw(UiPen& canvas, const ::godot::Transform2D& frame, const U
         // the frame it fades in finds its glyphs rastered. VM100 v00.81.28.04078
         // (data/probes/runs/long_frame_parts_04078_1201.txt): the arrive layer drew in 235 usec under the screen with
         // its words still waiting, and in 109022 usec at 16:22:56 when they faded in.
-        int64_t budget = WARM_GLYPHS_PER_FRAME;
+        int64_t budget = static_cast<int64_t>(warm_budget_);
         warm(canvas, frame, place.size, budget);
         return;
     }
@@ -254,7 +257,8 @@ void UiTextBlock::draw(UiPen& canvas, const ::godot::Transform2D& frame, const U
         return;
     }
     // NO LINE BELOW THE SMALLEST FONT (EXT_2 T04, Jan 27.11. 18:49): a size under hud_text_floor_size draws at it.
-    const int64_t raster = hud_raster(device, floored(*theme_, place.size));
+    double raster_pixel = 0.0;
+    const int64_t raster = raster_of(canvas, frame, place.size, raster_pixel);
     shape(raster);
     // A glyph is never scaled: it is rastered at the whole screen pixel size and drawn 1:1 with oversampling 1,
     // its baseline start on a whole screen pixel. Scaling a rastered glyph resamples it, and that is the blur of
@@ -342,73 +346,6 @@ void UiTextBlock::draw(UiPen& canvas, const ::godot::Transform2D& frame, const U
 int64_t UiTextBlock::outline(double pixel) const {
     return static_cast<int64_t>(
         ase::math::ceil(static_cast<float>(shadow_width_ * pixel) * GODOT_HALF * GODOT_TEXT_OUTLINE_PER_PX));
-}
-
-void UiTextBlock::warm(const UiPen& canvas, const ::godot::Transform2D& frame, double size, int64_t& budget) {
-    if (theme_ == nullptr || size <= 0.0 || budget <= 0) {
-        return;
-    }
-    const ::godot::Transform2D device = canvas.screen() * frame;
-    const double pixel = static_cast<double>(ase::math::abs(device.get_scale().x));
-    if (pixel <= 0.0) {
-        return;
-    }
-    const int64_t raster = hud_raster(device, floored(*theme_, size));  // never below the floor (T04)
-    if (warmed_raster_ == raster) {
-        return;
-    }
-    const ::godot::Ref<::godot::TextServer> server = ::godot::TextServerManager::get_singleton()->get_primary_interface();
-    if (warm_raster_ != raster) {
-        // The shaping: the face's shaping tables at this raster are built on the first line shaped at it, and the
-        // shaper names each character's glyph in the face's own font (its rids; UiTheme gives no face a second
-        // font) as draw() takes it from shape(). Upper case where the class writes it, so the glyphs are the drawn ones.
-        ::godot::String sample = ::godot::String(WARM_NUMBERS) + theme_->alphabet();
-        if (upper_) {
-            sample = sample.to_upper();
-        }
-        const ::godot::RID shaped = server->create_shaped_text();
-        server->shaped_text_add_string(shaped, sample, face_->get_rids(), raster, ::godot::Dictionary(),
-                                       ::godot::String::utf8(theme_->language().c_str()));
-        server->shaped_text_shape(shaped);
-        const ::godot::TypedArray<::godot::Dictionary> glyphs = server->shaped_text_get_glyphs(shaped);
-        warm_glyphs_.clear();
-        for (int64_t index = 0; index < glyphs.size(); ++index) {
-            const ::godot::Dictionary glyph = glyphs[index];
-            UiTextGlyph named;
-            named.font = glyph["font_rid"];
-            named.index = static_cast<int64_t>(glyph["index"]);
-            named.raster = static_cast<int64_t>(glyph["font_size"]);
-            warm_glyphs_.push_back(named);
-        }
-        server->free_rid(shaped);
-        warm_raster_ = raster;
-        warm_stroke_ = outline(pixel);
-        warm_next_ = 0;
-        // the shaping is this frame's share: no glyph is rastered beside it
-        budget = 0;
-        return;
-    }
-    // The raster: the fill at (raster, 0) and the shadow's outline at (raster, outline), the keys draw() draws at,
-    // a glyph the text server already holds at a key costing a lookup only.
-    while (budget > 0 && warm_next_ < warm_glyphs_.size()) {
-        const UiTextGlyph& glyph = warm_glyphs_[warm_next_];
-        if (glyph.font.is_valid()) {
-            server->font_render_glyph(glyph.font, ::godot::Vector2i(static_cast<int32_t>(glyph.raster), 0),
-                                      glyph.index);
-            if (warm_stroke_ > 0) {
-                server->font_render_glyph(glyph.font,
-                                          ::godot::Vector2i(static_cast<int32_t>(glyph.raster),
-                                                            static_cast<int32_t>(warm_stroke_)),
-                                          glyph.index);
-            }
-        }
-        ++warm_next_;
-        --budget;
-    }
-    if (warm_next_ >= warm_glyphs_.size()) {
-        warmed_raster_ = raster;
-        warm_glyphs_.clear();
-    }
 }
 
 }  // namespace ase::adp::godot

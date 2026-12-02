@@ -14,7 +14,7 @@
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-01
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -115,7 +115,8 @@ bool HandSlot::bind(const UiTheme& theme, std::string& failed) {
              {"hud_hand_put_away_hit_x", &stow_hit_x_},
              {"hud_hand_put_away_hit_y", &stow_hit_y_},
              {"hud_hand_put_away_hit_w", &stow_hit_w_},
-             {"hud_hand_put_away_hit_h", &stow_hit_h_}}) {
+             {"hud_hand_put_away_hit_h", &stow_hit_h_},
+             {"hud_text_warm_glyphs", &warm_budget_}}) {
         if (!theme.measure(slot.first, *slot.second)) {
             failed = slot.first;
             return false;
@@ -364,7 +365,7 @@ bool HandSlot::without_thing(UiPen& canvas, const ::godot::Transform2D& frame,
                failed);
 }
 
-void HandSlot::ready(const UiPen& canvas, const ::godot::Transform2D& frame) {
+void HandSlot::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t budget) {
     // Every line of the hand is readied at its raster before it first shows: the reading's value appears with the
     // first act, and its first draw built the face's raster size in that frame, 71.3 ms (P0692, run p0692-split),
     // and rastered the letters of the label and value, 40.1 ms (run p0692-warm). The glyphs come a few per frame,
@@ -376,7 +377,8 @@ void HandSlot::ready(const UiPen& canvas, const ::godot::Transform2D& frame) {
     // READYING BEGINS BEFORE THE HAND SHOWS (P0777): VivariumHud calls this in every frame its inventory layer is
     // not drawn, under the start screen and in the arrival, so the first rest frame finds the lines ready (VM100
     // v00.81.28.04078: draw_inventory_hand_warm 37526 usec at 16:23:05, the first frame that drew the hand).
-    int64_t budget = UiTextBlock::WARM_GLYPHS_PER_FRAME;
+    // THE BUDGET IS THE FRAME'S (P0777): SHA's --ase-hud-text-warm-glyphs, or what the trail left of it in a frame
+    // that readies the arrival too; the shaping of a line's sample is sliced by it as its raster is (UiTextBlock::warm).
     const uint64_t warm_start = thread_cpu_usec();
     for (const std::pair<UiTextBlock*, double>& line : std::initializer_list<std::pair<UiTextBlock*, double>>{
              {&value_text_, value_size_},
@@ -411,7 +413,7 @@ bool HandSlot::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Hand
                                         static_cast<float>(ase::math::abs(span.second - span.first)),
                                         static_cast<float>(half + half)));
     }
-    ready(canvas, frame);
+    ready(canvas, frame, warm_glyphs());
     const bool held = now.thing != nullptr && !now.dragged;
     uint64_t mark = thread_cpu_usec();
     const bool drawn = held ? with_thing(canvas, frame, now, *now.thing, failed)

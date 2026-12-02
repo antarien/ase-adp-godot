@@ -47,7 +47,7 @@
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-01
- * @version     00.00.23.00023 [refine]
+ * @version     00.00.23.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -115,12 +115,16 @@ public:
               std::string& failed);
 
     /**
-     * Readies every line of the hand at its raster under `frame`, one budget of UiTextBlock::WARM_GLYPHS_PER_FRAME
-     * glyphs for all of them, and writes its CPU time into cost().warm_usec. draw() calls it first; VivariumHud calls
-     * it in every frame the inventory layer is not drawn, under the start screen too, so the hand's lines are ready
-     * when a mode first shows it (P0777: draw_inventory_hand_warm 37526 usec in the first rest frame on VM100).
+     * Readies every line of the hand at its raster under `frame`, one `budget` of glyphs for all of them, and writes
+     * its CPU time into cost().warm_usec. draw() calls it first with warm_glyphs(); VivariumHud calls it in every frame
+     * the inventory layer is not drawn, under the start screen too, with what the trail left of its budget while the
+     * trail draws (TrailView::spare), so the hand's lines are ready when a mode first shows it (P0777:
+     * draw_inventory_hand_warm 37526 usec in the first rest frame on VM100).
      */
-    void ready(const UiPen& canvas, const ::godot::Transform2D& frame);
+    void ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t budget);
+
+    /** The glyphs one frame readies of the hand's lines: SHA's --ase-hud-text-warm-glyphs (hud_text_warm_glyphs). */
+    int64_t warm_glyphs() const { return static_cast<int64_t>(warm_budget_); }
 
     /**
      * The act at `point` as last drawn: GODOT_HUD_ACT_VERB with the verb, GODOT_HUD_ACT_STOW, GODOT_HUD_ACT_POUR
@@ -170,6 +174,7 @@ private:
     double stow_x_ = 0.0, stow_y_ = 0.0, stow_size_ = 0.0, stow_label_y_ = 0.0, stow_label_size_ = 0.0;
     double stow_hit_x_ = 0.0, stow_hit_y_ = 0.0, stow_hit_w_ = 0.0, stow_hit_h_ = 0.0;
     uint32_t level_words_ = 0, level_detail_ = 0;                                    // hud.perception.levels
+    double warm_budget_ = 0.0;                                                       // hud_text_warm_glyphs
     ::godot::Color soft_, faint_, empty_, hot_, refuse_;
     std::vector<HudRun> hand_free_, hint_rest_, stow_, stack_count_;
     UiIcon hand_icon_;         // hand_glyph

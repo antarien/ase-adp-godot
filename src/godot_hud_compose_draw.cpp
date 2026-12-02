@@ -22,7 +22,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-01
- * @version     00.00.27.00028 [refine]
+ * @version     00.00.27.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -102,8 +102,10 @@ bool VivariumHud::draw(UiPen& canvas, const ::godot::Transform2D& frame, Vivariu
     // THE HAND READIES BEFORE IT SHOWS (P0777): in a frame without the inventory layer, under the start screen and in
     // the arrival, the hand readies its lines a budget of glyphs a frame (HandSlot::ready), so the first frame of a
     // mode that draws it finds them rastered; its share is the hand's warm step, as when the layer draws it.
+    // ONE BUDGET A FRAME: while the arrival draws, the trail readies its lines first and the hand takes what it left
+    // (TrailView::spare), so the two never ready more than one budget in one frame.
     if (!shows(LAYER_INVENTORY)) {
-        hand_.ready(canvas, hand_frame(frame));
+        hand_.ready(canvas, hand_frame(frame), shows(LAYER_ARRIVE) ? trail_.spare() : hand_.warm_glyphs());
         share(HudDrawStep::INV_HAND_WARM);
     }
     return true;

@@ -83,7 +83,8 @@ add_library(ase-adp-godot-host STATIC
     src/godot_vivarium_hud_place_set.cpp     # place_change_notes: a place set as the lines that came and went, without a Godot type (usecase:101440, B1448)
     src/godot_vivarium_camp_hull.cpp         # camp_hull_frame: the hull corners one camp frame files, never more than the port queue holds (usecase:5436, B1467)
     src/godot_hud_flag_pure.cpp      # the bar of a flag as long as its widest measured line plus the inner margin, without a Godot type (usecase:101440, EXT_2 R2.2)
-    src/godot_organ_records.cpp      # organ, bark, tile, sway and instance records as views (usecase:100974 lay out organ records)
+    src/godot_hud_ui_warm_pure.cpp   # what one frame readies of a waiting line and the held clock of a waiting layer, without a Godot type (usecase:101440, P0777)
+    src/godot_organ_records.cpp     # organ, bark, tile, sway and instance records as views (usecase:100974 lay out organ records)
     src/godot_terrain_samples.cpp    # terrain records as ground samples (usecase:100971 lay out terrain samples)
     src/godot_view_layout.cpp
     src/godot_plant_geometry.cpp
@@ -170,6 +171,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_vivarium_hud_stab_pure.hpp  # which ground a lower or raise acts on without a Godot type (usecase:101440, B0941)
     include/ase/adp/godot/godot_vivarium_hud_weather_pure.hpp  # WeatherSeen, weather_kind, weather_line without a Godot type (usecase:101440, B1372)
     include/ase/adp/godot/godot_hud_flag_pure.hpp  # the bar of a flag as long as its widest measured line plus the inner margin without a Godot type (usecase:101440, EXT_2 R2.2)
+    include/ase/adp/godot/godot_hud_ui_warm_pure.hpp  # warm_take and warm_held: the readying budget and the held clock without a Godot type (usecase:101440, P0777)
     include/ase/adp/godot/arc/types.hpp                 # the keys of the three arc ports and the names the arc's units share (usecase:101440, EXT.6)
     include/ase/adp/godot/godot_host_figure_view.hpp    # the figure view (PLAN_ASE_VIVARIUM_PHASE_07_FIGURE)
     include/ase/adp/godot/godot_host_fire_view.hpp      # the fire view of ase-survival
@@ -219,7 +221,10 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_hud_ui_raster.hpp     # hud_raster: the whole screen pixel size a HUD glyph is rastered at (usecase:101440, P0722)
     include/ase/adp/godot/godot_hud_ui_icon_class.hpp # the class UiIcon for a block that holds or draws an icon (usecase:101440, P0722)
     include/ase/adp/godot/godot_hud_ui_text_place.hpp # UiTextPlace: where and how a block lays its line this frame (usecase:101440, P0722)
-    include/ase/adp/godot/godot_hud_ui_text_class.hpp # the class UiTextBlock for a block that holds and draws a line (usecase:101440, P0722)
+    include/ase/adp/godot/godot_hud_ui_text_class.hpp # collector of the line class's sub-headers: line, glyph records, icons (usecase:101440, P0722, P0777)
+    include/ase/adp/godot/godot_hud_ui_text_line.hpp  # the class UiTextBlock for a block that holds and draws a line (usecase:101440, P0777)
+    include/ase/adp/godot/godot_hud_ui_text_glyph.hpp # UiTextGlyph and UiTextWarm: a shaped glyph and a readying pass of a line (usecase:101440, P0777)
+    include/ase/adp/godot/godot_hud_ui_text_icon.hpp  # UiTextIcon: one icon of a line at the centre of its advance (usecase:101440, P0777)
     include/ase/adp/godot/godot_hud_ui_ink.hpp        # hud_text_ink: the union of a shaped line's glyph bitmaps, the debug view's marks (usecase:101440, D2725)
     include/ase/adp/godot/stroke/types.hpp    # the corner and index counts that bound the stroke mesh's arrays (usecase:101440, P0692)
     include/ase/adp/godot/stroke/godot_stroke_mesh.hpp  # stroke_run, stroke_bound, stroke_lay: the stroke mesh without a Godot type (usecase:101440, T0357)

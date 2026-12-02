@@ -42,16 +42,24 @@
  *              the mockup's values from SHA, and VivariumView::fill_hud logs the gap with the missing fields once
  *              on the edge.
  *
+ *              THE TRAIL READIES BEFORE IT SHOWS (P0777). Every frame the trail readies the glyphs of its lines,
+ *              the title, the span, each row's date, title, line and case and the play label, at the raster they
+ *              draw at, one budget of SHA's --ase-hud-text-warm-glyphs for all of them (UiTextBlock::ready), under
+ *              the start screen too. Until all are ready the trail's clock stands at 0 and no line shows; from that
+ *              frame it runs and the fades follow in their order (warm_held). VM100 v00.88.22.04422: draw_arrive
+ *              80924 usec in the frame the words faded in, each waiting line shaping its sample in that frame.
+ *              What a frame leaves of the budget the hand readies with (spare).
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_066
  * @category    ecs/module
  * @usecase     usecase:100390 - return to the garden
  * @actor       Plant Keeper (PLNTKEEPER)
- * @register    N0450 (flora.trail.v1: the past events with date, domain, words and case), carrier N0448
+ * @register    N0450 (flora.trail.v1: the past events with date, domain, words and case), carrier N0448, P0777
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-01
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -62,8 +70,9 @@
 #include <ase/adp/godot/godot_hud_ui_leader_line.hpp>
 #include <ase/adp/godot/godot_hud_ui_motion.hpp>
 #include <ase/adp/godot/godot_hud_ui_ring.hpp>
-#include <ase/adp/godot/godot_hud_ui_text_class.hpp>
+#include <ase/adp/godot/godot_hud_ui_text_line.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
+#include <ase/adp/godot/godot_hud_ui_warm_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
@@ -130,6 +139,10 @@ public:
      *  the last row drawn. */
     bool row_place(size_t index, ::godot::Rect2& box, uint32_t& sign) const;
 
+    /** What the last draw left of the frame's readying budget (hud_text_warm_glyphs): the whole budget once every line
+     *  is ready. VivariumHud readies the hand with it in a frame that draws the trail (P0777). */
+    int64_t spare() const { return spare_; }
+
 private:
     /** One row drawn last, for hit(). */
     struct Drawn {
@@ -149,11 +162,20 @@ private:
     bool set_word(UiTextBlock& block, const std::string& key, const std::vector<HudPortValue>& values,
                   std::string& failed) const;
 
-    /** Draws row `i` of `event` at `y`. */
+    /** Sets the words of row `i` from `event`: its date, title, line and case. */
+    bool set_row(const TrailEvent& event, size_t i, std::string& failed);
+
+    /** Readies the lines the first `shown` rows and the trail draw, one budget for all (P0777); true once all are
+     *  ready, leaving what the budget kept in spare_. */
+    bool ready_lines(const UiPen& canvas, const ::godot::Transform2D& frame, const TrailViewFrame& now,
+                     size_t shown);
+
+    /** Draws row `i` of `event` at `y`; its words were set by set_row. */
     bool draw_row(UiPen& canvas, const ::godot::Transform2D& frame, const TrailViewFrame& now,
                   const TrailEvent& event, size_t i, bool newest, double y, std::string& failed);
 
-    /** Draws a text at `x`, `y` in `size` and `color`, faded in after `delay`. */
+    /** Draws a text at `x`, `y` in `size` and `color`, faded in after `delay` on the trail's clock; nothing while the
+     *  lines are not all ready or the text still waits on its fade, so no draw of it readies glyphs of its own. */
     void put(UiTextBlock& block, UiPen& canvas, const ::godot::Transform2D& frame,
              const TrailViewFrame& now, double x, double y, double size, const ::godot::Color& color,
              double anchor, double delay) const;
@@ -199,6 +221,7 @@ private:
     double play_label_size_ = 0.0;  // hud_arrive_play_label_size
     double play_label_delay_ = 0.0; // hud_arrive_play_label_delay
     double pulse_line_ = 0.0;       // hud_line
+    double warm_budget_ = 0.0;      // hud_text_warm_glyphs: the glyphs one frame readies of the trail's lines
     uint32_t level_case_ = 0;       // hud.perception.levels[2]: the case line
 
     ::godot::Color scrim_;          // OVERLAY_SCRIM_TRAIL
@@ -218,6 +241,10 @@ private:
 
     std::vector<Drawn> drawn_;      // the rows of the last draw
     bool play_drawn_ = false;       // the play chip stood in the last draw
+    WarmHold hold_;                 // the trail's clock held while its lines ready (warm_held)
+    bool ready_ = false;            // every line of the last draw was ready
+    double clock_ = 0.0;            // the seconds the fades of the last draw ran on
+    int64_t spare_ = 0;             // what the last draw left of the readying budget
 };
 
 }  // namespace ase::adp::godot

@@ -112,6 +112,9 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-rsmnotice-test The queue of the learning notice lane (RSM EXT.3 step 6, usecase:101440): a row taken
                               once, equal notices of one activity merged, one notice at a time with its gap, none
                               started while a menu is used. Pure computation.
+  ase-adp-godot-uiwarm-test  A waiting line readies a budget a frame before it shows (P0777, usecase:101440): no frame
+                              takes more than SHA's --ase-hud-text-warm-glyphs, a size opened alone in its frame, the
+                              held clock of a waiting layer on a clock of 0.5 s a frame. Pure computation.
   ase-adp-godot-activitygoal-test The goal over the activity bars (RSM step 7, usecase:101305): the first lit action
                               with a limit, the strip share and its fullness, the record height by the unit of the
                               measure, and the record's gold. Pure computation.
@@ -244,7 +247,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice activitygoal activitysess jumpeclipse handstab weatherline placeset camphull survivalband showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice uiwarm activitygoal activitysess jumpeclipse handstab weatherline placeset camphull survivalband showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -371,6 +374,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_activity_bars.cpp)  # usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5: the order, the places and the hit of the activity bars
     elseif(_adp_godot_pure_test STREQUAL "rsmnotice")
         set(_adp_godot_pure_source test_godot_hud_rsm_notice.cpp)  # usecase:101440 grow the interface with skills, RSM EXT.3 step 6: a new row once, the merge, one notice at a time, none while a menu is used
+    elseif(_adp_godot_pure_test STREQUAL "uiwarm")
+        set(_adp_godot_pure_source test_godot_hud_ui_warm.cpp)  # usecase:101440 grow the interface with skills, P0777: a waiting line readies a budget a frame, the held clock of a waiting layer
     elseif(_adp_godot_pure_test STREQUAL "activitygoal")
         set(_adp_godot_pure_source test_godot_hud_activity_goal.cpp)  # usecase:101305 show skill progress, RSM step 7: the goal picked, the strip share, the record height and its gold
     elseif(_adp_godot_pure_test STREQUAL "activitysess")
