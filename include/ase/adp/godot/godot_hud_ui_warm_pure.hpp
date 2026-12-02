@@ -13,7 +13,9 @@
  *              THE BUDGET. A holder starts each frame with SHA's --ase-hud-text-warm-glyphs units and spends one per
  *              character shaped and one per glyph rastered (UiTextBlock::warm, UiTextBlock::ready). A size the text
  *              server has not opened yet (the raster, or the outline at it) is opened by its first unit, a cost as
- *              large as a whole budget, so that unit stands alone in its frame: warm_take.
+ *              large as a whole budget, so that unit stands alone in its frame: warm_take takes it only from a budget
+ *              still whole and spends the rest; a frame that already readied other units ends there, and the open
+ *              comes first in the next one.
  *
  *              THE HELD CLOCK. A layer whose lines wait on their fade shows none of them before all are ready: its
  *              clock stands at 0 while any line is unready and runs from the frame they all are, so the stagger of
@@ -29,7 +31,7 @@
  * @register    P0777
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -48,10 +50,11 @@ struct WarmHold {
 
 /**
  * The units of `left` waiting ones one step takes out of `budget`, taken from it: none while the budget is spent or
- * nothing waits; one alone, spending the whole budget, where `fresh` names a size the text server opens with it;
- * else as many as both allow.
+ * nothing waits; where `fresh` names a size the text server opens with the unit, one alone while `budget` still
+ * equals the frame's whole budget `full`, else none, and either way the rest of the budget is spent; else as many
+ * as both allow.
  */
-int64_t warm_take(int64_t& budget, int64_t left, bool fresh);
+int64_t warm_take(int64_t& budget, int64_t full, int64_t left, bool fresh);
 
 /**
  * The seconds the fades of a waiting layer run on in this frame: 0 while `ready` is false, else the layer's

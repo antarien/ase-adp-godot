@@ -20,7 +20,7 @@
  * @register    P0777
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -61,18 +61,24 @@ bool frame(std::vector<Pass>& passes, int64_t& taken) {
     for (Pass& pass : passes) {
         while (budget > 0 && pass.shaped < pass.chars) {
             const bool fresh = !pass.opened;
-            pass.opened = true;
             const int64_t before = taken;
-            const int64_t take = warm_take(budget, pass.chars - pass.shaped, fresh);
+            const int64_t take = warm_take(budget, kBudget, pass.chars - pass.shaped, fresh);
+            if (take <= 0) {
+                break;  // an open without a whole budget waits for the next frame, still fresh (UiTextBlock::step)
+            }
+            pass.opened = true;
             alone = alone && (!fresh || (before == 0 && budget == 0));
             pass.shaped += take;
             taken += take;
         }
         while (budget > 0 && pass.shaped == pass.chars && pass.rastered < pass.chars) {
             const bool fresh = !pass.stroked;
-            pass.stroked = true;
             const int64_t before = taken;
-            const int64_t take = warm_take(budget, pass.chars - pass.rastered, fresh);
+            const int64_t take = warm_take(budget, kBudget, pass.chars - pass.rastered, fresh);
+            if (take <= 0) {
+                break;
+            }
+            pass.stroked = true;
             alone = alone && (!fresh || (before == 0 && budget == 0));
             pass.rastered += take;
             taken += take;
@@ -94,18 +100,22 @@ bool done(const std::vector<Pass>& passes) {
 
 TEST_CASE("P0777: warm_take takes what the budget allows, a fresh size alone, nothing when spent") {
     int64_t budget = kBudget;
-    CHECK(warm_take(budget, 40, false) == kBudget);  // more wait than the budget holds: the whole budget
+    CHECK(warm_take(budget, kBudget, 40, false) == kBudget);  // more wait than the budget holds: the whole budget
     CHECK(budget == 0);
-    CHECK(warm_take(budget, 40, false) == 0);  // spent: nothing more this frame
+    CHECK(warm_take(budget, kBudget, 40, false) == 0);  // spent: nothing more this frame
 
     budget = kBudget;
-    CHECK(warm_take(budget, 5, false) == 5);  // fewer wait: all of them, the rest stays for the next line
+    CHECK(warm_take(budget, kBudget, 5, false) == 5);  // fewer wait: all of them, the rest stays for the next line
     CHECK(budget == kBudget - 5);
-    CHECK(warm_take(budget, 40, true) == 1);  // a size to open: one unit, and the frame is over
+    CHECK(warm_take(budget, kBudget, 40, true) == 0);  // a size to open after other units: none, the frame is over
     CHECK(budget == 0);
 
     budget = kBudget;
-    CHECK(warm_take(budget, 0, true) == 0);  // nothing waits: no unit and no budget spent
+    CHECK(warm_take(budget, kBudget, 40, true) == 1);  // a size to open from a whole budget: one unit, frame over
+    CHECK(budget == 0);
+
+    budget = kBudget;
+    CHECK(warm_take(budget, kBudget, 0, true) == 0);  // nothing waits: no unit and no budget spent
     CHECK(budget == kBudget);
 }
 
@@ -133,8 +143,9 @@ TEST_CASE("P0777: a waiting layer readies in slices, never more than the budget 
         REQUIRE(frames < 1000);
     }
     CHECK(spent == units);
-    // two openings a line, each alone in its frame, the rest in whole budgets: the readying ends within that
-    CHECK(frames <= static_cast<int>(passes.size()) * 2 + static_cast<int>(units / kBudget) + 1);
+    // two openings a line, each alone in its frame and each ending at most one frame early before it, the rest in
+    // whole budgets: the readying ends within that
+    CHECK(frames <= static_cast<int>(passes.size()) * 4 + static_cast<int>(units / kBudget) + 1);
 }
 
 TEST_CASE("P0777: the layer's clock stands at 0 until its lines are ready, then the fades run in their order") {

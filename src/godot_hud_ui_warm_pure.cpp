@@ -14,7 +14,7 @@
  * @register    P0777
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -25,14 +25,16 @@
 
 namespace ase::adp::godot {
 
-int64_t warm_take(int64_t& budget, int64_t left, bool fresh) {
+int64_t warm_take(int64_t& budget, int64_t full, int64_t left, bool fresh) {
     if (budget <= 0 || left <= 0) {
         return 0;
     }
     if (fresh) {
-        // opening a size costs a frame's whole budget: the unit that opens it is the frame's last
+        // opening a size costs a frame's whole budget: the unit that opens it is the frame's only one; a frame that
+        // already readied other units ends here, and the open is the first unit of the next
+        const int64_t take = budget < full ? 0 : 1;
         budget = 0;
-        return 1;
+        return take;
     }
     const int64_t take = left < budget ? left : budget;
     budget -= take;

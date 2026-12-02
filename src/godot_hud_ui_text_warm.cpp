@@ -24,7 +24,7 @@
  * @register    P0777
  * @created     2026-12-01
  * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -112,12 +112,17 @@ void UiTextBlock::step(UiTextWarm& pass, int64_t& budget) const {
     // The shaping, a slice of the sample at a time: the shaper names each character's glyph in the face's own font
     // (its rids; UiTheme gives no face a second font) as draw() takes it from shape(). The first slice at a raster the
     // face holds no cache of opens it there and stands alone in its frame (warm_take). Only the pass's first slice can
-    // be such a one: the cache list confirms an open size, and where it names none the face stands open after it.
+    // be such a one: the cache list confirms an open size, and where it names none the face stands open after it. An
+    // open the frame has no whole budget left for waits for the next frame and stays fresh until it is taken.
+    const int64_t full = static_cast<int64_t>(warm_budget_);
     while (budget > 0 && pass.shaped < pass.sample.length()) {
         const bool fresh = !pass.opened && own.is_valid() &&
                            !cached_at(server, own, ::godot::Vector2i(static_cast<int32_t>(pass.raster), 0));
+        const int64_t take = warm_take(budget, full, pass.sample.length() - pass.shaped, fresh);
+        if (take <= 0) {
+            break;
+        }
         pass.opened = true;
-        const int64_t take = warm_take(budget, pass.sample.length() - pass.shaped, fresh);
         const ::godot::RID shaped = server->create_shaped_text();
         server->shaped_text_add_string(shaped, pass.sample.substr(pass.shaped, take), face_->get_rids(), pass.raster,
                                        ::godot::Dictionary(), language);
@@ -141,8 +146,11 @@ void UiTextBlock::step(UiTextWarm& pass, int64_t& budget) const {
         const bool fresh = !pass.stroked && pass.stroke > 0 && own.is_valid() &&
                            !cached_at(server, own, ::godot::Vector2i(static_cast<int32_t>(pass.raster),
                                                                      static_cast<int32_t>(pass.stroke)));
+        const int64_t take = warm_take(budget, full, static_cast<int64_t>(pass.glyphs.size() - pass.next), fresh);
+        if (take <= 0) {
+            break;
+        }
         pass.stroked = true;
-        const int64_t take = warm_take(budget, static_cast<int64_t>(pass.glyphs.size() - pass.next), fresh);
         for (int64_t count = 0; count < take; ++count) {
             const UiTextGlyph& glyph = pass.glyphs[pass.next];
             if (glyph.font.is_valid()) {
