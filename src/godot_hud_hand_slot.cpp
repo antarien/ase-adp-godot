@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-01
- * @version     00.00.21.00023 [init]
+ * @modified    2026-12-02
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -370,10 +370,13 @@ void HandSlot::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int
     // first act, and its first draw built the face's raster size in that frame, 71.3 ms (P0692, run p0692-split),
     // and rastered the letters of the label and value, 40.1 ms (run p0692-warm). The glyphs come a few per frame,
     // one budget for every line of the hand, so readying spreads over the frames of the rest before the act.
-    // THE ORDER IS THE ORDER OF NEED: the lines the act first shows come first (the reading's value and label, the
-    // name, the instruction), the lines of the rest last, as they were drawn before and are ready by their draw.
-    // Last in the list the value was never reached before the act (run p0692-budget: value 68.9 ms, of it shaping
-    // 34.5 ms, in the act frame, while readying cost at most 1.2 ms a frame).
+    // THE ORDER IS THE ORDER OF SHOWING: the lines of the rest first (the empty hand's word and the rest hint), as
+    // the first frame that draws the hand is a rest frame, then the lines the act first shows (the reading's value
+    // and label, the name, the instruction), then the remaining lines of the thing. With the rest lines last the
+    // first rest frame drew them unreadied (run 20261202-184952: draw_inventory_cpu_usec 53418, hand 51180,
+    // hand_warm 23597), since readying begins before the hand shows and their own draw is no longer the first one.
+    // The value stays ahead of the act (run p0692-budget: value 68.9 ms, of it shaping 34.5 ms, in the act frame,
+    // while readying cost at most 1.2 ms a frame).
     // READYING BEGINS BEFORE THE HAND SHOWS (P0777): VivariumHud calls this in every frame its inventory layer is
     // not drawn, under the start screen and in the arrival, so the first rest frame finds the lines ready (VM100
     // v00.81.28.04078: draw_inventory_hand_warm 37526 usec at 16:23:05, the first frame that drew the hand).
@@ -381,15 +384,15 @@ void HandSlot::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int
     // that readies the arrival too; the shaping of a line's sample is sliced by it as its raster is (UiTextBlock::warm).
     const uint64_t warm_start = thread_cpu_usec();
     for (const std::pair<UiTextBlock*, double>& line : std::initializer_list<std::pair<UiTextBlock*, double>>{
+             {&free_text_, empty_label_size_},
+             {&rest_text_, hint_size_},
              {&value_text_, value_size_},
              {&label_text_, label_size_},
              {&title_text_, title_size_},
              {&hint_text_, hint_line_size_},
              {&case_text_, case_size_},
              {&count_text_, count_size_},
-             {&stow_text_, stow_label_size_},
-             {&free_text_, empty_label_size_},
-             {&rest_text_, hint_size_}}) {
+             {&stow_text_, stow_label_size_}}) {
         line.first->warm(canvas, frame, line.second, budget);
     }
     mode_.warm(canvas, frame, budget);
