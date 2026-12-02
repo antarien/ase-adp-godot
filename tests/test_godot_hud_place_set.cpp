@@ -9,7 +9,9 @@
  *              change (run 16:19 to 16:22 of 2026-12-01: 140 sets, 10477 lines, 10122 equal to the set before).
  *              At entry every line comes and the end line holds 0, a set that did not change writes nothing, a
  *              moved line goes and comes while the others are held, and a set that ends sends every line as gone.
- *              The lines are texts of the test, never a value of the adapter.
+ *              place_settle (F1488): a place moving a pixel a frame within a quarter of its size keeps its told line
+ *              and is counted, it is told anew when it leaves that bound or comes to rest, and the next end line
+ *              names the frames held as drift=N. The lines are texts of the test, never a value of the adapter.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -18,8 +20,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    B1448
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.00.00000 [seed]
+ * @modified    2026-12-02
+ * @version     00.00.00.00001 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -99,6 +101,60 @@ TEST_CASE("B1448: a line that stands twice is held twice, and a set that ends se
     REQUIRE(notes.size() == 2u);
     CHECK(notes[0] == "debug place gone part=thing key=7 x=1 y=1 w=1 h=1");
     CHECK(notes[1] == "debug place end count=0 came=0 gone=1 held=0");
+}
+
+TEST_CASE("F1488: a place moving within a quarter of its size is held and counted, told anew past it or at rest") {
+    // Entry: the reach is told where it stands, the switch beside it
+    const std::string sw = "debug place part=switch x=1 y=2 w=3 h=4";
+    const std::string told_reach = "debug place part=figure index=7 x=100 y=540 w=40 h=40";
+    std::string told = noted({sw, told_reach}, "");
+    std::string seen = told;
+    uint32_t drift = 0;
+
+    // Repeat: the reach walks a pixel a frame, nine pixels in all, under a quarter of 40 - held, nothing told
+    for (int step = 1; step <= 9; ++step) {
+        std::vector<std::string> lines = {
+            sw, "debug place part=figure index=7 x=" + std::to_string(100 + step) + " y=540 w=40 h=40"};
+        drift += place_settle(told, seen, lines);
+        CHECK(lines[1] == told_reach);
+        std::vector<std::string> notes;
+        CHECK_FALSE(place_change_notes(told, lines, "", notes, drift));
+        CHECK(notes.empty());
+        told = noted(lines, "");
+    }
+    CHECK(drift == 9u);
+
+    // Change: the tenth pixel reaches the bound - the reach is told where it stands, the end line names the drift
+    std::vector<std::string> lines = {sw, "debug place part=figure index=7 x=110 y=540 w=40 h=40"};
+    drift += place_settle(told, seen, lines);
+    CHECK(lines[1] == "debug place part=figure index=7 x=110 y=540 w=40 h=40");
+    std::vector<std::string> notes;
+    place_change_notes(told, lines, "", notes, drift);
+    REQUIRE(notes.size() == 3u);
+    CHECK(notes[0] == "debug place gone part=" + told_reach.substr(std::string("debug place part=").size()));
+    CHECK(notes[2] == "debug place end count=2 came=1 gone=1 held=1 drift=9");
+    CHECK(drift == 0u);
+    told = noted(lines, "");
+
+    // End of the walk: one pixel on, held while it moves; the frame it rests there it is told where it rests
+    std::vector<std::string> moving = {sw, "debug place part=figure index=7 x=111 y=540 w=40 h=40"};
+    CHECK(place_settle(told, seen, moving) == 1u);
+    CHECK(moving[1] == lines[1]);
+    std::vector<std::string> resting = {sw, "debug place part=figure index=7 x=111 y=540 w=40 h=40"};
+    CHECK(place_settle(told, seen, resting) == 0u);
+    CHECK(resting[1] == "debug place part=figure index=7 x=111 y=540 w=40 h=40");
+}
+
+TEST_CASE("F1488: a new place, a place standing twice and a place without a rect are told as they are") {
+    const std::string told = noted({"debug place part=thing key=7 x=1 y=1 w=40 h=40",
+                                    "debug place part=thing key=7 x=50 y=1 w=40 h=40"}, "");
+    std::string seen = told;
+    std::vector<std::string> lines = {"debug place part=thing key=7 x=2 y=1 w=40 h=40",
+                                      "debug place part=thing key=7 x=51 y=1 w=40 h=40",
+                                      "debug place part=toolrack x=5 y=5 w=40 h=37", "debug place part=none"};
+    const std::vector<std::string> as_placed = lines;
+    CHECK(place_settle(told, seen, lines) == 0u);
+    CHECK(lines == as_placed);
 }
 
 }  // namespace ase::adp::godot
