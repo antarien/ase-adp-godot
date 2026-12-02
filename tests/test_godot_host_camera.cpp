@@ -28,7 +28,7 @@
  * @actor       SS/PC
  * @created     2026-11-18
  * @modified    2026-11-30
- * @version     00.00.26.00026 [refine]
+ * @version     00.00.26.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -75,16 +75,27 @@ constexpr double kFigureRimSlack = 0.75;
 constexpr double kFigureChunkSideM = 32.0;
 /** The step below which a frame moved the figure not at all, metres (PLR_AREA_RIM_M, one rounding step). */
 constexpr double kFigureStillM = 0.01;
+/** The place the walk carries the figure to, metres east: ten metres past the first chunk border (kFigureChunkSideM). */
+constexpr double kFigureRimGoalX = 42.0;
+/** The place the figure of place 1 starts on, metres east. */
+constexpr double kFigureRimStartX = 16.5;
+/** The run speed of the figure under a full stick, metres per second. */
+constexpr double kFigureRunSpeed = 8.0;
+/** The time before the figure runs at full speed, seconds: about 12 frames of 1/30 s of fall and 13 of ramp-up. */
+constexpr double kFigureSettleSeconds = 25.0 / 30.0;
 /**
  * Frames the stick leads the figure east. The walkable ground grows with the figure (PLAN_ASE_VIVARIUM_PHASE_11_TERR
  * T.3): ase-terrain gives every generated chunk of the streaming hull to the area (TerrainHubAreaPubSystem,
- * HUB_TERN_AREA), so the rim moves ahead of the step and a walk never meets it (A-4, register T0467). The figure of
- * place 1 starts at x = 16.5 and covers 8 m/s in steps of 1/30 s (0.27 m a frame) after about 12 frames of fall
- * onto the ground and 13 of ramp-up; 120 frames carry it to about x = 42, past the border at 32 m (kFigureChunkSideM)
- * a rim of the first chunk would have stood on. Every frame farther streams, seeds and levels a column of the hull,
- * the cost a ctest bound counts.
+ * HUB_TERN_AREA), so the rim moves ahead of the step and a walk never meets it (A-4, register T0467). The walk ends
+ * near kFigureRimGoalX, past the border at 32 m a rim of the first chunk would have stood on; every frame farther
+ * streams, seeds and levels a column of the hull, the cost a ctest bound counts.
+ *
+ * THE FRAMES COME FROM THE TIME OF A TEST FRAME. A test frame is kTestFrameSeconds of game time (advance_frames),
+ * never 1/30 s: a fixed count of 120 frames carried the figure from x 16.53 to x 245.78 (run camera_test_1202j),
+ * through seven chunk borders instead of one, and the case alone ran past the ctest bound of 30 s.
  */
-constexpr uint32_t kFigureRimFrames = 120u;
+constexpr uint32_t kFigureRimFrames = static_cast<uint32_t>(
+    (kFigureSettleSeconds + (kFigureRimGoalX - kFigureRimStartX) / kFigureRunSpeed) / test::kTestFrameSeconds + 1.0);
 /**
  * The stick of the walk: sideways to the east. With the course of the camera at yaw 0 the forward axis leads
  * along -z, and ase-player turns the sideways axis into move_x = strafe * cos(yaw) (player_ctrl_mov_sys.cpp,

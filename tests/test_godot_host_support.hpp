@@ -23,7 +23,7 @@
  * @actor       Entity Component System (ECS)
  * @created     2026-10-18
  * @modified    2026-12-02
- * @version     00.00.28.00032 [refine]
+ * @version     00.00.28.00033 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -191,10 +191,13 @@ struct AdapterEnvironmentTeardown : doctest::IReporter {
 
 DOCTEST_REGISTER_LISTENER("adapter_environment_teardown", 1, AdapterEnvironmentTeardown);
 
+/** The game time of one test frame, seconds: a test that counts its frames from a time reads it here. */
+constexpr double kTestFrameSeconds = 0.25;
+
 // n frames of a quarter second each - one tick each and one filed real position each.
 inline void advance_frames(GodotHostResourceManager& resources, uint32_t frames) {
     for (uint32_t frame = 0u; frame < frames; ++frame) {
-        REQUIRE(resources.advance(0.25) == ase::kernel::HostStatusOk);
+        REQUIRE(resources.advance(kTestFrameSeconds) == ase::kernel::HostStatusOk);
     }
 }
 
