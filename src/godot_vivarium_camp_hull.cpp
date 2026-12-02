@@ -8,6 +8,8 @@
  *              a frame never files a corner the queue cannot hold; a refusal then stands only where the host left
  *              the queue undrained. camp_hull_due closes that last case: after the first filing a frame files again
  *              only when a host tick ran since the camp last filed, the tick that drains the queue.
+ *              camp_hull_make_fits (register F1446) lets a make into the frame only whole, so a make is named in one
+ *              pass of IngleHostHullSystem.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -18,7 +20,7 @@
  * @register    B1467
  * @created     2026-12-01
  * @modified    2026-12-02
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -42,6 +44,10 @@ CampHullFrame camp_hull_frame(uint64_t taken, uint64_t total, uint64_t room) {
 
 bool camp_hull_due(uint64_t taken, uint64_t filed_tick, uint64_t tick_now) {
     return taken == 0u || tick_now != filed_tick;
+}
+
+bool camp_hull_make_fits(const CampHullFrame& frame, uint64_t first, uint64_t corners) {
+    return first <= frame.begin || first + corners <= frame.end;
 }
 
 }  // namespace ase::adp::godot

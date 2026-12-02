@@ -14,7 +14,9 @@
  *              empties only in a host tick, while advance runs a frame with 0 or 1 tick. A frame that follows its
  *              last filing without a host tick between them files nothing (the run 2026-12-01 21:38: 14 full spells
  *              of 12 CAPACITY_REACHED lines each, 168 in one second, every one a frame that met the queue its
- *              previous frame had filled).
+ *              previous frame had filled). camp_hull_make_fits keeps a make whole inside one frame (register F1446):
+ *              a window of exactly 32 corners cut 15 of the 18 makes of the run 2026-12-01 21:38 in two (21 and 11,
+ *              24 and 8), so IngleHostHullSystem named each of them in two passes, 66 lines for 18 makes.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -25,7 +27,7 @@
  * @register    B1467
  * @created     2026-12-01
  * @modified    2026-12-02
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -52,5 +54,10 @@ CampHullFrame camp_hull_frame(uint64_t taken, uint64_t total, uint64_t room);
  *  counted now (`tick_now`) differ from those counted when the camp last filed (`filed_tick`), so a host tick drained
  *  the queue between the two frames. */
 bool camp_hull_due(uint64_t taken, uint64_t filed_tick, uint64_t tick_now);
+
+/** Whether the make whose first corner is `first` and which holds `corners` corners goes out in `frame`: whole before
+ *  the end of the frame, or as the first make of the frame, which a make larger than the room needs to go out in
+ *  pieces, or as the rest of a make an earlier frame began. Any other make waits whole for the next frame. */
+bool camp_hull_make_fits(const CampHullFrame& frame, uint64_t first, uint64_t corners);
 
 }  // namespace ase::adp::godot

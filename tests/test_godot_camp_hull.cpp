@@ -8,6 +8,8 @@
  *              corners than the room, a frame skips or repeats a corner, the last frame is not named last, a frame
  *              passes the last corner, or a camp whose corners were all taken files one more. camp_hull_due fails as
  *              soon as a frame without a host tick since the last filing may file again, or the first frame may not.
+ *              camp_hull_make_fits fails as soon as a make that would cross the end of a frame goes into it, the
+ *              first make of a frame or the rest of a make begun earlier is held back (register F1446).
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -16,7 +18,7 @@
  * @register    B1467
  * @created     2026-12-01
  * @modified    2026-12-02
- * @version     00.00.00.00001 [seed]
+ * @version     00.00.00.00002 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,6 +41,10 @@ constexpr uint64_t CAMP_QUEUE_ROOM = 32u;    // HostRequestsMax: requests a port
 constexpr uint64_t CAMP_RUN_CORNERS = 33u;   // corners one frame filed in the run of 19:43 (count=1 of 33)
 constexpr uint64_t CAMP_MAKE_CORNERS = 32u;  // corners of one make in the run of 19:43
 constexpr uint64_t CAMP_MAKES = 5u;          // makes of the camp, five frames of one make each
+constexpr uint64_t CAMP_MAKE_FIRST = 24u;    // corners of the first make of the run of 21:38 (2709874315)
+constexpr uint64_t CAMP_MAKE_SECOND = 26u;   // corners of its second make, cut 8 and 18 in that run (2693096696)
+constexpr uint64_t CAMP_MAKE_THIRD = 25u;    // corners of its third make, cut 14 and 11 in that run (2743429553)
+constexpr uint64_t CAMP_MAKE_LARGE = 40u;    // a make larger than the room of the queue
 
 }  // namespace
 
@@ -90,4 +96,29 @@ TEST_CASE("B1467: a frame files only after a host tick drained the queue its pre
 
     // End: the host ticked once, the queue was drained, the next window goes out.
     CHECK(camp_hull_due(CAMP_QUEUE_ROOM, filed_tick, filed_tick + 1u));
+}
+
+TEST_CASE("F1446: a make goes into a frame only whole, so no make is cut between two frames") {
+    const uint64_t total = CAMP_MAKE_FIRST + CAMP_MAKE_SECOND + CAMP_MAKE_THIRD;
+
+    // Entry: the first make fits the first frame; the second would cross its end and waits.
+    const CampHullFrame first = camp_hull_frame(0u, total, CAMP_QUEUE_ROOM);
+    CHECK(camp_hull_make_fits(first, 0u, CAMP_MAKE_FIRST));
+    CHECK_FALSE(camp_hull_make_fits(first, CAMP_MAKE_FIRST, CAMP_MAKE_SECOND));
+
+    // Repeat: the next frame begins at the second make, which now goes in whole; the third waits again.
+    const CampHullFrame second = camp_hull_frame(CAMP_MAKE_FIRST, total, CAMP_QUEUE_ROOM);
+    CHECK(camp_hull_make_fits(second, CAMP_MAKE_FIRST, CAMP_MAKE_SECOND));
+    CHECK_FALSE(camp_hull_make_fits(second, CAMP_MAKE_FIRST + CAMP_MAKE_SECOND, CAMP_MAKE_THIRD));
+
+    // End: the third make goes in whole in the last frame.
+    const CampHullFrame third = camp_hull_frame(CAMP_MAKE_FIRST + CAMP_MAKE_SECOND, total, CAMP_QUEUE_ROOM);
+    CHECK(third.last);
+    CHECK(camp_hull_make_fits(third, CAMP_MAKE_FIRST + CAMP_MAKE_SECOND, CAMP_MAKE_THIRD));
+
+    // A make larger than the room goes out in pieces: as the first make of its frame, and its rest in the next one.
+    const CampHullFrame large = camp_hull_frame(0u, CAMP_MAKE_LARGE, CAMP_QUEUE_ROOM);
+    CHECK(camp_hull_make_fits(large, 0u, CAMP_MAKE_LARGE));
+    const CampHullFrame rest = camp_hull_frame(large.end, CAMP_MAKE_LARGE, CAMP_QUEUE_ROOM);
+    CHECK(camp_hull_make_fits(rest, 0u, CAMP_MAKE_LARGE));
 }

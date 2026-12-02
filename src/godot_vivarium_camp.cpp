@@ -30,7 +30,7 @@
  * @actor       Funken (FNKN)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.21.00023 [init]
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -201,11 +201,18 @@ void VivariumView::follow_camp() {
         uint64_t index = 0u;
         uint64_t refused = 0u;
         bool full = false;
+        // A make goes into the frame whole (camp_hull_make_fits, register F1446): one that would cross the end of the
+        // frame waits for the next one, and every make after it with it, so the corners keep their order.
+        bool cut = false;
         for (const auto& [role, load] : camp_.loads) {
             for (const CampMake& make : load.makes) {
+                if (index >= frame.begin && index < frame.end &&
+                    !camp_hull_make_fits(frame, index, make.hull.size() / 3u)) {
+                    cut = true;
+                }
                 for (size_t i = 0u; i + 2u < make.hull.size(); i += 3u, ++index) {
-                    if (full || index < frame.begin || index >= frame.end) {
-                        continue;  // taken on an earlier frame, beyond the room of this frame, or the queue is full
+                    if (full || cut || index < frame.begin || index >= frame.end) {
+                        continue;  // taken earlier, beyond this frame, cut at a make, or the queue is full
                     }
                     const HostStatus status = resources_.file_hull(static_cast<uint32_t>(i / 3u), make.make,
                                                                    make.hull[i], make.hull[i + 1u], make.hull[i + 2u]);
@@ -222,7 +229,7 @@ void VivariumView::follow_camp() {
         if (refused > 0u) {
             note("camp hulls refused=" + ::godot::String::num_uint64(refused) + " (not a full queue)");
         }
-        if (full || !frame.last) {
+        if (full || cut || !frame.last) {
             return;
         }
         camp_.hulls_filed = true;
