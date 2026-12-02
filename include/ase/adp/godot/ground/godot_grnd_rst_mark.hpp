@@ -16,6 +16,11 @@
  *              `beyond`, so the caller names it. The unit carries no Godot type, so the tests hold it without an
  *              engine.
  *
+ *              THE STAB AT A CORNER (T.25 point 5, T.29): the same unit judges the two marks of a stab verb. The
+ *              corner of the levelling raster nearest the finger (ground_flat_corner) is the snap ase-terrain lays a
+ *              stab on, so the arrow of the GroundReticle points where the stab lands; a grey tile of the class store
+ *              (ground_flat_grey) is the one the arrow turns DOMAIN_ALERT over and a tap there sends nothing.
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @category    ecs/module
@@ -23,8 +28,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-02
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -38,6 +43,8 @@
 #include <vector>
 
 namespace ase::adp::godot {
+
+constexpr float GODOT_GROUND_FLAT_CLASS_MAX = 255.0f;  // the highest class a byte holds, RNDR_GRND_FLAT_GREY
 
 /** The marks one frame hands the skin shader: the levelled discs and the beds, packed as its arrays take them. */
 struct GodotGrndRstMarks {
@@ -59,5 +66,21 @@ uint32_t mark_raster(const GodotGrndRstResourceManager& store, const std::vector
 
 /** Whether two sets of marks paint the same ground: the shader is handed new arrays only when they differ. */
 bool same_marks(const GodotGrndRstMarks& one, const GodotGrndRstMarks& other);
+
+/**
+ * Whether the levelling tile under (x, z) is grey in the class store `flats`: its class, read at the south-west node
+ * of the cell without blending, stands at GODOT_GROUND_FLAT_CLASS_MAX (RNDR_GRND_FLAT_GREY of ase-render-data: rock
+ * under a thin earth, a mouth, a stem, roots or a building; T.25 point 3). A place whose chunk carried no classes yet
+ * is not grey: ase-terrain judges the stab itself. The GroundReticle draws its arrow in DOMAIN_ALERT there, and a tap
+ * of a stab verb there sends nothing (T.25 point 5).
+ */
+bool ground_flat_grey(const GodotGrndRstResourceManager& flats, double x, double z);
+
+/**
+ * The corner of the levelling raster of edge `tile_m` nearest (x, z), world metres, into (corner_x, corner_z); false
+ * without an edge. The same snap ase-terrain lays a stab on (TerrainMutVtxSystem), so the arrow points where the stab
+ * lands.
+ */
+bool ground_flat_corner(double x, double z, double tile_m, double& corner_x, double& corner_z);
 
 }  // namespace ase::adp::godot

@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.05.00012 [refine]
+ * @version     00.00.05.00013 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -535,10 +535,10 @@ public:
      */
     ase::kernel::HostStatus prune(uint32_t object_id, uint32_t figure);
     /**
-     * Level the ground of the patch `object_id` (03.8 point 2): a level request on the level port, no
-     * value; the plugin files it in its next Reception run, ase-terrain levels the disc of the patch.
+     * Level the ground of the patch `object_id` (03.8 point 2, PLAN_..._PHASE_11_TERR T.29): a level request on the
+     * level port that names the figure whose stabs level it (bearer); the plugin refuses a request without one.
      */
-    ase::kernel::HostStatus level(uint32_t object_id);
+    ase::kernel::HostStatus level(uint32_t object_id, uint32_t figure);
     /**
      * Lay one more brook bed while the host runs (03.8, the bed the player draws): the lay request of the
      * start configuration's brooks on the brook port, the same form; ase-pl-flora files it in its next

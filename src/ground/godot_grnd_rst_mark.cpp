@@ -12,8 +12,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-02
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -65,6 +65,23 @@ uint32_t mark_raster(const GodotGrndRstResourceManager& store, const std::vector
 
 bool same_marks(const GodotGrndRstMarks& one, const GodotGrndRstMarks& other) {
     return one.discs == other.discs && one.beds == other.beds && one.halves == other.halves;
+}
+
+bool ground_flat_grey(const GodotGrndRstResourceManager& flats, double x, double z) {
+    double held = 0.0;
+    if (!flats.get_cell(x, z, static_cast<double>(flats.get_chunk_m()), held)) {
+        return false;
+    }
+    return ase::math::round(static_cast<float>(held)) >= GODOT_GROUND_FLAT_CLASS_MAX;
+}
+
+bool ground_flat_corner(double x, double z, double tile_m, double& corner_x, double& corner_z) {
+    if (!(tile_m > 0.0)) {
+        return false;
+    }
+    corner_x = static_cast<double>(ase::math::round(static_cast<float>(x / tile_m))) * tile_m;
+    corner_z = static_cast<double>(ase::math::round(static_cast<float>(z / tile_m))) * tile_m;
+    return true;
 }
 
 }  // namespace ase::adp::godot

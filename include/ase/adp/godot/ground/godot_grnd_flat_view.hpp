@@ -24,7 +24,7 @@
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-12-01
  * @modified    2026-12-02
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -32,6 +32,7 @@
  */
 
 #include <ase/adp/godot/ground/godot_grnd_clip_view.hpp>
+#include <ase/adp/godot/ground/godot_grnd_rst_mark.hpp>
 #include <ase/adp/godot/ground/godot_grnd_rst_resource_manager.hpp>
 
 #include <godot_cpp/classes/ref.hpp>
@@ -49,7 +50,6 @@ constexpr const char* GODOT_GROUND_FLAT_CLASS = "flat_class";      // uniform: t
 constexpr uint32_t GODOT_GROUND_FLAT_CHANNELS = 2u;                // channels of an RG8 layer: the class and whether it came
 constexpr uint8_t GODOT_GROUND_FLAT_KNOWN = 255u;                  // g of a node whose chunk carried its classes
 constexpr uint8_t GODOT_GROUND_FLAT_UNKNOWN = 0u;                  // g of a node of a layer without classes; the shader leaves it undrawn
-constexpr float GODOT_GROUND_FLAT_CLASS_MAX = 255.0f;              // the highest class a byte holds, RNDR_GRND_FLAT_GREY
 
 /** The levelling raster of the view: the class array and the material laid on the finest level of the skin. */
 struct GodotGrndFlatState {
@@ -72,14 +72,5 @@ uint32_t draw_ground_flat(GodotGrndRstResourceManager& flats, int32_t centre_x, 
 
 /** Take the pass away from the skin of `clip` and forget the array: a new host lays the classes anew. */
 void clear_ground_flat(GodotGrndClipState& clip, GodotGrndFlatState& state);
-
-/**
- * Whether the levelling tile under (x, z) is grey in `flats`: its class, read at the south-west node of the cell
- * without blending, stands at GODOT_GROUND_FLAT_CLASS_MAX (RNDR_GRND_FLAT_GREY of ase-render-data: rock under a thin
- * earth, a mouth, a stem, roots or a building; T.25 point 3). A place whose chunk carried no classes yet is not grey:
- * ase-terrain judges the stab itself. The GroundReticle draws its arrow in DOMAIN_ALERT there, and a tap of a stab
- * verb there sends nothing (T.25 point 5).
- */
-bool ground_flat_grey(const GodotGrndRstResourceManager& flats, double x, double z);
 
 }  // namespace ase::adp::godot

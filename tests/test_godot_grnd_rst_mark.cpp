@@ -9,7 +9,11 @@
  *              A disc whose centre stands at its levelled height is marked, packed as centre and radius; a disc
  *              ase-terrain has not levelled yet, or one over a chunk the store does not hold, marks nothing; every bed
  *              is marked with both ends and its half width; a disc or bed past the arrays of the shader is counted in
- *              beyond; same_marks tells two equal sets from two that differ.
+ *              beyond; same_marks tells two equal sets from two that differ. The two marks of a stab (T.25 point 5):
+ *              ground_flat_grey names a tile grey only where the class at its south-west node stands at
+ *              GODOT_GROUND_FLAT_CLASS_MAX, never by a blend and never over a chunk without classes, and
+ *              ground_flat_corner snaps a ground point to the nearest corner of the levelling raster, nothing without
+ *              an edge.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -17,8 +21,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-02
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -129,6 +133,49 @@ TEST_CASE("same_marks tells an equal set from one whose disc turned levelled, an
     CHECK(mark_raster(skin, {}, {}, after) == 0u);
     CHECK(after.discs.empty());
     CHECK(same_marks(before, after));
+}
+
+TEST_CASE("a levelling tile is grey only where the class of its south-west node stands at the grey bound") {
+    // the class store of T.25: chunk 1,0 carries the classes, the cell east 1, north 1 starts at a grey node
+    GodotGrndRstResourceManager flats;
+    REQUIRE(flats.lay_level(0u, 1u));
+    flats.set_centre(0, 0);
+    Tile classes = make_tile(0u, 1, 0, kSmallSide, 0.0f);
+    classes.heights.assign(classes.heights.size(), 0.0f);
+    classes.heights[kSmallSide + 1u] = GODOT_GROUND_FLAT_CLASS_MAX;
+    classes.heights[1u] = GODOT_GROUND_FLAT_CLASS_MAX - 1.0f;  // the cell east 1 of the first row: steep, not grey
+    GodotGrndRstBatch batch;
+    batch.chunk_m = static_cast<float>(kChunkM);
+    append_tile(batch, classes);
+    REQUIRE(flats.store_batch(batch) == 1u);
+
+    CHECK(ground_flat_grey(flats, 4.0 + 1.5, 1.5));   // inside the cell of the grey node
+    CHECK(ground_flat_grey(flats, 4.0 + 1.0, 1.0));   // on the grey node itself
+    CHECK_FALSE(ground_flat_grey(flats, 4.0 + 0.9, 0.9));  // the cell south-west of it reads its own node, no blend
+    CHECK_FALSE(ground_flat_grey(flats, 4.0 + 1.5, 0.5));  // a class one under the bound is no grey tile
+    CHECK_FALSE(ground_flat_grey(flats, 0.5, -0.5));  // a chunk without classes: ase-terrain judges the stab itself
+}
+
+TEST_CASE("a stab snaps to the nearest corner of the levelling raster, and nothing without an edge") {
+    constexpr double kTileM = 0.5;  // TER_CONST_FLAT_TILE_M of these cases, metres
+    double corner_x = -9.0;
+    double corner_z = -9.0;
+    REQUIRE(ground_flat_corner(0.74, 1.26, kTileM, corner_x, corner_z));
+    CHECK(corner_x == doctest::Approx(0.5));
+    CHECK(corner_z == doctest::Approx(1.5));
+    REQUIRE(ground_flat_corner(-0.26, 0.24, kTileM, corner_x, corner_z));  // west of the origin, south of a corner
+    CHECK(corner_x == doctest::Approx(-0.5));
+    CHECK(corner_z == doctest::Approx(0.0));
+    REQUIRE(ground_flat_corner(3.0, -2.5, kTileM, corner_x, corner_z));  // a finger on the corner stays there
+    CHECK(corner_x == doctest::Approx(3.0));
+    CHECK(corner_z == doctest::Approx(-2.5));
+
+    corner_x = -9.0;
+    corner_z = -9.0;
+    CHECK_FALSE(ground_flat_corner(0.74, 1.26, 0.0, corner_x, corner_z));   // before the edge came
+    CHECK_FALSE(ground_flat_corner(0.74, 1.26, -kTileM, corner_x, corner_z));  // an edge that is no edge
+    CHECK(corner_x == -9.0);  // a refused snap leaves the corner as it was
+    CHECK(corner_z == -9.0);
 }
 
 }  // namespace ase::adp::godot

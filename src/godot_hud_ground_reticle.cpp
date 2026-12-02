@@ -13,7 +13,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
  * @modified    2026-12-02
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -23,6 +23,7 @@
 #include <ase/adp/godot/godot_hud_ground_reticle.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
+#include <ase/adp/godot/ground/godot_grnd_rst_mark.hpp>
 #include <ase/adp/godot/hud/hand/types.hpp>
 
 #include <godot_cpp/core/math.hpp>
@@ -73,15 +74,6 @@ bool GroundReticle::stabs(const std::string& code) {
     return code == GODOT_HUD_VERB_OP_FLATTEN || code == GODOT_HUD_VERB_OP_LOWER || code == GODOT_HUD_VERB_OP_RAISE;
 }
 
-bool GroundReticle::corner(double x, double z, double tile_m, double& corner_x, double& corner_z) {
-    if (!(tile_m > 0.0)) {
-        return false;
-    }
-    corner_x = ::godot::Math::round(x / tile_m) * tile_m;
-    corner_z = ::godot::Math::round(z / tile_m) * tile_m;
-    return true;
-}
-
 bool GroundReticle::op(const std::string& verb, std::string& out, std::string& failed) const {
     const std::string token = GODOT_HUD_VERB_TOKEN + verb + GODOT_HUD_VERB_OP_TAIL;
     ::godot::String text;
@@ -124,7 +116,7 @@ void GroundReticle::disc(UiPen& canvas, const ::godot::PackedVector2Array& point
 void GroundReticle::stab(UiPen& canvas, const GroundReticleFrame& now) const {
     double corner_x = 0.0;
     double corner_z = 0.0;
-    if (!corner(now.brush_x, now.brush_z, now.tile_m, corner_x, corner_z)) {
+    if (!ground_flat_corner(now.brush_x, now.brush_z, now.tile_m, corner_x, corner_z)) {
         return;
     }
     ::godot::Vector2 finger;

@@ -39,7 +39,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
  * @modified    2026-12-02
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -91,12 +91,6 @@ public:
 
     /** Whether the op `code` stabs one corner of the levelling raster (flatten, lower, raise; T.29). */
     static bool stabs(const std::string& code);
-
-    /**
-     * The corner of the levelling raster of edge `tile_m` nearest (x, z), world metres; false without an edge. The
-     * same snap ase-terrain lays the stab on (TerrainMutVtxSystem), so the arrow points where the stab lands.
-     */
-    static bool corner(double x, double z, double tile_m, double& corner_x, double& corner_z);
 
     /** Draws the reticle of `now` under `frame`; false with the reason in `failed`. */
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const GroundReticleFrame& now,

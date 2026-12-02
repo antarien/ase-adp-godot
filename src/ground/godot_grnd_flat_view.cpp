@@ -19,7 +19,7 @@
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-12-01
  * @modified    2026-12-02
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -158,14 +158,6 @@ uint32_t draw_ground_flat(GodotGrndRstResourceManager& flats, int32_t centre_x, 
 void clear_ground_flat(GodotGrndClipState& clip, GodotGrndFlatState& state) {
     hide(clip, state);
     state = GodotGrndFlatState{};
-}
-
-bool ground_flat_grey(const GodotGrndRstResourceManager& flats, double x, double z) {
-    double held = 0.0;
-    if (!flats.get_cell(x, z, static_cast<double>(flats.get_chunk_m()), held)) {
-        return false;
-    }
-    return ase::math::round(static_cast<float>(held)) >= GODOT_GROUND_FLAT_CLASS_MAX;
 }
 
 }  // namespace ase::adp::godot

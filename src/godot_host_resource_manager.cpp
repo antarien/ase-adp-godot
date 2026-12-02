@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-02
- * @version     00.00.33.00048 [refine]
+ * @version     00.00.33.00049 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -6940,13 +6940,17 @@ HostStatus GodotHostResourceManager::prune(uint32_t object_id, uint32_t figure) 
     return submit_request(config_.organ_ports[GODOT_ORGAN_SEGMENT].c_str(), config_.op_prune.c_str(), &input);
 }
 
-HostStatus GodotHostResourceManager::level(uint32_t object_id) {
-    // The request names only the patch: its disc is the plugin's, the height ase-terrain's.
+HostStatus GodotHostResourceManager::level(uint32_t object_id, uint32_t figure) {
+    // The request names the patch and the figure whose stabs level it (T.29, CAUSA_ASE_TERRAIN "A patch levelled by
+    // stabs"): FloraHostLvlSystem refuses a request without bearer, and the patch then carries no level.
     if (!running()) {
         return ase::kernel::HostStatusInvalidState;
     }
     KernelHostInput input{};
     input.object_id = object_id;
+    if (!put_value(input, kFigureKeyBearer, static_cast<double>(figure))) {
+        return ase::kernel::HostStatusCapacity;
+    }
     return submit_request(config_.level_port.c_str(), config_.op_level.c_str(), &input);
 }
 
