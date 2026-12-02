@@ -25,8 +25,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-18
- * @modified    2026-12-01
- * @version     00.00.24.00026 [init]
+ * @modified    2026-12-02
+ * @version     00.00.24.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -45,10 +45,6 @@
 
 namespace ase::adp::godot::test {
 
-/** The seat and spawn place of the client's start configuration ("figure"): the planting place by the birch. */
-inline constexpr uint32_t kFigureSeat = 1u;
-inline constexpr double kFigureSpawnX = 16.5;
-inline constexpr double kFigureSpawnZ = 13.6;
 /** Frames the plugin gets to answer a request, a quarter second each. */
 inline constexpr uint32_t kFigureBoundFrames = 32u;
 /**
@@ -60,61 +56,13 @@ inline constexpr double kFigureEyeHeight = 1.62;
 inline constexpr double kFigureHeight = 1.78;
 inline constexpr double kFigureRadius = 0.19;  // half the span of the shoulder joints of villager_body (L/R_Upperarm, glb_bones.out)
 
-/** The figure ports and operations as the client's start configuration names them. */
-inline void add_figure_ports(VivariumStartConfig& config) {
-    config.figure_body_port = "avatar.body.v1";
-    config.figure_camera_port = "avatar.camera.v1";
-    config.figure_spawn_port = "avatar.spawn.v1";
-    config.figure_stick_port = "avatar.stick.v1";
-    config.figure_orbit_port = "avatar.orbit.v1";
-    config.figure_switch_port = "avatar.switch.v1";
-    config.figure_release_port = "avatar.release.v1";
-    config.figure_seize_port = "avatar.seize.v1";
-    config.figure_hold_port = "avatar.hold.v1";
-    config.figure_drop_port = "avatar.drop.v1";
-    config.figure_don_port = "avatar.don.v1";  // N0590: the pack on the back
-    config.figure_fill_port = "avatar.fill.v1";
-    config.figure_drain_port = "avatar.drain.v1";
-    config.figure_gear_port = "avatar.gear.v1";
-    config.figure_rig_port = "avatar.rig.v1";
-    config.figure_turn_port = "avatar.turn.v1";
-    config.figure_area_port = "avatar.area.v1";
-    config.figure_code_port = "avatar.code.v1";
-    config.figure_boundary_port = "avatar.boundary.v1";  // 07.13: the bumps against the chunk edge
-    config.figure_stand_port = "avatar.stand.v1";        // usecase:101588: whether ase-physics holds each figure on its ground
-    config.skill_port = "avatar.skill.v1";               // MIG_ASE_SKILL_RSM B3: the learning entries of each figure
-    config.skill_qnt_port = "avatar.skill.qnt.v1";       // the running time slice of each entry
-    config.skill_bar_port = "avatar.skill.bar.v1";       // every booked time slice
-    config.skill_prg_port = "avatar.skill.prg.v1";       // the progress, rate, measured time, work and goal values of each entry
-    config.skill_evt_port = "avatar.skill.evt.v1";       // every skill event of the notice lane (PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.3)
-    config.skill_level_port = "flora.skill.v1";          // the perception stage of each figure, key level (Z1, CAUSA_ASE_SKILL L6c)
-    config.skill_lvl_port = "avatar.skill.lvl.v1";       // level and real bonuses of each learning entry (EXT.4 item 3, usecase:101305)
-    config.skill_sess_port = "avatar.skill.sess.v1";     // the booked sessions of each activity, the curve on hold (EXT.5, usecase:101305)
-    config.op_spawn = "spawn";
-    config.op_steer = "steer";
-    config.op_turn = "turn";
-    config.op_switch = "switch";
-    config.op_release = "release";
-    config.op_seize = "seize";
-    config.op_hold = "hold";
-    config.op_drop = "drop";
-    config.op_don = "don";
-    config.op_fill = "fill";
-    config.op_drain = "drain";
-    config.op_measure = "measure";
-    config.op_bind = "bind";
-    // The day and the four seasons as the start configuration names them (N0460): hours_to_summer reads the day of the
-    // year from the day record and the first LUNBREX of IGNIX from the season set (T0415).
-    config.day_port = "flora.day.v1";
-    config.season_port = "flora.season.v1";
-    config.figure_seat = kFigureSeat;
-    config.figure_x = kFigureSpawnX;
-    config.figure_z = kFigureSpawnZ;
-}
-
-/** The environment of this run, booted with the figure ports. */
+/**
+ * The environment of this run. The shared start configuration carries the figure ports itself
+ * (test_godot_host_support.hpp, add_figure_ports, register B1071), so the figure executables boot the same host
+ * every other host test boots, around the figure of the seat.
+ */
 inline AdapterEnvironment& figure_environment() {
-    return environment(&add_figure_ports);
+    return environment();
 }
 
 /** The figure of the seat once the body port carries it; frames advance until then, a bounded number. */
