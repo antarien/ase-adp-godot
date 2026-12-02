@@ -25,7 +25,7 @@ ASE GODOT ADAPTER BUILD CONFIGURATION
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-10-05
-@modified    2026-12-01
+@modified    2026-12-02
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -81,6 +81,7 @@ add_library(ase-adp-godot-host STATIC
     src/godot_vivarium_hud_stab_pure.cpp  # which ground a lower or raise acts on: the held one at the same place, without a Godot type (usecase:101440, B0941)
     src/godot_vivarium_hud_weather_pure.cpp  # the kind the place set names the weather group by and the weather line at each change, without a Godot type (usecase:101440, B1372)
     src/godot_vivarium_hud_place_set.cpp     # place_change_notes: a place set as the lines that came and went, without a Godot type (usecase:101440, B1448)
+    src/godot_hud_sign_brook_tell.cpp        # brook_tell: the brook line told when its cause key changes, without a Godot type (usecase:101440, Phase 13 LOG)
     src/godot_vivarium_camp_hull.cpp         # camp_hull_frame: the hull corners one camp frame files, never more than the port queue holds (usecase:5436, B1467)
     src/godot_hud_flag_pure.cpp      # the bar of a flag as long as its widest measured line plus the inner margin, without a Godot type (usecase:101440, EXT_2 R2.2)
     src/godot_hud_ui_warm_pure.cpp   # what one frame readies of a waiting line and the held clock of a waiting layer, without a Godot type (usecase:101440, P0777)
@@ -231,6 +232,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/stroke/godot_stroke_mesh.hpp  # stroke_run, stroke_bound, stroke_lay: the stroke mesh without a Godot type (usecase:101440, T0357)
     include/ase/adp/godot/godot_vivarium_hud_place_line.hpp  # place_line, drawn_line, place_part: the one format of the place and drawn lines, cut from godot_vivarium_hud_place.cpp (usecase:101440, 06.11)
     include/ase/adp/godot/godot_vivarium_hud_place_set.hpp   # place_change_notes: a place set as the lines that came and went (usecase:101440, B1448)
+    include/ase/adp/godot/godot_hud_sign_brook_tell.hpp      # brook_tell, BrookTold: the brook line told by its cause key (usecase:101440, Phase 13 LOG)
     include/ase/adp/godot/godot_vivarium_camp_hull.hpp       # camp_hull_frame: the hull corners of one camp frame (usecase:5436, B1467)
     include/ase/adp/godot/godot_vivarium_hud_sample.hpp  # VivariumHudSample: the last HUD sample the view holds as hud_shown_, cut from godot_vivarium_node.hpp (R0217)
     include/ase/adp/godot/godot_plant_impostor.hpp

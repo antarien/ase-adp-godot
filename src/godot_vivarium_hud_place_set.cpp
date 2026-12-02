@@ -17,8 +17,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-02
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -28,13 +28,110 @@
 #include <ase/adp/godot/godot_vivarium_hud_place_set.hpp>
 
 #include <cstddef>
+#include <cstdint>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
 namespace ase::adp::godot {
 
+namespace {
+
+/** The place a line names: its text before ` x=`, empty where the line carries no rect. */
+std::string place_of(const std::string& line) {
+    const size_t at = line.find(" x=");
+    return at == std::string::npos ? std::string() : line.substr(0, at);
+}
+
+/** The integer behind `name` in `line` (` x=`, ` y=`, ` w=`, ` h=`); false where it is missing. */
+bool place_field(const std::string& line, const char* name, int64_t& value) {
+    const size_t at = line.find(name);
+    if (at == std::string::npos) {
+        return false;
+    }
+    const char* from = line.c_str() + at + std::char_traits<char>::length(name);
+    char* end = nullptr;
+    value = static_cast<int64_t>(std::strtoll(from, &end, 10));
+    return end != from;
+}
+
+/** The place lines of `text`, one per row, up to the first row without the place prefix. */
+std::vector<std::string> place_rows(const std::string& text) {
+    const std::string prefix = "debug place part=";
+    std::vector<std::string> rows;
+    size_t cut = 0;
+    while (cut < text.size() && text.compare(cut, prefix.size(), prefix) == 0) {
+        const size_t stop = text.find('\n', cut);
+        const size_t end = stop == std::string::npos ? text.size() : stop;
+        rows.push_back(text.substr(cut, end - cut));
+        cut = stop == std::string::npos ? text.size() : stop + 1;
+    }
+    return rows;
+}
+
+/** The one row of `rows` naming `place`; empty where none or more than one does. */
+std::string sole_row(const std::vector<std::string>& rows, const std::string& place) {
+    std::string found;
+    uint32_t count = 0;
+    for (const std::string& row : rows) {
+        if (place_of(row) == place) {
+            found = row;
+            count += 1u;
+        }
+    }
+    return count == 1u ? found : std::string();
+}
+
+/** Whether `now` lies within 1/kPlaceSettleShare of the told place's width and height from `told`, size alike. */
+bool place_near(const std::string& told, const std::string& now) {
+    int64_t tx = 0, ty = 0, tw = 0, th = 0, nx = 0, ny = 0, nw = 0, nh = 0;
+    if (!place_field(told, " x=", tx) || !place_field(told, " y=", ty) || !place_field(told, " w=", tw) ||
+        !place_field(told, " h=", th) || !place_field(now, " x=", nx) || !place_field(now, " y=", ny) ||
+        !place_field(now, " w=", nw) || !place_field(now, " h=", nh)) {
+        return false;
+    }
+    const int64_t bound_x = std::llabs(tw) / kPlaceSettleShare;
+    const int64_t bound_y = std::llabs(th) / kPlaceSettleShare;
+    return std::llabs(nx - tx) < bound_x && std::llabs(ny - ty) < bound_y && std::llabs(nw - tw) < bound_x &&
+           std::llabs(nh - th) < bound_y;
+}
+
+}  // namespace
+
+uint32_t place_settle(const std::string& told, std::string& seen, std::vector<std::string>& lines) {
+    const std::vector<std::string> told_rows = place_rows(told);
+    const std::vector<std::string> seen_rows = place_rows(seen);
+    seen.clear();
+    for (const std::string& line : lines) {
+        seen += line;
+        seen += '\n';
+    }
+    uint32_t held = 0;
+    for (std::string& line : lines) {
+        const std::string place = place_of(line);
+        if (place.empty() || sole_row(lines, place) != line) {
+            continue;  // no rect, or the place stands more than once now: told as it is
+        }
+        const std::string told_row = sole_row(told_rows, place);
+        if (told_row.empty() || told_row == line || sole_row(seen_rows, place) == line) {
+            continue;  // new, unchanged, or come to rest at this place: told as it is
+        }
+        if (place_near(told_row, line)) {
+            line = told_row;
+            held += 1u;
+        }
+    }
+    return held;
+}
+
 bool place_change_notes(const std::string& before, const std::vector<std::string>& lines, const std::string& after,
                         std::vector<std::string>& notes) {
+    uint32_t drift = 0;
+    return place_change_notes(before, lines, after, notes, drift);
+}
+
+bool place_change_notes(const std::string& before, const std::vector<std::string>& lines, const std::string& after,
+                        std::vector<std::string>& notes, uint32_t& drift) {
     // The rest of the text before begins at the first row without the place prefix (the rate, the drawn lines, the
     // unplaced brook).
     const std::string prefix = "debug place part=";
@@ -74,7 +171,9 @@ bool place_change_notes(const std::string& before, const std::vector<std::string
         }
         notes.push_back("debug place end count=" + std::to_string(lines.size()) + " came=" +
                         std::to_string(lines.size() - held) + " gone=" + std::to_string(gone) +
-                        " held=" + std::to_string(held));
+                        " held=" + std::to_string(held) +
+                        (drift > 0u ? " drift=" + std::to_string(drift) : std::string()));
+        drift = 0u;  // told in this end line
     }
     return before.compare(cut, std::string::npos, after) != 0;
 }

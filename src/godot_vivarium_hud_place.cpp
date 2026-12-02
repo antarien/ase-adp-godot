@@ -31,8 +31,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-01
- * @version     00.00.42.00048 [init]
+ * @modified    2026-12-02
+ * @version     00.00.42.00049 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -458,6 +458,7 @@ void VivariumView::note_hud_places() {
             }
         }
     }
+    hud_state_.hud_places_drift_ += place_settle(hud_state_.hud_places_, hud_state_.hud_places_seen_, lines);  // F1488
     std::string joined;
     for (const std::string& line : lines) {
         joined += line;
@@ -474,7 +475,7 @@ void VivariumView::note_hud_places() {
     }
     // B1448: the place lines as their changes against the set before (place_change_notes), the rest only when it moved
     std::vector<std::string> changes;
-    const bool rest_changed = place_change_notes(hud_state_.hud_places_, lines, after, changes);
+    const bool rest_changed = place_change_notes(hud_state_.hud_places_, lines, after, changes, hud_state_.hud_places_drift_);
     hud_state_.hud_places_ = joined + after;
     if (rest_changed && !unplaced.empty()) {
         note(::godot::String::utf8(unplaced.c_str()));

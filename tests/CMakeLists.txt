@@ -247,7 +247,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice uiwarm activitygoal activitysess jumpeclipse handstab weatherline placeset camphull survivalband showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice uiwarm activitygoal activitysess jumpeclipse handstab weatherline placeset brooktell camphull survivalband showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -388,6 +388,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_weather_line.cpp)  # usecase:101440 grow the interface with skills, B1372: a wind step writes one line and rewrites no place set
     elseif(_adp_godot_pure_test STREQUAL "placeset")
         set(_adp_godot_pure_source test_godot_hud_place_set.cpp)  # usecase:101440 grow the interface with skills, B1448: a place set written as the lines that came and went
+    elseif(_adp_godot_pure_test STREQUAL "brooktell")
+        set(_adp_godot_pure_source test_godot_hud_brook_tell.cpp)  # usecase:101440 grow the interface with skills, Phase 13 LOG: the brook line told when its cause key changes, the run of the key before whole
     elseif(_adp_godot_pure_test STREQUAL "camphull")
         set(_adp_godot_pure_source test_godot_camp_hull.cpp)  # usecase:5436 kindle fire, B1467: the hull corners of one camp frame never pass the room of the port queue
     elseif(_adp_godot_pure_test STREQUAL "survivalband")

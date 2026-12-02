@@ -26,8 +26,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.28.00031 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.28.00032 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -152,6 +152,8 @@ struct VivariumHudState {
     double                   hud_bridge_soil_full_ = 0.0;     // hud_bridge_mark_soil_full_rel: the soil share from which water has no room
     bool                     hud_bridge_branch_uncut_ = false; // hud_bridge_mark_branch_uncut: the mockup's crown has an uncut candidate
     std::string              hud_places_;       // the debug places last logged, every line joined: a change logs them anew
+    std::string              hud_places_seen_;  // the place lines of the frame before, joined: a place equal to it has come to rest (place_settle, F1488)
+    uint32_t                 hud_places_drift_ = 0;  // frames place_settle held a moving place since the last end line, told there as drift=N (F1488)
     std::string              hud_surface_;      // the debug surface line last logged (safe area, cut-out): a change logs it anew
     WeatherSeen              hud_weather_;      // the weather key last logged, <kind>_<wind> or out, with the frames it held (B1372)
 };
