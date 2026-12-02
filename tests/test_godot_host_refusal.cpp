@@ -24,7 +24,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-18
  * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -180,8 +180,9 @@ TEST_CASE("a missing bundle and an incomplete configuration are named by their s
     // the level port and its operation, the elevation port and its operation, the date port, the stars port,
     // the forecast port, the two spade ports and their operations, the knot port, the stem port, the condition port,
     // the stage port (usecase:101635, D2455), the bend port, the tint port, the atlas port (TREEGEN T.6), the
-    // soil port (usecase:101340) and the template tangent port (TREEGEN T.6).
-    std::vector<VivariumStartConfig> unnamed(32u, vivarium_config(bundle));
+    // soil port (usecase:101340), the template tangent port (TREEGEN T.6) and the operation of the stab at a corner
+    // (usecase:5939, PLAN_ASE_VIVARIUM_PHASE_11_TERR T.29).
+    std::vector<VivariumStartConfig> unnamed(33u, vivarium_config(bundle));
     unnamed[0].organ_ports[GODOT_ORGAN_ROOT].clear();
     unnamed[1].terrain_port.clear();
     unnamed[2].ground_cell_port.clear();
@@ -214,6 +215,7 @@ TEST_CASE("a missing bundle and an incomplete configuration are named by their s
     unnamed[29].atlas_port.clear();
     unnamed[30].soil_port.clear();
     unnamed[31].template_tangent_port.clear();
+    unnamed[32].op_vertex.clear();
     for (const VivariumStartConfig& config : unnamed) {
         CHECK(resources.boot(config) == ase::kernel::HostStatusInvalidArgument);
         CHECK(std::string(resources.failure_step()) == GODOT_STEP_CONFIG);

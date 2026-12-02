@@ -20,7 +20,7 @@
  * @actor       Game Areal Plate (AREAL)
  * @created     2026-10-25
  * @modified    2026-12-01
- * @version     00.00.22.00023 [refine]
+ * @version     00.00.22.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -93,64 +93,6 @@ bool VivariumView::stroke_vertex(float x, float z, bool raises) {
          " dir=" + (raises ? "raise" : "lower") + " result=" + GodotHostResourceManager::status_name(status));
     node_->queue_redraw();
     return status == ase::kernel::HostStatusOk;  // the HUD toasts only an act the port took (applyTerr's changed)
-}
-
-bool VivariumView::flatten(const ::godot::Vector2& at, float radius_m) {
-    float x = 0.0f;
-    float z = 0.0f;
-    float nearest_px = -1.0f;
-    if (!pick_ground(at, x, z, nearest_px)) {
-        note("flatten at " + ::godot::String::num(at.x, 0) + "," + ::godot::String::num(at.y, 0) +
-             " result=none nearest_px=" + ::godot::String::num(nearest_px, 1));
-        return false;
-    }
-    ::godot::Time* clock = ::godot::Time::get_singleton();
-    const uint64_t act_start_usec = clock->get_ticks_usec();
-    // the figure of the seat levels the disc and is filed as the cause of the mutation, as lower() names it
-    const uint32_t figure = figure_state_.figure_controls_.led_known ? figure_state_.figure_controls_.led : GODOT_NO_OBJECT;
-    const HostStatus status = resources_.flatten(x, z, radius_m, figure);
-    watch_ground_act("flatten", clock->get_ticks_usec() - act_start_usec);
-    if (status == ase::kernel::HostStatusOk) {
-        // the height is the ground's at the centre once ase-terrain levelled it (fill_ground)
-        scene_state_.player_flats_.push_back(PlantGroundDisc{x, z, radius_m, 0.0f});
-    }
-    note("flatten x=" + ::godot::String::num(x, 2) + " z=" + ::godot::String::num(z, 2) +
-         " radius=" + ::godot::String::num(radius_m, 2) + " result=" + GodotHostResourceManager::status_name(status));
-    node_->queue_redraw();
-    return status == ase::kernel::HostStatusOk;  // the HUD toasts only an act the port took (applyTerr's changed)
-}
-
-bool VivariumView::lower(float x, float z, float radius_m, float depth_m) {
-    // The caller picked the ground point once (send_hud_verb): the tap's, or the planting hole's when the spade opens
-    // it, so the dig and the fill of one hole land on the same ground (B0297).
-    // The view shows the dug ground once the terrain port carries it; water stands where it lies at or below NN0.
-    ::godot::Time* clock = ::godot::Time::get_singleton();
-    const uint64_t act_start_usec = clock->get_ticks_usec();
-    // The figure of the seat digs and books the stroke as work, as prune does (MIG_ASE_SKILL_RSM B2, D2650); no figure
-    // led, no one books.
-    const uint32_t figure = figure_state_.figure_controls_.led_known ? figure_state_.figure_controls_.led : GODOT_NO_OBJECT;
-    const HostStatus status = resources_.lower(x, z, radius_m, depth_m, figure);
-    watch_ground_act("lower", clock->get_ticks_usec() - act_start_usec);
-    note("lower x=" + ::godot::String::num(x, 2) + " z=" + ::godot::String::num(z, 2) +
-         " radius=" + ::godot::String::num(radius_m, 2) + " depth=" + ::godot::String::num(depth_m, 2) +
-         " result=" + GodotHostResourceManager::status_name(status));
-    node_->queue_redraw();
-    return status == ase::kernel::HostStatusOk;
-}
-
-bool VivariumView::raise(float x, float z, float radius_m, float height_m) {
-    // the ground point as lower() takes it: the tap's, or the planting hole's when amontoar fills it (B0297)
-    ::godot::Time* clock = ::godot::Time::get_singleton();
-    const uint64_t act_start_usec = clock->get_ticks_usec();
-    // the figure of the seat heaps and books the stroke, as lower() names it (MIG_ASE_SKILL_RSM B2, D2650)
-    const uint32_t figure = figure_state_.figure_controls_.led_known ? figure_state_.figure_controls_.led : GODOT_NO_OBJECT;
-    const HostStatus status = resources_.raise(x, z, radius_m, height_m, figure);
-    watch_ground_act("raise", clock->get_ticks_usec() - act_start_usec);
-    note("raise x=" + ::godot::String::num(x, 2) + " z=" + ::godot::String::num(z, 2) +
-         " radius=" + ::godot::String::num(radius_m, 2) + " height=" + ::godot::String::num(height_m, 2) +
-         " result=" + GodotHostResourceManager::status_name(status));
-    node_->queue_redraw();
-    return status == ase::kernel::HostStatusOk;
 }
 
 bool VivariumView::loosen(float x, float z, float half_m, float depth_m) {

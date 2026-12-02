@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-01
- * @version     00.00.33.00044 [refine]
+ * @version     00.00.33.00045 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -6975,22 +6975,6 @@ HostStatus GodotHostResourceManager::stroke_vertex(double x, double z, bool rais
     return submit_request(config_.flatten_port.c_str(), config_.op_vertex.c_str(), &input);
 }
 
-HostStatus GodotHostResourceManager::flatten(double x, double z, double radius_m, uint32_t figure) {
-    // The request names a place, no patch: the disc is the player's, the height ase-terrain's. The figure that
-    // levels it rides along as the bearer, as with lower, and becomes the cause of the mutation.
-    if (!running()) {
-        return ase::kernel::HostStatusInvalidState;
-    }
-    KernelHostInput input{};
-    (void)put_value(input, GODOT_KEY_X, x);
-    (void)put_value(input, GODOT_KEY_Z, z);
-    (void)put_value(input, GODOT_KEY_HALF, radius_m);
-    if (!put_value(input, kFigureKeyBearer, static_cast<double>(figure))) {
-        return ase::kernel::HostStatusCapacity;
-    }
-    return submit_request(config_.flatten_port.c_str(), config_.op_flatten.c_str(), &input);
-}
-
 HostStatus GodotHostResourceManager::lay_rack(uint32_t patch, double x, double z) {
     // The request names the patch and a place in its frame: the body and its height are ase-physics', the
     // range check and the one rack per patch the plugin's (ToolrackHostPlcmSystem).
@@ -7005,41 +6989,6 @@ HostStatus GodotHostResourceManager::lay_rack(uint32_t patch, double x, double z
     (void)put_value(input, GODOT_KEY_X, x);
     (void)put_value(input, GODOT_KEY_Z, z);
     return submit_request(config_.toolrack_scene_port.c_str(), config_.op_lay.c_str(), &input);
-}
-
-HostStatus GodotHostResourceManager::lower(double x, double z, double radius_m, double depth_m, uint32_t figure) {
-    // A spade stroke names a place, no patch: ase-pl-ptg files it as a dig order (PtgHostLowrSystem), ase-terrain
-    // lowers the disc.
-    // The figure that made it rides along as the bearer, as with prune, so the stroke can be booked as its work.
-    if (!running()) {
-        return ase::kernel::HostStatusInvalidState;
-    }
-    KernelHostInput input{};
-    (void)put_value(input, GODOT_KEY_X, x);
-    (void)put_value(input, GODOT_KEY_Z, z);
-    (void)put_value(input, GODOT_KEY_HALF, radius_m);
-    (void)put_value(input, GODOT_KEY_DEPTH, depth_m);
-    if (!put_value(input, kFigureKeyBearer, static_cast<double>(figure))) {
-        return ase::kernel::HostStatusCapacity;
-    }
-    return submit_request(config_.lower_port.c_str(), config_.op_lower.c_str(), &input);
-}
-
-HostStatus GodotHostResourceManager::raise(double x, double z, double radius_m, double height_m, uint32_t figure) {
-    // The heap stroke carries its height under the same key as the dig depth: one stroke, one amount; the
-    // figure rides along as the bearer, as with lower.
-    if (!running()) {
-        return ase::kernel::HostStatusInvalidState;
-    }
-    KernelHostInput input{};
-    (void)put_value(input, GODOT_KEY_X, x);
-    (void)put_value(input, GODOT_KEY_Z, z);
-    (void)put_value(input, GODOT_KEY_HALF, radius_m);
-    (void)put_value(input, GODOT_KEY_DEPTH, height_m);
-    if (!put_value(input, kFigureKeyBearer, static_cast<double>(figure))) {
-        return ase::kernel::HostStatusCapacity;
-    }
-    return submit_request(config_.raise_port.c_str(), config_.op_raise.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::loosen(double x, double z, double half_m, double depth_m, uint32_t figure) {

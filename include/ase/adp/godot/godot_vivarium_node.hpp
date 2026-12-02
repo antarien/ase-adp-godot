@@ -97,7 +97,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
  * @modified    2026-12-01
- * @version     00.00.30.00032 [refine]
+ * @version     00.00.30.00033 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -227,9 +227,6 @@ private:
     bool bed(const ::godot::Vector2& at);    // in the bed mode: the first tap marks where the bed starts, the second lays it; true once laid
     void toggle_flattening();             // the button Aplanar: the flatten mode on or off (03.8)
     bool stroke_vertex(float x, float z, bool raises);  // stab the corner of the levelling raster nearest the ground point x, z, lowering it or raising it (T.29, aplanar, cavar, amontoar); true when the port took it
-    bool flatten(const ::godot::Vector2& at, float radius_m);  // level a disc of radius_m of the ground under the tap (the flatten mode, a HUD verb); true when the port took it
-    bool lower(float x, float z, float radius_m, float depth_m);  // dig a disc of radius_m depth_m down at the ground point x, z (the verb cavar); true when the port took it
-    bool raise(float x, float z, float radius_m, float height_m);  // heap a disc of radius_m height_m up at the ground point x, z (the verb amontoar); true when the port took it
     bool loosen(float x, float z, float half_m, float depth_m);  // loosen a block of half side half_m depth_m deep at the ground point x, z (the verbs soltar, furar; B0649); true when the port took it
     [[nodiscard]] bool debug_tap(const ::godot::Vector2& at);  // a tap on a debug button, answered; false: none was hit
     void ask_pace(const VivariumDebugButton& button);  // the time lapse of the button: the factor of the base pace

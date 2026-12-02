@@ -32,8 +32,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Component System (ECS)
  * @created     2026-10-18
- * @modified    2026-11-23
- * @version     00.00.28.00028 [init]
+ * @modified    2026-12-01
+ * @version     00.00.28.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -212,6 +212,7 @@ inline VivariumStartConfig vivarium_config(std::string& bundle) {
     config.op_irrigate = "irrigate";
     config.op_prune = "prune";
     config.op_level = "level";
+    config.op_vertex = "vertex";
     config.op_flatten = "flatten";
     config.op_lower = "lower";
     config.op_raise = "raise";

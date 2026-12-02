@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.05.00011 [refine]
+ * @version     00.00.05.00012 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -563,29 +563,6 @@ public:
      * it; its bag gives or takes the earth, so the plugin refuses a stab of GODOT_NO_OBJECT.
      */
     ase::kernel::HostStatus stroke_vertex(double x, double z, bool raises, uint32_t figure);
-    /**
-     * Flatten a disc of the ground where the player tapped (03.8): a flatten request on the flatten port
-     * with the centre `x`, `z` and the radius `radius_m`, metres; ase-pl-ptg files it in its next
-     * Reception run (PtgHostFlatSystem), ase-terrain levels the disc to the height of its centre. `figure` is
-     * the figure that levels it, carried under kFigureKeyBearer as for lower and filed as the cause of the
-     * mutation (HUB_TERN_MUT_ACTOR); GODOT_NO_OBJECT names no figure.
-     */
-    ase::kernel::HostStatus flatten(double x, double z, double radius_m, uint32_t figure);
-    /**
-     * Dig the ground down where the player tapped (a spade stroke at run time): a lower request on the lower
-     * port with the centre `x`, `z`, the radius `radius_m` and the depth `depth_m`, metres; ase-pl-ptg files
-     * it in its next Reception run as a dig order to ase-terrain (PtgHostLowrSystem), which lowers the disc. Water stands wherever
-     * the ground then lies at or below the zero level. `figure` is the figure that made the stroke, carried
-     * under kFigureKeyBearer the way prune carries it, so the stroke can be booked as the figure's work
-     * (MIG_ASE_SKILL_RSM B2, register D2650); GODOT_NO_OBJECT names no figure.
-     */
-    ase::kernel::HostStatus lower(double x, double z, double radius_m, double depth_m, uint32_t figure);
-    /**
-     * Heap the ground up where the player tapped (a spade stroke at run time): a raise request on the raise
-     * port with the centre `x`, `z`, the radius `radius_m` and the height `height_m`, metres; ase-pl-ptg
-     * files it as a heap order to ase-terrain (PtgHostRaisSystem), which raises the disc. `figure` as for lower.
-     */
-    ase::kernel::HostStatus raise(double x, double z, double radius_m, double height_m, uint32_t figure);
     /**
      * Loosen the soil where the player tapped with the hoe or the digging stick (soltar, furar; B0649): a loosen
      * request on the loosen port with the centre `x`, `z`, the half side `half_m` and the tilth depth `depth_m`,

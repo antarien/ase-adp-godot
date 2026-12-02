@@ -34,8 +34,8 @@
  * @usecase     usecase:101625 - carry a tool in hand
  * @actor       SS/PC
  * @created     2026-11-14
- * @modified    2026-11-29
- * @version     00.00.24.00024 [init]
+ * @modified    2026-12-01
+ * @version     00.00.24.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -241,13 +241,14 @@ TEST_CASE("07.7 fig.turn: a figure its player leads turns on the spot and the bo
 }
 
 /*
- * THE SPADE STROKE OF THE FIGURE (usecase:100411 - learn skills by experience, MIG_ASE_SKILL_RSM B2, register D2650).
- * The dig and heap ports take the place and the figure of the seat; ase-pl-ptg orders the stroke from ase-terrain
- * (PtgHostLowrSystem, PtgHostRaisSystem) and books it as work of that figure (HUB_SKL_WORK_DIG, taken by ase-skill, pinned in modules/ase-skill/tests/
- * test_skill.cpp). Here: the stroke of the led figure is booked, a stroke without a figure stands and is booked on
- * no one.
+ * THE STAB OF THE FIGURE AT A CORNER (usecase:100411 - learn skills by experience, MIG_ASE_SKILL_RSM B2, register
+ * D2650; PLAN_ASE_VIVARIUM_PHASE_11_TERR T.29 point 1). The flatten port takes the place, the direction and the
+ * figure of the seat; ase-pl-ptg orders the stab from ase-terrain (PtgHostVtxSystem) and books it as work of that
+ * figure (HUB_SKL_WORK_DIG, taken by ase-skill, pinned in modules/ase-skill/tests/test_skill.cpp). Here: the
+ * lowering and the raising stab of the led figure are booked, a stab without a figure is refused, since its bag
+ * would give or take the earth, and is booked on no one.
  */
-TEST_CASE("usecase:100411 learn skills by experience: the dig and the heap of the led figure are booked as its work, a stroke without a figure on no one") {
+TEST_CASE("usecase:100411 learn skills by experience: the lowering and the raising stab of the led figure are booked as its work, a stab without a figure on no one") {
     AdapterEnvironment& env = figure_environment();
     REQUIRE(env.booted == ase::kernel::HostStatusOk);
     GodotHostResourceManager& resources = env.resources;
@@ -256,19 +257,16 @@ TEST_CASE("usecase:100411 learn skills by experience: the dig and the heap of th
     const uint32_t figure = first->object_id;
     const double x = first->x + 1.0;
     const double z = first->z + 1.0;
-    constexpr double kStrokeHalfM = 0.5;
-    constexpr double kStrokeDepthM = 0.1;
+    // The lowering stab of the figure: ordered from ase-terrain and booked as its work
+    CHECK(resources.stroke_vertex(x, z, false, figure) == ase::kernel::HostStatusOk);
+    CHECK(frames_carry(resources, "dig stab booked as work of figure"));
 
-    // The dig of the figure: ordered from ase-terrain and booked as its work
-    CHECK(resources.lower(x, z, kStrokeHalfM, kStrokeDepthM, figure) == ase::kernel::HostStatusOk);
-    CHECK(frames_carry(resources, "dig stroke booked as work of figure"));
+    // The raising stab of the figure at the same corner: booked the same way under its own action
+    CHECK(resources.stroke_vertex(x, z, true, figure) == ase::kernel::HostStatusOk);
+    CHECK(frames_carry(resources, "heap stab booked as work of figure"));
 
-    // The heap of the figure on the same place: booked the same way under its own action
-    CHECK(resources.raise(x, z, kStrokeHalfM, kStrokeDepthM, figure) == ase::kernel::HostStatusOk);
-    CHECK(frames_carry(resources, "heap stroke booked as work of figure"));
-
-    // A stroke while no figure is led: the ground is dug, no one books it
-    CHECK(resources.lower(x, z, kStrokeHalfM, kStrokeDepthM, GODOT_NO_OBJECT) == ase::kernel::HostStatusOk);
+    // A stab while no figure is led: the port takes it, the plugin refuses it, no one books it
+    CHECK(resources.stroke_vertex(x, z, false, GODOT_NO_OBJECT) == ase::kernel::HostStatusOk);
     std::vector<std::string> lines;
     std::vector<std::string> seen;
     for (uint32_t frame = 0u; frame < kFigureBoundFrames; ++frame) {
@@ -277,8 +275,8 @@ TEST_CASE("usecase:100411 learn skills by experience: the dig and the heap of th
         (void)take_log_lines(lines);
         seen.insert(seen.end(), lines.begin(), lines.end());
     }
-    CHECK(any_line_carries(seen, "dig ordered at"));
-    CHECK_FALSE(any_line_carries(seen, "dig stroke booked as work of figure"));
+    CHECK(any_line_carries(seen, "bearer is no whole entity id of a figure"));
+    CHECK_FALSE(any_line_carries(seen, "dig stab booked as work of figure"));
 }
 
 }  // namespace ase::adp::godot

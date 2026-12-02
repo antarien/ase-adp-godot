@@ -27,7 +27,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.03.00006 [init]
+ * @version     00.00.03.00007 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -52,11 +52,7 @@ using test::the_figure;
 
 namespace {
 
-/** Half the side of the dig stroke, metres: the stroke of usecase:100411 the figure test books as work. */
-constexpr double kStrokeHalfM = 0.5;
-/** Depth of the dig stroke, metres. */
-constexpr double kStrokeDepthM = 0.1;
-/** Metres beside the figure the stroke lands, east and north. */
+/** Metres beside the figure the stab at a corner lands, east and north (usecase:100411, booked as its work). */
 constexpr double kStrokeOffsetM = 1.0;
 /** The top of the progress toward the next plateau, HUB_SKL_RSM_PRG: progress_percent runs 0 to 100. */
 constexpr double kPercentMax = 100.0;
@@ -119,7 +115,7 @@ TEST_CASE("usecase:101305 show skill progress: the learning entry of a digging f
     const VivariumFigureView* first = the_figure(resources);
     REQUIRE(first != nullptr);
     const uint32_t figure = first->object_id;
-    CHECK(resources.lower(first->x + kStrokeOffsetM, first->z + kStrokeOffsetM, kStrokeHalfM, kStrokeDepthM, figure) ==
+    CHECK(resources.stroke_vertex(first->x + kStrokeOffsetM, first->z + kStrokeOffsetM, false, figure) ==
           ase::kernel::HostStatusOk);
 
     // The skill and progress ports are laid in every Regulation pass: frames advance until the figure's entry stands
@@ -170,7 +166,7 @@ TEST_CASE("usecase:101305 show skill progress: a digging figure gets a perceptio
     const VivariumFigureView* first = the_figure(resources);
     REQUIRE(first != nullptr);
     const uint32_t figure = first->object_id;
-    CHECK(resources.lower(first->x - kStrokeOffsetM, first->z - kStrokeOffsetM, kStrokeHalfM, kStrokeDepthM, figure) ==
+    CHECK(resources.stroke_vertex(first->x - kStrokeOffsetM, first->z - kStrokeOffsetM, false, figure) ==
           ase::kernel::HostStatusOk);
 
     // A stroke of the spade tends what is grown; ase-skill lays the agriculture row when the figure has rested the
