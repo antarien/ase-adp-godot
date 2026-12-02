@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-02
- * @version     00.00.33.00047 [refine]
+ * @version     00.00.33.00048 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -4437,9 +4437,10 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         return flat;
     }
     // The skin of the ground (T.7b points 1 and 3): the set ase-pl-ptg files on the ground skin port once something
-    // moved, onto the batch the hand-over carries. The skin record carries the blend band and the chunk edge, one
-    // level record per drawing level its level and the reach of its window; a record whose value is missing or out
-    // of its range is refused, not drawn.
+    // moved, onto the batch the hand-over carries. The skin record carries the blend band, the chunk edge and the edge
+    // of a levelling tile (T.25 point 5: the raster the GroundReticle snaps a stab to), one level record per drawing
+    // level its level and the reach of its window; a record whose value is missing or out of its range is refused,
+    // not drawn.
     if (!config_.ground_skin_port.empty() && host_->has_port(config_.ground_skin_port.c_str())) {
         uint32_t skins = 0u;
         const HostStatus skin_read = snapshot_all(*host_, config_.ground_skin_port, organ_records_, skins);
@@ -4464,12 +4465,14 @@ HostStatus GodotHostResourceManager::read_snapshot() {
             }
             const double band = record_value(organ_records_[i], "skin_morph_m");
             const double chunk = record_value(organ_records_[i], "skin_chunk_m");
-            if (!(band > 0.0) || !(chunk > 0.0)) {
+            const double tile = record_value(organ_records_[i], "skin_tile_m");
+            if (!(band > 0.0) || !(chunk > 0.0) || !(tile > 0.0)) {
                 return refuse_record(*host_, config_.ground_skin_port, organ_records_[i].object_id,
-                                     "ground skin band or chunk edge missing or not positive");
+                                     "ground skin band, chunk edge or tile edge missing or not positive");
             }
             grnd_rst_batch_.morph_m = static_cast<float>(band);
             grnd_rst_batch_.chunk_m = static_cast<float>(chunk);
+            grnd_rst_batch_.tile_m = static_cast<float>(tile);
             grnd_flat_batch_.morph_m = static_cast<float>(band);
             grnd_flat_batch_.chunk_m = static_cast<float>(chunk);
         }

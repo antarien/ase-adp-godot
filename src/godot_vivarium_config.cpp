@@ -26,8 +26,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-18
- * @modified    2026-11-12
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-02
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -107,7 +107,7 @@ bool VivariumView::load_config() {
     const ::godot::Dictionary root = parsed;
     if (!load_host_config(root) || !load_layout(root) || !load_texts(root) || !load_modes(root) ||
         !load_debug(root) || !load_view(root) || !load_hud(root)) {
-        return false;  // the failing key stands on the error panel already (load_hud after load_view: view.flatten_m)
+        return false;  // the failing key stands on the error panel already (load_hud after load_view)
     }
     if (!load_stage() || !load_assets(root)) {
         return false;
@@ -356,11 +356,6 @@ bool VivariumView::load_view(const ::godot::Dictionary& root) {
         return fail_config("view.least_ring_px");
     }
     scene_state_.least_ring_px_ = static_cast<float>(least_ring);
-    double flatten = 0.0;
-    if (!read_number(view, GODOT_VIEW_KEY_FLATTEN, flatten) || !(flatten > 0.0)) {
-        return fail_config("view.flatten_m");
-    }
-    scene_state_.flatten_m_ = static_cast<float>(flatten);
     return true;
 }
 

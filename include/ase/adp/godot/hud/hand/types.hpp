@@ -19,8 +19,8 @@
  * @usecase     usecase:100367 - water a patch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-25
- * @modified    2026-11-30
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.22.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -49,6 +49,9 @@ constexpr const char* GODOT_HUD_MODE_PLUG = "plug";                   // the peg
 constexpr const char* GODOT_HUD_VERB_OP_BED = "bed";                  // lays a brook bed between two points
 constexpr const char* GODOT_HUD_VERB_OP_LEVEL = "level";              // levels the whole area
 constexpr const char* GODOT_HUD_VERB_OP_MEASURE = "measure";          // measures one point
+constexpr const char* GODOT_HUD_VERB_OP_FLATTEN = "flatten";          // stabs the nearest corner of the levelling raster down (T.29 point 1)
+constexpr const char* GODOT_HUD_VERB_OP_LOWER = "lower";              // stabs the nearest corner down, the spade's cavar
+constexpr const char* GODOT_HUD_VERB_OP_RAISE = "raise";              // stabs the nearest corner up, the spade's amontoar
 constexpr const char* GODOT_HUD_VERB_TOKEN = "hud_verb_";            // theme: the head of every verb token hud_verb_<v>_*
 constexpr const char* GODOT_HUD_VERB_OP_TAIL = "_op";                 // theme: hud_verb_<v>_op, the terrain op of the verb
 constexpr const char* GODOT_HUD_VERB_TONE_TAIL = "_tone";             // theme: hud_verb_<v>_tone, the domain its hexagon draws in

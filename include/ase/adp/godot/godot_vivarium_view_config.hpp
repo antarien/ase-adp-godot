@@ -30,8 +30,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    carrier N0448
  * @created     2026-11-12
- * @modified    2026-11-21
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-02
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -50,10 +50,10 @@
 
 namespace ase::adp::godot {
 
-/** What a ground tool of hud.verbs does: its terrain operation, the radius of its disc and the toast it acted with. */
+/** What a ground tool of hud.verbs does: its terrain operation, its brush where it has one and the toast it acted with. */
 struct VivariumHudVerb {
     std::string op;       // VivariumHud::OP_*: the operation the verb carries out
-    double brush_m = 0.0; // its brush_m, or view.flatten_m where the verb names none
+    double brush_m = 0.0; // its brush_m token; 0 for bed, level and measure, which work under no brush (T.29 point 1)
     double depth_m = 0.0; // its depth_m: what one spade stroke digs down or heaps up, metres; required for lower and raise
     std::string tone;     // its tone: the toast's colour is DOMAIN_ plus it (applyTerr's 'ground' or 'water')
     std::string toast;    // the SHA word of the toast once it acted (applyTerr: toast.lowered, toast.holed, ...)

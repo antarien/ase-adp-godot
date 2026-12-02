@@ -18,8 +18,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-02
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -53,6 +53,10 @@ void append_grnd_rst_batch(GodotGrndRstBatch& older, GodotGrndRstBatch& newer) {
         older.chunk_m = newer.chunk_m;
     }
     newer.chunk_m = 0.0f;
+    if (newer.tile_m > 0.0f) {
+        older.tile_m = newer.tile_m;
+    }
+    newer.tile_m = 0.0f;
     older.reaches.resize(ase::kernel::HostRasterLevelsMax, GODOT_GRND_RST_REACH_NONE);
     const auto named = static_cast<uint32_t>(newer.reaches.size());
     for (uint32_t level = 0u; level < named && level < ase::kernel::HostRasterLevelsMax; ++level) {

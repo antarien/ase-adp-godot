@@ -26,8 +26,8 @@
  *              (root zone, flora.organ.root.v1 segments), N0465 (the things as asset rows), N0487 (physics.body.v1 bodies
  *              of the tool place and the ground things), carrier N0448
  * @created     2026-11-11
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-02
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -36,6 +36,7 @@
 
 #include <ase/adp/godot/godot_figure_hand.hpp>
 #include <ase/adp/godot/godot_vivarium_node.hpp>
+#include <ase/adp/godot/ground/godot_grnd_flat_view.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/hud/gap/types.hpp>
 #include <ase/adp/godot/port/types.hpp>
@@ -114,6 +115,10 @@ void VivariumView::fill_hud_world(const VivariumPatchView* patch, const PlantOri
     reticle.patch_x = spec.x;
     reticle.patch_z = spec.z;
     reticle.patch_m = spec.half_m;
+    // the stab verbs point at the nearest corner of the levelling raster whose edge the skin record carried, in
+    // DOMAIN_ALERT over a grey tile of the class store (T.25 point 5)
+    reticle.tile_m = static_cast<double>(resources_.get_ground_raster().get_tile_m());
+    reticle.grey = reticle.brush_on && ground_flat_grey(resources_.ground_flat(), reticle.brush_x, reticle.brush_z);
 
     // The loosened soil in every mode (row N08): the cells of the owner's looseness raster (terrain.loose.v1, N0456)
     // once it stands, the loose bridge's points before; the ground material paints it as its own layer and the

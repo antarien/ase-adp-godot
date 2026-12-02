@@ -28,8 +28,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-02
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -60,6 +60,7 @@ struct GodotGrndRstBatch {
     std::vector<uint8_t> holes;                            // the hole bytes of every head with a side
     float morph_m = 0.0f;                                  // the blend band of the skin read since the last hand-over (ptg.ground.skin.v1), metres; 0 = none read
     float chunk_m = 0.0f;                                  // the edge of one chunk read beside it, metres; 0 = none read
+    float tile_m = 0.0f;                                   // the edge of one levelling tile read beside it (TER_CONST_FLAT_TILE_M), metres; 0 = none read
     std::vector<uint32_t> reaches =                        // per drawing level the reach of its window read beside it, chunks
         std::vector<uint32_t>(ase::kernel::HostRasterLevelsMax, GODOT_GRND_RST_REACH_NONE);  // NONE = no record named the level
 };

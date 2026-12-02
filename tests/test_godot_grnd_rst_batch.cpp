@@ -8,7 +8,8 @@
  *              host ticks on a thread of its own; what a tick read off the raster port and the ground skin port goes
  *              to the main thread as one batch, and a batch the main thread did not take yet stays in front of the
  *              next one. Tiles keep their order; a restarted host replaces an earlier batch whole and empties the
- *              store. The blend band, the chunk edge and the reach of every level ride with the batch: a later value
+ *              store. The blend band, the chunk edge, the levelling tile edge (T.25 point 5) and the reach of every
+ *              level ride with the batch: a later value
  *              replaces an earlier one, a tick that read none keeps it. The store lays the window of a level from
  *              its reach before the tiles of the same batch land on it, keeps a window whose reach stays, and lays it
  *              anew when the reach moved. A batch whose blocks end before its heads stops at the first head without
@@ -20,8 +21,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-02
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -179,6 +180,41 @@ TEST_CASE("the chunk edge and the reach of every level travel with the batch; a 
     append_grnd_rst_batch(older, newer);
     CHECK(older.chunk_m == 8.0f);
     CHECK(older.reaches[1] == 0u);
+}
+
+TEST_CASE("the levelling tile edge travels with the batch into the store and goes with a restart") {
+    GodotGrndRstBatch older;
+    GodotGrndRstBatch newer;
+    newer.tile_m = 0.5f;
+    append_grnd_rst_batch(older, newer);
+    CHECK(older.tile_m == 0.5f);
+    CHECK(newer.tile_m == 0.0f);
+
+    // a tick that read none keeps it, a later one replaces it
+    append_grnd_rst_batch(older, newer);
+    CHECK(older.tile_m == 0.5f);
+    newer.tile_m = 1.0f;
+    append_grnd_rst_batch(older, newer);
+    CHECK(older.tile_m == 1.0f);
+
+    GodotGrndRstResourceManager skin;
+    CHECK(skin.get_tile_m() == 0.0f);
+    (void)skin.store_batch(older);
+    CHECK(skin.get_tile_m() == 1.0f);
+    (void)skin.store_batch(GodotGrndRstBatch{});
+    CHECK(skin.get_tile_m() == 1.0f);
+
+    // a restarted host forgets the edge until it files it anew, clear_all as well
+    GodotGrndRstBatch restarted;
+    restarted.reset = true;
+    (void)skin.store_batch(restarted);
+    CHECK(skin.get_tile_m() == 0.0f);
+    GodotGrndRstBatch again;
+    again.tile_m = 0.5f;
+    (void)skin.store_batch(again);
+    CHECK(skin.get_tile_m() == 0.5f);
+    skin.clear_all();
+    CHECK(skin.get_tile_m() == 0.0f);
 }
 
 TEST_CASE("a batch lays the window of a level from its reach before its tiles land and keeps a reach that stays") {

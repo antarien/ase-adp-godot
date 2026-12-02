@@ -23,8 +23,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-12
- * @modified    2026-12-01
- * @version     00.00.22.00024 [init]
+ * @modified    2026-12-02
+ * @version     00.00.22.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -95,7 +95,7 @@ bool VivariumView::load_hud(const ::godot::Dictionary& root) {
     }
     hud_state_.hud_unit_ = static_cast<double>(layout_.size.x) / frame_w;
 
-    // What each ground tool does: its operation and the radius of its disc, view.flatten_m where it names none.
+    // What each ground tool does: its operation, and the brush of the tools that still work under one.
     ::godot::Dictionary hud;
     ::godot::Dictionary verbs;
     if (!read_section(root, "hud", hud) || !read_section(hud, "verbs", verbs)) {
@@ -145,8 +145,8 @@ bool VivariumView::load_hud(const ::godot::Dictionary& root) {
         }
         // The radius of a brush verb is SHA's token hud_verb_<v>_brush_m, the same number the ground reticle draws
         // (GroundReticle::radius): the disc the ground moves under and the ring on the ground are one measure, so a
-        // spade stab of 0.25 m digs a hole of 0.25 m. The verbs without a brush (bed, level, measure) keep
-        // view.flatten_m as the hand's reading (hud.verbs._description).
+        // spade stab of 0.25 m digs a hole of 0.25 m. The verbs without a brush (bed, level, measure) carry none:
+        // levelling is a sequence of stabs at the corners of whole levelling tiles, never a disc (T.29 point 1, A-41).
         if (verb.op == VivariumHud::OP_LOWER || verb.op == VivariumHud::OP_RAISE ||
             verb.op == VivariumHud::OP_LOOSEN || verb.op == VivariumHud::OP_FLATTEN) {
             const std::string token = GODOT_HUD_VERB_TOKEN + key + GODOT_HUD_VERB_BRUSH_TAIL;
@@ -155,8 +155,6 @@ bool VivariumView::load_hud(const ::godot::Dictionary& root) {
                 return fail_config(token.c_str());  // a hud_verb_<v>_brush_m token SHA does not state
             }
             verb.brush_m = brush_m;
-        } else {
-            verb.brush_m = static_cast<double>(scene_state_.flatten_m_);
         }
         // A spade stroke moves the ground by a set amount (applyTerr, m.html 987: elevar and rebaixar move the
         // height by 0.3 under the brush); the amount is the verb's depth_m, required where the verb digs or heaps.
