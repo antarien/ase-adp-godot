@@ -27,8 +27,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-30
- * @version     00.00.02.00002 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.02.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -162,6 +162,14 @@ public:
     bool get_height(double x, double z, double chunk_m, double& out) const;
 
     /**
+     * The value of the south-west node of the cell a world place lies in, from the finest level that holds its
+     * chunk, never blended with its neighbours: the store of the levelling classes files on every node the class of
+     * the tile its cell lies in (T.25 point 2), so this is the class of the tile under the place. False where no
+     * level holds the chunk or the cell is open.
+     */
+    bool get_cell(double x, double z, double chunk_m, double& out) const;
+
+    /**
      * The width in metres of the band in which every ring of the skin blends into the next coarser level, as the
      * ground skin port of ase-pl-ptg last carried it (T.7b point 3); 0 before the first band came.
      */
@@ -172,6 +180,13 @@ public:
      * it; 0 before the first came. The drawing lays the world place of every node with it.
      */
     float get_chunk_m() const;
+
+    /**
+     * The edge of one levelling tile in metres (TER_CONST_FLAT_TILE_M of ase-terrain), as the ground skin port last
+     * carried it; 0 before the first came. The GroundReticle snaps flatten, lower and raise to the nearest corner of
+     * this raster (T.25 point 5), the raster ase-terrain snaps the stab to.
+     */
+    float get_tile_m() const;
 
     /**
      * The count of changes to what the store holds and draws: it moves with every layer listed as changed (a tile
@@ -218,6 +233,7 @@ private:
     bool centred_ = false;                           // whether a centre was set since the last clear
     float morph_m_ = 0.0f;                           // the blend band of the skin, metres, 0 = none came yet
     float chunk_m_ = 0.0f;                           // the edge of one chunk, metres, 0 = none came yet
+    float tile_m_ = 0.0f;                            // the edge of one levelling tile, metres, 0 = none came yet
     uint64_t revision_ = 0u;                         // changes listed since the store was made (get_revision)
 };
 

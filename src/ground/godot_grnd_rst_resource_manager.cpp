@@ -15,8 +15,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-30
- * @version     00.00.02.00002 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.02.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -189,12 +189,16 @@ uint32_t GodotGrndRstResourceManager::store_batch(const GodotGrndRstBatch& batch
     if (batch.reset) {
         morph_m_ = 0.0f;
         chunk_m_ = 0.0f;
+        tile_m_ = 0.0f;
     }
     if (batch.morph_m > 0.0f) {
         morph_m_ = batch.morph_m;
     }
     if (batch.chunk_m > 0.0f) {
         chunk_m_ = batch.chunk_m;
+    }
+    if (batch.tile_m > 0.0f) {
+        tile_m_ = batch.tile_m;
     }
     // The window of every level from the reach ase-pl-ptg filed (T.7b point 1), laid before the tiles of the batch
     // land on it; a reach that stays keeps the window and its tiles.
@@ -251,6 +255,10 @@ float GodotGrndRstResourceManager::get_morph_band() const {
 
 float GodotGrndRstResourceManager::get_chunk_m() const {
     return chunk_m_;
+}
+
+float GodotGrndRstResourceManager::get_tile_m() const {
+    return tile_m_;
 }
 
 uint64_t GodotGrndRstResourceManager::get_revision() const {
@@ -366,6 +374,37 @@ bool GodotGrndRstResourceManager::get_height(double x, double z, double chunk_m,
     return false;
 }
 
+bool GodotGrndRstResourceManager::get_cell(double x, double z, double chunk_m, double& out) const {
+    if (!(chunk_m > 0.0)) {
+        return false;
+    }
+    const auto chunk_x = static_cast<int32_t>(ase::math::floor(static_cast<float>(x / chunk_m)));
+    const auto chunk_z = static_cast<int32_t>(ase::math::floor(static_cast<float>(z / chunk_m)));
+    for (uint32_t level = 0u; level < ase::kernel::HostRasterLevelsMax; ++level) {
+        if (!has_tile(level, chunk_x, chunk_z)) {
+            continue;
+        }
+        const uint32_t side = side_[level];
+        const uint32_t layer = get_layer(level, chunk_x, chunk_z);
+        const double spacing = chunk_m / static_cast<double>(side - 1u);
+        const double column = (x - static_cast<double>(chunk_x) * chunk_m) / spacing;
+        const double row = (z - static_cast<double>(chunk_z) * chunk_m) / spacing;
+        const uint32_t last_cell = side - GODOT_GRND_RST_CELL_NODES_MIN;
+        const uint32_t cell_col = ase::math::min(static_cast<uint32_t>(ase::math::floor(static_cast<float>(column))),
+                                                 last_cell);
+        const uint32_t cell_row = ase::math::min(static_cast<uint32_t>(ase::math::floor(static_cast<float>(row))),
+                                                 last_cell);
+        const uint32_t south_west = cell_row * side + cell_col;
+        if (get_holes(level, layer)[south_west] == GODOT_GRND_RST_HOLE_OPEN) {
+            return false;
+        }
+        // the node's own value: a class is the tile's whole number, a blend of two tiles would name neither
+        out = static_cast<double>(get_heights(level, layer)[south_west]);
+        return true;
+    }
+    return false;
+}
+
 void GodotGrndRstResourceManager::clear_all() {
     for (uint32_t level = 0u; level < ase::kernel::HostRasterLevelsMax; ++level) {
         reach_[level] = 0u;
@@ -385,6 +424,7 @@ void GodotGrndRstResourceManager::clear_all() {
     centred_ = false;
     morph_m_ = 0.0f;
     chunk_m_ = 0.0f;
+    tile_m_ = 0.0f;
     revision_ += 1u;  // an empty store is a change to every reader of its heights
 }
 
