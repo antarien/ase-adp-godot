@@ -21,8 +21,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-02
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -300,6 +300,34 @@ TEST_CASE("the height of a place lies on the triangles of the split grid the sha
     // No level holds the chunk, or the edge is no edge: no height.
     CHECK_FALSE(skin.get_height(0.5, -0.5, kChunkM, height));
     CHECK_FALSE(skin.get_height(0.5, 0.5, 0.0, height));
+}
+
+TEST_CASE("the value of a cell is its south-west node, never a blend: the class of the levelling tile under a place") {
+    // T.25 points 2 and 5: the class store files the class of a tile on every node whose cell lies in it, so the
+    // reticle and the tap read the class at the south-west node; a blend of two classes would name neither tile.
+    GodotGrndRstResourceManager skin;
+    REQUIRE(skin.lay_level(0u, 1u));
+    skin.set_centre(0, 0);
+    Tile peak = make_tile(0u, 1, 0, kSmallSide, 0.0f);
+    for (float& value : peak.heights) {
+        value = 0.0f;
+    }
+    peak.heights[kSmallSide + 1u] = 255.0f;  // the cell east 1, north 1 starts at a grey node
+    REQUIRE(store(skin, peak) != GODOT_GRND_RST_LAYER_NONE);
+    double held = 0.0;
+    REQUIRE(skin.get_cell(4.0 + 1.5, 1.5, kChunkM, held));   // inside the cell of the grey node
+    CHECK(held == 255.0);
+    REQUIRE(skin.get_cell(4.0 + 1.0, 1.0, kChunkM, held));   // on the grey node itself
+    CHECK(held == 255.0);
+    REQUIRE(skin.get_cell(4.0 + 0.9, 0.9, kChunkM, held));   // the cell south-west of it: its own node, unblended
+    CHECK(held == 0.0);
+    double height = 0.0;
+    REQUIRE(skin.get_height(4.0 + 0.9, 0.9, kChunkM, height));
+    CHECK(height > 0.0);  // the height blends towards the grey node; the cell does not
+
+    // No level holds the chunk, or the edge is no edge: no value.
+    CHECK_FALSE(skin.get_cell(0.5, -0.5, kChunkM, held));
+    CHECK_FALSE(skin.get_cell(4.5, 0.5, 0.0, held));
 }
 
 TEST_CASE("an open cell answers no height, its neighbour does") {

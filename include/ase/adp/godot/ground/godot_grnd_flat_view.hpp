@@ -23,8 +23,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-02
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -72,5 +72,14 @@ uint32_t draw_ground_flat(GodotGrndRstResourceManager& flats, int32_t centre_x, 
 
 /** Take the pass away from the skin of `clip` and forget the array: a new host lays the classes anew. */
 void clear_ground_flat(GodotGrndClipState& clip, GodotGrndFlatState& state);
+
+/**
+ * Whether the levelling tile under (x, z) is grey in `flats`: its class, read at the south-west node of the cell
+ * without blending, stands at GODOT_GROUND_FLAT_CLASS_MAX (RNDR_GRND_FLAT_GREY of ase-render-data: rock under a thin
+ * earth, a mouth, a stem, roots or a building; T.25 point 3). A place whose chunk carried no classes yet is not grey:
+ * ase-terrain judges the stab itself. The GroundReticle draws its arrow in DOMAIN_ALERT there, and a tap of a stab
+ * verb there sends nothing (T.25 point 5).
+ */
+bool ground_flat_grey(const GodotGrndRstResourceManager& flats, double x, double z);
 
 }  // namespace ase::adp::godot

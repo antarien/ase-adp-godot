@@ -23,8 +23,8 @@
  * @usecase     usecase:100388 - sow a new seed
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-13
- * @modified    2026-12-01
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-02
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -34,6 +34,7 @@
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/godot_patch_focus.hpp>
+#include <ase/adp/godot/ground/godot_grnd_flat_view.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/hud/drag/types.hpp>
 #include <ase/adp/godot/hud/gap/types.hpp>
@@ -81,6 +82,15 @@ void VivariumView::send_hud_verb(const VivariumHudRequest& request) {
     reticle.brush_x = static_cast<double>(tap_x);
     reticle.brush_z = static_cast<double>(tap_z);
     hud_state_.hud_hand_.ground(hand, reticle);
+    // A STAB OVER A GREY TILE SENDS NOTHING (T.25 point 5): the reticle draws its arrow in DOMAIN_ALERT there, the
+    // class store names the tile grey (rock under thin earth, a mouth, a stem, roots or a building), and the tap is
+    // refused here with its reason, before any port or bridge is asked
+    const bool stab = op == VivariumHud::OP_FLATTEN || op == VivariumHud::OP_LOWER || op == VivariumHud::OP_RAISE;
+    if (stab && reticle.brush_on && ground_flat_grey(resources_.ground_flat(), reticle.brush_x, reticle.brush_z)) {
+        note("hud verb " + ::godot::String(request.key.c_str()) + " refused: grey levelling tile at " +
+             ::godot::String::num(reticle.brush_x, 2) + "," + ::godot::String::num(reticle.brush_z, 2));
+        return;
+    }
     // applyTerr (m.html 979 to 991): a verb toasts only once it acted. The ports that carry an act answer whether
     // they took it (bed, flatten, level, lower, raise; the bed's first tap lays nothing); the acts no port carries yet act in the
     // bridge's frame, their gap logged once on the edge.

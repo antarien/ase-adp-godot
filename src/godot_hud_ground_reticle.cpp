@@ -12,8 +12,8 @@
  * @usecase     usecase:100389 - level the ground
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-11-10
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-02
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -25,6 +25,7 @@
 #include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
 #include <ase/adp/godot/hud/hand/types.hpp>
 
+#include <godot_cpp/core/math.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -44,7 +45,10 @@ bool GroundReticle::bind(const UiTheme& theme, std::string& failed) {
              {"hud_terrain_brush_steps", &brush_steps_},
              {"hud_terrain_root_steps", &patch_steps_},
              {"hud_terrain_brush_alpha", &brush_alpha_},
-             {"hud_terrain_patch_alpha", &patch_alpha_}}) {
+             {"hud_terrain_patch_alpha", &patch_alpha_},
+             {"hud_terrain_stab_tip", &stab_tip_},
+             {"hud_terrain_stab_half", &stab_half_},
+             {"hud_terrain_stab_dot", &stab_dot_}}) {
         if (!theme.measure(slot.first, *slot.second)) {
             failed = slot.first;
             return false;
@@ -58,6 +62,23 @@ bool GroundReticle::bind(const UiTheme& theme, std::string& failed) {
         failed = "DOMAIN_WATER";
         return false;
     }
+    if (!theme.color("DOMAIN_ALERT", alert_)) {
+        failed = "DOMAIN_ALERT";
+        return false;
+    }
+    return true;
+}
+
+bool GroundReticle::stabs(const std::string& code) {
+    return code == GODOT_HUD_VERB_OP_FLATTEN || code == GODOT_HUD_VERB_OP_LOWER || code == GODOT_HUD_VERB_OP_RAISE;
+}
+
+bool GroundReticle::corner(double x, double z, double tile_m, double& corner_x, double& corner_z) {
+    if (!(tile_m > 0.0)) {
+        return false;
+    }
+    corner_x = ::godot::Math::round(x / tile_m) * tile_m;
+    corner_z = ::godot::Math::round(z / tile_m) * tile_m;
     return true;
 }
 
@@ -77,7 +98,7 @@ bool GroundReticle::radius(const std::string& verb, double& out, std::string& fa
     if (!op(verb, code, failed)) {
         return false;
     }
-    if (code == GODOT_HUD_VERB_OP_LEVEL) {
+    if (code == GODOT_HUD_VERB_OP_LEVEL || stabs(code)) {
         out = 0.0;
         return true;
     }
@@ -98,6 +119,36 @@ void GroundReticle::disc(UiPen& canvas, const ::godot::PackedVector2Array& point
     fill.a = static_cast<float>(alpha);
     canvas.draw_colored_polygon(points, fill);
     canvas.draw_polyline(points, ground_, static_cast<float>(line_w_), true);
+}
+
+void GroundReticle::stab(UiPen& canvas, const GroundReticleFrame& now) const {
+    double corner_x = 0.0;
+    double corner_z = 0.0;
+    if (!corner(now.brush_x, now.brush_z, now.tile_m, corner_x, corner_z)) {
+        return;
+    }
+    ::godot::Vector2 finger;
+    ::godot::Vector2 tip;
+    if (!now.ground->surface(*now.anchor, now.brush_x, now.brush_z, 0.0, finger) ||
+        !now.ground->surface(*now.anchor, corner_x, corner_z, 0.0, tip)) {
+        return;
+    }
+    const ::godot::Color& ink = now.grey ? alert_ : ground_;
+    canvas.draw_circle(tip, static_cast<float>(stab_dot_), ink);
+    const ::godot::Vector2 run = tip - finger;
+    const float length = run.length();
+    if (length <= static_cast<float>(stab_tip_)) {
+        return;  // the finger stands on the corner: the dot alone names it
+    }
+    const ::godot::Vector2 along = run / length;
+    const ::godot::Vector2 across(-along.y, along.x);
+    const ::godot::Vector2 base = tip - along * static_cast<float>(stab_tip_);
+    canvas.draw_line(finger, base, ink, static_cast<float>(line_w_), true);
+    ::godot::PackedVector2Array head;
+    head.push_back(tip);
+    head.push_back(base + across * static_cast<float>(stab_half_));
+    head.push_back(base - across * static_cast<float>(stab_half_));
+    canvas.draw_colored_polygon(head, ink);
 }
 
 bool GroundReticle::draw(UiPen& canvas, const ::godot::Transform2D& frame,
@@ -133,6 +184,11 @@ bool GroundReticle::draw(UiPen& canvas, const ::godot::Transform2D& frame,
         if (now.ground->ring(*now.anchor, now.patch_x, now.patch_z, now.patch_m, static_cast<int64_t>(patch_steps_),
                              points)) {
             disc(canvas, points, patch_alpha_);
+        }
+    } else if (stabs(code)) {
+        // a stab works at one corner, under no brush: the arrow to the nearest corner (T.25 point 5)
+        if (now.brush_on) {
+            stab(canvas, now);
         }
     } else if (now.brush_on) {
         double reach = 0.0;
