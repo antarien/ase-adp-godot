@@ -195,6 +195,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_host_record.hpp
     include/ase/adp/godot/godot_organ_records.hpp
     include/ase/adp/godot/godot_salt_records.hpp       # salt_view_of: one record of hydrogeology.salt.v1 as a view, callable by the host tests (usecase:100364, H.9 I-4)
+    include/ase/adp/godot/godot_groundwater_line.hpp   # the groundwater line told when its figures change, callable by the host tests (usecase:100364, F1526)
     include/ase/adp/godot/godot_terrain_samples.hpp
     include/ase/adp/godot/godot_view_layout.hpp
     include/ase/adp/godot/godot_plant_geometry.hpp

@@ -25,7 +25,7 @@
  * @register    N0487 (the stem base as a body its owner reports through its port), carrier N0448
  * @created     2026-10-18
  * @modified    2026-12-02
- * @version     00.00.38.00043 [refine]
+ * @version     00.00.38.00044 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -186,7 +186,7 @@ void VivariumView::follow_scene(double elapsed_s) {
     // value draws nothing (L-3) and opens the gap of its port under the register task of H.13
     const uint64_t lakes = resources_.lake_generation();
     const uint64_t seas = resources_.sea_generation();
-    if (water_ground_moved || lakes != scene_state_.water_marks_.lakes || seas != scene_state_.water_marks_.seas) {
+    if (water_kinds_due(scene_state_.water_marks_, water_ground_moved, !resources_.get_glaciers().empty(), lakes, seas, glaciers)) {
         scene_state_.water_marks_.lakes = lakes;
         scene_state_.water_marks_.seas = seas;
         scene_state_.water_marks_.glaciers = glaciers;
@@ -219,8 +219,8 @@ void VivariumView::follow_scene(double elapsed_s) {
              ::godot::String::num_int64(static_cast<int64_t>(resources_.get_seas().size())) + " glaciers " +
              ::godot::String::num_int64(static_cast<int64_t>(kinds.glaciers)) + "/" +
              ::godot::String::num_int64(static_cast<int64_t>(resources_.get_glaciers().size())) + " ice_tris " +
-             ::godot::String::num_int64(static_cast<int64_t>(kinds.glacier_triangles)) +
-             " fill_usec=" + ::godot::String::num_uint64(kinds_usec));
+             ::godot::String::num_int64(static_cast<int64_t>(kinds.glacier_triangles)) + " fill_usec=" +
+             ::godot::String::num_uint64(kinds_usec) + " ground_moves=" + ::godot::String::num_uint64(scene_state_.water_marks_.ground_moves));
     }
     // the stem base of every configured patch, as its record carries it (plant_origins reads it)
     std::vector<VivariumPatchView> patches;

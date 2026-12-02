@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-02
- * @version     00.00.33.00050 [refine]
+ * @version     00.00.33.00051 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -105,6 +105,7 @@
 
 // Own header FIRST
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
+#include <ase/adp/godot/godot_groundwater_line.hpp>
 #include <ase/adp/godot/godot_host_record.hpp>
 #include <ase/adp/godot/godot_hud_debug_rsm.hpp>
 #include <ase/adp/godot/godot_organ_records.hpp>
@@ -899,16 +900,17 @@ bool same_groundwater(const std::vector<VivariumGroundwaterView>& read,
 }
 
 /**
- * The measuring point of a changed groundwater read (H.2, H.3): how many chunks the port carries, how many of them
- * a spring runs in and with how much water, and the highest and the deepest table among them. Counted from the
- * records as they came, a value the cell never answered (NaN) counts in no sum; nothing here feeds the image.
+ * The figures of the groundwater line (H.2, H.3): how many chunks the port carries, how many of them a spring runs
+ * in and with how much water, and the highest and the deepest table among them. Counted from the records as they
+ * came, a value the cell never answered (NaN) counts in no sum; nothing here feeds the image.
  */
-void note_groundwater(KernelEmbeddedHost& host, const std::vector<VivariumGroundwaterView>& groundwater) {
-    uint32_t springs = 0u;
-    uint32_t tables = 0u;
-    double spring_sum = 0.0;
-    double table_high = 0.0;
-    double table_deep = 0.0;
+void groundwater_figures(const std::vector<VivariumGroundwaterView>& groundwater, uint32_t& springs,
+                         double& spring_sum, uint32_t& tables, double& table_high, double& table_deep) {
+    springs = 0u;
+    tables = 0u;
+    spring_sum = 0.0;
+    table_high = 0.0;
+    table_deep = 0.0;
     for (const VivariumGroundwaterView& chunk : groundwater) {
         if (std::isfinite(chunk.sprn_m3_s) && chunk.sprn_m3_s > 0.0) {
             springs += 1u;
@@ -919,6 +921,52 @@ void note_groundwater(KernelEmbeddedHost& host, const std::vector<VivariumGround
             table_deep = tables == 0u || chunk.table_m > table_deep ? chunk.table_m : table_deep;
             tables += 1u;
         }
+    }
+}
+
+}  // namespace
+
+/**
+ * Whether two groundwater reads give the same line (register F1526). The stock and the bank of a chunk move with every
+ * water balance of ase-hydro, and a read in which only they moved is a changed read of the port, never a new line:
+ * the line names chunks, springs, spring water, tables and table range, and changes when one of them does.
+ */
+bool same_groundwater_line(const std::vector<VivariumGroundwaterView>& read,
+                           const std::vector<VivariumGroundwaterView>& held) {
+    uint32_t springs_read = 0u;
+    uint32_t springs_held = 0u;
+    uint32_t tables_read = 0u;
+    uint32_t tables_held = 0u;
+    double spring_read = 0.0;
+    double spring_held = 0.0;
+    double high_read = 0.0;
+    double high_held = 0.0;
+    double deep_read = 0.0;
+    double deep_held = 0.0;
+    groundwater_figures(read, springs_read, spring_read, tables_read, high_read, deep_read);
+    groundwater_figures(held, springs_held, spring_held, tables_held, high_held, deep_held);
+    return read.size() == held.size() && springs_read == springs_held && tables_read == tables_held &&
+           same_water_value(spring_read, spring_held) && same_water_value(high_read, high_held) &&
+           same_water_value(deep_read, deep_held);
+}
+
+/**
+ * The groundwater line of a read (H.2, H.3, register F1526): the figures it is told by, then the stock and the bank
+ * of all chunks as this read carried them and the changed reads of the port so far. Between two lines the stock and
+ * the bank moved in as many reads as their counts differ; a value the cell never answered counts in no sum.
+ */
+std::string groundwater_line(const std::vector<VivariumGroundwaterView>& groundwater, uint64_t changed_reads) {
+    uint32_t springs = 0u;
+    uint32_t tables = 0u;
+    double spring_sum = 0.0;
+    double table_high = 0.0;
+    double table_deep = 0.0;
+    groundwater_figures(groundwater, springs, spring_sum, tables, table_high, table_deep);
+    double stock_sum = 0.0;
+    double bank_sum = 0.0;
+    for (const VivariumGroundwaterView& chunk : groundwater) {
+        stock_sum += std::isfinite(chunk.stock_m3) ? chunk.stock_m3 : 0.0;
+        bank_sum += std::isfinite(chunk.bank_m3_s) ? chunk.bank_m3_s : 0.0;
     }
     std::string line = "groundwater chunks ";
     line += std::to_string(groundwater.size());
@@ -932,10 +980,14 @@ void note_groundwater(KernelEmbeddedHost& host, const std::vector<VivariumGround
     line += std::to_string(table_high);
     line += "..";
     line += std::to_string(table_deep);
-    (void)host.note(GODOT_LOG_SOURCE, line.c_str());
+    line += " stock_m3=";
+    line += std::to_string(stock_sum);
+    line += " bank_m3_s=";
+    line += std::to_string(bank_sum);
+    line += " changed_reads=";
+    line += std::to_string(changed_reads);
+    return line;
 }
-
-}  // namespace
 
 /**
  * One salt record as a view (H.9, I-4). false for a record without its chunk or with a half missing: the salt port
@@ -3055,6 +3107,12 @@ void GodotHostResourceManager::stop_host_thread() {
         worker_->thread.join();
     }
     worker_.reset();
+    // The groundwater line still standing at the stop, with the changed reads since it was told (register F1526): the
+    // thread is joined, no read runs beside this one.
+    if (host_ && !groundwater_.empty()) {
+        (void)host_->note(GODOT_LOG_SOURCE,
+                          ("stopped on " + groundwater_line(groundwater_, groundwater_generation_)).c_str());
+    }
 }
 
 HostStatus GodotHostResourceManager::advance_handover(double elapsed_s) {
@@ -5166,11 +5224,17 @@ HostStatus GodotHostResourceManager::read_groundwater() {
         }
         groundwater.push_back(view);
     }
+    // A changed read counts for the view; the line is told only when a figure it names changed (register F1526): the
+    // stock and the bank move with every water balance, and 84 of 85 lines of the window run of 2026-12-02 11:55 were
+    // alike word for word. The first read compares against the empty held view and is told whole.
     const bool changed = !same_groundwater(groundwater, groundwater_);
+    const bool told = !same_groundwater_line(groundwater, groundwater_);
     groundwater_ = std::move(groundwater);
     if (changed) {
         groundwater_generation_ += 1u;
-        note_groundwater(*host_, groundwater_);
+    }
+    if (told) {
+        (void)host_->note(GODOT_LOG_SOURCE, groundwater_line(groundwater_, groundwater_generation_).c_str());
     }
     return ase::kernel::HostStatusOk;
 }

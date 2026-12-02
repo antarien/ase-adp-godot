@@ -16,8 +16,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-24
- * @modified    2026-11-24
- * @version     00.00.01.00001 [seed]
+ * @modified    2026-12-02
+ * @version     00.00.01.00002 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -28,6 +28,7 @@
 
 #include <ase/adp/godot/godot_plant_geometry.hpp>
 #include <ase/adp/godot/godot_plant_water_kinds_geom.hpp>
+#include <ase/adp/godot/godot_vivarium_water_marks.hpp>
 #include <ase/adp/godot/godot_water_kinds_reader.hpp>
 #include <ase/kernel/kernel_host_port.hpp>
 #include <ase/utils/strops.hpp>
@@ -189,6 +190,34 @@ TEST_CASE("water kinds geometry: the ice lifts the ground triangles of its chunk
     const PlantMeshArrays other = flat_ground(0.0f, 0.0f, 32.0f, 10.0f);  // chunk (0, 0): no ice there
     CHECK(water_kinds_glacier_cap(glacier_view_of(whole_glacier()), other, scale(), elsewhere) == 0u);
     CHECK(elsewhere.positions.empty());
+}
+
+TEST_CASE("F1528: the standing waters are laid on their ports, and on a moved ground only while ice stands") {
+    /* RED when: a moved ground without ice lays the lakes again, the first port generation lays nothing, a moved
+     * ground under ice lays nothing, or a move of the ground goes uncounted. */
+    VivariumWaterMarks marks;
+
+    // Entry: the lake port carries its first generation, the standing waters are laid once.
+    CHECK(water_kinds_due(marks, true, false, 1u, 0u, 0u));
+    marks.lakes = 1u;
+    CHECK(marks.ground_moves == 1u);
+
+    // Repeat: every dig moves the ground, the lakes stand at their box and are not laid again; each move is counted.
+    for (int dig = 0; dig < 5; ++dig) {
+        CHECK_FALSE(water_kinds_due(marks, true, false, 1u, 0u, 0u));
+    }
+    CHECK(marks.ground_moves == 6u);
+    CHECK_FALSE(water_kinds_due(marks, false, false, 1u, 0u, 0u));
+    CHECK(marks.ground_moves == 6u);
+
+    // Change: a lake record moved, or a sea came, or the ice port moved: laid again.
+    CHECK(water_kinds_due(marks, false, false, 2u, 0u, 0u));
+    CHECK(water_kinds_due(marks, false, false, 1u, 1u, 0u));
+    CHECK(water_kinds_due(marks, false, false, 1u, 0u, 1u));
+
+    // Ice: the cap lies over the ground, so a moved ground under standing ice lays it again.
+    CHECK(water_kinds_due(marks, true, true, 1u, 0u, 0u));
+    CHECK(marks.ground_moves == 7u);
 }
 
 }  // namespace ase::adp::godot

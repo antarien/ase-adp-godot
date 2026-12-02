@@ -17,6 +17,13 @@
  *              pass that lays the water, read by that pass and by the count of the built scene parts. The view
  *              holds one of it.
  *
+ *              THE STANDING WATERS READ NO GROUND, THE ICE DOES (register F1528). Lakes lie at the top face of their
+ *              box and the sea at NN0; only the ice cap is laid over the ground of its chunk. The view laid all three
+ *              anew on every move of the ground raster, and every dig moves it, so 34 lines of the window run of
+ *              2026-12-02 11:55 named the same 3 lakes without ice. water_kinds_due lays them on their own ports and on
+ *              a moved ground only while ice stands; ground_moves counts the moves since the start, so the line names
+ *              them and the moves between two lines are their difference.
+ *
  *              NO GODOT TYPE: plain values only.
  *
  * @module      ase-adp-godot
@@ -26,8 +33,9 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-23
- * @modified    2026-11-24
- * @version     00.00.31.00031 [core]
+ * @register    F1528
+ * @modified    2026-12-02
+ * @version     00.00.31.00032 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -50,6 +58,17 @@ struct VivariumWaterMarks {
     uint64_t lakes = 0;     // lake generation the lake and pond surfaces were last laid from (H.13, water.lake.v1)
     uint64_t seas = 0;      // sea generation the sea plane was last laid from (H.13, water.sea.v1)
     uint64_t glaciers = 0;  // glacier generation the ice caps were last laid from (H.13, water.glacier.v1)
+    uint64_t ground_moves = 0;  // moves of the ground under the water since the start, named in the line of the standing waters
 };
+
+/**
+ * Whether the standing and frozen waters are laid anew: one of their three ports moved, or the ground under the water
+ * moved while ice stands on it. Every move of the ground is counted in `marks.ground_moves`, laid or not (F1528).
+ */
+inline bool water_kinds_due(VivariumWaterMarks& marks, bool ground_moved, bool ice_stands, uint64_t lakes,
+                            uint64_t seas, uint64_t glaciers) {
+    marks.ground_moves += ground_moved ? 1u : 0u;
+    return (ground_moved && ice_stands) || lakes != marks.lakes || seas != marks.seas || glaciers != marks.glaciers;
+}
 
 }  // namespace ase::adp::godot
