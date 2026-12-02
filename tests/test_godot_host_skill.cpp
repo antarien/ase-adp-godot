@@ -26,8 +26,8 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.03.00007 [init]
+ * @modified    2026-12-02
+ * @version     00.00.03.00008 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -60,10 +60,14 @@ constexpr double kPercentMax = 100.0;
 constexpr double kEventKindLast = 6.0;
 /** Seconds of one frame of advance_frames. */
 constexpr double kFrameSeconds = 0.25;
-/** SKL_LEARNING_GRACE_SECONDS of ase-skill types.hpp: the agriculture row is laid once the figure rests this long. */
+/** SKL_LEARNING_GRACE_SECONDS of ase-skill types.hpp: an entry without an action stops learning after this long. */
 constexpr double kLearningGraceS = 60.0;
-/** Frames until the row stands: the grace period and the bound of one answer of the host. */
-constexpr uint32_t kStageBoundFrames = static_cast<uint32_t>(kLearningGraceS / kFrameSeconds) + kFigureBoundFrames;
+/**
+ * Frames until the row stands once the player let the figure go: the bound of one answer of the host. The sign-off
+ * ends the learning in the same tick (SkillOflTag, skill_ctl_sys.cpp), so the stage comes long before the grace
+ * period of kLearningGraceS / kFrameSeconds frames would have ended.
+ */
+constexpr uint32_t kStageBoundFrames = kFigureBoundFrames;
 /** The first and the last perception stage of PHASE_06_HUD: I words, III number. */
 constexpr double kStageWords = 1.0;
 constexpr double kStageNumber = 3.0;
@@ -169,12 +173,30 @@ TEST_CASE("usecase:101305 show skill progress: a digging figure gets a perceptio
     CHECK(resources.stroke_vertex(first->x - kStrokeOffsetM, first->z - kStrokeOffsetM, false, figure) ==
           ase::kernel::HostStatusOk);
 
-    // A stroke of the spade tends what is grown; ase-skill lays the agriculture row when the figure has rested the
-    // grace period, and its stage reaches the port in the next Production pass: a bounded number of frames.
+    // A stroke of the spade tends what is grown; ase-skill opens the learning entry with the action, and the
+    // agriculture row arises with the first tick of the post-learning phase (SkillLvlWrtSystem). That phase begins
+    // after SKL_LEARNING_GRACE_SECONDS without an action - 240 ticks at the App's frame ceiling of 0.25 s
+    // (tick_scheduler.hpp max_frame_time_), past the 30 s ctest grants the program: run 1202l of ase avt -B test
+    // ended this case at Timeout 30.10 s - or in the same tick once the player lets the figure go (SkillOflTag on
+    // a figure in HUB_PLR_SPND without HUB_LIFE_SSPC, MIG_ASE_SKILL_RSM M5). The case takes that second way of the
+    // game: it waits for the learning entry of the figure, hands the figure to the AI (soul.mode, release_figure:
+    // CharacterSoulRelsSystem withdraws HUB_LIFE_SSPC) and waits a bounded number of frames for the stage.
+    bool learning = false;
+    for (uint32_t frame = 0u; frame < kFigureBoundFrames && !learning; ++frame) {
+        advance_frames(resources, 1u);
+        for (const VivariumSkillView& skill : resources.get_skills()) {
+            learning = learning || skill.bearer == static_cast<double>(figure);
+        }
+    }
+    // RED when: the stroke opens no learning entry - the post-learning phase then has nothing to end.
+    REQUIRE(learning);
+    REQUIRE(resources.release_figure(figure) == ase::kernel::HostStatusOk);
     bool found = false;
+    uint32_t waited = 0u;
     VivariumSkillLevelView seen;
     for (uint32_t frame = 0u; frame < kStageBoundFrames && !found; ++frame) {
         advance_frames(resources, 1u);
+        waited += 1u;
         for (const VivariumSkillLevelView& level : resources.get_skill_levels()) {
             if (level.object_id == figure) {
                 seen = level;
@@ -185,6 +207,8 @@ TEST_CASE("usecase:101305 show skill progress: a digging figure gets a perceptio
     }
     // RED when: ase-skill never files SKL_PERCEPTION_STAGE for the figure or ase-pl-flora never lays it.
     REQUIRE(found);
+    // RED when: the stage came only with the end of the grace period - the sign-off did not end the learning.
+    CHECK(static_cast<double>(waited) * kFrameSeconds < kLearningGraceS);
     CHECK(seen.level >= kStageWords);
     CHECK(seen.level <= kStageNumber);
     CHECK(seen.level == std::floor(seen.level));

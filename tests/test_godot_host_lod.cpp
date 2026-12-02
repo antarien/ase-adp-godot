@@ -20,8 +20,8 @@
  * @usecase     usecase:101657 - grade plants by picture height
  * @actor       Picture Height Grader (PICTHGTGRA)
  * @created     2026-11-24
- * @modified    2026-11-24
- * @version     00.00.35.00035 [core]
+ * @modified    2026-12-02
+ * @version     00.00.35.00036 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -33,6 +33,7 @@
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
 #include <ase/adp/godot/lod/godot_host_lod_view.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <unordered_map>
 
@@ -68,7 +69,16 @@ TEST_CASE("usecase:101657: the level port carries the graded level of the plant 
     // without a word while none stands, so without view() no body gets a distance, no level is graded and the port
     // stays empty (measured 2026-11-24 13:58: no line of the grading chain in ase-adp-godot-lod-test.log beside the
     // start and stop lines, REQUIRE_FALSE(lods.empty()) failed after 264 frames).
+    // THE HEIGHT OF THE PATCH IS NaN UNTIL ASE-TERRAIN LEVELLED IT (read_snapshot keeps NaN for a key the record does
+    // not carry yet), and the view port refuses a place that is no number: run 1202l of ase avt -B test stopped here
+    // with status 2, as test_godot_host_tree.cpp did. The frames advance until the patch carries its height, bounded.
+    for (uint32_t frame = 0u; frame < kBoundFrames && !std::isfinite(patch_at(resources, 0u).y); ++frame) {
+        advance_frames(resources, 1u);
+    }
     const VivariumPatchView& seen = patch_at(resources, 0u);
+    REQUIRE(std::isfinite(seen.x));
+    REQUIRE(std::isfinite(seen.y));
+    REQUIRE(std::isfinite(seen.z));
     REQUIRE(resources.view(seen.x, seen.y + 3.0, seen.z + 6.0, seen.x, seen.y, seen.z) == ase::kernel::HostStatusOk);
     for (uint32_t frame = 0u; frame < kBoundFrames && resources.get_lods().empty(); ++frame) {
         advance_frames(resources, 1u);
