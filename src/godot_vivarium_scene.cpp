@@ -25,7 +25,7 @@
  * @register    N0487 (the stem base as a body its owner reports through its port), carrier N0448
  * @created     2026-10-18
  * @modified    2026-11-30
- * @version     00.00.38.00040 [refine]
+ * @version     00.00.38.00041 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -267,12 +267,11 @@ void VivariumView::follow_scene(double elapsed_s) {
             note("scene organs " + scene_counts(resources_, scene_state_.scene_) + " " + measure(GODOT_NO_PLACE));
         }
         // the edge of the grounded stem base (B0304): the plant moved because the ground under it moved, told
-        // once with its new height, so a picture of a dug hole names the level the birch stands on
+        // once per placement with the moved count and the last one whole (F1461), never once per stem base
         if (stood_moved && !scene_state_.scene_origins_.empty()) {
-            for (const auto& [body, origin] : origins) {
-                note("scene stem base body=" + ::godot::String::num_uint64(body) +
-                     " ground_y=" + ::godot::String::num(origin.y, GODOT_LOG_DECIMALS));
-            }
+            scene_state_.scene_stem_moves_ += 1u;
+            note(scene_stem_line(origin_moves(origins, scene_state_.scene_origins_), origins.size(),
+                                 scene_state_.scene_stem_moves_));
         }
         scene_state_.scene_organs_ = organs;
         scene_state_.scene_templates_ = templates;

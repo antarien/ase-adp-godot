@@ -13,8 +13,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-09
- * @modified    2026-11-15
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-02
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -22,6 +22,7 @@
  */
 
 #include <ase/adp/godot/godot_plant_geometry.hpp>
+#include <ase/adp/godot/godot_plant_origin_move.hpp>
 #include <ase/adp/godot/types.hpp>
 
 #include <cmath>
@@ -50,6 +51,25 @@ std::unordered_map<uint32_t, PlantOrigin> plant_origins(const std::vector<Vivari
                                                static_cast<float>(patch.z)};
     }
     return origins;
+}
+
+PlantOriginMove origin_moves(const std::unordered_map<uint32_t, PlantOrigin>& now,
+                             const std::unordered_map<uint32_t, PlantOrigin>& before) {
+    // exact equality, as same_origins of the scene judges a placement: a stem base that stands where it stood
+    // is no move, one that is new or stands elsewhere is
+    PlantOriginMove move;
+    for (const auto& [body, origin] : now) {
+        const auto was = before.find(body);
+        const bool known = was != before.end();
+        if (known && was->second.x == origin.x && was->second.y == origin.y && was->second.z == origin.z) {
+            continue;
+        }
+        move.moved += 1u;
+        move.body = body;
+        move.y = origin.y;
+        move.was_y = known ? was->second.y : std::nanf("");
+    }
+    return move;
 }
 
 std::unordered_map<uint32_t, PlantStand> plant_stands(const std::vector<VivariumPatchView>& patches) {

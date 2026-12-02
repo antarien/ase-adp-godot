@@ -18,6 +18,13 @@
  *              spacing and the frames are numbers of the test, on purpose: more than one queue of the port, a line
  *              of distinct corners, enough ticks to take them - never a value of the adapter.
  *
+ *              THE THREAD TICKS IN REAL TIME (register B1507). advance_handover files the seconds of a frame and
+ *              adopts a tick that finished; the thread merges the frames filed meanwhile into one tick
+ *              (serve_hand). Sixteen frames filed back to back adopted no tick, tick_serial stood at 0 and no
+ *              corner line stood (the red run of 2026-12-01 20:56). The case therefore gives the thread a pause
+ *              after every frame and reads the lines until every corner stands, bounded by kBoundFrames, and binds
+ *              the full spells to the ticks the thread ran.
+ *
  *              ONE GAME HOST PER RUN, in its own executable beside the others of the bundle.
  *
  * @module      ase-adp-godot
@@ -26,8 +33,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-02
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,8 +46,10 @@
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
 #include <ase/kernel/kernel_types.hpp>
 
+#include <chrono>
 #include <cstdint>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace ase::adp::godot {
@@ -58,7 +67,8 @@ namespace {
 constexpr uint32_t kCornerCount = 3u * ase::kernel::HostRequestsMax + 5u;  // more than the hull port queues at once
 constexpr uint32_t kCornerMake = 1u;        // one make for every corner: the case pins the queue, not the form
 constexpr double kCornerSpacingM = 0.05;    // the corners lie on a line of 5 cm steps
-constexpr uint32_t kTickFrames = 16u;       // frames after the filing: enough ticks to take every corner
+constexpr uint32_t kBoundFrames = 400u;     // frames filed at most while the thread takes every corner
+constexpr uint32_t kFramePauseMs = 5u;      // real time after each frame, so the thread ticks beside them
 constexpr const char* kHullPort = "ingle.hull.v1";
 constexpr const char* kFullQueue = "request queue is full until it is taken from";
 constexpr const char* kRefused = "request refused: port ingle.hull.v1";
@@ -110,10 +120,18 @@ void file_corners_past_the_queue() {
         REQUIRE(resources.file_hull(corner, kCornerMake, x, 0.0, 0.0) == ase::kernel::HostStatusOk);
     }
     // Repeat and end: the thread wakes for the filings and for each frame; what the port cannot take waits for a tick.
+    // The front adopts only a finished tick (advance_handover): a frame, a pause for the thread, the lines it wrote.
     const uint64_t before = resources.tick_serial();
-    advance_frames(resources, kTickFrames);
     std::vector<std::string> lines;
-    (void)take_log_lines(lines);
+    for (uint32_t frame = 0u; frame < kBoundFrames; ++frame) {
+        advance_frames(resources, 1u);
+        std::this_thread::sleep_for(std::chrono::milliseconds(kFramePauseMs));
+        (void)take_log_lines(lines);
+        if (corners_laid(lines).size() >= kCornerCount) {
+            break;
+        }
+    }
+    const uint64_t ticks = resources.tick_serial() - before;
 
     // RED-WHEN a full port warns once per refused corner (the camp run of 2026-12-01: 433 lines), or the adapter
     // drops a held corner with its refusal line: the corners past the first queue would write far more than one
@@ -121,9 +139,9 @@ void file_corners_past_the_queue() {
     // are at most the ticks of the case.
     const uint32_t full = hull_queue_full(lines);
     CHECK(full >= 1u);
-    CHECK(full <= kTickFrames + 1u);
+    CHECK(full <= ticks + 1u);
     CHECK_FALSE(any_line_carries(lines, kRefused));
-    CHECK(resources.tick_serial() > before);
+    CHECK(ticks > 0u);
 
     // RED-WHEN a held corner is dropped, delivered twice or overtaken by a later one of its port: every corner the
     // front filed reaches the plugin exactly once, in its filing order.

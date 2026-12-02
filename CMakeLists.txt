@@ -197,6 +197,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_terrain_samples.hpp
     include/ase/adp/godot/godot_view_layout.hpp
     include/ase/adp/godot/godot_plant_geometry.hpp
+    include/ase/adp/godot/godot_plant_origin_move.hpp  # origin_moves: one folded line per placement of the stem bases (usecase:100387, F1461)
     include/ase/adp/godot/godot_plant_instances.hpp
     include/ase/adp/godot/godot_plant_tubes.hpp
     include/ase/adp/godot/tube/godot_knot_resource_manager.hpp

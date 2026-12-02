@@ -18,7 +18,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-09
  * @modified    2026-11-15
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -29,6 +29,7 @@
 
 #include <ase/adp/godot/godot_order_budget.hpp>
 #include <ase/adp/godot/godot_plant_geometry.hpp>
+#include <ase/adp/godot/godot_plant_origin_move.hpp>
 #include <ase/adp/godot/types.hpp>
 
 #include <cmath>
@@ -88,6 +89,31 @@ TEST_CASE("usecase:100708: the stem base stands at the level of its patch plus t
     // a heap raised under it: the plant stands on top
     patch.base_y = 0.25;
     CHECK(plant_origins({patch}).at(kPatch).y == static_cast<float>(0.35 + 0.25));
+}
+
+TEST_CASE("F1461: a placement of the stem bases is counted once, with the last moved one whole") {
+    std::unordered_map<uint32_t, PlantOrigin> before;
+    std::unordered_map<uint32_t, PlantOrigin> now;
+    now[kPatch] = PlantOrigin{1.0f, 0.35f, -0.9f};
+    now[kOtherPatch] = PlantOrigin{4.0f, 0.30f, 2.0f};
+
+    // Entry: both stem bases placed for the first time - two moved, the last one without a height before.
+    const PlantOriginMove entry = origin_moves(now, before);
+    CHECK(entry.moved == 2u);
+    CHECK(std::isnan(entry.was_y));
+    CHECK((entry.body == kPatch || entry.body == kOtherPatch));
+
+    // Repeat: the same placement again moves nothing.
+    before = now;
+    CHECK(origin_moves(now, before).moved == 0u);
+
+    // Change: a dug hole lowers one stem base - one moved, named whole with its height now and before.
+    now[kOtherPatch].y = -0.25f;
+    const PlantOriginMove dug = origin_moves(now, before);
+    CHECK(dug.moved == 1u);
+    CHECK(dug.body == kOtherPatch);
+    CHECK(dug.y == -0.25f);
+    CHECK(dug.was_y == 0.30f);
 }
 
 TEST_CASE("the visible orders follow the frame time: a lasting load takes one back, calm gives one more") {

@@ -14,8 +14,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-13
- * @modified    2026-11-13
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-02
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -187,6 +187,16 @@ namespace ase::adp::godot {
            " stars=" + ::godot::String::num_uint64(sky.star.size()) +
            " star_set=" + ::godot::String::num_uint64(sky.star_generation) +
            " sidereal=" + ::godot::String::num(sky.set_sidereal, GODOT_LOG_DECIMALS) + sky_frame;
+}
+
+::godot::String scene_stem_line(const PlantOriginMove& move, uint64_t population, uint64_t moves) {
+    // the edge of the grounded stem base (B0304), folded (F1461): the count of moved stem bases and the population
+    // say whether one plant or all moved, the last one whole names the level a dug hole lowered it to
+    return "scene stem base moved=" + ::godot::String::num_uint64(move.moved) +
+           " of=" + ::godot::String::num_uint64(population) + " move=" + ::godot::String::num_uint64(moves) +
+           " last body=" + ::godot::String::num_uint64(move.body) +
+           " ground_y=" + ::godot::String::num(move.y, GODOT_LOG_DECIMALS) +
+           " was=" + ::godot::String::num(move.was_y, GODOT_LOG_DECIMALS);
 }
 
 }  // namespace ase::adp::godot

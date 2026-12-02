@@ -27,7 +27,7 @@
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
  * @modified    2026-12-02
- * @version     00.00.28.00030 [refine]
+ * @version     00.00.28.00031 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -70,6 +70,7 @@ struct VivariumSceneState {
     PlantSceneLook           scene_look_;         // materials and organ templates of the scene, bound once at the start (03.2)
     OrderBudget              order_budget_;        // the axis orders the bark shader shows, by frame time (view, 03.6 V8, B0295)
     std::unordered_map<uint32_t, PlantOrigin> scene_origins_;  // stem base per patch object, last placed
+    uint64_t                 scene_stem_moves_ = 0;  // placements of the stem bases told since the boot, the count of the `scene stem base` line (F1461)
     uint64_t                 scene_organs_ = 0;    // organ generation the plant was last filled from
     uint64_t                 scene_bark_ = 0;      // bark generation the tubes were last laid from: only a body that ticked moves it
     uint64_t                 scene_terrain_ = 0;   // terrain generation the ground was last built from

@@ -24,7 +24,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-12
  * @modified    2026-12-02
- * @version     00.00.22.00025 [init]
+ * @version     00.00.22.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -143,12 +143,11 @@ bool VivariumView::load_hud(const ::godot::Dictionary& root) {
             verb.op != VivariumHud::OP_LEVEL && verb.op != VivariumHud::OP_MEASURE) {
             return fail_config(("hud.verbs." + key + ".op").c_str());
         }
-        // The radius of a brush verb is SHA's token hud_verb_<v>_brush_m, the same number the ground reticle draws
-        // (GroundReticle::radius): the disc the ground moves under and the ring on the ground are one measure, so a
-        // spade stab of 0.25 m digs a hole of 0.25 m. The verbs without a brush (bed, level, measure) carry none:
-        // levelling is a sequence of stabs at the corners of whole levelling tiles, never a disc (T.29 point 1, A-41).
-        if (verb.op == VivariumHud::OP_LOWER || verb.op == VivariumHud::OP_RAISE ||
-            verb.op == VivariumHud::OP_LOOSEN || verb.op == VivariumHud::OP_FLATTEN) {
+        // The radius of the loosen verb is SHA's token hud_verb_<v>_brush_m, the same number the ground reticle draws
+        // (GroundReticle::radius): the patch the tilth turns under and the ring on the ground are one measure. Every
+        // other verb carries none: flatten, lower and raise stab the corner of the levelling raster nearest the finger
+        // (T.29 point 1, T.25 point 5, A-41), the bed, the level and the measure work without a brush.
+        if (verb.op == VivariumHud::OP_LOOSEN) {
             const std::string token = GODOT_HUD_VERB_TOKEN + key + GODOT_HUD_VERB_BRUSH_TAIL;
             double brush_m = 0.0;
             if (!hud_state_.hud_.theme().measure(token, brush_m) || !(brush_m > 0.0)) {
