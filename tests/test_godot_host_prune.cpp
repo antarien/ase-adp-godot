@@ -23,8 +23,8 @@
  * @usecase     usecase:100365 - prune a branch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-29
- * @modified    2026-12-01
- * @version     00.00.04.00006 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.04.00007 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -33,6 +33,7 @@
 
 #include "test_godot_host_figure_support.hpp"
 
+#include <ase/adp/godot/godot_cycle_measure.hpp>
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/kernel/kernel_embedded_host.hpp>
@@ -91,10 +92,44 @@ TEST_CASE("usecase:100365 prune a branch: the led figure cuts a branch through t
     }
     const double mature_h = test::patch_at(resources, kBranchingPlace).mtur_at_h;
     REQUIRE(mature_h > 0.0);
+    // THE CENSUS OF THE JUMP (register B1326, B1076): the jump to MADURA filled the entity index space of the registry
+    // up to its mask, and EnTT aborted in a registry.create() of a module (cores of 2026-12-02 16:25 to 17:49, frame 7
+    // libase_render_data.so; the operator's core frame 7 libase_recognition.so). That abort names no unit; the census
+    // does: every component storage that grew since the begin, the largest first, written to the host's log every
+    // kCensusFrames frames of the wait, so the last line before an abort names the storages that filled the space.
+    const VivariumStartConfig config = test::vivarium_config(env.bundle);
+    CycleMeasure census;
+    for (const VivariumBundleUnit& unit : resources.get_bundle().units) {
+        census.units.push_back(unit.unit);
+    }
+    for (uint32_t i = 0u; i < ase::kernel::KernelEmbeddedHost::schedule_count(); ++i) {
+        census.schedules.emplace_back(ase::kernel::KernelEmbeddedHost::schedule_name(i));
+    }
+    for (uint32_t c = 0u; c < GODOT_ORGAN_COUNT; ++c) {
+        census.organ_words.emplace_back(GodotHostResourceManager::organ_word(c));
+        census.organ_ports.push_back(config.organ_ports[c]);
+    }
+    REQUIRE(cycle_measure_valid(census));
+    REQUIRE(resources.measure_begin(census));
+    REQUIRE(census.pools_read);
     REQUIRE(resources.seek(1.0, mature_h, GODOT_SEEK_FORM_NONE, GODOT_SEEK_FORM_NONE) == ase::kernel::HostStatusOk);
     // The clock reaches the hour of the jump first, as in the tree case (test_godot_host_tree.cpp, B0295 point 4),
     // then the organ port pages the grown shoot: it stands when its size held over a whole run and more
-    const uint32_t frames = test::await_hour(resources, mature_h);
+    constexpr uint32_t kCensusFrames = 16u;
+    uint32_t frames = 0u;
+    std::string census_line;
+    for (; frames < test::kShootBoundFrames; ++frames) {
+        if (frames % kCensusFrames == 0u) {
+            REQUIRE(resources.measure_pools_note(census, "prune census frame=" + std::to_string(frames) + " ",
+                                                 census_line));
+        }
+        advance_frames(resources, 1u);
+        const VivariumClockView& clock = resources.get_clock();
+        if (clock.seconds_per_hour > 0.0 && clock.elapsed_s / clock.seconds_per_hour >= mature_h) {
+            break;
+        }
+    }
+    REQUIRE(resources.measure_pools_note(census, "prune census frame=" + std::to_string(frames) + " ", census_line));
     std::string growth_steps;
     uint32_t still = test::await_still_shoot(resources, growth_steps);
     REQUIRE(still >= test::kShootStillFrames);
