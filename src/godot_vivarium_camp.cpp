@@ -30,7 +30,7 @@
  * @actor       Funken (FNKN)
  * @created     2026-11-21
  * @modified    2026-12-01
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -181,10 +181,16 @@ void VivariumView::follow_camp() {
     // HostRequestsMax corners, fewer than the camp carries, and empties once per host tick (IngleHostHullSystem). A
     // frame files only the corners the queue holds (camp_hull_frame, register B1467: filing until the port refused
     // one wrote a sure refusal and its CAPACITY_REACHED in every frame); the corners go on from the first one it did not
-    // take, on the next frame, until every corner stands. A full queue that still answers is a host tick that left it
-    // undrained: the corners go on the next frame. A part goes out only after that - IngleHostPartSystem files no body
+    // take, on the next frame, until every corner stands. The window assumes an empty queue, and only a host tick
+    // empties it: advance runs a frame with 0 or 1 tick, so a frame without a tick since the last filing files nothing
+    // (camp_hull_due; the run 2026-12-01 21:38 wrote 14 full spells, 168 CAPACITY_REACHED lines, each a frame that met
+    // the queue its previous frame had filled). A part goes out only after that - IngleHostPartSystem files no body
     // for a make whose corners are short.
+    if (!camp_.hulls_filed && !camp_hull_due(camp_.hulls_taken, camp_.hulls_tick, resources_.tick_count())) {
+        return;
+    }
     if (!camp_.hulls_filed) {
+        camp_.hulls_tick = resources_.tick_count();
         uint64_t total = 0u;
         for (const auto& [role, load] : camp_.loads) {
             for (const CampMake& make : load.makes) {

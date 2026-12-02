@@ -10,6 +10,11 @@
  *              every frame of the camp ended in a sure refusal and KernelHostPortRegistry wrote CAPACITY_REACHED
  *              (140 WRN lines in the run 2026-12-01 19:43:45-19:44:01). camp_hull_frame names the corners a frame
  *              files: from the first one not yet taken, at most the room of the queue, never past the last corner.
+ *              camp_hull_due says whether a frame may file at all: the window assumes an empty queue, and the queue
+ *              empties only in a host tick, while advance runs a frame with 0 or 1 tick. A frame that follows its
+ *              last filing without a host tick between them files nothing (the run 2026-12-01 21:38: 14 full spells
+ *              of 12 CAPACITY_REACHED lines each, 168 in one second, every one a frame that met the queue its
+ *              previous frame had filled).
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -19,8 +24,8 @@
  * @actor       Funken (FNKN)
  * @register    B1467
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-02
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -42,5 +47,10 @@ struct CampHullFrame {
 /** The corners a frame files: from `taken`, at most `room` of them, never past `total`. A `taken` at or past `total`
  *  is an empty last window. */
 CampHullFrame camp_hull_frame(uint64_t taken, uint64_t total, uint64_t room);
+
+/** Whether a frame may file corners: always before the first corner was taken, afterwards only when the host ticks
+ *  counted now (`tick_now`) differ from those counted when the camp last filed (`filed_tick`), so a host tick drained
+ *  the queue between the two frames. */
+bool camp_hull_due(uint64_t taken, uint64_t filed_tick, uint64_t tick_now);
 
 }  // namespace ase::adp::godot

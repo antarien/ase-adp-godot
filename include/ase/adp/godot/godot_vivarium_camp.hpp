@@ -23,7 +23,7 @@
  * @actor       Funken (FNKN)
  * @created     2026-11-21
  * @modified    2026-11-21
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -56,6 +56,7 @@ struct VivariumCampState {
     bool                     hulls_filed = false;    // every hull corner of every make went out on ingle.hull.v1
     uint64_t                 hulls_taken = 0;        // corners the port took so far, in the order of the loads; a full queue resumes there on the next frame
     uint64_t                 hulls_refused = 0;      // corners the port refused for another reason than a full queue, over all frames
+    uint64_t                 hulls_tick = 0;         // host ticks counted when the camp last filed corners; the next frame files only after another tick drained the queue (camp_hull_due)
     bool                     parts_filed = false;    // every part of camp.parts went out on ingle.part.v1, a frame after the hulls
     std::unordered_map<uint32_t, ::godot::Ref<::godot::Mesh>> meshes;  // make → the mesh of its node, filled as each load is taken
     ::godot::Node3D*         root = nullptr;         // the node the bodies are drawn under, a child of the scene

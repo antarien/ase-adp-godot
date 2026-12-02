@@ -6,7 +6,8 @@
  * @description VivariumView::follow_camp filed 33 hull corners per frame against a queue of HostRequestsMax 32, so
  *              every frame ended in a sure refusal (register B1467). The cases fail as soon as a frame holds more
  *              corners than the room, a frame skips or repeats a corner, the last frame is not named last, a frame
- *              passes the last corner, or a camp whose corners were all taken files one more.
+ *              passes the last corner, or a camp whose corners were all taken files one more. camp_hull_due fails as
+ *              soon as a frame without a host tick since the last filing may file again, or the first frame may not.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -14,8 +15,8 @@
  * @actor       Funken (FNKN)
  * @register    B1467
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.00.00000 [seed]
+ * @modified    2026-12-02
+ * @version     00.00.00.00001 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -75,4 +76,18 @@ TEST_CASE("B1467: five makes of 32 corners go out in five frames, each corner on
     }
     CHECK(taken == total);
     CHECK(frames == CAMP_MAKES);
+}
+
+TEST_CASE("B1467: a frame files only after a host tick drained the queue its previous frame filled") {
+    // Entry: nothing taken yet, the first frame files whatever the tick count says.
+    CHECK(camp_hull_due(0u, 0u, 0u));
+
+    // Repeat: frames without a host tick since the last filing file nothing, however many of them follow.
+    const uint64_t filed_tick = 7u;
+    for (uint32_t frame = 0u; frame < 3u; ++frame) {
+        CHECK_FALSE(camp_hull_due(CAMP_QUEUE_ROOM, filed_tick, filed_tick));
+    }
+
+    // End: the host ticked once, the queue was drained, the next window goes out.
+    CHECK(camp_hull_due(CAMP_QUEUE_ROOM, filed_tick, filed_tick + 1u));
 }

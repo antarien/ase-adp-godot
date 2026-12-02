@@ -6,7 +6,8 @@
  * @description PLAN_ASE_VIVARIUM_PHASE_13_LOG, register B1467: camp_hull_frame of godot_vivarium_camp_hull.hpp. The
  *              window begins at the first corner the port has not taken and holds at most the room of the queue, so
  *              a frame never files a corner the queue cannot hold; a refusal then stands only where the host left
- *              the queue undrained.
+ *              the queue undrained. camp_hull_due closes that last case: after the first filing a frame files again
+ *              only when a host tick ran since the camp last filed, the tick that drains the queue.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -16,8 +17,8 @@
  * @actor       Funken (FNKN)
  * @register    B1467
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-02
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -37,6 +38,10 @@ CampHullFrame camp_hull_frame(uint64_t taken, uint64_t total, uint64_t room) {
     frame.end = frame.begin + (room < left ? room : left);
     frame.last = frame.end == total;
     return frame;
+}
+
+bool camp_hull_due(uint64_t taken, uint64_t filed_tick, uint64_t tick_now) {
+    return taken == 0u || tick_now != filed_tick;
 }
 
 }  // namespace ase::adp::godot
