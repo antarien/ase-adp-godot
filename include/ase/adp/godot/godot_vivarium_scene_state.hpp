@@ -26,8 +26,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
- * @modified    2026-11-30
- * @version     00.00.28.00029 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.28.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -93,7 +93,6 @@ struct VivariumSceneState {
     float                    bed_z_ = 0.0f;        // the first end, world metres north
     std::vector<VivariumBrookSpec> player_beds_;   // the beds the player laid in this host, marked on the ground like the configured ones
     bool                     flattening_ = false;  // the flatten mode is on: a tap in the scene levels a disc, it selects no place
-    float                    flatten_m_ = 0.0f;    // radius of the disc one tap levels, metres (view.flatten_m)
     std::vector<PlantGroundDisc> player_flats_;    // the discs the player levelled in this host; their height is the ground's at the centre
     std::vector<PlantGroundDisc> ground_discs_;    // the discs of the ground state fill_ground laid last: every patch and every player flat
     std::vector<PlantGroundBed>  ground_beds_;     // the brook beds of the ground state fill_ground laid last, configured and laid
