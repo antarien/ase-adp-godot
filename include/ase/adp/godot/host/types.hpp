@@ -22,8 +22,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-22
- * @modified    2026-12-01
- * @version     00.00.22.00023 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.22.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -119,6 +119,8 @@ constexpr const char* GODOT_SELFTEST_KEY_Y = "y";                    // view: th
 constexpr const char* GODOT_SELFTEST_KEY_AIM_X = "aim_x";            // view: the point the eye looks at, world metres east
 constexpr const char* GODOT_SELFTEST_KEY_AIM_Y = "aim_y";            // view: the point the eye looks at, world metres up
 constexpr const char* GODOT_SELFTEST_KEY_AIM_Z = "aim_z";            // view: the point the eye looks at, world metres north
+constexpr const char* GODOT_SELFTEST_KEY_GROUND = "ground";          // action: shape the relief and lay the ground square of the start configuration (T.3 point 2)
+constexpr const char* GODOT_SELFTEST_KEY_FIGURE = "figure";          // action: spawn the figure of the start configuration's seat (T.4, the observer ase-terrain streams around)
 constexpr const char* GODOT_SELFTEST_KEY_CAMP = "camp";              // action: lay the camp place through camp_place (PHASE_08 T.0)
 constexpr const char* GODOT_SELFTEST_KEY_HULL = "hull";              // action: file every hull corner of one make through camp_hull (T.1)
 constexpr const char* GODOT_SELFTEST_KEY_PART = "part";              // action: lay one camp part through camp_part (T.3)

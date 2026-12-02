@@ -24,7 +24,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-18
  * @modified    2026-12-02
- * @version     00.00.21.00023 [refine]
+ * @version     00.00.21.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -51,6 +51,7 @@
 
 namespace ase::adp::godot {
 
+using test::add_figure_ports;
 using test::any_line_carries;
 using test::take_log_lines;
 using test::vivarium_config;
@@ -350,6 +351,9 @@ TEST_CASE("the self-test runs the table on its one test host and counts exactly 
     // The file was opened by the first host of the process (case L8); removing it here would cut the open log.
     VivariumStartConfig config = vivarium_config(bundle);
     config.log_file = ASE_ADP_GODOT_TEST_LOG;
+    // The table spawns the figure of the seat (action figure), as the start configuration of the app names its
+    // ports: ase-terrain streams the ground only around it, and without ground no patch gets its soil record.
+    add_figure_ports(config);
 
     GodotHostResourceManager resources;
     std::vector<std::string> report;

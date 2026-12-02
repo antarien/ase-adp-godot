@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-02
- * @version     00.00.33.00049 [refine]
+ * @version     00.00.33.00050 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -2645,6 +2645,68 @@ bool run_action(KernelEmbeddedHost& host, const toml::table& action, const Vivar
         return true;
     }
 
+    if (const toml::table* ground = action[GODOT_SELFTEST_KEY_GROUND].as_table()) {
+        // THE GROUND OF THE START CONFIGURATION, as boot() sends it (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.3 point 2:
+        // the start order of C42 stays the first): the shape request of the relief on the elevation port, then
+        // the ground square on the ground port, whose sample order ase-terrain loads its chunks for. Without it
+        // the test host generates no chunk, ase-gis loads no raster and no patch gets its ground.
+        const std::string expected = (*ground)[GODOT_SELFTEST_KEY_STATUS].value_or(std::string());
+        if (expected.empty() || config.elevation_port.empty() || config.ground_port.empty() ||
+            config.op_shape.empty() || !(config.ground.half_m > 0.0) || !(config.ground.step_m > 0.0)) {
+            report_broken(label, GODOT_SELFTEST_KEY_GROUND,
+                          "needs status, the elevation and ground ports, op_shape and a ground square in the start "
+                          "configuration",
+                          result, report);
+            return false;
+        }
+        KernelHostInput relief{};
+        (void)put_value(relief, GODOT_KEY_HEIGHT_SCALE, config.ground.height_scale_m);
+        (void)put_value(relief, GODOT_KEY_BASE_HEIGHT, config.ground.base_height_m);
+        (void)put_value(relief, GODOT_KEY_SAND_MAX, config.ground.sand_max_m);
+        (void)put_value(relief, GODOT_KEY_GRASS_MAX, config.ground.grass_max_m);
+        (void)put_value(relief, GODOT_KEY_DIRT_MAX, config.ground.dirt_max_m);
+        const std::string shaped = GodotHostResourceManager::status_name(
+            host.submit(config.elevation_port.c_str(), config.op_shape.c_str(), &relief));
+        report_check(check, "action=ground shape height_scale_m=" + decimal(config.ground.height_scale_m), shaped,
+                     expected, shaped == expected, result, report);
+        const KernelHostInput square = ground_input(config.ground);
+        const std::string laid = GodotHostResourceManager::status_name(
+            host.submit(config.ground_port.c_str(), config.op_lay.c_str(), &square));
+        report_check(check,
+                     "action=ground square x=" + decimal(config.ground.x) + " z=" + decimal(config.ground.z) +
+                         " half_m=" + decimal(config.ground.half_m),
+                     laid, expected, laid == expected, result, report);
+        return true;
+    }
+
+    if (const toml::table* figure = action[GODOT_SELFTEST_KEY_FIGURE].as_table()) {
+        // THE FIGURE OF THE SEAT, as boot() spawns it: ase-terrain streams the ground around every observer with a
+        // place (TerrainStrmObsSyncSystem, T.4), and the figure is the one this view leads. Seat, place and character
+        // come from the start configuration, the plugin's second horizontal axis is north (spawn_figure).
+        const std::string expected = (*figure)[GODOT_SELFTEST_KEY_STATUS].value_or(std::string());
+        if (expected.empty() || config.figure_spawn_port.empty() || config.op_spawn.empty() ||
+            !std::isfinite(config.figure_x) || !std::isfinite(config.figure_z)) {
+            report_broken(label, GODOT_SELFTEST_KEY_FIGURE,
+                          "needs status, the figure spawn port, op_spawn and a finite figure place in the start "
+                          "configuration",
+                          result, report);
+            return false;
+        }
+        KernelHostInput input{};
+        input.object_id = config.figure_seat;
+        (void)put_value(input, GODOT_KEY_X, config.figure_x);
+        (void)put_value(input, GODOT_KEY_Y, config.figure_z);
+        (void)put_value(input, kFigureKeyCharacter,
+                        static_cast<double>(KernelEmbeddedHost::name_id(config.figure_character.c_str())));
+        const std::string actual = GodotHostResourceManager::status_name(
+            host.submit(config.figure_spawn_port.c_str(), config.op_spawn.c_str(), &input));
+        report_check(check,
+                     "action=figure seat=" + std::to_string(config.figure_seat) + " x=" + decimal(config.figure_x) +
+                         " z=" + decimal(config.figure_z),
+                     actual, expected, actual == expected, result, report);
+        return true;
+    }
+
     bool handled = false;
     const bool noised = run_noise_action(action, label, result, report, handled);
     if (handled) {
@@ -2656,7 +2718,7 @@ bool run_action(KernelEmbeddedHost& host, const toml::table& action, const Vivar
     }
     report_broken(label, GODOT_SELFTEST_KEY_DO,
                   "an action names none of frames, remember, irrigate, wait, away, expect, records, lay, view, "
-                  "camp, hull, part, digest, noise",
+                  "ground, figure, camp, hull, part, digest, noise",
                   result, report);
     return false;
 }
