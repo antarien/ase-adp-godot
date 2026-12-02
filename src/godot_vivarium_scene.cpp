@@ -25,7 +25,7 @@
  * @register    N0487 (the stem base as a body its owner reports through its port), carrier N0448
  * @created     2026-10-18
  * @modified    2026-11-30
- * @version     00.00.38.00039 [refine]
+ * @version     00.00.38.00040 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -260,9 +260,10 @@ void VivariumView::follow_scene(double elapsed_s) {
     const uint64_t bark = resources_.knots().get_generation();
     if (organs != scene_state_.scene_organs_ || templates != scene_state_.scene_templates_ || bark != scene_state_.scene_bark_ || orders_moved ||
         stood_moved) {
-        // the organ views are read anew with every Dissemination run, so only the first fill after a
-        // boot gets a line; later counts stand in the next `scene ground` line
-        if (scene_state_.scene_organs_ == 0u) {
+        // the organ views are read anew with every Dissemination run, so only the first fill after a boot gets a
+        // line; later counts stand in `scene ground`. First fill: nothing laid before (F1454, organs stay 0 loading)
+        if (scene_state_.scene_organs_ == 0u && scene_state_.scene_templates_ == 0u && scene_state_.scene_bark_ == 0u &&
+            scene_state_.scene_origins_.empty()) {
             note("scene organs " + scene_counts(resources_, scene_state_.scene_) + " " + measure(GODOT_NO_PLACE));
         }
         // the edge of the grounded stem base (B0304): the plant moved because the ground under it moved, told
