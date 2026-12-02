@@ -24,8 +24,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0487 (the stem base as a body its owner reports through its port), carrier N0448
  * @created     2026-10-18
- * @modified    2026-11-30
- * @version     00.00.38.00041 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.38.00042 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
