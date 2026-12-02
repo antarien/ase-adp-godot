@@ -16,8 +16,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-21
- * @modified    2026-11-21
- * @version     00.00.26.00026 [init]
+ * @modified    2026-12-02
+ * @version     00.00.26.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -89,6 +89,37 @@ TEST_CASE("Phase 11: a figure the physics does not hold on its ground holds a sc
     CHECK(start_hold_step(reading) == GODOT_HOLD_PHYSICS);
     reading.figures_standing = true;
     CHECK(start_hold_step(reading) == GODOT_HOLD_RENDER);
+}
+
+TEST_CASE("AC-AVT-0007: a boot whose parts all stand passes every boot step in turn, each for its floor") {
+    // RED when: the screen jumps over a step whose part already stood (VM100 20261202-085632: patches straight to
+    // ground, brooks_ms=0), shows the jump step on a boot, or leaves a step before it stood GODOT_HOLD_STEP_FLOOR_MS.
+    const StartHoldReading done = all_done();
+    CHECK(start_hold_shown(GODOT_HOLD_STEPS, 0u, done) == GODOT_HOLD_PATCHES);
+    const uint8_t boot[] = {GODOT_HOLD_PATCHES, GODOT_HOLD_BROOKS,  GODOT_HOLD_GROUND,  GODOT_HOLD_SCENE,
+                            GODOT_HOLD_SKY_CLOCK, GODOT_HOLD_FIGURE, GODOT_HOLD_PHYSICS, GODOT_HOLD_RENDER};
+    uint8_t shown = GODOT_HOLD_PATCHES;
+    for (uint8_t at = 1u; at < sizeof(boot); ++at) {
+        CHECK(start_hold_shown(shown, GODOT_HOLD_STEP_FLOOR_MS - 1u, done) == shown);  // under the floor it stays
+        shown = start_hold_shown(shown, GODOT_HOLD_STEP_FLOOR_MS, done);
+        CHECK(shown == boot[at]);
+    }
+    CHECK(start_hold_shown(GODOT_HOLD_RENDER, GODOT_HOLD_STEP_FLOOR_MS, done) == GODOT_HOLD_RENDER);
+}
+
+TEST_CASE("AC-AVT-0007: a missing part holds the screen at once, and a running jump is passed") {
+    // RED when: the walk through the steps names a later step while an earlier part is missing, or a time jump
+    // passes its jump step without holding on it.
+    StartHoldReading reading = all_done();
+    reading.brooks_carried = false;
+    CHECK(start_hold_shown(GODOT_HOLD_SCENE, 0u, reading) == GODOT_HOLD_BROOKS);  // fallen back: shown at once
+    CHECK(start_hold_shown(GODOT_HOLD_BROOKS, GODOT_HOLD_STEP_FLOOR_MS, reading) == GODOT_HOLD_BROOKS);
+    reading = all_done();
+    reading.jumping = true;
+    CHECK(start_hold_shown(GODOT_HOLD_PHYSICS, GODOT_HOLD_STEP_FLOOR_MS, reading) == GODOT_HOLD_JUMP);
+    CHECK(start_hold_shown(GODOT_HOLD_JUMP, GODOT_HOLD_STEP_FLOOR_MS, reading) == GODOT_HOLD_JUMP);
+    reading.jumping = false;
+    CHECK(start_hold_shown(GODOT_HOLD_JUMP, GODOT_HOLD_STEP_FLOOR_MS, reading) == GODOT_HOLD_RENDER);
 }
 
 TEST_CASE("B0357: the log names every step with the word of held_by=") {

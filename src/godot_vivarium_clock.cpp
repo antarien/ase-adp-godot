@@ -37,8 +37,8 @@
  * @usecase     usecase:101120 - clock the growth cycle
  * @actor       Plant Keeper (PLNTKEEPER), Growth Clock Controller (GROWCLOCON)
  * @created     2026-11-06
- * @modified    2026-11-21
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-02
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -205,7 +205,10 @@ void VivariumView::follow_initialisation() {
     reading.figure_loading = figure_loading;
     reading.figures_standing = resources_.figures_standing();
     reading.jumping = jumping;
-    const uint8_t step = start_hold_step(reading);
+    // every step of the bar shows in turn, each at least GODOT_HOLD_STEP_FLOOR_MS (AC-AVT-0007, start_hold_shown)
+    const ::godot::Time* wall = ::godot::Time::get_singleton();
+    const uint64_t now_ms = wall == nullptr ? 0u : wall->get_ticks_msec();
+    const uint8_t step = start_hold_shown(start_hold_.step, now_ms - start_hold_.hold_since_ms, reading);
     const char* hold = start_hold_name(step);
     // the bar names the same step in the keeper's words: the word of texts.hold_*, one per step in the order of
     // the GODOT_HOLD_* values
@@ -216,8 +219,6 @@ void VivariumView::follow_initialisation() {
     // THE LINE CARRIES THE DURATION OF THE STEP BEFORE (B0357): prev= names the step that held until this
     // frame and held_ms= its wall-clock time since it began, so a run compares figure against the other steps
     // from the log alone; the first line of a boot has no step before it and names none
-    const ::godot::Time* wall = ::godot::Time::get_singleton();
-    const uint64_t now_ms = wall == nullptr ? 0u : wall->get_ticks_msec();
     if (start_hold_.hold != ::godot::String(hold)) {
         const ::godot::String before =
             start_hold_.hold.is_empty() ? ::godot::String()

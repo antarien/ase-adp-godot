@@ -13,8 +13,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-21
- * @modified    2026-11-21
- * @version     00.00.26.00026 [init]
+ * @modified    2026-12-02
+ * @version     00.00.26.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -58,6 +58,22 @@ uint8_t start_hold_step(const StartHoldReading& reading) {
         return GODOT_HOLD_JUMP;
     }
     return GODOT_HOLD_RENDER;
+}
+
+uint8_t start_hold_shown(uint8_t shown, uint64_t shown_ms, const StartHoldReading& reading) {
+    if (shown >= GODOT_HOLD_STEPS) {
+        return GODOT_HOLD_PATCHES;  // a new list begins with the first step of the bar
+    }
+    const uint8_t missing = start_hold_step(reading);
+    if (missing <= shown) {
+        return missing;  // a part fell back or the shown step still holds: the screen names the step that holds
+    }
+    if (shown_ms < GODOT_HOLD_STEP_FLOOR_MS) {
+        return shown;  // the shown step stands its floor before the next one shows
+    }
+    const uint8_t next = static_cast<uint8_t>(shown + 1u);
+    // the jump is a step of a time jump alone: a boot passes from the physics straight to the quiet frames
+    return next == GODOT_HOLD_JUMP && missing != GODOT_HOLD_JUMP ? GODOT_HOLD_RENDER : next;
 }
 
 const char* start_hold_name(uint8_t step) {

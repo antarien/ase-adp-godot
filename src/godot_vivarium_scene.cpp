@@ -25,7 +25,7 @@
  * @register    N0487 (the stem base as a body its owner reports through its port), carrier N0448
  * @created     2026-10-18
  * @modified    2026-12-02
- * @version     00.00.38.00042 [refine]
+ * @version     00.00.38.00043 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -286,8 +286,10 @@ void VivariumView::follow_scene(double elapsed_s) {
     const uint32_t focus = patch_focus_place(selected_place_, start_.patches.front().place);
     const VivariumPatchView* focused = resources_.get_patch_at(focus);
     // THE WALK OF V9 OWNS THE CAMERA while the measure run walks the stand (VivariumView::measure_frame): a new focus
-    // would aim it back at the start patch and file that eye as the observer.
-    const bool walking = measurement_.active && modes_.measure_stand_count > 0u;
+    // would aim it back at the start patch and file that eye as the observer. It owns it only once the start screen
+    // lifted: the focus is the fifth part of the scene (scene_parts_built), so a walk holding it before held the screen
+    // for good (VM100 v00.96.26.04826 --avt-measure 2026-12-02: held_by=scene parts=4/5 until the abort).
+    const bool walking = initialised_ && measurement_.active && modes_.measure_stand_count > 0u;
     if (!walking && focus != scene_state_.scene_focus_ && focused != nullptr) {
         const auto origin = scene_state_.scene_origins_.find(focused->object_id);
         if (origin != scene_state_.scene_origins_.end()) {

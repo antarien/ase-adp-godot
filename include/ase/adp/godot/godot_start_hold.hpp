@@ -24,8 +24,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-21
- * @modified    2026-11-21
- * @version     00.00.26.00026 [init]
+ * @modified    2026-12-02
+ * @version     00.00.26.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -48,6 +48,7 @@ constexpr uint8_t GODOT_HOLD_RENDER = 8;     // every part stands; the quiet fra
 constexpr uint8_t GODOT_HOLD_STEPS = 9;      // number of steps, the length of every table indexed by a step
 constexpr double GODOT_INIT_GROUND_STEP = 1.0;   // the ground step of the bar, beside the GODOT_INIT_STEPS of host/types.hpp
 constexpr double GODOT_INIT_PHYSICS_STEP = 1.0;  // the physics step of the bar, beside the GODOT_INIT_STEPS of host/types.hpp
+constexpr uint64_t GODOT_HOLD_STEP_FLOOR_MS = 1;  // wall-clock ms every step stands in the screen before the next one shows (AC-AVT-0007 step_floor_ms)
 
 /**
  * What the view knows of its initialisation in one frame, each true once its step no longer holds.
@@ -68,6 +69,16 @@ struct StartHoldReading {
  * none of the others holds.
  */
 [[nodiscard]] uint8_t start_hold_step(const StartHoldReading& reading);
+
+/**
+ * The step the screen shows in this frame: it passes every step of a boot in the order of the bar and never jumps
+ * over one, also a step whose part already stood before the step before it ended (VM100 avt_window_walk
+ * 20261202-085632: brooks=1/1 stood while patches held, so brooks_ms=0 in the time list, AC-AVT-0007). `shown` is
+ * the step of the previous frame (GODOT_HOLD_STEPS before the first, which shows GODOT_HOLD_PATCHES), `shown_ms` the
+ * wall-clock ms it has stood. A step still missing at or before `shown` is shown at once, a later one only once
+ * `shown` stood GODOT_HOLD_STEP_FLOOR_MS, and then only the next step; the jump is passed only while one runs.
+ */
+[[nodiscard]] uint8_t start_hold_shown(uint8_t shown, uint64_t shown_ms, const StartHoldReading& reading);
 
 /**
  * The name of a step as the log writes it after held_by= and prev=, and as the time list of the start screen names
