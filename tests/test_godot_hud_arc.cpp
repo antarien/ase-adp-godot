@@ -20,7 +20,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.02.00002 [init]
+ * @version     00.00.02.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -184,19 +184,23 @@ TEST_CASE("each ring ends by itself before the frames per second's room or at th
     CHECK_FALSE(year.kept);  // the highest ring leaves the picture at its top edge: the reference, unchanged
     CHECK(year.half == 135.0);
     const ArcRingEnd lun = arc_ring_end(180.0, -268.0, 320.0, 360.0, keep, 0.25);
-    CHECK(lun.kept);  // the month ring runs out to 10 lg before the number
-    CHECK(lun.half == 149.0);
+    CHECK(lun.kept);  // the month ring runs out to 10 lg before the number, at the last step outside the room
+    CHECK(lun.half == 148.75);
     const ArcRingEnd day = arc_ring_end(180.0, -268.0, 340.0, 360.0, keep, 0.25);
-    CHECK(day.kept);  // the day ring meets the room's lower edge
-    CHECK(day.half == 172.5);
+    CHECK(day.kept);  // the day ring stops one step before the room's lower edge
+    CHECK(day.half == 172.25);
     CHECK(lun.half > year.half);
     CHECK(day.half > lun.half);
+    // T05 rate free (run 20261202-082552): the end of the day ring lies below the room, never in it; the step after it
+    // would stand inside (y 24.99 against the lower edge 25)
+    CHECK(-268.0 + std::sqrt(340.0 * 340.0 - day.half * day.half) > keep.bottom);
+    CHECK(-268.0 + std::sqrt(340.0 * 340.0 - (day.half + 0.25) * (day.half + 0.25)) <= keep.bottom);
 
     CHECK(arc_end_opacity(lun, 180.0, 0.1, 180.0) == 1.0);
-    CHECK(arc_end_opacity(lun, 180.0, 0.1, 180.0 + 134.0) == 1.0);
-    CHECK(std::abs(arc_end_opacity(lun, 180.0, 0.1, 180.0 + 141.55) - 0.5) < 1.0e-9);
-    CHECK(std::abs(arc_end_opacity(lun, 180.0, 0.1, 180.0 - 141.55) - 0.5) < 1.0e-9);  // alike on the left
-    CHECK(arc_end_opacity(lun, 180.0, 0.1, 180.0 + 149.0) == 0.0);
+    CHECK(arc_end_opacity(lun, 180.0, 0.1, 180.0 + 133.0) == 1.0);
+    CHECK(std::abs(arc_end_opacity(lun, 180.0, 0.1, 180.0 + 141.3125) - 0.5) < 1.0e-9);
+    CHECK(std::abs(arc_end_opacity(lun, 180.0, 0.1, 180.0 - 141.3125) - 0.5) < 1.0e-9);  // alike on the left
+    CHECK(arc_end_opacity(lun, 180.0, 0.1, 180.0 + 148.75) == 0.0);
     CHECK(arc_end_opacity(lun, 180.0, 0.1, 400.0) == 0.0);
     CHECK(arc_end_opacity(year, 180.0, 0.1, 180.0 + 134.9) == 1.0);  // no fade where the picture ends the ring
     CHECK(arc_ring_end(180.0, -268.0, 320.0, 360.0, keep, 0.0).half == 0.0);  // no step, no walk

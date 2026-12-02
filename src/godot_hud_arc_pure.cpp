@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.28.00029 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.28.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -145,7 +145,10 @@ ArcRingEnd arc_ring_end(double cx, double cy, double radius, double frame_w, con
         }
         const bool row = y >= keep.top && y <= keep.bottom;
         if (row && ((right >= keep.left && right <= keep.right) || (left >= other_left && left <= other_right))) {
-            end.half = dx;
+            // the ring ends at the last step that still lay outside the room, never on the first one inside it: the
+            // room already carries the clear of 10 lg before 1c, and a ring standing in it shares its area (T05 rate
+            // free, run 20261202-082552: the day ring ended at y 24.99 against the room's lower edge 25)
+            end.half = dx >= step ? dx - step : 0.0;
             end.kept = true;
             return end;
         }

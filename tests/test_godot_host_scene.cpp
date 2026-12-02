@@ -20,8 +20,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
- * @modified    2026-11-24
- * @version     00.00.21.00023 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.21.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -296,9 +296,8 @@ TEST_CASE("03.11: the stem base reaches the view on the patch record - its centr
     REQUIRE(env.booted == ase::kernel::HostStatusOk);
     GodotHostResourceManager& resources = env.resources;
 
-    // ase-terrain applies the flatten once the chunks under the disc are generated and tells the patch
-    // its level (TRN_FLAT_HGT); ase-pl-flora reads it into its inputs in the next frame and lays it on
-    // the record as y.
+    // ase-gis answers the ground under the patch centre once the chunk under it is generated, ase-spatial
+    // files it on the patch as SPT_POS_Z, and ase-pl-flora lays it on the record as y.
     constexpr uint32_t kBoundFrames = 64u;
     const auto levelled = [&resources]() {
         for (uint32_t place = 0u; place < 4u; ++place) {
