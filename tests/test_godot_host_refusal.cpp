@@ -23,8 +23,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-18
- * @modified    2026-11-29
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-02
+ * @version     00.00.21.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -177,12 +177,12 @@ TEST_CASE("a missing bundle and an incomplete configuration are named by their s
 
     // An unnamed port is refused before a host exists, never at the port step of a host that loaded
     // the whole set for nothing: an organ port, the ground, the sky, the seeds, the tiling, the sway, the templates,
-    // the level port and its operation, the elevation port and its operation, the date port, the stars port,
-    // the forecast port, the two spade ports and their operations, the knot port, the stem port, the condition port,
+    // the level port and its operation, the stab port (the flatten port, T.29), the elevation port and its
+    // operation, the date port, the stars port, the forecast port, the knot port, the stem port, the condition port,
     // the stage port (usecase:101635, D2455), the bend port, the tint port, the atlas port (TREEGEN T.6), the
     // soil port (usecase:101340), the template tangent port (TREEGEN T.6) and the operation of the stab at a corner
     // (usecase:5939, PLAN_ASE_VIVARIUM_PHASE_11_TERR T.29).
-    std::vector<VivariumStartConfig> unnamed(33u, vivarium_config(bundle));
+    std::vector<VivariumStartConfig> unnamed(28u, vivarium_config(bundle));
     unnamed[0].organ_ports[GODOT_ORGAN_ROOT].clear();
     unnamed[1].terrain_port.clear();
     unnamed[2].ground_cell_port.clear();
@@ -194,28 +194,23 @@ TEST_CASE("a missing bundle and an incomplete configuration are named by their s
     unnamed[8].level_port.clear();
     unnamed[9].op_level.clear();
     unnamed[10].flatten_port.clear();
-    unnamed[11].op_flatten.clear();
-    unnamed[12].sway_port.clear();
-    unnamed[13].stream_port.clear();
-    unnamed[14].elevation_port.clear();
-    unnamed[15].op_shape.clear();
-    unnamed[16].date_port.clear();
-    unnamed[17].stars_port.clear();
-    unnamed[18].forecast_port.clear();
-    unnamed[19].lower_port.clear();
-    unnamed[20].raise_port.clear();
-    unnamed[21].op_lower.clear();
-    unnamed[22].op_raise.clear();
-    unnamed[23].knot_port.clear();
-    unnamed[24].stem_port.clear();
-    unnamed[25].cond_port.clear();
-    unnamed[26].stage_port.clear();
-    unnamed[27].bend_port.clear();
-    unnamed[28].tint_port.clear();
-    unnamed[29].atlas_port.clear();
-    unnamed[30].soil_port.clear();
-    unnamed[31].template_tangent_port.clear();
-    unnamed[32].op_vertex.clear();
+    unnamed[11].sway_port.clear();
+    unnamed[12].stream_port.clear();
+    unnamed[13].elevation_port.clear();
+    unnamed[14].op_shape.clear();
+    unnamed[15].date_port.clear();
+    unnamed[16].stars_port.clear();
+    unnamed[17].forecast_port.clear();
+    unnamed[18].knot_port.clear();
+    unnamed[19].stem_port.clear();
+    unnamed[20].cond_port.clear();
+    unnamed[21].stage_port.clear();
+    unnamed[22].bend_port.clear();
+    unnamed[23].tint_port.clear();
+    unnamed[24].atlas_port.clear();
+    unnamed[25].soil_port.clear();
+    unnamed[26].template_tangent_port.clear();
+    unnamed[27].op_vertex.clear();
     for (const VivariumStartConfig& config : unnamed) {
         CHECK(resources.boot(config) == ase::kernel::HostStatusInvalidArgument);
         CHECK(std::string(resources.failure_step()) == GODOT_STEP_CONFIG);
@@ -223,7 +218,7 @@ TEST_CASE("a missing bundle and an incomplete configuration are named by their s
     }
 
     // A port the set does not offer is found after the load and before the start.
-    std::vector<VivariumStartConfig> unoffered(26u, vivarium_config(bundle));
+    std::vector<VivariumStartConfig> unoffered(24u, vivarium_config(bundle));
     unoffered[0].clock_port = "flora.clock.v9";
     unoffered[1].organ_ports[GODOT_ORGAN_LEAF] = "flora.organ.leaf.v9";
     unoffered[2].sky_port = "sky.scene.v9";
@@ -239,17 +234,15 @@ TEST_CASE("a missing bundle and an incomplete configuration are named by their s
     unoffered[12].date_port = "flora.date.v9";
     unoffered[13].stars_port = "sky.stars.v9";
     unoffered[14].forecast_port = "flora.forecast.v9";
-    unoffered[15].lower_port = "ptg.lower.v9";
-    unoffered[16].raise_port = "ptg.raise.v9";
-    unoffered[17].knot_port = "flora.mesh.knot.v9";
-    unoffered[18].stem_port = "flora.stem.v9";
-    unoffered[19].cond_port = "flora.cond.v9";
-    unoffered[20].stage_port = "flora.stage.v9";
-    unoffered[21].bend_port = "flora.bend.v9";
-    unoffered[22].tint_port = "flora.tint.v9";
-    unoffered[23].atlas_port = "flora.atlas.v9";
-    unoffered[24].soil_port = "flora.soil.v9";
-    unoffered[25].template_tangent_port = "flora.template.tangent.v9";
+    unoffered[15].knot_port = "flora.mesh.knot.v9";
+    unoffered[16].stem_port = "flora.stem.v9";
+    unoffered[17].cond_port = "flora.cond.v9";
+    unoffered[18].stage_port = "flora.stage.v9";
+    unoffered[19].bend_port = "flora.bend.v9";
+    unoffered[20].tint_port = "flora.tint.v9";
+    unoffered[21].atlas_port = "flora.atlas.v9";
+    unoffered[22].soil_port = "flora.soil.v9";
+    unoffered[23].template_tangent_port = "flora.template.tangent.v9";
     for (const VivariumStartConfig& config : unoffered) {
         CHECK(resources.boot(config) == ase::kernel::HostStatusNotFound);
         CHECK(std::string(resources.failure_step()) == GODOT_STEP_PORT);

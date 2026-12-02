@@ -32,8 +32,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Component System (ECS)
  * @created     2026-10-18
- * @modified    2026-12-01
- * @version     00.00.28.00029 [init]
+ * @modified    2026-12-02
+ * @version     00.00.28.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -171,12 +171,9 @@ inline VivariumStartConfig vivarium_config(std::string& bundle) {
     config.salt_port = "hydrogeology.salt.v1";  // the salt of every chunk (H.9, I-4), read as the groundwater
     // The level requests of the player (03.8 point 2): boot() asks the set for this port as well.
     config.level_port = "flora.level.v1";
-    // The flatten requests of the player at a place (03.8): boot() asks the set for this port as well.
+    // The stabs of the player at a corner of the levelling raster (usecase:5939, T.29): aplanar, cavar and
+    // amontoar all go through this port; boot() asks the set for it as well.
     config.flatten_port = "ptg.flatten.v1";
-    // The spade of the player at a place (usecase:5939, the verbs cavar and amontoar of the item pa):
-    // a lower and a raise request, each on its own port; boot() asks the set for both as well.
-    config.lower_port = "ptg.lower.v1";
-    config.raise_port = "ptg.raise.v1";
     config.loosen_port = "ptg.loosen.v1";
     // The relief of the ground: boot() shapes it on this port before the first patch is laid.
     config.elevation_port = "ptg.elevation.v1";
@@ -213,9 +210,6 @@ inline VivariumStartConfig vivarium_config(std::string& bundle) {
     config.op_prune = "prune";
     config.op_level = "level";
     config.op_vertex = "vertex";
-    config.op_flatten = "flatten";
-    config.op_lower = "lower";
-    config.op_raise = "raise";
     config.op_loosen = "loosen";
     config.op_shape = "shape";
     config.op_view = "view";

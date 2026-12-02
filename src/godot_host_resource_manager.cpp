@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-02
- * @version     00.00.33.00046 [refine]
+ * @version     00.00.33.00047 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -1641,13 +1641,12 @@ bool ports_named(const VivariumStartConfig& config) {
                  !config.knot_port.empty() && !config.foot_port.empty() && !config.scar_port.empty() &&
                  !config.stream_port.empty() &&
                  !config.level_port.empty() &&
-                 !config.flatten_port.empty() && !config.lower_port.empty() && !config.raise_port.empty() &&
-                 !config.op_lower.empty() && !config.op_raise.empty() &&
+                 !config.flatten_port.empty() &&
                  !config.elevation_port.empty() && !config.op_shape.empty() &&
                  !config.template_corner_port.empty() && !config.template_triangle_port.empty() &&
                  !config.template_tangent_port.empty() &&
                  !config.op_irrigate.empty() &&
-                 !config.op_prune.empty() && !config.op_level.empty() && !config.op_flatten.empty() &&
+                 !config.op_prune.empty() && !config.op_level.empty() &&
                  !config.op_vertex.empty() &&
                  !config.op_lay.empty() && !config.real_port.empty() && !config.op_real.empty();
     for (uint32_t c = 0u; c < GODOT_ORGAN_COUNT; ++c) {
@@ -3077,7 +3076,7 @@ GodotHostAnswers GodotHostResourceManager::read_answers() const {
         &config_.survival_food_port, &config_.survival_smoke_port, &config_.camp_place_port, &config_.camp_hull_port,
         &config_.camp_part_port, &config_.camp_body_port, &config_.camp_refuel_port, &config_.survival_fire_port,
         &config_.survival_left_port, &config_.survival_stock_port, &config_.loosen_port, &config_.patch_port,
-        &config_.level_port, &config_.brook_port, &config_.flatten_port, &config_.lower_port, &config_.raise_port,
+        &config_.level_port, &config_.brook_port, &config_.flatten_port,
         &config_.pace_port, &config_.seek_port, &config_.date_port, &config_.event_port, &config_.elevation_port,
         &config_.view_port, &config_.figure_body_port, &config_.figure_camera_port, &config_.figure_spawn_port,
         &config_.figure_stick_port, &config_.figure_orbit_port, &config_.figure_switch_port,
@@ -3277,7 +3276,6 @@ HostStatus GodotHostResourceManager::boot_host() {
                    port_offered(config_.scar_port.c_str()) &&
                    port_offered(config_.stream_port.c_str()) &&
                    port_offered(config_.level_port.c_str()) && port_offered(config_.flatten_port.c_str()) &&
-                   port_offered(config_.lower_port.c_str()) && port_offered(config_.raise_port.c_str()) &&
                    port_offered(config_.elevation_port.c_str()) &&
                    port_offered(config_.template_corner_port.c_str()) &&
                    port_offered(config_.template_triangle_port.c_str()) &&

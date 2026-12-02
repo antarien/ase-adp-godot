@@ -18,8 +18,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.01.00002 [seed]
+ * @modified    2026-12-02
+ * @version     00.00.01.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -60,16 +60,10 @@ const char* read_request_config(const ::godot::Dictionary& root, VivariumStartCo
     if (!read_name(ports, "level", start.level_port)) {
         return "ports.level";
     }
-    // The flatten requests of the player at a place (03.8): a port of their own, they name no patch.
+    // The stabs of the player at a corner of the levelling raster (T.29): a port of their own, they name no patch;
+    // they level, dig and heap the ground, the sign of the stab says the direction.
     if (!read_name(ports, "flatten", start.flatten_port)) {
         return "ports.flatten";
-    }
-    // The spade strokes of the player at a place: one port per direction, so the direction is never a branch.
-    if (!read_name(ports, "lower", start.lower_port)) {
-        return "ports.lower";
-    }
-    if (!read_name(ports, "raise", start.raise_port)) {
-        return "ports.raise";
     }
     // The hoe strokes at a place (soltar, furar; B0649): a port of their own, they loosen the topsoil and move
     // no height.
@@ -127,15 +121,6 @@ const char* read_request_config(const ::godot::Dictionary& root, VivariumStartCo
     }
     if (!read_name(operations, "vertex", start.op_vertex)) {
         return "operations.vertex";
-    }
-    if (!read_name(operations, "flatten", start.op_flatten)) {
-        return "operations.flatten";
-    }
-    if (!read_name(operations, "lower", start.op_lower)) {
-        return "operations.lower";
-    }
-    if (!read_name(operations, "raise", start.op_raise)) {
-        return "operations.raise";
     }
     if (!read_name(operations, "loosen", start.op_loosen)) {
         return "operations.loosen";

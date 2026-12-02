@@ -2,15 +2,14 @@
  * ASE GODOT ADAPTER - VIVARIUM VIEW FLATTENING
  *
  * @file        godot_vivarium_flatten.cpp
- * @brief       VivariumView - Aplanar: the flatten mode and the disc the player levels where he taps
- * @description PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.8, operator order of 2026-10-25 (flatten an area of
- *              the ground): the player levels the ground at a place of his choosing with the mouse or
- *              the finger. In the flatten mode a tap on the ground sends a disc of radius view.flatten_m
- *              around the terrain sample under the tap to the flatten port; ase-pl-ptg lays its body (PtgHostFlatSystem),
- *              ase-terrain levels it to the height of its centre, and the view shows the new ground once
- *              the terrain port carries it - never an optimistic shape. The ground shader paints the disc as
- *              bare soil like a levelled patch (fill_ground). Nivelar stays the level of the selected
- *              patch (godot_vivarium_level.cpp); the tap that leads here is godot_vivarium_input.cpp.
+ * @brief       VivariumView - Aplanar: the flatten mode and the stab at a corner of the levelling raster
+ * @description PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.8 and PLAN_ASE_VIVARIUM_PHASE_11_TERR T.29: the player
+ *              levels, digs and heaps the ground one corner of the levelling raster at a time with the mouse
+ *              or the finger. A tap in the flatten mode, or a ground verb of the HUD, sends one vertex request
+ *              to the flatten port (stroke_vertex); ase-pl-ptg files it to ase-terrain (PtgHostVtxSystem),
+ *              which moves the nearest corner by one step, and the view shows the new ground once the terrain
+ *              port carries it - never an optimistic shape. Nivelar stays the level of the selected patch
+ *              (godot_vivarium_level.cpp); the tap that leads here is godot_vivarium_input.cpp.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -19,8 +18,8 @@
  * @usecase     usecase:5939 - adapt area terrain
  * @actor       Game Areal Plate (AREAL)
  * @created     2026-10-25
- * @modified    2026-12-01
- * @version     00.00.22.00024 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.22.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

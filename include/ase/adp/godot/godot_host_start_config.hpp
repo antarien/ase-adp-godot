@@ -18,8 +18,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
- * @modified    2026-12-01
- * @version     00.00.07.00031 [seed]
+ * @modified    2026-12-02
+ * @version     00.00.07.00032 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -222,9 +222,7 @@ struct VivariumStartConfig {
     std::string ground_skin_port;    // host port of the blend band of the ground skin, one record (ase-pl-ptg: ptg.ground.skin.v1, usecase:101339, T.7b point 3), read once offered
     std::string salt_port;           // host port of the salt of every chunk, water half, soil half and sum (ase-pl-hydrogeology: hydrogeology.salt.v1, H.9 I-4), read once offered
     std::string level_port;          // host port the player levels a patch through (ase-pl-flora: flora.level.v1)
-    std::string flatten_port;        // host port the player flattens the ground at a place through (ase-pl-ptg: ptg.flatten.v1)
-    std::string lower_port;          // host port the player digs the ground down at a place through (ase-pl-ptg: ptg.lower.v1)
-    std::string raise_port;          // host port the player heaps the ground up at a place through (ase-pl-ptg: ptg.raise.v1)
+    std::string flatten_port;        // host port the player levels, digs and heaps the ground through, one stab at a corner (ase-pl-ptg: ptg.flatten.v1, T.29)
     std::string loosen_port;         // host port the player loosens the soil at a place through, the hoe (ase-pl-ptg: ptg.loosen.v1, B0649)
     std::string pace_port;          // host port the debug mode asks the pace of the game clock through (ase-pl-flora: flora.pace.v1)
     std::string seek_port;           // host port the debug mode moves the game clock to a computed hour through (ase-pl-flora: flora.seek.v1)
@@ -295,9 +293,6 @@ struct VivariumStartConfig {
     std::string op_prune;            // submit operation that cuts the branch an internode sits on (03.10 step 9)
     std::string op_level;            // submit operation that levels the ground of one patch (03.8 point 2)
     std::string op_vertex;           // submit operation that stabs one corner of the levelling raster at a place (T.29, ptg.flatten.v1 kind vertex)
-    std::string op_flatten;          // submit operation that flattens a disc of the ground at a place (03.8)
-    std::string op_lower;            // submit operation that digs a disc of the ground down at a place (a spade stroke)
-    std::string op_raise;            // submit operation that heaps a disc of the ground up at a place (a spade stroke)
     std::string op_loosen;           // submit operation that loosens a block of the topsoil at a place (a hoe stroke, B0649)
     std::string op_pace;             // submit operation that runs the host's game clock at a time scale (debug time lapse)
     std::string op_seek;             // submit operation that moves the host's game clock to an absolute game hour (a host joining a world)
