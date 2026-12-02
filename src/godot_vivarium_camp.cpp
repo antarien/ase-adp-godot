@@ -30,7 +30,7 @@
  * @actor       Funken (FNKN)
  * @created     2026-11-21
  * @modified    2026-12-02
- * @version     00.00.22.00026 [init]
+ * @version     00.00.22.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -106,6 +106,8 @@ void restart_camp(VivariumCampState& camp) {
     camp.parts_filed = false;
     camp.refuels_laid.clear();
     camp.next_log = 0u;
+    camp.wait_frames = 0u;
+    camp.wait_bodies = 0u;
     for (auto& [body, node] : camp.drawn) {
         if (node != nullptr) {
             node->queue_free();
@@ -274,6 +276,11 @@ void VivariumView::follow_camp() {
     // so the acceptance judges each shot from the lines of the same frame, never from a body merely drawn.
     const ::godot::Camera3D* eye = node_->get_viewport() != nullptr ? node_->get_viewport()->get_camera_3d() : nullptr;
     std::unordered_set<uint32_t> seen;
+    uint32_t waiting = 0u;               // bodies of this frame without a measured place (B1633)
+    uint32_t waiting_body = 0u;          // the last of them, written whole into the line
+    uint32_t waiting_patch = 0u;
+    double waiting_frame_y = 0.0;        // the height its patch carries: NaN until ase-terrain levelled the disc
+    double waiting_body_y = 0.0;
     for (const VivariumCampBodyView& body : resources_.get_camp_bodies()) {
         const VivariumPatchView* frame = resources_.get_patch(body.patch);
         const auto mesh = camp_.meshes.find(body.make);
@@ -290,6 +297,11 @@ void VivariumView::follow_camp() {
         if (!std::isfinite(frame->x) || !std::isfinite(frame->y) || !std::isfinite(frame->z) ||
             !std::isfinite(body.x) || !std::isfinite(body.y) || !std::isfinite(body.z) || std::isinf(body.tx) ||
             std::isinf(body.ty) || std::isinf(body.tz)) {
+            waiting += 1u;
+            waiting_body = body.object_id;
+            waiting_patch = body.patch;
+            waiting_frame_y = frame->y;
+            waiting_body_y = body.y;
             continue;
         }
         seen.insert(body.object_id);
@@ -314,6 +326,22 @@ void VivariumView::follow_camp() {
                  " make " + ::godot::String::num_uint64(body.make) + " east=" + ::godot::String::num(body.x, 3) +
                  " up=" + ::godot::String::num(body.y, 3) + " north=" + ::godot::String::num(body.z, 3));
         }
+    }
+    // THE WAIT AS A LINE AT ITS EDGES (register B1633): one line when bodies begin to wait for a measured place,
+    // one when their number changes, one when the last of them is placed; the frames between are counted in
+    // VivariumCampState. The line names the height of the patch, the measuring point of the cause.
+    const CampWaitLine wait = camp_wait_step(camp_.wait_frames, camp_.wait_bodies, waiting);
+    if (wait.begins || wait.changes) {
+        note("camp bodies wait for a measured place: " + ::godot::String::num_uint64(waiting) + " of " +
+             ::godot::String::num_uint64(resources_.get_camp_bodies().size()) + " (before " +
+             ::godot::String::num_uint64(wait.last) + ", frame " + ::godot::String::num_uint64(wait.frames) +
+             "); last body " + ::godot::String::num_uint64(waiting_body) + " patch " +
+             ::godot::String::num_uint64(waiting_patch) + " patch_y=" + ::godot::String::num(waiting_frame_y, 3) +
+             " body_up=" + ::godot::String::num(waiting_body_y, 3));
+    }
+    if (wait.ends) {
+        note("camp bodies placed after waiting " + ::godot::String::num_uint64(wait.frames) + " frame(s), " +
+             ::godot::String::num_uint64(wait.last) + " waited in the last of them");
     }
     for (auto drawn = camp_.drawn.begin(); drawn != camp_.drawn.end();) {
         if (seen.count(drawn->first) == 0u) {

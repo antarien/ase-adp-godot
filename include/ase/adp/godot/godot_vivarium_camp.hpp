@@ -22,8 +22,8 @@
  * @usecase     usecase:5436 - kindle fire
  * @actor       Funken (FNKN)
  * @created     2026-11-21
- * @modified    2026-11-21
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-02
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -68,6 +68,8 @@ struct VivariumCampState {
     bool                     flame_loaded = false;   // the load of camp_flame.gdshader was tried, once per view
     std::unordered_set<uint64_t> refuels_laid;       // keeper << 32 | body: the log laid for that action, while it stands
     uint32_t                 next_log = 0;           // the log variant the next refuel lays, in the order of the export
+    uint64_t                 wait_frames = 0;        // frames bodies have waited for a measured place, 0 without a wait (B1633, camp_wait_step)
+    uint32_t                 wait_bodies = 0;        // bodies that waited in the frame before
 };
 
 /**

@@ -29,7 +29,7 @@
  * @register    N0517 (the column of the can's pour, laid by its owner), carrier N0448
  * @created     2026-10-18
  * @modified    2026-11-20
- * @version     00.00.22.00022 [init]
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -133,10 +133,16 @@ void VivariumView::follow_water() {
     }
     // A can's pour names no amount (its column is the owner's, N0517): it has arrived once the rise reads at least
     // one whole millimetre on the toast (Math.round(mm)), which drift of thousandths never reaches.
+    // A BED NEARLY FULL TAKES LESS THAN A MILLIMETRE: run rsm_e2e_1202h poured a third can on a bed at 51.605 of
+    // 52.0 mm, the soil rose to 51.96 and so stood at field capacity, yet the rise rounded to 0 and the line said
+    // `water not applied`. The can's pour has also arrived once the rise covers GODOT_WATER_ARRIVED_SHARE of the
+    // room up to field capacity, as a pour of named amount does.
     const double rise_mm = patch->soil_mm - water_pending_.from;
-    const double expected_mm = ase::math::min(water_pending_.mm, patch->capacity_mm - water_pending_.from);
+    const double room_mm = patch->capacity_mm - water_pending_.from;
+    const double expected_mm = ase::math::min(water_pending_.mm, room_mm);
     const bool owner_laid = !(water_pending_.mm > 0.0);
-    const bool arrived = owner_laid ? ase::math::round(static_cast<float>(rise_mm)) > 0.0f
+    const bool filled = room_mm > 0.0 && rise_mm >= GODOT_WATER_ARRIVED_SHARE * room_mm;
+    const bool arrived = owner_laid ? ase::math::round(static_cast<float>(rise_mm)) > 0.0f || filled
                                     : expected_mm > 0.0 && rise_mm >= GODOT_WATER_ARRIVED_SHARE * expected_mm;
     if (arrived) {
         note("water applied " + measure(water_pending_.place) + " soil_mm_before=" +

@@ -27,7 +27,7 @@
  * @register    B1467
  * @created     2026-12-01
  * @modified    2026-12-02
- * @version     00.00.01.00003 [init]
+ * @version     00.00.01.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -59,5 +59,21 @@ bool camp_hull_due(uint64_t taken, uint64_t filed_tick, uint64_t tick_now);
  *  the end of the frame, or as the first make of the frame, which a make larger than the room needs to go out in
  *  pieces, or as the rest of a make an earlier frame began. Any other make waits whole for the next frame. */
 bool camp_hull_make_fits(const CampHullFrame& frame, uint64_t first, uint64_t corners);
+
+/** The line one frame of the camp writes about bodies that wait for a measured place (register B1633). A body waits
+ *  while the height of its patch is not measured yet (ase-terrain has not levelled the disc, the patch port leaves y
+ *  NaN) or its own place or turn is not finite; VivariumView::follow_camp draws it not and counts it. One line when
+ *  a wait begins, one when the number of waiting bodies changes, one when it ends, never one per frame. */
+struct CampWaitLine {
+    bool begins = false;   // the first frame of a wait
+    bool changes = false;  // a frame inside a wait whose number of waiting bodies differs from the frame before
+    bool ends = false;     // the first frame without a waiting body after a wait
+    uint64_t frames = 0;   // the frames the wait has stood, this one included; at its end the frames it stood
+    uint32_t last = 0;     // the waiting bodies of the frame before; at its end those of its last frame
+};
+
+/** Counts one frame with `waiting` bodies that wait; `frames` and `last` are the wait so far, held in
+ *  VivariumCampState, and are updated here. Returns which line the frame writes. */
+CampWaitLine camp_wait_step(uint64_t& frames, uint32_t& last, uint32_t waiting);
 
 }  // namespace ase::adp::godot

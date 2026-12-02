@@ -18,7 +18,7 @@
  * @register    B1467
  * @created     2026-12-01
  * @modified    2026-12-02
- * @version     00.00.00.00002 [seed]
+ * @version     00.00.00.00003 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -45,6 +45,9 @@ constexpr uint64_t CAMP_MAKE_FIRST = 24u;    // corners of the first make of the
 constexpr uint64_t CAMP_MAKE_SECOND = 26u;   // corners of its second make, cut 8 and 18 in that run (2693096696)
 constexpr uint64_t CAMP_MAKE_THIRD = 25u;    // corners of its third make, cut 14 and 11 in that run (2743429553)
 constexpr uint64_t CAMP_MAKE_LARGE = 40u;    // a make larger than the room of the queue
+constexpr uint32_t CAMP_BODIES = 18u;        // camp bodies of the window run of 2026-12-02 11:55 (camp body N framed)
+constexpr uint32_t CAMP_BODIES_LEVELLED = 8u;  // bodies still waiting after a part of the disc was levelled
+constexpr uint64_t CAMP_WAIT_FRAMES = 5u;    // frames the camp waits for its levelled disc in the test
 
 }  // namespace
 
@@ -121,4 +124,50 @@ TEST_CASE("F1446: a make goes into a frame only whole, so no make is cut between
     CHECK(camp_hull_make_fits(large, 0u, CAMP_MAKE_LARGE));
     const CampHullFrame rest = camp_hull_frame(large.end, CAMP_MAKE_LARGE, CAMP_QUEUE_ROOM);
     CHECK(camp_hull_make_fits(rest, 0u, CAMP_MAKE_LARGE));
+}
+
+TEST_CASE("B1633: bodies waiting for a levelled disc write one line at entry, one per change and one at the end") {
+    /* RED when: a frame of the same wait writes a line again, the first waiting frame or the end stands without a
+     * line, or the end line names neither the frames the wait stood nor the bodies of its last frame. */
+    uint64_t frames = 0u;
+    uint32_t last = 0u;
+
+    // No wait, no line.
+    CampWaitLine line = camp_wait_step(frames, last, 0u);
+    CHECK_FALSE(line.begins);
+    CHECK_FALSE(line.changes);
+    CHECK_FALSE(line.ends);
+
+    // Entry: every body waits for the height of its patch.
+    line = camp_wait_step(frames, last, CAMP_BODIES);
+    CHECK(line.begins);
+    CHECK_FALSE(line.changes);
+    CHECK(line.frames == 1u);
+
+    // Repeat: the same bodies wait on; counted, never written.
+    for (uint64_t frame = 1u; frame < CAMP_WAIT_FRAMES; ++frame) {
+        line = camp_wait_step(frames, last, CAMP_BODIES);
+        CHECK_FALSE(line.begins);
+        CHECK_FALSE(line.changes);
+        CHECK_FALSE(line.ends);
+    }
+    CHECK(frames == CAMP_WAIT_FRAMES);
+
+    // Change: a part of the disc was levelled, fewer bodies wait; one line with the number before.
+    line = camp_wait_step(frames, last, CAMP_BODIES_LEVELLED);
+    CHECK(line.changes);
+    CHECK(line.last == CAMP_BODIES);
+    CHECK(line.frames == CAMP_WAIT_FRAMES + 1u);
+
+    // End: no body waits any more; one line with the frames the wait stood and the bodies of its last frame.
+    line = camp_wait_step(frames, last, 0u);
+    CHECK(line.ends);
+    CHECK(line.frames == CAMP_WAIT_FRAMES + 1u);
+    CHECK(line.last == CAMP_BODIES_LEVELLED);
+    CHECK(frames == 0u);
+    CHECK(last == 0u);
+
+    // After the end, a frame without waiting bodies writes nothing.
+    line = camp_wait_step(frames, last, 0u);
+    CHECK_FALSE(line.ends);
 }

@@ -20,7 +20,7 @@
  * @register    B1467
  * @created     2026-12-01
  * @modified    2026-12-02
- * @version     00.00.01.00003 [init]
+ * @version     00.00.01.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -48,6 +48,25 @@ bool camp_hull_due(uint64_t taken, uint64_t filed_tick, uint64_t tick_now) {
 
 bool camp_hull_make_fits(const CampHullFrame& frame, uint64_t first, uint64_t corners) {
     return first <= frame.begin || first + corners <= frame.end;
+}
+
+CampWaitLine camp_wait_step(uint64_t& frames, uint32_t& last, uint32_t waiting) {
+    CampWaitLine line;
+    if (waiting == 0u) {
+        line.ends = frames > 0u;
+        line.frames = frames;
+        line.last = last;
+        frames = 0u;
+        last = 0u;
+        return line;
+    }
+    line.begins = frames == 0u;
+    line.changes = frames > 0u && waiting != last;
+    line.last = last;
+    frames += 1u;
+    line.frames = frames;
+    last = waiting;
+    return line;
 }
 
 }  // namespace ase::adp::godot
