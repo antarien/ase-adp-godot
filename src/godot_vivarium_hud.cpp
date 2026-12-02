@@ -31,8 +31,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
- * @modified    2026-12-01
- * @version     00.00.24.00025 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.24.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -389,16 +389,24 @@ bool VivariumView::fill_hud(std::string& failed) {
     const std::vector<VivariumStreamView>& streams = resources_.get_streams();
     if (!streams.empty()) {
         // The brook's line on the water the camera sees (SignMarker::follow_brook, B0285), over the skin under the
-        // water the scene laid from the window store (T.7b point 4); its flank is told once when it changes, so a
-        // sign beside the water names what put it there.
+        // water the scene laid from the window store (T.7b point 4); its flank is told when its cause key changes
+        // (brook_tell, PLAN_ASE_VIVARIUM_PHASE_13_LOG), with the frames and accounts of the key before and its last
+        // account whole, so a sign beside the water names what put it there.
         const float left = hud_state_.hud_now_.cover.surface.position.x;
         std::string brook_line;
+        std::string brook_key;
         SignMarker::follow_brook(streams.front(), scene_state_.water_ground_, scene_state_.water_ground_revision_, hud_state_.hud_anchor_,
                                  hud_state_.hud_ground_, left, left + hud_state_.hud_now_.cover.surface.size.x, hud_state_.hud_brook_, signs.brook,
-                                 brook_line);
-        if (brook_line != hud_state_.hud_brook_.told) {
-            hud_state_.hud_brook_.told = brook_line;
-            note(::godot::String(brook_line.c_str()));
+                                 brook_line, brook_key);
+        std::string told;
+        if (brook_tell(hud_state_.hud_brook_.told, brook_key, brook_line, told)) {
+            note(::godot::String(told.c_str()));
+        }
+    } else {
+        // The brook went: its run is told whole once (brook_tell_end).
+        std::string told;
+        if (brook_tell_end(hud_state_.hud_brook_.told, told)) {
+            note(::godot::String(told.c_str()));
         }
     }
     signs.elapsed = hud_state_.hud_clock_;

@@ -37,8 +37,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0461 (the state fields of each sign case), N0449 (the weather signatures), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.22.00023 [init]
+ * @modified    2026-12-02
+ * @version     00.00.22.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -47,6 +47,7 @@
 
 #include <ase/adp/godot/godot_host_stream_view.hpp>
 #include <ase/adp/godot/godot_hud_context_resolver.hpp>
+#include <ase/adp/godot/godot_hud_sign_brook_tell.hpp>
 #include <ase/adp/godot/godot_hud_sign_reading.hpp>
 #include <ase/adp/godot/godot_hud_ui_icon_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_motion.hpp>
@@ -129,7 +130,7 @@ struct BrookSight {
     ::godot::Vector3 point;             // the last of them
     ::godot::Vector3 over;              // the ground that hid it
     double least = 0.0;                 // the least height a hiding ground stood over the line, metres
-    std::string told;                   // the line's flank as the view last told it (hud brook line, B0285)
+    BrookTold told;                     // the line's flank as the view last told it, by its cause key (B0285, Phase 13)
 };
 
 /** The signs of the care view. */
@@ -173,13 +174,16 @@ public:
      * placed through `anchor` in mockup units. Where the bank hides all of the water, or the water it lets the
      * eye see lies wholly beside the columns from `left` to `right`, the line is that of the bed the eye sees
      * (build_bed_line), which is then what the picture shows of the brook. `flank` is the
-     * line's account (stations, points seen, the columns, the points), for the caller to tell when it changes.
+     * line's account (stations, points seen, the columns, the points), `key` its cause key (the stations with water
+     * seen, the bed's stations, the eye, the line the sign lies on, the columns): the caller tells the account when
+     * the key changes (brook_tell), not with every frame the camera moves.
      * `kept` holds the stations between frames: they are read again only when `revision` (the ground's
      * PlantGroundSurface::revision), the brook or the eye differ from the read it holds (P0692).
      */
     static void follow_brook(const VivariumStreamView& stream, const PlantMeshArrays& ground, uint64_t revision,
                              const UiAnchor& anchor, const UiGround& land, float left, float right,
-                             BrookSight& kept, ::godot::PackedVector2Array& out, std::string& flank);
+                             BrookSight& kept, ::godot::PackedVector2Array& out, std::string& flank,
+                             std::string& key);
 
 private:
     /** One sign as SHA places and marks it. */

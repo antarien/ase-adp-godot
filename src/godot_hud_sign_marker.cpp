@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0461, N0449, carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-02
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -171,7 +171,8 @@ void SignMarker::lay_brook(const std::vector<::godot::Vector2>& seen, float left
 
 void SignMarker::follow_brook(const VivariumStreamView& stream, const PlantMeshArrays& ground, uint64_t revision,
                               const UiAnchor& anchor, const UiGround& land, float left, float right,
-                              BrookSight& kept, ::godot::PackedVector2Array& out, std::string& flank) {
+                              BrookSight& kept, ::godot::PackedVector2Array& out, std::string& flank,
+                              std::string& key) {
     // The sign lies on the water the table draws (B0285): build_water_line gives the brook's water station by
     // station, at the level ase-hydro's depth lays over the deepest ground of each section and across the bed
     // where that water stands. The straight line between the filed ends ran over the bank of the winding bed,
@@ -268,6 +269,7 @@ void SignMarker::follow_brook(const VivariumStreamView& stream, const PlantMeshA
     // mode water named no `debug place part=brook`, where the run of 12:40 the same day, all water hidden, laid the
     // bed's 33 stations across the view. What the eye sees of the brook over the drawn surface is then its bed, as
     // where the bank hides all of the water. The bed is read once per read of the water stations, only when needed.
+    bool on_bed = false;
     if (!over(chosen)) {
         if (!kept.bed_laid) {
             kept.bed_stations = build_bed_line(stream, ground, eyed ? sees : nullptr, &sight, kept.bed);
@@ -280,14 +282,22 @@ void SignMarker::follow_brook(const VivariumStreamView& stream, const PlantMeshA
         if (kept.water.empty() || over(bed_line)) {
             chosen = bed_line;
             seen = bed_seen;
+            on_bed = true;
         }
     }
     out.append_array(chosen);
     const uint32_t water_stations = kept.water_stations;
     const uint32_t bed_stations = kept.bed_stations;
+    // THE KEY IS WHAT PUT THE SIGN THERE, NEVER WHERE THE CAMERA STANDS (PLAN_ASE_VIVARIUM_PHASE_13_LOG): the account
+    // below carries the eye's place, the hidden points and every placed point, which change with every frame the
+    // camera moves (2622 lines in the window walk of 2026-12-02 09:55). The caller tells it when this key changes:
+    // the stations with water seen, the bed's stations, the eye, the line the sign lies on and the columns.
+    key = "stations=" + std::to_string(water_stations) + " bed=" + std::to_string(bed_stations) +
+          " eye=" + std::to_string(static_cast<int32_t>(eyed)) + " on=" + (on_bed ? "bed" : "water") +
+          " left=" + std::to_string(static_cast<int32_t>(left)) + " right=" + std::to_string(static_cast<int32_t>(right));
     // The flank of the line: the stations with water seen, the points the camera places in mockup units and the
     // columns the line is cut to, so a sign beside the water names which of the three put it there.
-    flank = "hud brook line stations=" + std::to_string(water_stations) + " bed=" + std::to_string(bed_stations) +
+    flank ="hud brook line stations=" + std::to_string(water_stations) + " bed=" + std::to_string(bed_stations) +
             " seen=" + std::to_string(seen.size()) +
             " eye=" + std::to_string(static_cast<int32_t>(eyed)) + " at=" + std::to_string(sight.eye.x) + "," +
             std::to_string(sight.eye.y) + "," + std::to_string(sight.eye.z) + " hidden=" +
