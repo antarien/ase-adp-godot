@@ -24,8 +24,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-01
- * @version     00.00.23.00024 [init]
+ * @modified    2026-12-02
+ * @version     00.00.23.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -49,6 +49,10 @@ bool VivariumHud::press(const ::godot::Vector2& point, const VivariumHudFrame& n
     press_.down = true;
     press_.at = point;
     press_.finger = point;
+    // THE ARC SEES EVERY PRESS (T06): at a frame a second the release can come in the same frame as the press, and
+    // the press would end before the arc drew it; the arc takes this point at its next draw whether the finger is up
+    press_.arc_unseen = true;
+    press_.arc_at = point;
     press_.wall = wall_;
     press_.since = ase::math::max(since, 0.0);
     press_.hit = hit(point, now);
@@ -133,6 +137,9 @@ bool VivariumHud::release(const ::godot::Vector2& point, VivariumHudFrame& now, 
     clock_ = clock;
     const HudPress was = press_;
     press_ = HudPress{};
+    // the press the arc has not drawn yet outlives its release until the arc's next draw (T06)
+    press_.arc_unseen = was.arc_unseen;
+    press_.arc_at = was.arc_at;
 
     if (drag_.holding()) {
         const bool moved = drag_.moved();

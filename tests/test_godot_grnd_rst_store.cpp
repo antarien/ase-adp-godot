@@ -22,7 +22,7 @@
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
  * @modified    2026-12-02
- * @version     00.00.01.00003 [init]
+ * @version     00.00.01.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -302,6 +302,26 @@ TEST_CASE("the height of a place lies on the triangles of the split grid the sha
     CHECK_FALSE(skin.get_height(0.5, 0.5, 0.0, height));
 }
 
+TEST_CASE("B1567: a held tile answers its height before any centre and outside the drawn window") {
+    // The clip view sets the centre each frame; a reader without a drawn frame (a host test, a stab before the first
+    // frame, a patch outside the drawn ring) still asks the tile the store holds for the chunk.
+    GodotGrndRstResourceManager skin;
+    REQUIRE(skin.lay_level(0u, 1u));
+    REQUIRE(store(skin, plane_tile(0u, 0, 0)) != GODOT_GRND_RST_LAYER_NONE);
+    double height = 0.0;
+    REQUIRE(skin.get_height(1.25, 2.75, kChunkM, height));   // no centre yet
+    CHECK(height == doctest::Approx(0.5 * 1.25 + 0.25 * 2.75).epsilon(kNear));
+    double held = 0.0;
+    CHECK(skin.get_cell(1.25, 2.75, kChunkM, held));
+    skin.set_centre(5, 5);                                     // the drawn window moved away from chunk 0,0
+    CHECK_FALSE(skin.has_tile(0u, 0, 0));
+    REQUIRE(skin.get_height(1.25, 2.75, kChunkM, height));
+    CHECK(height == doctest::Approx(0.5 * 1.25 + 0.25 * 2.75).epsilon(kNear));
+    // chunk 3,0 wraps to the layer of chunk 0,0 in a window of three: the tile held there is not its tile
+    CHECK_FALSE(skin.get_height(3.0 * kChunkM + 1.25, 2.75, kChunkM, height));
+    CHECK_FALSE(skin.get_cell(3.0 * kChunkM + 1.25, 2.75, kChunkM, held));
+}
+
 TEST_CASE("the value of a cell is its south-west node, never a blend: the class of the levelling tile under a place") {
     // T.25 points 2 and 5: the class store files the class of a tile on every node whose cell lies in it, so the
     // reticle and the tap read the class at the south-west node; a blend of two classes would name neither tile.
@@ -312,17 +332,20 @@ TEST_CASE("the value of a cell is its south-west node, never a blend: the class 
     for (float& value : peak.heights) {
         value = 0.0f;
     }
-    peak.heights[kSmallSide + 1u] = 255.0f;  // the cell east 1, north 1 starts at a grey node
+    // the cell east 1, north 1 starts at a grey node; a small tile lays its nodes 2 m apart (kChunkM over two
+    // cells), so the grey node stands 2 m east and 2 m north of the chunk corner and its cell runs to 4 m
+    peak.heights[kSmallSide + 1u] = 255.0f;
     REQUIRE(store(skin, peak) != GODOT_GRND_RST_LAYER_NONE);
+    const double spacing = kChunkM / static_cast<double>(kSmallSide - 1u);
     double held = 0.0;
-    REQUIRE(skin.get_cell(4.0 + 1.5, 1.5, kChunkM, held));   // inside the cell of the grey node
+    REQUIRE(skin.get_cell(4.0 + 1.25 * spacing, 1.25 * spacing, kChunkM, held));   // inside the cell of the grey node
     CHECK(held == 255.0);
-    REQUIRE(skin.get_cell(4.0 + 1.0, 1.0, kChunkM, held));   // on the grey node itself
+    REQUIRE(skin.get_cell(4.0 + spacing, spacing, kChunkM, held));                 // on the grey node itself
     CHECK(held == 255.0);
-    REQUIRE(skin.get_cell(4.0 + 0.9, 0.9, kChunkM, held));   // the cell south-west of it: its own node, unblended
+    REQUIRE(skin.get_cell(4.0 + 0.9 * spacing, 0.9 * spacing, kChunkM, held));     // the cell south-west of it: its own node, unblended
     CHECK(held == 0.0);
     double height = 0.0;
-    REQUIRE(skin.get_height(4.0 + 0.9, 0.9, kChunkM, height));
+    REQUIRE(skin.get_height(4.0 + 0.9 * spacing, 0.9 * spacing, kChunkM, height));
     CHECK(height > 0.0);  // the height blends towards the grey node; the cell does not
 
     // No level holds the chunk, or the edge is no edge: no value.

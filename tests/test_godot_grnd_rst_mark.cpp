@@ -22,7 +22,7 @@
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
  * @modified    2026-12-02
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -149,10 +149,13 @@ TEST_CASE("a levelling tile is grey only where the class of its south-west node 
     append_tile(batch, classes);
     REQUIRE(flats.store_batch(batch) == 1u);
 
-    CHECK(ground_flat_grey(flats, 4.0 + 1.5, 1.5));   // inside the cell of the grey node
-    CHECK(ground_flat_grey(flats, 4.0 + 1.0, 1.0));   // on the grey node itself
-    CHECK_FALSE(ground_flat_grey(flats, 4.0 + 0.9, 0.9));  // the cell south-west of it reads its own node, no blend
-    CHECK_FALSE(ground_flat_grey(flats, 4.0 + 1.5, 0.5));  // a class one under the bound is no grey tile
+    // a small tile lays its nodes 2 m apart (kChunkM over two cells): the grey node stands 2 m east and 2 m north
+    // of the chunk corner, the steep node 2 m east of it on the first row
+    const double spacing = kChunkM / static_cast<double>(kSmallSide - 1u);
+    CHECK(ground_flat_grey(flats, 4.0 + 1.25 * spacing, 1.25 * spacing));   // inside the cell of the grey node
+    CHECK(ground_flat_grey(flats, 4.0 + spacing, spacing));                 // on the grey node itself
+    CHECK_FALSE(ground_flat_grey(flats, 4.0 + 0.9 * spacing, 0.9 * spacing));  // the cell south-west of it reads its own node, no blend
+    CHECK_FALSE(ground_flat_grey(flats, 4.0 + 1.25 * spacing, 0.5 * spacing));  // a class one under the bound is no grey tile
     CHECK_FALSE(ground_flat_grey(flats, 0.5, -0.5));  // a chunk without classes: ase-terrain judges the stab itself
 }
 

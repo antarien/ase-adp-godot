@@ -21,7 +21,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
  * @modified    2026-12-02
- * @version     00.00.21.00024 [refine]
+ * @version     00.00.21.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -266,6 +266,16 @@ TEST_CASE("03.11: the ground reaches the view - unit normals on every sample, ce
     for (uint32_t place = 0u; place < patches; ++place) {
         const VivariumPatchView& patch = patch_at(resources, place);
         double ground = 0.0;
+        // Which side refuses a height (register B1567): the chunk of the patch and whether a level holds its tile.
+        // Read before the check, without a check inside, so the lazy INFO never re-enters the reporter.
+        const auto patch_chunk_x = static_cast<int32_t>(ase::math::floor(static_cast<float>(patch.x / chunk_m)));
+        const auto patch_chunk_z = static_cast<int32_t>(ase::math::floor(static_cast<float>(patch.z / chunk_m)));
+        uint32_t holding_levels = 0u;
+        for (uint32_t level = 0u; level < ase::kernel::HostRasterLevelsMax; ++level) {
+            holding_levels += skin.has_tile(level, patch_chunk_x, patch_chunk_z) ? 1u : 0u;
+        }
+        INFO("patch place ", place, " x ", patch.x, " z ", patch.z, " chunk ", patch_chunk_x, ",", patch_chunk_z,
+             " levels holding its tile ", holding_levels);
         CHECK(skin.get_height(patch.x, patch.z, chunk_m, ground));
         CHECK(std::isfinite(ground));
     }

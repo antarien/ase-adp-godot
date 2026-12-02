@@ -16,7 +16,7 @@
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
  * @modified    2026-12-02
- * @version     00.00.02.00003 [refine]
+ * @version     00.00.02.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -341,11 +341,15 @@ bool GodotGrndRstResourceManager::get_height(double x, double z, double chunk_m,
     const auto chunk_x = static_cast<int32_t>(ase::math::floor(static_cast<float>(x / chunk_m)));
     const auto chunk_z = static_cast<int32_t>(ase::math::floor(static_cast<float>(z / chunk_m)));
     for (uint32_t level = 0u; level < ase::kernel::HostRasterLevelsMax; ++level) {
-        if (!has_tile(level, chunk_x, chunk_z)) {
+        // The height of a place is the tile the store HOLDS for its chunk, never what the drawing shows: the centre is
+        // set by the clip view each frame (set_centre), and a reader without a drawn frame - a host test, a stab
+        // before the first frame, a patch outside the drawn ring - asks the same bytes (register B1567).
+        const uint32_t layer = layer_of(level, chunk_x, chunk_z);
+        if (layer == GODOT_GRND_RST_LAYER_NONE || held_[level][layer] == 0u || held_x_[level][layer] != chunk_x ||
+            held_z_[level][layer] != chunk_z) {
             continue;
         }
         const uint32_t side = side_[level];
-        const uint32_t layer = get_layer(level, chunk_x, chunk_z);
         const double spacing = chunk_m / static_cast<double>(side - 1u);
         const double column = (x - static_cast<double>(chunk_x) * chunk_m) / spacing;
         const double row = (z - static_cast<double>(chunk_z) * chunk_m) / spacing;
@@ -356,8 +360,9 @@ bool GodotGrndRstResourceManager::get_height(double x, double z, double chunk_m,
         const uint32_t cell_row = ase::math::min(row_floor, last_cell);
         const double east = column - static_cast<double>(cell_col);
         const double north = row - static_cast<double>(cell_row);
-        const uint8_t* holes = get_holes(level, layer);
-        const float* heights = get_heights(level, layer);
+        const size_t first = static_cast<size_t>(layer) * side * side;
+        const uint8_t* holes = holes_[level].data() + first;
+        const float* heights = heights_[level].data() + first;
         const uint32_t south_west = cell_row * side + cell_col;
         if (holes[south_west] == GODOT_GRND_RST_HOLE_OPEN) {
             return false;
@@ -381,11 +386,14 @@ bool GodotGrndRstResourceManager::get_cell(double x, double z, double chunk_m, d
     const auto chunk_x = static_cast<int32_t>(ase::math::floor(static_cast<float>(x / chunk_m)));
     const auto chunk_z = static_cast<int32_t>(ase::math::floor(static_cast<float>(z / chunk_m)));
     for (uint32_t level = 0u; level < ase::kernel::HostRasterLevelsMax; ++level) {
-        if (!has_tile(level, chunk_x, chunk_z)) {
+        // the held tile of the chunk, drawn or not, like get_height (register B1567)
+        const uint32_t layer = layer_of(level, chunk_x, chunk_z);
+        if (layer == GODOT_GRND_RST_LAYER_NONE || held_[level][layer] == 0u || held_x_[level][layer] != chunk_x ||
+            held_z_[level][layer] != chunk_z) {
             continue;
         }
         const uint32_t side = side_[level];
-        const uint32_t layer = get_layer(level, chunk_x, chunk_z);
+        const size_t first = static_cast<size_t>(layer) * side * side;
         const double spacing = chunk_m / static_cast<double>(side - 1u);
         const double column = (x - static_cast<double>(chunk_x) * chunk_m) / spacing;
         const double row = (z - static_cast<double>(chunk_z) * chunk_m) / spacing;
@@ -395,11 +403,11 @@ bool GodotGrndRstResourceManager::get_cell(double x, double z, double chunk_m, d
         const uint32_t cell_row = ase::math::min(static_cast<uint32_t>(ase::math::floor(static_cast<float>(row))),
                                                  last_cell);
         const uint32_t south_west = cell_row * side + cell_col;
-        if (get_holes(level, layer)[south_west] == GODOT_GRND_RST_HOLE_OPEN) {
+        if (holes_[level][first + south_west] == GODOT_GRND_RST_HOLE_OPEN) {
             return false;
         }
         // the node's own value: a class is the tile's whole number, a blend of two tiles would name neither
-        out = static_cast<double>(get_heights(level, layer)[south_west]);
+        out = static_cast<double>(heights_[level][first + south_west]);
         return true;
     }
     return false;

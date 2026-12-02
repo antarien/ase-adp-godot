@@ -21,8 +21,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-01
- * @version     00.00.27.00029 [refine]
+ * @modified    2026-12-02
+ * @version     00.00.27.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -146,12 +146,22 @@ bool VivariumHud::draw_layer(UiPen& canvas, const ::godot::Transform2D& frame, c
     if (layer == LAYER_ARC) {
         // Layer 3a: the sky arc stands on the top band like the band and in front of it (EXT.6). The finger is
         // handed over in the units of the head frame, so the readout tests it against the date where it is drawn.
-        now.arc.finger_down = press_.down;
-        now.arc.finger_x = press_.finger.x;
-        now.arc.finger_y = press_.finger.y - cover_.head;
+        // A press released before this frame still reaches the arc once, at the point it came down (arc_unseen, T06).
+        const ::godot::Vector2 finger = press_.down ? press_.finger : press_.arc_at;
+        now.arc.finger_down = press_.down || press_.arc_unseen;
+        now.arc.finger_x = finger.x;
+        now.arc.finger_y = finger.y - cover_.head;
+        press_.arc_unseen = false;
+        // THE FADES OF THE ARC COUNT REAL SECONDS (T06): the fan's hold and fade and the rings' end fades run on the
+        // wall clock, as the skill rings do; the HUD's clock grows at most hud_frame_dt_max a frame and at a frame a
+        // second stretched every hold twentyfold (run 20261202-082552)
+        now.arc.elapsed = wall_;
         return arc_.draw(canvas, head_frame(frame), now.arc, failed);
     }
     if (layer == LAYER_BAND) {
+        // THE WEATHER GROUP FADES IN REAL SECONDS (T07): rise, hold and fade run on the wall clock; on the HUD's clock,
+        // at most hud_frame_dt_max a frame, the group of run 20261202-082552 stood lit 13.2 s after a fade of 5.2 s
+        now.band.elapsed = wall_;
         return band_.draw(canvas, head_frame(frame), now.band, failed);
     }
     if (layer == LAYER_SKILL) {

@@ -12,7 +12,8 @@
  *              held. The view reads it too: the mockup's frame loop renders in every frame while a finger holds the
  *              can or the system ring (m.html 1037), and the view's refresh cadence (UiRefresh) asks the record for
  *              exactly that. The record holds no tokens and computes nothing; the thresholds of the gestures are
- *              VivariumHud's, read from SHA.
+ *              VivariumHud's, read from SHA. The release keeps one part of it: the press the sky arc has not drawn
+ *              yet (arc_unseen, arc_at), so a press whose release came in the same frame still lights the date fan.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -21,8 +22,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-12
- * @modified    2026-11-28
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-02
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -53,6 +54,9 @@ struct HudPress {
     bool system = false;               // it holds the system ring (S.sysHold)
     bool ticked = false;               // a frame ended since the can or the ring was taken: from here whole frames count
     double system_held = 0.0;          // the real seconds the ring has been held, from the press on
+    bool arc_unseen = false;           // it came down since the sky arc last drew: the arc's next draw takes it once,
+                                       // even after the release (T06, run 20261202-082552: press and release in one frame)
+    ::godot::Vector2 arc_at;           // where that press came down, for the arc's next draw
 };
 
 }  // namespace ase::adp::godot
