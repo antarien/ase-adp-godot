@@ -21,8 +21,8 @@
  *              (PlantStgeFcstSystem publishes it, never an hour) and test_flora.cpp (FloraHubStndFcstSyncSystem).
  *
  *              ONE GAME HOST PER RUN, in its own executable beside the others of the bundle. THE PATCH IS THE
- *              CLIENT'S OWN: the shared configuration of the bundle tests lays arosaruebe on seed 1 + place
- *              (test_godot_host_support.hpp), and a founder of another species and seed is another individual;
+ *              CLIENT'S OWN: the shared configuration of the bundle tests lays betula_pendula on seed 1 + place
+ *              (test_godot_host_config.hpp), and a founder of another seed is another individual;
  *              this target lays place 0 as config/vivarium_start.json does, betula_pendula on seed 42 (T0416).
  *
  * @module      ase-adp-godot
@@ -32,7 +32,7 @@
  * @actor       VPS Basic Growth Time (VPSGROWTHTIME)
  * @created     2026-11-27
  * @modified    2026-11-30
- * @version     00.03.22.00172 [refine]
+ * @version     00.03.22.00173 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

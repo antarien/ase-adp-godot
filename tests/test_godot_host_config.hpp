@@ -17,6 +17,14 @@
  *              with 100 mm field capacity and 20 mm start water (the plugin's types.hpp), a seed of a
  *              healthy stand. The tests find them by place, never by a guessed object id.
  *
+ *              THE PATCHES LAY THE SPECIES OF THE CLIENT (register B1511): betula_pendula, as place 0 of
+ *              config/vivarium_start.json. ase-pl-flora judges every patch against the flat-site demand of its
+ *              species (PLT_SPEC_FLAT_DEV_M, PLT_SPEC_FLAT_SLOPE_SHARE, PLT_SPEC_FLAT_FURROW of
+ *              plant_species.json, PLAN_ASE_VIVARIUM_PHASE_11_TERR T.27 point 3, A-37) and refuses a species
+ *              without it; arosaruebe, a crop whose demand the design does not give, laid no patch and every
+ *              patch height stayed unset. The seed stays 1 + place, so place 0 (seed 1) is the founder that
+ *              bears lateral buds (data/probes/runs/founder_lat_buds_b1511_1202.txt).
+ *
  *              THE STAGE READER IS THE TEST'S OWN (PLAN_ASE_VIVARIUM_PHASE_02_ANDROID 02.1): the node
  *              reads index and manifests through Godot's FileAccess, these tests through ase-fileio from
  *              the bundle directory - the manager sees only VivariumStageReadFn.
@@ -28,7 +36,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-02
  * @modified    2026-12-02
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -57,6 +65,9 @@ inline constexpr double kPatchGravityRel = 1.0;
 // The Startstand every test patch is laid with: a seed, 0 game days since germination (usecase:100390),
 // so the four patches start as seeds as every check of the stage below expects.
 inline constexpr double kPatchAgeDays = 0.0;
+// The species every test patch is laid with: the catalog key of place 0 of config/vivarium_start.json, a species
+// that carries its flat-site demand in plant_species.json (B1511, A-37).
+inline constexpr const char* kPatchSpecies = "betula_pendula";
 
 // The tests' VivariumStageReadFn: one file of the bundle directory `user` names.
 inline bool read_bundle_file(const char* name, std::string& out, void* user) {
@@ -289,7 +300,7 @@ inline VivariumStartConfig vivarium_config(std::string& bundle) {
     for (uint32_t place = 0u; place < 4u; ++place) {
         VivariumPatchSpec patch;
         patch.place = place;
-        patch.species = "arosaruebe";
+        patch.species = kPatchSpecies;
         patch.seed = 1u + place;
         patch.soil = place == 3u ? GODOT_SOIL_FOREST : GODOT_SOIL_MEADOW;
         patch.x = kPatchCentres[place][0];

@@ -25,7 +25,7 @@
  * @actor       Entity Component System (ECS)
  * @created     2026-10-05
  * @modified    2026-11-24
- * @version     00.00.28.00028 [init]
+ * @version     00.00.28.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -176,35 +176,32 @@ TEST_CASE("L3: a pour arrives as more soil water of that patch - after the modul
     CHECK(test::laid_patch_count(resources) == 4u);
 }
 
-TEST_CASE("Nivelar: a level request is taken by the level port, and the ground of the disc stands at its level") {
+TEST_CASE("Nivelar: a level request without a led figure is taken by the level port and levels nothing (T.29)") {
+    // PLAN_ASE_VIVARIUM_PHASE_11_TERR T.29: Nivelar is a sequence of stabs of one figure, never a levelled disc, so
+    // the request names the figure (bearer); a request that names none (GODOT_NO_OBJECT, no figure led) is refused
+    // by FloraHostLvlSystem. The levelling by the stabs of the led figure is pinned in test_godot_host_figure.cpp
+    // (register B1508).
     AdapterEnvironment& env = environment();
     REQUIRE(env.booted == ase::kernel::HostStatusOk);
     GodotHostResourceManager& resources = env.resources;
     advance_frames(resources, 8u);
     const VivariumPatchView before = patch_at(resources, 0u);
+    // The patch stands on the ground as it lies: its height is the answer of ase-gis under its centre, a number.
+    REQUIRE(std::isfinite(before.y));
 
-    CHECK(resources.level(before.object_id) == ase::kernel::HostStatusOk);
-    // Four Dissemination runs: the plugin files the flatten, ase-terrain levels the disc and measures it again.
+    std::vector<std::string> lines;
+    (void)take_log_lines(lines);
+    lines.clear();
+    CHECK(resources.level(before.object_id, GODOT_NO_OBJECT) == ase::kernel::HostStatusOk);
     advance_frames(resources, 16u);
+    (void)take_log_lines(lines);
+    CHECK(any_line_carries(lines, "nothing is levelled"));
+    // Nothing levelled, nothing moved: the stem base stays on its ground.
     const VivariumPatchView after = patch_at(resources, 0u);
-    // The centre decides the level, and nothing moved the centre: the stem base stays where it stood.
     CHECK(after.y == doctest::Approx(before.y).epsilon(1e-4));
 
-    // Every sample well inside the disc stands at that level; the count shows the disc held samples at all.
-    const double inner_m = 0.75 * test::kPatchHalfM;
-    uint32_t inside = 0u;
-    for (const VivariumTerrainView& sample : resources.get_terrain()) {
-        const double dx = sample.x - after.x;
-        const double dz = sample.z - after.z;
-        if (dx * dx + dz * dz < inner_m * inner_m) {
-            ++inside;
-            CHECK(sample.height == doctest::Approx(after.y).epsilon(1e-4));
-        }
-    }
-    CHECK(inside > 0u);
-
     // An object the plugin does not know is taken by the port and levels nothing.
-    CHECK(resources.level(GODOT_NO_OBJECT - 1u) == ase::kernel::HostStatusOk);
+    CHECK(resources.level(GODOT_NO_OBJECT - 1u, GODOT_NO_OBJECT) == ase::kernel::HostStatusOk);
     advance_frames(resources, 8u);
     CHECK(test::laid_patch_count(resources) == 4u);
 }

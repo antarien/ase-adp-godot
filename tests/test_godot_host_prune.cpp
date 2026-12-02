@@ -24,7 +24,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-29
  * @modified    2026-12-01
- * @version     00.00.04.00005 [refine]
+ * @version     00.00.04.00006 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -58,11 +58,12 @@ TEST_CASE("usecase:100365 prune a branch: the led figure cuts a branch through t
 
     // THE CASE NEEDS A FOUNDER THAT BEARS LATERAL BUDS (register B1012). The founder operator of ase-genetics shifts
     // every gene by its mutation strength (GeneticsIniPlntIndvSystem, PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN T.2); on
-    // PLT_SPEC_LAT_BUT_COUNT (0..100, arosaruebe 3) that is up to 10 buds either way, and the founder of place 0
-    // (seed 1) lands on 0: its shoot never branches. Measured 2026-11-27 (data/probes/runs/founder_lat_buds_1127.txt,
-    // the same formula holds the line of PhytomerSideIniSystem for seed 1): place 2 (seed 3) bears 3.9 buds per node
-    // of its stem, the nearest to the catalog value of the four places.
-    constexpr uint32_t kBranchingPlace = 2u;
+    // PLT_SPEC_LAT_BUT_COUNT (0..100, betula_pendula 3) that is up to 10 buds either way, and the founders of places
+    // 1 and 2 (seeds 2 and 3) land on 0: their shoots never branch. Measured 2026-12-02 for the species the bundle
+    // patches lay (data/probes/runs/founder_lat_buds_b1511_1202.txt, the formula held against the founder line of
+    // the figure log): place 0 (seed 1) bears 5.96 buds per node of its stem, the nearest to the catalog value of the
+    // four places (place 3, seed 4: 6.66).
+    constexpr uint32_t kBranchingPlace = 0u;
     // Its seed grows before the camera, as the tree case lets it (test_godot_host_tree.cpp, B0295 point 4)
     advance_frames(resources, 8u);
     const VivariumPatchView& seen = test::patch_at(resources, kBranchingPlace);

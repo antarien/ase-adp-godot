@@ -17,7 +17,7 @@
  * @actor       Game Areal Plate (AREAL)
  * @created     2026-10-24
  * @modified    2026-12-02
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -47,7 +47,9 @@ bool VivariumView::level() {
         return false;
     }
     const VivariumPatchView* patch = resources_.get_patch_at(selected_place_);
-    const HostStatus status = resources_.level(patch->object_id);
+    // The figure of the seat levels by its stabs (T.29); no figure led, the plugin refuses the request and says so.
+    const uint32_t figure = figure_state_.figure_controls_.led_known ? figure_state_.figure_controls_.led : GODOT_NO_OBJECT;
+    const HostStatus status = resources_.level(patch->object_id, figure);
     note("level " + measure(selected_place_) + " result=" + GodotHostResourceManager::status_name(status));
     node_->queue_redraw();
     return status == ase::kernel::HostStatusOk;  // the HUD toasts only an act the port took (applyTerr's changed)

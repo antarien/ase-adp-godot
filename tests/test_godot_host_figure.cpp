@@ -35,7 +35,7 @@
  * @actor       SS/PC
  * @created     2026-11-14
  * @modified    2026-12-01
- * @version     00.00.24.00025 [init]
+ * @version     00.00.24.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -73,6 +73,9 @@ namespace {
 
 /** A figure stands within this distance of its spawn place, metres: nothing moves it without a stick. */
 constexpr double kFigureSpawnSlack = 0.5;
+constexpr uint32_t kLevelBoundFrames = 400u;  // frames the stabs of a Nivelar get to bring the patch to its level
+constexpr double kLevelInnerShare = 0.75;     // share of the half edge inside which the samples are judged
+constexpr double kStabHalfStepM = 0.05;       // m - half of TER_CONST_DIG_STEP_M: a corner comes off within it
 /** The soul value of a figure its player leads (SS/PC) the code port must name: the expected value, not the one compared against. */
 constexpr double kFigureSoulPlayer = 1.0;
 /** One turn on the spot, radians, inside the span of one request. */
@@ -277,6 +280,59 @@ TEST_CASE("usecase:100411 learn skills by experience: the lowering and the raisi
     }
     CHECK(any_line_carries(seen, "bearer is no whole entity id of a figure"));
     CHECK_FALSE(any_line_carries(seen, "dig stab booked as work of figure"));
+}
+
+/*
+ * NIVELAR BY THE STABS OF THE LED FIGURE (usecase:5939 - adapt area terrain, PLAN_ASE_VIVARIUM_PHASE_11_TERR T.29
+ * points 2 and 3, register B1508). The level port takes the patch and the figure whose stabs level it (bearer);
+ * FloraHostLvlSystem lays the corners of the whole tiles under the patch with the target frozen from its ground, and
+ * FloraHostLvlStabSystem files one stab per corner and tick for that figure. Here: the request of the led figure is
+ * ordered and its stabs are filed, and the stem base keeps a measured height, the ground under its centre.
+ */
+TEST_CASE("usecase:5939 adapt area terrain: Nivelar of the led figure levels the patch by its stabs, the stem base keeps its ground") {
+    AdapterEnvironment& env = figure_environment();
+    REQUIRE(env.booted == ase::kernel::HostStatusOk);
+    GodotHostResourceManager& resources = env.resources;
+    const VivariumFigureView* first = the_figure(resources);
+    REQUIRE(first != nullptr);
+    const uint32_t figure = first->object_id;
+    const VivariumPatchView before = test::patch_at(resources, 0u);
+    // The patch stands on the ground as it lies: its height is the answer of ase-gis under its centre, a number.
+    REQUIRE(std::isfinite(before.y));
+
+    CHECK(resources.level(before.object_id, figure) == ase::kernel::HostStatusOk);
+    // The order names the figure, and the corners of the patch are worked by its stabs.
+    CHECK(frames_carry(resources, "levelling by figure"));
+    CHECK(frames_carry(resources, "stab(s) filed in this pass"));
+
+    // The target is the ground under the centre when the order was given: frames advance until every sample well
+    // inside the patch stands within half a stab step of it, a bounded number; the count shows samples stood there.
+    const double inner_m = kLevelInnerShare * test::kPatchHalfM;
+    uint32_t inside = 0u;
+    bool level = false;
+    for (uint32_t frame = 0u; frame < kLevelBoundFrames && !level; ++frame) {
+        advance_frames(resources, 1u);
+        inside = 0u;
+        level = true;
+        for (const VivariumTerrainView& sample : resources.get_terrain()) {
+            const double dx = sample.x - before.x;
+            const double dz = sample.z - before.z;
+            if (dx * dx + dz * dz < inner_m * inner_m) {
+                ++inside;
+                level = level && std::fabs(sample.height - before.y) <= kStabHalfStepM;
+            }
+        }
+        level = level && inside > 0u;
+    }
+    CHECK(inside > 0u);
+    CHECK(level);
+    // The centre decides the level, and the stabs bring the ground to it: the stem base stays where it stood.
+    CHECK(test::patch_at(resources, 0u).y == doctest::Approx(before.y).epsilon(kStabHalfStepM));
+
+    // An object the plugin does not know is taken by the port and levels nothing; every patch stays laid.
+    CHECK(resources.level(GODOT_NO_OBJECT - 1u, figure) == ase::kernel::HostStatusOk);
+    advance_frames(resources, kFigureBoundFrames);
+    CHECK(test::laid_patch_count(resources) == 4u);
 }
 
 }  // namespace ase::adp::godot
