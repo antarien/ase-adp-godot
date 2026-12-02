@@ -30,7 +30,7 @@
  * @actor       Funken (FNKN)
  * @created     2026-11-21
  * @modified    2026-12-02
- * @version     00.00.22.00025 [init]
+ * @version     00.00.22.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -286,8 +286,10 @@ void VivariumView::follow_camp() {
         // the log (VM100 v00.94.40.04740, 2026-12-02: 749765 lines of instance_set_transform !v.is_finite() in one
         // run, gdb probe nan_transform_gdb_1202.py on follow_camp). The body waits unseen, as an unmeasured value
         // is drawn as nothing; its flame takes its place from the node and waits with it (follow_camp_flames).
+        // The turn belongs to the same transform: a rotation vector of infinite length makes turn_of's basis NaN.
         if (!std::isfinite(frame->x) || !std::isfinite(frame->y) || !std::isfinite(frame->z) ||
-            !std::isfinite(body.x) || !std::isfinite(body.y) || !std::isfinite(body.z)) {
+            !std::isfinite(body.x) || !std::isfinite(body.y) || !std::isfinite(body.z) || std::isinf(body.tx) ||
+            std::isinf(body.ty) || std::isinf(body.tz)) {
             continue;
         }
         seen.insert(body.object_id);
