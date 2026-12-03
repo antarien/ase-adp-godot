@@ -13,8 +13,8 @@
  * @actor       Sky Watch Guide (SKYWATGUI)
  * @register    N0449 (sky.weather.v1), carrier N0448
  * @created     2026-11-11
- * @modified    2026-11-22
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -166,14 +166,34 @@ void SkyOvercast::shade(const SkyOvercastFrame& now, SkyOvercastShade& out) cons
         clear_night_zenith_.lerp(clear_dawn_zenith_, to_dawn).lerp(clear_day_zenith_, to_day).lerp(now.fog, fogged);
     out.sky_horizon =
         clear_night_horizon_.lerp(clear_dawn_horizon_, to_dawn).lerp(clear_day_horizon_, to_day).lerp(now.fog, fogged);
-    if (now.kind == nullptr) {
+    // WHAT STANDS BEHIND THE CLOUDS follows the clouds that stand (now.cover, the kind of CloudBank's banks),
+    // whichever source gave the weather; the tint below follows now.kind alone, so the sky is tinted once (D2280)
+    if (now.cover == nullptr) {
         return;
     }
     // the mockup's flick: the stars flicker only on a clear night, isNight() = the sun below the threshold
-    if (std::strcmp(now.kind, GODOT_HUD_WEATHER_CLEAR) == 0 && now.sun_y < twinkle_night_below_) {
+    if (std::strcmp(now.cover, GODOT_HUD_WEATHER_CLEAR) == 0 && now.sun_y < twinkle_night_below_) {
         out.twinkle = 1.0f;
     }
     // The mockup's overcast(): rain, drizzle, snow, fog and a clouded sky.
+    bool covered = false;
+    for (const char* kind : {GODOT_HUD_WEATHER_RAIN, GODOT_HUD_WEATHER_DRIZZLE, GODOT_HUD_WEATHER_SNOW,
+                             GODOT_HUD_WEATHER_FOG, GODOT_HUD_WEATHER_CLOUDY}) {
+        covered = covered || std::strcmp(now.cover, kind) == 0;
+    }
+    if (!covered) {
+        return;
+    }
+    // drawSky behind the clouds: the stars at a·sky_overcast_stars, the moon at 0.85·sky_overcast_moon
+    out.stars = static_cast<float>(stars_);
+    out.moon = static_cast<float>(moon_);
+    // drawSky's sun behind the clouds: the halo at sky_overcast_sun_halo, the disc in SKY_OVERCAST_SUN (row N03)
+    out.sun_halo = static_cast<float>(sun_halo_overcast_);
+    out.veil = 1.0f;
+    // the grey and the dimmed light only while the sky port carries no tint of this weather
+    if (now.kind == nullptr) {
+        return;
+    }
     bool overcast = false;
     for (const char* kind : {GODOT_HUD_WEATHER_RAIN, GODOT_HUD_WEATHER_DRIZZLE, GODOT_HUD_WEATHER_SNOW,
                              GODOT_HUD_WEATHER_FOG, GODOT_HUD_WEATHER_CLOUDY}) {
@@ -189,12 +209,6 @@ void SkyOvercast::shade(const SkyOvercastFrame& now, SkyOvercastShade& out) cons
     out.zenith = night_zenith_.lerp(day_zenith_, day_share);
     out.horizon = night_horizon_.lerp(day_horizon_, day_share);
     out.light = static_cast<float>(light_);
-    // drawSky behind the clouds: the stars at a·sky_overcast_stars, the moon at 0.85·sky_overcast_moon
-    out.stars = static_cast<float>(stars_);
-    out.moon = static_cast<float>(moon_);
-    // drawSky's sun behind the clouds: the halo at sky_overcast_sun_halo, the disc in SKY_OVERCAST_SUN (row N03)
-    out.sun_halo = static_cast<float>(sun_halo_overcast_);
-    out.veil = 1.0f;
 }
 
 double SkyOvercast::land_light(double sun_y, double overcast_light) const {

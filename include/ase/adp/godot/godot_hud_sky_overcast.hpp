@@ -55,6 +55,14 @@
  *              without a kind. So the sky is tinted exactly once (D2280). The block never asks whether a port
  *              delivered.
  *
+ *              THE CLOUDS STAND ONCE AS WELL. What stands behind the clouds is no tint: the stars, the moon, the
+ *              halo and the disc of the sun are covered by the banks CloudBank lays (godot_plant_clouds.cpp), and
+ *              those banks follow the weather of every source, the port's record or the bridge's. So the frame
+ *              carries that kind apart from the tint (SkyOvercastFrame::cover, the veil's kind); the block covers
+ *              stars, moon and sun by it and tints by kind alone. The window run of 2026-12-03 14:31 drew six
+ *              banks under stars at full opacity, since the port delivered and the cover hung on the tint's kind
+ *              (register B1595).
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_071
@@ -63,8 +71,8 @@
  * @actor       Sky Watch Guide (SKYWATGUI)
  * @register    N0449 (sky.weather.v1), carrier N0448
  * @created     2026-11-11
- * @modified    2026-11-22
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -83,6 +91,7 @@ namespace ase::adp::godot {
 /** What the sky is this frame. */
 struct SkyOvercastFrame {
     const char* kind = nullptr;   // the weather key (GODOT_HUD_WEATHER_*) the sky port carries no tint of: the bridge's, N0449; nullptr once the port delivers
+    const char* cover = nullptr;  // the weather key whose clouds stand this frame, the kind CloudBank lays its banks for (the veil's), from either source
     double sun_y = 0.0;           // upward share of the direction toward the sun, the sine of its elevation
     double frame_pixels = 0.0;    // screen pixels per mockup unit, the scale of the HUD's frame; set by the view
     ::godot::Color fog;           // the colour of the depth fog the sky port carries (its fog record)

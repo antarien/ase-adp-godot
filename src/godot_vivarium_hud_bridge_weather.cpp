@@ -33,7 +33,7 @@
  * @register    N0449 (sky.weather.v1, sky.weather.code.v1), carrier N0448
  * @created     2026-11-20
  * @modified    2026-12-03
- * @version     00.00.21.00023 [init]
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -208,6 +208,9 @@ void VivariumView::bridge_weather(SkyBandFrame& band, ForecastStripFrame& foreca
     // from: with it the sky frame stays without a kind, so SkyOvercast keeps the sky port's colours and light as
     // delivered.
     sky.kind = current != nullptr ? nullptr : hud_state_.hud_bridge_weather_;
+    // The clouds are no tint: the banks stand by the veil's kind from either source, and the stars, the moon and
+    // the sun stand behind exactly those banks (SkyOvercastFrame::cover, register B1595).
+    sky.cover = veil.kind;
 
     forecast.phases = coming_known ? coming : hud_state_.hud_bridge_forecast_;
     // The mockup's rainIn(): the first coming phase in which rain or drizzle falls, counted from one, and the
