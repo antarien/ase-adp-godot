@@ -32,7 +32,7 @@
  * @actor       VPS Basic Growth Time (VPSGROWTHTIME)
  * @created     2026-11-27
  * @modified    2026-12-03
- * @version     00.03.23.00179 [refine]
+ * @version     00.03.23.00180 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -73,11 +73,11 @@ bool answered(const GodotHostResourceManager& resources, const VivariumPatchView
     return resources.stage_due_h(patch, position) > 0.0 || std::isfinite(resources.stage_short_d(patch, position));
 }
 
-// Frames until the clock record says the shoot stands at the clock of the last jump: ase-phytomer's growth clock
-// (PHY_CLK_LAST_S, VivariumClockView::shoot_s) stands at `target_s`, the game second the jump set, or past it - the
-// sign an embedding host holds its loading screen for (phytomer_module.hpp, PhytomerHubClkPubSystem). The clock
-// takes the new time in the Dissemination tick that sees it; the cycle over the new day follows once ase-calendar
-// counted it, which the settle after it covers (await_settle).
+// Frames until the clock record says the shoot clock took the time of the last jump: ase-phytomer's growth clock
+// (PHY_CLK_LAST_S, VivariumClockView::shoot_s) stands at `target_s`, the game second the jump set, or past it
+// (phytomer_module.hpp, PhytomerHubClkPubSystem). It is no cycle signal: PhytomerClkCalcSystem sets the value in
+// every Dissemination pass before it asks for a new day (phytomer_clk_calc_sys.cpp, STEP 4), so the cycle over the
+// new day may still wait for the day count of ase-calendar; only the settle after it (await_settle) covers that.
 uint32_t await_cycle(GodotHostResourceManager& resources, double target_s) {
     uint32_t frames = 0u;
     for (; frames < kBoundFrames; ++frames) {
@@ -93,6 +93,9 @@ uint32_t await_cycle(GodotHostResourceManager& resources, double target_s) {
 // Frames until the host simulated kSettleS at the new time since `landed_s` (stage_seconds when the clock stood at
 // the jump's hour), or the port answered first: the settle of the app's own landing (VivariumView::follow_debug,
 // VivariumJump::sought_run_s against debug.settle_s), after which the slower tiers ran their passes at the new time.
+// The settle is reckoned for the calendar and ephemeris chain (the _lapse note there); the forecast also passes the
+// 1 Hz Dissemination passes of ase-phytomer and ase-plant. An answer that lands after the settle is read in the
+// frames of the next jump and ends the loop there, one game day later, never as a red check.
 uint32_t await_settle(GodotHostResourceManager& resources, double landed_s) {
     uint32_t frames = 0u;
     for (; frames < kBoundFrames && resources.stage_seconds() - landed_s < kSettleS &&
