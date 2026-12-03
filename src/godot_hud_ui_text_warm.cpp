@@ -23,8 +23,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    P0777
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-03
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -182,7 +182,7 @@ void UiTextBlock::warm(const UiPen& canvas, const ::godot::Transform2D& frame, d
     if (raster <= 0 || budget <= 0 || alphabet_warm_.done == raster) {
         return;
     }
-    if (alphabet_warm_.raster != raster) {
+    if (warm_begins(alphabet_warm_.raster, alphabet_warm_.done, raster)) {
         begin(alphabet_warm_, ::godot::String(WARM_NUMBERS) + theme_->alphabet(), raster, pixel);
     }
     step(alphabet_warm_, budget);
@@ -197,7 +197,7 @@ bool UiTextBlock::ready(const UiPen& canvas, const ::godot::Transform2D& frame, 
     if (raster <= 0 || line_warm_.done == raster) {
         return true;
     }
-    if (line_warm_.raster != raster) {
+    if (warm_begins(line_warm_.raster, line_warm_.done, raster)) {
         // the text runs as draw() shapes them; an icon run is a glyph of the data face UiIcon draws itself
         ::godot::String text;
         for (const HudRun& run : runs_) {

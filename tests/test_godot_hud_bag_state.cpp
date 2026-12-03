@@ -33,7 +33,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
  * @modified    2026-12-03
- * @version     00.00.01.00004 [init]
+ * @version     00.00.01.00005 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -233,6 +233,50 @@ TEST_CASE("EXT_2 row 19g: a spoil goes only to the led figure's carried thing, n
     CHECK(spoil_match({SpoilPiece{led, apple, 0.3}, SpoilPiece{led, apple, 0.8}}, led, one, ambiguous) == 0u);
     CHECK(ambiguous == 1u);
     CHECK_FALSE(one[0].food);
+}
+
+TEST_CASE("EXT_2 row 19g: a thing that knows its piece (N0644) takes that piece's share, two of one kind each their own") {
+    using ase::adp::godot::SpoilPiece;
+    using ase::adp::godot::SpoilThing;
+    using ase::adp::godot::spoil_match;
+    const uint32_t led = 7u;
+    const uint32_t other = 9u;
+    const uint32_t berry = 202u;
+    uint32_t ambiguous = 0u;
+
+    // two berries of the led figure, each knowing the host's id of its piece: no kind is ambiguous, each its own share
+    std::vector<SpoilThing> known(2);
+    known[0].kind = berry;
+    known[0].carried = true;
+    known[0].piece = 41u;
+    known[1].kind = berry;
+    known[1].carried = true;
+    known[1].piece = 42u;
+    CHECK(spoil_match({SpoilPiece{led, berry, 0.7, 42u}, SpoilPiece{led, berry, 0.1, 41u}}, led, known, ambiguous) ==
+          2u);
+    CHECK(ambiguous == 0u);
+    CHECK(known[0].food);
+    CHECK(known[0].spoil == doctest::Approx(0.1));
+    CHECK(known[1].food);
+    CHECK(known[1].spoil == doctest::Approx(0.7));
+
+    // the id pairs only the led figure's piece: another being's piece of the same id never reaches the bag
+    CHECK(spoil_match({SpoilPiece{other, berry, 0.9, 41u}, SpoilPiece{led, berry, 0.3, 42u}}, led, known, ambiguous) ==
+          1u);
+    CHECK_FALSE(known[0].food);
+    CHECK(known[1].spoil == doctest::Approx(0.3));
+
+    // a piece an id took is out of the pairing by kind: the thing without an id finds no other berry and stays bare
+    std::vector<SpoilThing> mixed(2);
+    mixed[0].kind = berry;
+    mixed[0].carried = true;
+    mixed[0].piece = 41u;
+    mixed[1].kind = berry;
+    mixed[1].carried = true;
+    CHECK(spoil_match({SpoilPiece{led, berry, 0.5, 41u}}, led, mixed, ambiguous) == 1u);
+    CHECK(mixed[0].spoil == doctest::Approx(0.5));
+    CHECK_FALSE(mixed[1].food);
+    CHECK(ambiguous == 0u);
 }
 
 TEST_CASE("EXT_2 row 142: an open bag window closes every other flag, a sign's reading closes the window") {

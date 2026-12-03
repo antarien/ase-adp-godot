@@ -11,7 +11,9 @@
  *              moved line goes and comes while the others are held, and a set that ends sends every line as gone.
  *              place_settle (F1488): a place moving a pixel a frame within a quarter of its size keeps its told line
  *              and is counted, it is told anew when it leaves that bound or comes to rest, and the next end line
- *              names the frames held as drift=N. The lines are texts of the test, never a value of the adapter.
+ *              names the frames held as drift=N. A chain line 1 px wide is held as well while it grows (F1676):
+ *              a quarter of its width is 0, and its unchanged x still counts as near. The lines are texts of the
+ *              test, never a value of the adapter.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -20,8 +22,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    B1448
  * @created     2026-12-01
- * @modified    2026-12-02
- * @version     00.00.00.00001 [seed]
+ * @modified    2026-12-03
+ * @version     00.00.00.00002 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -143,6 +145,53 @@ TEST_CASE("F1488: a place moving within a quarter of its size is held and counte
     std::vector<std::string> resting = {sw, "debug place part=figure index=7 x=111 y=540 w=40 h=40"};
     CHECK(place_settle(told, seen, resting) == 0u);
     CHECK(resting[1] == "debug place part=figure index=7 x=111 y=540 w=40 h=40");
+}
+
+TEST_CASE("F1676: a chain line 1 px wide growing a few pixels a frame is held, told past the bound and at rest") {
+    /* RED when: the unchanged x of a line 1 px wide counts as far (a quarter of 1 is 0), so every frame of the
+     * growing rail is told as gone, came and end - 45 came and 43 gone rail lines in gdunit_20261203-052015. */
+    const std::string sw = "debug place part=switch x=1 y=2 w=3 h=4";
+    const std::string told_rail = "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=310";
+    std::string told = noted({sw, told_rail}, "");
+    std::string seen = told;
+    uint32_t drift = 0;
+
+    // Entry and repeat: the line grows 10 px a frame, under a quarter of 310 - held, nothing told
+    for (int step = 1; step <= 7; ++step) {
+        std::vector<std::string> lines = {
+            sw, "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=" + std::to_string(310 + 10 * step)};
+        drift += place_settle(told, seen, lines);
+        CHECK(lines[1] == told_rail);
+        std::vector<std::string> notes;
+        CHECK_FALSE(place_change_notes(told, lines, "", notes, drift));
+        CHECK(notes.empty());
+        told = noted(lines, "");
+    }
+    CHECK(drift == 7u);
+
+    // Change: 80 px past the told height reaches the quarter (77) - told where it stands, with the drift
+    std::vector<std::string> lines = {sw, "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=390"};
+    drift += place_settle(told, seen, lines);
+    CHECK(lines[1] == "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=390");
+    std::vector<std::string> notes;
+    place_change_notes(told, lines, "", notes, drift);
+    REQUIRE(notes.size() == 3u);
+    CHECK(notes[2] == "debug place end count=2 came=1 gone=1 held=1 drift=7");
+    told = noted(lines, "");
+
+    // End: the line stops growing at 400; held the frame it moves there, told the frame it rests there
+    std::vector<std::string> moving = {sw, "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=400"};
+    CHECK(place_settle(told, seen, moving) == 1u);
+    CHECK(moving[1] == lines[1]);
+    std::vector<std::string> resting = {sw, "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=400"};
+    CHECK(place_settle(told, seen, resting) == 0u);
+    CHECK(resting[1] == "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=400");
+
+    // Counter-check: the line moved sideways by its own width is told at once, a thin place keeps no slack across it
+    std::vector<std::string> aside = {sw, "debug place part=chainline key=rail_1 x=300 y=415 w=1 h=390"};
+    told = noted(lines, "");
+    CHECK(place_settle(told, seen, aside) == 0u);
+    CHECK(aside[1] == "debug place part=chainline key=rail_1 x=300 y=415 w=1 h=390");
 }
 
 TEST_CASE("F1488: a new place, a place standing twice and a place without a rect are told as they are") {

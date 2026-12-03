@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
- * @modified    2026-11-10
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -73,6 +73,11 @@ bool Toast::post(const std::string& key, const std::vector<HudPortValue>& values
     until_ = now + stands_;
     posted_ = true;
     return true;
+}
+
+void Toast::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget) {
+    // the word of a toast is any word of texts.hud, so its face is readied whole at the size draw() gives it
+    title_.warm(canvas, frame, size_, budget);
 }
 
 bool Toast::draw(UiPen& canvas, const ::godot::Transform2D& frame, const ToastFrame& now,

@@ -50,8 +50,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -147,6 +147,13 @@ public:
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const BagWindowFrame& now,
               std::string& failed);
 
+    /**
+     * Readies the faces of both windows and their contents at every raster draw() gives them under `frame`, a slice of
+     * the frame's one `budget` (UiTextBlock::warm), while the inventory layer is not drawn (P0777), so the first frame
+     * that opens the pack or the pouch rasters no glyph of its title, load, mouth, counts or condition.
+     */
+    void ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget);
+
     /** The part under `point` as last drawn, the topmost first. */
     BagWindowHit hit(const ::godot::Vector2& point) const;
 
@@ -184,6 +191,10 @@ private:
     bool draw_pouch(UiPen& canvas, const ::godot::Transform2D& frame, const BagWindowFrame& now,
                     std::string& failed);
 
+    /** Binds the blocks that only ready a further size of a face (godot_hud_bag_window_warm.cpp); false with the
+     *  missing name in `failed`. */
+    bool bind_warm(const UiTheme& theme, std::string& failed);
+
     /** Sets `block` to `word` filled with `values` and draws it at `place`. */
     bool say(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock& block,
              const std::vector<HudRun>& word, const std::vector<HudPortValue>& values, const UiTextPlace& place,
@@ -199,7 +210,12 @@ private:
     std::vector<HudRun> mouth_asset_;  // " · {asset}": appended to the mouth only in the debug view (EXT_2 R4)
     UiTextBlock title_;           // class tb
     UiTextBlock data_;            // class d
-    UiIcon close_;                // texts.hud.window_close
+    // ready() keeps one pass a raster: a block drawn at several sizes would begin its pass anew at each, so every
+    // further size of a face has a block of its own that readies it and never draws (P0777)
+    UiTextBlock pouch_title_warm_;  // class tb at look_.pouch.title_size
+    UiTextBlock mouth_warm_;        // class d at look_.pack.mouth_size
+    UiTextBlock pouch_load_warm_;   // class d at look_.pouch.load_size
+    UiIcon close_;               // texts.hud.window_close
     ContainerDef pack_def_;       // family bag
     ContainerDef pouch_def_;      // family pouch
     BagContents pack_contents_;

@@ -19,8 +19,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    P0777
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-03
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -146,6 +146,88 @@ TEST_CASE("P0777: a waiting layer readies in slices, never more than the budget 
     // two openings a line, each alone in its frame and each ending at most one frame early before it, the rest in
     // whole budgets: the readying ends within that
     CHECK(frames <= static_cast<int>(passes.size()) * 4 + static_cast<int>(units / kBudget) + 1);
+}
+
+TEST_CASE("P0777: warm_take chained across the holders' passes never readies more than one budget a frame") {
+    // the shape of VivariumHud::draw while the inventory layer is hidden: the hand, the bag icon, the bars (two
+    // switch words and the sum), the toast and the windows as one chain of passes, each a face at one raster; the
+    // budget handed on by reference in draw itself is pinned by the window run, this case pins warm_take's share
+    std::vector<Pass> passes;
+    for (const int64_t chars : std::vector<int64_t>{40, 40, 6, 5, 40, 40, 40, 40, 40, 40, 40, 40}) {
+        Pass pass;
+        pass.chars = chars;
+        passes.push_back(pass);
+    }
+    int frames = 0;
+    while (!done(passes)) {
+        int64_t taken = 0;
+        CHECK(frame(passes, taken));
+        CHECK(taken <= kBudget);  // the chain never readies more than one budget in one frame
+        CHECK(taken > 0);
+        ++frames;
+        REQUIRE(frames < 1000);
+    }
+    CHECK(done(passes));
+}
+
+TEST_CASE("P0777: a block readying two rasters in turn never ends, one block a raster does") {
+    // UiTextBlock::warm and ::ready keep one pass and ask warm_begins whether it begins anew at the frame's raster:
+    // a window face drawn at two sizes and readied by one block at both starts over at each, so it never ends
+    // (BagWindow::ready gives every further size a block of its own)
+    constexpr int64_t kTitle = 18;
+    constexpr int64_t kLoad = 22;
+    Pass shared;
+    shared.chars = 40;
+    int64_t shared_raster = 0;
+    int64_t shared_done = 0;
+    for (int count = 0; count < 200; ++count) {
+        for (const int64_t raster : {kTitle, kLoad}) {
+            if (shared_done == raster) {
+                continue;  // UiTextBlock::warm returns before its step
+            }
+            if (warm_begins(shared_raster, shared_done, raster)) {
+                shared = Pass();
+                shared.chars = 40;
+                shared_raster = raster;
+            }
+            std::vector<Pass> one{shared};
+            int64_t taken = 0;
+            frame(one, taken);
+            shared = one.front();
+            if (shared.rastered == shared.chars) {
+                shared_done = raster;
+            }
+        }
+    }
+    CHECK(shared.rastered < shared.chars);
+    CHECK(shared_done == 0);
+
+    // one block a raster: the pass that readies its raster goes on where it stood and ends
+    Pass own;
+    own.chars = 40;
+    int64_t own_raster = 0;
+    int64_t own_done = 0;
+    int frames = 0;
+    while (own_done != kTitle) {
+        if (warm_begins(own_raster, own_done, kTitle)) {
+            own = Pass();
+            own.chars = 40;
+            own_raster = kTitle;
+        }
+        std::vector<Pass> one{own};
+        int64_t taken = 0;
+        CHECK(frame(one, taken));
+        own = one.front();
+        if (own.rastered == own.chars) {
+            own_done = kTitle;
+        }
+        ++frames;
+        REQUIRE(frames < 1000);
+    }
+    CHECK_FALSE(warm_begins(kTitle, 0, kTitle));    // readying this raster: goes on, never anew
+    CHECK_FALSE(warm_begins(kTitle, kLoad, kLoad));  // ended at this raster: nothing begins
+    CHECK(warm_begins(kTitle, 0, kLoad));            // another raster: begins anew
+    CHECK(warm_begins(0, kTitle, kLoad));            // ended at another raster: begins anew
 }
 
 TEST_CASE("P0777: the layer's clock stands at 0 until its lines are ready, then the fades run in their order") {

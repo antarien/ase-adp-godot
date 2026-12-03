@@ -18,8 +18,8 @@ ASE ADAPTER BUILD GROUP
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-11-28
-@modified    2026-12-01
-@version     00.00.02.00004 [refine]
+@modified    2026-12-03
+@version     00.00.02.00005 [refine]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -96,6 +96,7 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_bag_contents.cpp      # BagContents: the things in one open container, unturned where let go, shadow, selection frame, stack count, hit (usecase:101440, 06.7)
     src/godot_hud_bag_window_look.cpp   # read_bag_window_look: the measures, frame limits and colours of the pack and pouch windows from SHA (usecase:101440, 06.7)
     src/godot_hud_bag_window.cpp        # BagWindow: the leather pack and the linen pouch opened, drag, hit, drop zones, load and mouth, bridge gap N0451 (usecase:101440, 06.7)
+    src/godot_hud_bag_window_warm.cpp   # BagWindow::ready, bind_warm: the windows' faces readied a budget a frame before a window opens (usecase:101440, P0777)
     src/godot_hud_belt_holster.cpp      # BeltHolster: the belt strap and its two holsters, one tool each, hit and drop, bridge gap N0451 (usecase:101440, 06.7)
     src/godot_hud_bag_icon.cpp          # BagIcon: the leather pack closed at the hip, tap to open, drop place, load from levels[1], bridge gap N0451 (usecase:101440, 06.7)
     src/godot_hud_fit_check.cpp         # FitCheck: at the finger, the place a drag goes or the module's refusal, bridge gap N0452 (usecase:101440, 06.7)

@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-03
- * @version     00.00.06.00016 [refine]
+ * @version     00.00.07.00017 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -106,7 +106,7 @@
 #include <ase/adp/godot/ground/godot_grnd_rst_resource_manager.hpp>  // GodotGrndRstResourceManager: its window store (T.7b)
 #include <ase/adp/godot/port/clock/types.hpp>
 #include <ase/adp/godot/port/ground/types.hpp>
-#include <ase/adp/godot/port/organ/types.hpp>
+#include <ase/adp/godot/port/organ/class/types.hpp>
 #include <ase/adp/godot/lod/godot_host_lod_view.hpp>  // VivariumLodView, the level of a graded plant body (usecase:101657)
 #include <ase/kernel/kernel_embedded_host.hpp>
 #include <ase/kernel/kernel_host_port.hpp>

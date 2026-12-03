@@ -30,8 +30,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    P0777
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-03
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -55,6 +55,12 @@ struct WarmHold {
  * as both allow.
  */
 int64_t warm_take(int64_t& budget, int64_t full, int64_t left, bool fresh);
+
+/**
+ * True where a block's one pass begins anew at `raster`: the pass readies `pass_raster` and has not ended at `raster`
+ * (`done`). A block readying two rasters in turn begins anew at each and never ends (BagWindow::ready).
+ */
+bool warm_begins(int64_t pass_raster, int64_t done, int64_t raster);
 
 /**
  * The seconds the fades of a waiting layer run on in this frame: 0 while `ready` is false, else the layer's

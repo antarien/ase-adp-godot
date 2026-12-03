@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    P0777
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-03
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,6 +39,10 @@ int64_t warm_take(int64_t& budget, int64_t full, int64_t left, bool fresh) {
     const int64_t take = left < budget ? left : budget;
     budget -= take;
     return take;
+}
+
+bool warm_begins(int64_t pass_raster, int64_t done, int64_t raster) {
+    return done != raster && pass_raster != raster;  // ended at this raster, or readying it already: never anew
 }
 
 double warm_held(double elapsed, bool ready, WarmHold& state) {

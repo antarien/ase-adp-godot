@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -114,6 +114,12 @@ bool BagContents::bind(const UiTheme& theme, std::string& failed) {
     theme_ = &theme;
     sprites_.clear();
     return true;
+}
+
+void BagContents::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget) {
+    // the condition and the count are numbers written anew with every thing, so their face is readied whole (P0777)
+    cond_.warm(canvas, frame, cond_size_, budget);
+    count_.warm(canvas, frame, count_size_, budget);
 }
 
 const UiItemSprite* BagContents::sprite(const std::string& art, std::string& failed) {

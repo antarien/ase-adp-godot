@@ -17,8 +17,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-12-01
- * @modified    2026-12-02
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-03
+ * @version     00.00.02.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -82,7 +82,10 @@ std::string sole_row(const std::vector<std::string>& rows, const std::string& pl
     return count == 1u ? found : std::string();
 }
 
-/** Whether `now` lies within 1/kPlaceSettleShare of the told place's width and height from `told`, size alike. */
+/** Whether `now` lies within 1/kPlaceSettleShare of the told place's width and height from `told`, size alike; a
+ *  coordinate that did not change is always near. A chain line 1 or 2 px wide has a quarter of 0, and the strict
+ *  compare alone made even its unchanged x far, so every frame of the growing SINAIS rail was told as gone, came and
+ *  end (register F1676: 45 came and 43 gone rail lines in the window run gdunit_20261203-052015). */
 bool place_near(const std::string& told, const std::string& now) {
     int64_t tx = 0, ty = 0, tw = 0, th = 0, nx = 0, ny = 0, nw = 0, nh = 0;
     if (!place_field(told, " x=", tx) || !place_field(told, " y=", ty) || !place_field(told, " w=", tw) ||
@@ -92,8 +95,9 @@ bool place_near(const std::string& told, const std::string& now) {
     }
     const int64_t bound_x = std::llabs(tw) / kPlaceSettleShare;
     const int64_t bound_y = std::llabs(th) / kPlaceSettleShare;
-    return std::llabs(nx - tx) < bound_x && std::llabs(ny - ty) < bound_y && std::llabs(nw - tw) < bound_x &&
-           std::llabs(nh - th) < bound_y;
+    const auto near = [](int64_t moved, int64_t bound) { return moved == 0 || moved < bound; };
+    return near(std::llabs(nx - tx), bound_x) && near(std::llabs(ny - ty), bound_y) &&
+           near(std::llabs(nw - tw), bound_x) && near(std::llabs(nh - th), bound_y);
 }
 
 }  // namespace

@@ -18,7 +18,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-18
  * @modified    2026-12-03
- * @version     00.00.22.00026 [refine]
+ * @version     00.00.23.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -31,7 +31,8 @@
 #include <ase/adp/godot/godot_config_read.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/godot_vivarium_host_config_arc.hpp>
-#include <ase/adp/godot/port/organ/types.hpp>
+#include <ase/adp/godot/port/organ/class/types.hpp>
+#include <ase/adp/godot/port/organ/word/types.hpp>
 #include <ase/math/math.hpp>
 
 #include <godot_cpp/variant/array.hpp>

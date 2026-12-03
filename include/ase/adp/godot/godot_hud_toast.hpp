@@ -28,8 +28,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
- * @modified    2026-11-10
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -72,6 +72,13 @@ public:
     /** Draws the toast while it stands; false with the reason in `failed`. */
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const ToastFrame& now,
               std::string& failed);
+
+    /**
+     * Readies the numbers and the alphabet of the title face at the raster draw() gives a toast under `frame`, a
+     * slice of the frame's one `budget` (UiTextBlock::warm), while the inventory layer is not drawn (P0777): a toast
+     * is posted by an act and drawn in the same frame, so its word cannot wait for its own readying.
+     */
+    void ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget);
 
     /** The box of the toast as last drawn (mockup units, unshifted by the band); false while none was drawn. */
     bool place(::godot::Rect2& out) const;

@@ -213,12 +213,19 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/leaf/types.hpp
     include/ase/adp/godot/lineage/types.hpp
     include/ase/adp/godot/godot_host_organ_view_organ.hpp     # one organ record of the host, cut by purpose from godot_host_organ_view.hpp (usecase:100364, A1839)
-    include/ase/adp/godot/godot_host_organ_view_instance.hpp  # one instance record of the host, cut by purpose from godot_host_organ_view.hpp (usecase:100364, A1839)
+    include/ase/adp/godot/godot_host_organ_view_instance.hpp  # collector of the instance record of the host, dedicated (usecase:100364, A1839)
+    include/ase/adp/godot/godot_host_instance_view.hpp        # one instance record of the host, the one purpose of godot_host_organ_view_instance.hpp (usecase:100364, A1839)
     include/ase/adp/godot/port/plant/types.hpp   # patch records and lay requests, cut by purpose from port/types.hpp (usecase:100387, A1839)
     include/ase/adp/godot/port/clock/types.hpp   # clock, date, day, phase and season records and the SURA line (usecase:100387, A1839)
-    include/ase/adp/godot/port/organ/types.hpp   # organ classes, their words, the organ and instance ports (usecase:100387, A1839)
+    include/ase/adp/godot/port/organ/types.hpp   # collector of the organ classes, the words of their ports and the read cadence (usecase:100387, A1839)
+    include/ase/adp/godot/port/organ/class/types.hpp  # organ classes and the classes the view draws (usecase:100387, A1839)
+    include/ase/adp/godot/port/organ/word/types.hpp   # words that name the organ and instance ports (usecase:100387, A1839)
+    include/ase/adp/godot/port/organ/read/types.hpp   # schedule of the organ rows and the reads after a run (usecase:100387, A1839)
     include/ase/adp/godot/port/record/types.hpp  # organ, view, tile, sway and instance record keys (usecase:100387, A1839)
-    include/ase/adp/godot/port/view/types.hpp    # the four values the organ view reads, apart from the record keys (usecase:100387, A1839)
+    include/ase/adp/godot/port/view/types.hpp    # collector of the values the organ view lays an organ out with (usecase:100387, A1839)
+    include/ase/adp/godot/port/view/instance/types.hpp  # width of one instance record (usecase:100387, A1839)
+    include/ase/adp/godot/port/view/default/types.hpp   # tile and sway of an organ without its record (usecase:100387, A1839)
+    include/ase/adp/godot/port/view/bark/types.hpp      # key of the bark share on a segment record (usecase:100387, A1839)
     include/ase/adp/godot/port/ground/types.hpp  # ground, brook, stream, terrain and ground cell records (usecase:100387, A1839)
     include/ase/adp/godot/port/real/types.hpp
     include/ase/adp/godot/port/cell/types.hpp   # the cell kind key of the ground cell port, a header of its own because port/types.hpp takes no new line (usecase:100364, A1839)

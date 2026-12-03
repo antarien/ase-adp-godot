@@ -58,8 +58,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0450 (flora.trail.v1: the past events with date, domain, words and case), carrier N0448, P0777
  * @created     2026-11-10
- * @modified    2026-12-01
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -142,6 +142,10 @@ public:
     /** What the last draw left of the frame's readying budget (hud_text_warm_glyphs): the whole budget once every line
      *  is ready. VivariumHud readies the hand with it in a frame that draws the trail (P0777). */
     int64_t spare() const { return spare_; }
+
+    /** Readies the case lines of the last draw's rows that it did not show, from what `budget` kept behind the hand
+     *  and the rest of the inventory layer (P0777); `frame` is the frame the trail was drawn on. */
+    void ready_cases(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget);
 
 private:
     /** One row drawn last, for hit(). */
@@ -245,6 +249,7 @@ private:
     bool ready_ = false;            // every line of the last draw was ready
     double clock_ = 0.0;            // the seconds the fades of the last draw ran on
     int64_t spare_ = 0;             // what the last draw left of the readying budget
+    size_t cases_waiting_ = 0;      // the rows of the last draw whose case line it did not show (ready_cases)
 };
 
 }  // namespace ase::adp::godot

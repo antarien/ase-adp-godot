@@ -19,14 +19,14 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-03
- * @version     00.00.07.00034 [refine]
+ * @version     00.00.08.00035 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
-#include <ase/adp/godot/port/organ/types.hpp>
+#include <ase/adp/godot/port/organ/class/types.hpp>
 
 #include <cstdint>
 #include <string>

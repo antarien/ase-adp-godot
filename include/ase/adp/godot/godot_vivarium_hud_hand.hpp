@@ -65,7 +65,7 @@
  *              (flora.scene.v1 cuttable), carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-03
- * @version     00.00.26.00028 [refine]
+ * @version     00.00.27.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -80,7 +80,6 @@
 #include <ase/adp/godot/godot_hud_root_cut.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_stab_pure.hpp>
-#include <ase/adp/godot/port/organ/types.hpp>
 
 #include <godot_cpp/variant/transform3d.hpp>
 #include <godot_cpp/variant/vector2.hpp>

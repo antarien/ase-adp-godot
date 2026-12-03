@@ -34,8 +34,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-11
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -78,6 +78,13 @@ public:
     /** Draws the disc, the pack and the load under `frame`; false with the reason in `failed`. */
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const BagIconFrame& now,
               std::string& failed);
+
+    /**
+     * Readies the numbers and the alphabet of the load at the raster draw() gives it under `frame`, a slice of the
+     * frame's one `budget` (UiTextBlock::warm), while the inventory layer is not drawn (P0777), so the first frame
+     * that draws the pack rasters no glyph of its load.
+     */
+    void ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget);
 
     /** GODOT_HUD_ACT_PACK_CLOSE when `point` lies on the disc as last drawn, nullptr otherwise. */
     const char* hit(const ::godot::Vector2& point) const;

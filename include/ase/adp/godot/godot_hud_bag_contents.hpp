@@ -41,8 +41,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -111,6 +111,12 @@ public:
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const ContainerDef& container,
               const std::vector<BagThing>& things, const BagContentsView& view, std::vector<BagThingPlace>& places,
               std::string& failed);
+
+    /**
+     * Readies the numbers and the alphabet of the condition and the count at the rasters draw() gives them under
+     * `frame`, a slice of the frame's one `budget` (UiTextBlock::warm), before the window first opens (P0777).
+     */
+    void ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget);
 
     /** The item whose padded box holds `point`, the topmost first; empty when none. */
     std::string hit(const std::vector<BagThingPlace>& places, const ::godot::Vector2& point) const;

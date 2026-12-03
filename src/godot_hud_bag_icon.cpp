@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-11
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -155,6 +155,12 @@ bool BagIcon::draw(UiPen& canvas, const ::godot::Transform2D& frame, const BagIc
     canvas.draw_set_transform_matrix(::godot::Transform2D());
     drawn_ = true;
     return true;
+}
+
+void BagIcon::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget) {
+    // The load is a number with its unit, written anew with every weight: its glyphs are the numbers and the
+    // alphabet at the raster draw() gives load_size_ under the bottom band's frame (P0777).
+    data_.warm(canvas, frame, load_size_, budget);
 }
 
 const char* BagIcon::hit(const ::godot::Vector2& point) const {

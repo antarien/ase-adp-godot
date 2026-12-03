@@ -46,8 +46,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-01
- * @version     00.00.23.00024 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.23.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -119,9 +119,10 @@ public:
      * its CPU time into cost().warm_usec. draw() calls it first with warm_glyphs(); VivariumHud calls it in every frame
      * the inventory layer is not drawn, under the start screen too, with what the trail left of its budget while the
      * trail draws (TrailView::spare), so the hand's lines are ready when a mode first shows it (P0777:
-     * draw_inventory_hand_warm 37526 usec in the first rest frame on VM100).
+     * draw_inventory_hand_warm 37526 usec in the first rest frame on VM100). `budget` is the frame's one budget and
+     * keeps what the hand left of it, so the bag icon, the bars, the toast and the windows ready on with the rest.
      */
-    void ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t budget);
+    void ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget);
 
     /** The glyphs one frame readies of the hand's lines: SHA's --ase-hud-text-warm-glyphs (hud_text_warm_glyphs). */
     int64_t warm_glyphs() const { return static_cast<int64_t>(warm_budget_); }

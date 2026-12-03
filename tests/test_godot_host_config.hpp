@@ -36,7 +36,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-02
  * @modified    2026-12-03
- * @version     00.00.01.00005 [init]
+ * @version     00.00.02.00006 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -45,7 +45,7 @@
 
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
 #include <ase/adp/godot/patch/types.hpp>
-#include <ase/adp/godot/port/organ/types.hpp>
+#include <ase/adp/godot/port/organ/class/types.hpp>
 #include <ase/fileio/path.hpp>
 #include <ase/fileio/text_reader.hpp>
 

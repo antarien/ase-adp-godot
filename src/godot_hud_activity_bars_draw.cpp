@@ -13,7 +13,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-12-03
- * @version     00.00.04.00005 [refine]
+ * @version     00.00.04.00006 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -251,6 +251,16 @@ void ActivityBars::toggle() {
 
 uint32_t ActivityBars::band() const {
     return band_.shows;
+}
+
+void ActivityBars::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget) {
+    // The words of the switch are set once at bind and drawn as set, so their own runs are readied; the sum is a
+    // number written anew with every bar, so its face's numbers and alphabet are (P0777). The order is the order of
+    // showing: the switch stands with the band, the sum only once a bar is lit.
+    for (UiTextBlock& word : words_) {
+        word.ready(canvas, frame, switch_text_size_, budget);
+    }
+    data_.warm(canvas, frame, text_size_, budget);
 }
 
 void ActivityBars::draw_toggle(UiPen& canvas, const ::godot::Transform2D& frame, uint32_t band) {

@@ -14,8 +14,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -141,7 +141,7 @@ bool BagWindow::bind(const UiTheme& theme, std::string& failed) {
     level_mouth_ = levels[2];
     if (!title_.bind_title(theme, failed) || !data_.bind_data(theme, failed) ||
         !pack_def_.bind(theme, "bag", failed) || !pouch_def_.bind(theme, "pouch", failed) ||
-        !pack_contents_.bind(theme, failed) || !pouch_contents_.bind(theme, failed)) {
+        !pack_contents_.bind(theme, failed) || !pouch_contents_.bind(theme, failed) || !bind_warm(theme, failed)) {
         return false;
     }
     pack_at_ = at(look_.pack.x, look_.pack.y);

@@ -32,7 +32,7 @@
  * @actor       VPS Basic Growth Time (VPSGROWTHTIME)
  * @created     2026-11-27
  * @modified    2026-12-03
- * @version     00.03.22.00176 [refine]
+ * @version     00.03.23.00177 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,7 +44,7 @@
 
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
 #include <ase/adp/godot/port/clock/types.hpp>
-#include <ase/adp/godot/port/organ/types.hpp>
+#include <ase/adp/godot/port/organ/class/types.hpp>
 
 #include <cmath>
 #include <cstdint>

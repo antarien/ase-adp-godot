@@ -54,8 +54,8 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.03.00004 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.03.00005 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -124,6 +124,13 @@ public:
 
     /** Draws the bars of `now` and the band switch under `frame`; false with the code hud.bars does not name in `failed`. */
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const ActivityBarsFrame& now, std::string& failed);
+
+    /**
+     * Readies the two words of the band switch and the numbers and alphabet of the sum at the rasters draw() gives
+     * them under `frame`, a slice of the frame's one `budget` each (UiTextBlock::ready, UiTextBlock::warm), while the
+     * inventory layer is not drawn (P0777), so the first frame that draws the band rasters no glyph of its texts.
+     */
+    void ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget);
 
     /** The action of the bar a touch at `point` chooses, as last drawn, in `action`; false off the bars. */
     bool hit(const ::godot::Vector2& point, uint32_t& action) const;

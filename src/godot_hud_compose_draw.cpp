@@ -21,8 +21,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-02
- * @version     00.00.27.00030 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.27.00031 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -104,8 +104,21 @@ bool VivariumHud::draw(UiPen& canvas, const ::godot::Transform2D& frame, Vivariu
     // mode that draws it finds them rastered; its share is the hand's warm step, as when the layer draws it.
     // ONE BUDGET A FRAME: while the arrival draws, the trail readies its lines first and the hand takes what it left
     // (TrailView::spare), so the two never ready more than one budget in one frame.
+    // THE REST OF THE LAYER READIES BEHIND THE HAND (P0777): the bag icon, the bars, the toast and the windows take
+    // what the hand left of the same budget, in the order the layer shows them; the bag icon, the bars and the toast
+    // on the bottom band's frame as draw_inventory draws them, the windows on the middle band's. The step's share is
+    // the readying of the whole layer.
     if (!shows(LAYER_INVENTORY)) {
-        hand_.ready(canvas, hand_frame(frame), shows(LAYER_ARRIVE) ? trail_.spare() : hand_.warm_glyphs());
+        int64_t budget = shows(LAYER_ARRIVE) ? trail_.spare() : hand_.warm_glyphs();
+        const ::godot::Transform2D hand = hand_frame(frame);
+        hand_.ready(canvas, hand, budget);
+        bag_icon_.ready(canvas, hand, budget);
+        bars_.ready(canvas, hand, budget);
+        toast_.ready(canvas, hand, budget);
+        window_.ready(canvas, frame, budget);
+        if (shows(LAYER_ARRIVE)) {
+            trail_.ready_cases(canvas, frame, budget);  // the case lines the trail hides take what the layer left
+        }
         share(HudDrawStep::INV_HAND_WARM);
     }
     return true;

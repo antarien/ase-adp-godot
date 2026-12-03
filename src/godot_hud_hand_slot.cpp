@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-02
- * @version     00.00.21.00024 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -365,7 +365,7 @@ bool HandSlot::without_thing(UiPen& canvas, const ::godot::Transform2D& frame,
                failed);
 }
 
-void HandSlot::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t budget) {
+void HandSlot::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget) {
     // Every line of the hand is readied at its raster before it first shows: the reading's value appears with the
     // first act, and its first draw built the face's raster size in that frame, 71.3 ms (P0692, run p0692-split),
     // and rastered the letters of the label and value, 40.1 ms (run p0692-warm). The glyphs come a few per frame,
@@ -416,7 +416,8 @@ bool HandSlot::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Hand
                                         static_cast<float>(ase::math::abs(span.second - span.first)),
                                         static_cast<float>(half + half)));
     }
-    ready(canvas, frame, warm_glyphs());
+    int64_t budget = warm_glyphs();  // while the inventory draws, the hand readies with the frame's whole budget
+    ready(canvas, frame, budget);
     const bool held = now.thing != nullptr && !now.dragged;
     uint64_t mark = thread_cpu_usec();
     const bool drawn = held ? with_thing(canvas, frame, now, *now.thing, failed)

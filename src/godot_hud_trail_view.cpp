@@ -13,8 +13,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0450 (flora.trail.v1: the past events with date, domain, words and case), carrier N0448, P0777
  * @created     2026-11-10
- * @modified    2026-12-01
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -192,8 +192,18 @@ bool TrailView::ready_lines(const UiPen& canvas, const ::godot::Transform2D& fra
         }
     }
     ready = play_label_.ready(canvas, frame, play_label_size_, budget) && ready;
+    // a case line not shown yet waits for ready_cases, behind the hand: its words are set (set_row), so debug on or a
+    // level up then shows it ready
+    cases_waiting_ = now.debug_on && now.level >= level_case_ ? 0 : shown;
     spare_ = budget;
     return ready;
+}
+
+void TrailView::ready_cases(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget) {
+    // never holds the clock: no fade waits on a line the trail does not show
+    for (size_t i = 0; i < cases_waiting_ && i < rows_.size(); ++i) {
+        rows_[i].cased.ready(canvas, frame, case_size_, budget);
+    }
 }
 
 bool TrailView::draw_row(UiPen& canvas, const ::godot::Transform2D& frame, const TrailViewFrame& now,

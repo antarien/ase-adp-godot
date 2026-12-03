@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-03
- * @version     00.00.34.00055 [refine]
+ * @version     00.00.35.00056 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -122,7 +122,9 @@
 #include <ase/adp/godot/patch/types.hpp>
 #include <ase/adp/godot/port/clock/types.hpp>
 #include <ase/adp/godot/port/ground/types.hpp>
-#include <ase/adp/godot/port/organ/types.hpp>
+#include <ase/adp/godot/port/organ/class/types.hpp>
+#include <ase/adp/godot/port/organ/read/types.hpp>
+#include <ase/adp/godot/port/organ/word/types.hpp>
 #include <ase/adp/godot/port/plant/types.hpp>
 #include <ase/adp/godot/port/record/types.hpp>
 // The keys of the real position, carried as whole real days and the seconds of that day (B1233)
