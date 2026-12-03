@@ -13,8 +13,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0456 (flora.patch.v1 loose: the bridge lays the grid), carrier N0448
  * @created     2026-11-12
- * @modified    2026-11-29
- * @version     00.02.33.00133 [refine]
+ * @modified    2026-12-02
+ * @version     00.02.33.00134 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -102,7 +102,12 @@ void GroundCrumbs::paint(const GroundCrumbsFrame& now) const {
         const ::godot::Ref<::godot::Image> image =
             ::godot::Image::create_from_data(static_cast<int32_t>(now.columns), static_cast<int32_t>(now.rows), false,
                                              ::godot::Image::FORMAT_RF, bytes);
-        ::godot::Ref<::godot::ImageTexture> texture = server->get_meta(GODOT_GROUND_LOOSE_TEXTURE_META, ::godot::Variant());
+        // get_meta with a null default logs an error for a missing key, so the first paint asks has_meta first
+        // (run 20261202-205534: one "does not have any 'meta' values" error per start)
+        ::godot::Ref<::godot::ImageTexture> texture;
+        if (server->has_meta(GODOT_GROUND_LOOSE_TEXTURE_META)) {
+            texture = server->get_meta(GODOT_GROUND_LOOSE_TEXTURE_META);
+        }
         if (texture.is_valid() && texture->get_width() == now.columns && texture->get_height() == now.rows) {
             texture->update(image);
         } else {

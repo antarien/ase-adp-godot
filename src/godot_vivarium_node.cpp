@@ -38,8 +38,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
- * @modified    2026-11-19
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-02
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -49,6 +49,7 @@
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_asset_showcase.hpp>
 #include <ase/adp/godot/godot_asset_showcase_scene.hpp>
+#include <ase/adp/godot/godot_hud_ground_crumbs.hpp>
 #include <ase/adp/godot/godot_new_seed.hpp>
 #include <ase/adp/godot/godot_plant_look_shader.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
@@ -214,6 +215,14 @@ void VivariumView::exit_tree() {
     // close of figure-20261129-190447, figure_touch_godot.log)
     scene_state_.scene_look_ = PlantSceneLook();
     clear_ground_skin();  // the skin's arrays and material go with the scene's, while the rendering server stands
+    // The looseness texture of the ground (GroundCrumbs::paint) hangs as meta on the rendering server: held to the
+    // end, it was freed after the server and left "1 RID allocations of type Texture were leaked at exit" and a null
+    // server in ~ImageTexture (run 20261202-205534, every godot log). It goes here, while the server stands.
+    ::godot::RenderingServer* server = ::godot::RenderingServer::get_singleton();
+    if (server != nullptr) {
+        server->remove_meta(GODOT_GROUND_LOOSE_TEXTURE_META);
+        server->remove_meta(GODOT_GROUND_LOOSE_BYTES_META);
+    }
 }
 
 // HOST LIFECYCLE
