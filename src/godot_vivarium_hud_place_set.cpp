@@ -18,7 +18,7 @@
  * @register    carrier N0448
  * @created     2026-12-01
  * @modified    2026-12-03
- * @version     00.00.02.00003 [refine]
+ * @version     00.00.02.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -82,6 +82,19 @@ std::string sole_row(const std::vector<std::string>& rows, const std::string& pl
     return count == 1u ? found : std::string();
 }
 
+/** The row of `rows` naming `place`; rows.size() where none or more than one does. */
+size_t sole_index(const std::vector<std::string>& rows, const std::string& place) {
+    size_t found = rows.size();
+    uint32_t count = 0;
+    for (size_t row = 0; row < rows.size(); ++row) {
+        if (place_of(rows[row]) == place) {
+            found = row;
+            count += 1u;
+        }
+    }
+    return count == 1u ? found : rows.size();
+}
+
 /** Whether `now` lies within 1/kPlaceSettleShare of the told place's width and height from `told`, size alike; a
  *  coordinate that did not change is always near. A chain line 1 or 2 px wide has a quarter of 0, and the strict
  *  compare alone made even its unchanged x far, so every frame of the growing SINAIS rail was told as gone, came and
@@ -102,23 +115,31 @@ bool place_near(const std::string& told, const std::string& now) {
 
 }  // namespace
 
-uint32_t place_settle(const std::string& told, std::string& seen, std::vector<std::string>& lines) {
+uint32_t place_settle(const std::string& told, std::string& seen, std::vector<double>& since, double now,
+                      std::vector<std::string>& lines) {
     const std::vector<std::string> told_rows = place_rows(told);
     const std::vector<std::string> seen_rows = place_rows(seen);
+    // Per line as placed now: the clock at which it was placed first - kept from the frame before while the line
+    // stands unchanged there, this frame where it moved, came or the frame before held it more than once
+    std::vector<double> placed_since(lines.size(), now);
     seen.clear();
-    for (const std::string& line : lines) {
-        seen += line;
+    for (size_t at = 0; at < lines.size(); ++at) {
+        seen += lines[at];
         seen += '\n';
+        const size_t before = sole_index(seen_rows, place_of(lines[at]));
+        const bool stood = before < seen_rows.size() && before < since.size() && seen_rows[before] == lines[at];
+        placed_since[at] = stood ? since[before] : now;
     }
     uint32_t held = 0;
-    for (std::string& line : lines) {
+    for (size_t at = 0; at < lines.size(); ++at) {
+        std::string& line = lines[at];
         const std::string place = place_of(line);
         if (place.empty() || sole_row(lines, place) != line) {
             continue;  // no rect, or the place stands more than once now: told as it is
         }
         const std::string told_row = sole_row(told_rows, place);
-        if (told_row.empty() || told_row == line || sole_row(seen_rows, place) == line) {
-            continue;  // new, unchanged, or come to rest at this place: told as it is
+        if (told_row.empty() || told_row == line || now - placed_since[at] >= kPlaceRestS) {
+            continue;  // new, unchanged, or at rest at this place for kPlaceRestS: told as it is (F1689)
         }
         if (place_near(told_row, line)) {
             line = told_row;

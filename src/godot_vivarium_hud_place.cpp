@@ -31,8 +31,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-02
- * @version     00.00.42.00050 [init]
+ * @modified    2026-12-03
+ * @version     00.00.42.00051 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -458,7 +458,8 @@ void VivariumView::note_hud_places() {
             }
         }
     }
-    hud_state_.hud_places_drift_ += place_settle(hud_state_.hud_places_, hud_state_.hud_places_seen_, lines);  // F1488
+    hud_state_.hud_places_drift_ += place_settle(hud_state_.hud_places_, hud_state_.hud_places_seen_,  // F1488
+                                                 hud_state_.hud_places_since_, hud_state_.hud_clock_, lines);  // F1689
     std::string joined;
     for (const std::string& line : lines) {
         joined += line;

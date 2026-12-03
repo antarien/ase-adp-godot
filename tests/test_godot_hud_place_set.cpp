@@ -12,8 +12,10 @@
  *              place_settle (F1488): a place moving a pixel a frame within a quarter of its size keeps its told line
  *              and is counted, it is told anew when it leaves that bound or comes to rest, and the next end line
  *              names the frames held as drift=N. A chain line 1 px wide is held as well while it grows (F1676):
- *              a quarter of its width is 0, and its unchanged x still counts as near. The lines are texts of the
- *              test, never a value of the adapter.
+ *              a quarter of its width is 0, and its unchanged x still counts as near. A rest is a span of
+ *              kPlaceRestS seconds of the HUD clock, never one equal frame (F1689): a place creeping a pixel a
+ *              second stays held between its steps and is told once it stood still that long. The lines are texts
+ *              of the test, never a value of the adapter.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -23,7 +25,7 @@
  * @register    B1448
  * @created     2026-12-01
  * @modified    2026-12-03
- * @version     00.00.00.00002 [seed]
+ * @version     00.00.00.00003 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -40,6 +42,8 @@
 namespace ase::adp::godot {
 
 namespace {
+
+constexpr double kTestFrameS = 1.0 / 60.0;  // one frame of the HUD clock
 
 /** The text the view notes: every place line with its row end, then the text after the place lines. */
 std::string noted(const std::vector<std::string>& lines, const std::string& after) {
@@ -111,13 +115,14 @@ TEST_CASE("F1488: a place moving within a quarter of its size is held and counte
     const std::string told_reach = "debug place part=figure index=7 x=100 y=540 w=40 h=40";
     std::string told = noted({sw, told_reach}, "");
     std::string seen = told;
+    std::vector<double> since;
     uint32_t drift = 0;
 
     // Repeat: the reach walks a pixel a frame, nine pixels in all, under a quarter of 40 - held, nothing told
     for (int step = 1; step <= 9; ++step) {
         std::vector<std::string> lines = {
             sw, "debug place part=figure index=7 x=" + std::to_string(100 + step) + " y=540 w=40 h=40"};
-        drift += place_settle(told, seen, lines);
+        drift += place_settle(told, seen, since, step * kTestFrameS, lines);
         CHECK(lines[1] == told_reach);
         std::vector<std::string> notes;
         CHECK_FALSE(place_change_notes(told, lines, "", notes, drift));
@@ -128,7 +133,7 @@ TEST_CASE("F1488: a place moving within a quarter of its size is held and counte
 
     // Change: the tenth pixel reaches the bound - the reach is told where it stands, the end line names the drift
     std::vector<std::string> lines = {sw, "debug place part=figure index=7 x=110 y=540 w=40 h=40"};
-    drift += place_settle(told, seen, lines);
+    drift += place_settle(told, seen, since, 10 * kTestFrameS, lines);
     CHECK(lines[1] == "debug place part=figure index=7 x=110 y=540 w=40 h=40");
     std::vector<std::string> notes;
     place_change_notes(told, lines, "", notes, drift);
@@ -138,13 +143,61 @@ TEST_CASE("F1488: a place moving within a quarter of its size is held and counte
     CHECK(drift == 0u);
     told = noted(lines, "");
 
-    // End of the walk: one pixel on, held while it moves; the frame it rests there it is told where it rests
+    // End of the walk: one pixel on, held while it moves and the frame after; once it stood still for kPlaceRestS
+    // it is told where it rests
+    const double stop_s = 11 * kTestFrameS;
     std::vector<std::string> moving = {sw, "debug place part=figure index=7 x=111 y=540 w=40 h=40"};
-    CHECK(place_settle(told, seen, moving) == 1u);
+    CHECK(place_settle(told, seen, since, stop_s, moving) == 1u);
     CHECK(moving[1] == lines[1]);
+    std::vector<std::string> paused = {sw, "debug place part=figure index=7 x=111 y=540 w=40 h=40"};
+    CHECK(place_settle(told, seen, since, stop_s + kTestFrameS, paused) == 1u);
+    CHECK(paused[1] == lines[1]);
     std::vector<std::string> resting = {sw, "debug place part=figure index=7 x=111 y=540 w=40 h=40"};
-    CHECK(place_settle(told, seen, resting) == 0u);
+    CHECK(place_settle(told, seen, since, stop_s + kPlaceRestS + kTestFrameS, resting) == 0u);
     CHECK(resting[1] == "debug place part=figure index=7 x=111 y=540 w=40 h=40");
+}
+
+TEST_CASE("F1689: a place creeping a pixel a second stays held between its steps and is told once it rests") {
+    /* RED when: one equal frame counts as a rest, so every pause between two pixel steps of a place creeping with
+     * the camera is told as gone, came and end - 342 figure moves told, 462 end lines in the window run of
+     * 2026-12-03 09:38. */
+    const std::string told_reach = "debug place part=figure index=7 x=0 y=387 w=378 h=378";
+    std::string told = noted({told_reach}, "");
+    std::string seen = told;
+    std::vector<double> since;
+    uint32_t drift = 0;
+    double now = 0.0;
+
+    // Entry and repeat: a pixel a second, sixty frames on each pixel, five pixels in all - every frame held
+    for (int step = 1; step <= 5; ++step) {
+        for (int frame = 0; frame < 60; ++frame) {
+            now += kTestFrameS;
+            std::vector<std::string> lines = {"debug place part=figure index=7 x=" + std::to_string(-step) +
+                                              " y=387 w=377 h=377"};
+            drift += place_settle(told, seen, since, now, lines);
+            CHECK(lines[0] == told_reach);
+            std::vector<std::string> notes;
+            CHECK_FALSE(place_change_notes(told, lines, "", notes, drift));
+            CHECK(notes.empty());
+            told = noted(lines, "");
+        }
+    }
+    CHECK(drift == 300u);
+
+    // End: the place stops at x=-5; held until it stood kPlaceRestS, then told once where it rests, with the drift
+    const std::string rests = "debug place part=figure index=7 x=-5 y=387 w=377 h=377";
+    uint32_t told_lines = 0;
+    for (int frame = 0; frame < 150; ++frame) {
+        now += kTestFrameS;
+        std::vector<std::string> lines = {rests};
+        drift += place_settle(told, seen, since, now, lines);
+        std::vector<std::string> notes;
+        place_change_notes(told, lines, "", notes, drift);
+        told_lines += static_cast<uint32_t>(notes.size());
+        told = noted(lines, "");
+    }
+    CHECK(told_lines == 3u);
+    CHECK(told == noted({rests}, ""));
 }
 
 TEST_CASE("F1676: a chain line 1 px wide growing a few pixels a frame is held, told past the bound and at rest") {
@@ -154,13 +207,14 @@ TEST_CASE("F1676: a chain line 1 px wide growing a few pixels a frame is held, t
     const std::string told_rail = "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=310";
     std::string told = noted({sw, told_rail}, "");
     std::string seen = told;
+    std::vector<double> since;
     uint32_t drift = 0;
 
     // Entry and repeat: the line grows 10 px a frame, under a quarter of 310 - held, nothing told
     for (int step = 1; step <= 7; ++step) {
         std::vector<std::string> lines = {
             sw, "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=" + std::to_string(310 + 10 * step)};
-        drift += place_settle(told, seen, lines);
+        drift += place_settle(told, seen, since, step * kTestFrameS, lines);
         CHECK(lines[1] == told_rail);
         std::vector<std::string> notes;
         CHECK_FALSE(place_change_notes(told, lines, "", notes, drift));
@@ -171,7 +225,7 @@ TEST_CASE("F1676: a chain line 1 px wide growing a few pixels a frame is held, t
 
     // Change: 80 px past the told height reaches the quarter (77) - told where it stands, with the drift
     std::vector<std::string> lines = {sw, "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=390"};
-    drift += place_settle(told, seen, lines);
+    drift += place_settle(told, seen, since, 8 * kTestFrameS, lines);
     CHECK(lines[1] == "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=390");
     std::vector<std::string> notes;
     place_change_notes(told, lines, "", notes, drift);
@@ -179,18 +233,19 @@ TEST_CASE("F1676: a chain line 1 px wide growing a few pixels a frame is held, t
     CHECK(notes[2] == "debug place end count=2 came=1 gone=1 held=1 drift=7");
     told = noted(lines, "");
 
-    // End: the line stops growing at 400; held the frame it moves there, told the frame it rests there
+    // End: the line stops growing at 400; held the frame it moves there, told once it rested there kPlaceRestS
+    const double stop_s = 9 * kTestFrameS;
     std::vector<std::string> moving = {sw, "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=400"};
-    CHECK(place_settle(told, seen, moving) == 1u);
+    CHECK(place_settle(told, seen, since, stop_s, moving) == 1u);
     CHECK(moving[1] == lines[1]);
     std::vector<std::string> resting = {sw, "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=400"};
-    CHECK(place_settle(told, seen, resting) == 0u);
+    CHECK(place_settle(told, seen, since, stop_s + kPlaceRestS + kTestFrameS, resting) == 0u);
     CHECK(resting[1] == "debug place part=chainline key=rail_1 x=299 y=415 w=1 h=400");
 
     // Counter-check: the line moved sideways by its own width is told at once, a thin place keeps no slack across it
     std::vector<std::string> aside = {sw, "debug place part=chainline key=rail_1 x=300 y=415 w=1 h=390"};
     told = noted(lines, "");
-    CHECK(place_settle(told, seen, aside) == 0u);
+    CHECK(place_settle(told, seen, since, stop_s + kPlaceRestS + 2.0 * kTestFrameS, aside) == 0u);
     CHECK(aside[1] == "debug place part=chainline key=rail_1 x=300 y=415 w=1 h=390");
 }
 
@@ -198,11 +253,12 @@ TEST_CASE("F1488: a new place, a place standing twice and a place without a rect
     const std::string told = noted({"debug place part=thing key=7 x=1 y=1 w=40 h=40",
                                     "debug place part=thing key=7 x=50 y=1 w=40 h=40"}, "");
     std::string seen = told;
+    std::vector<double> since;
     std::vector<std::string> lines = {"debug place part=thing key=7 x=2 y=1 w=40 h=40",
                                       "debug place part=thing key=7 x=51 y=1 w=40 h=40",
                                       "debug place part=toolrack x=5 y=5 w=40 h=37", "debug place part=none"};
     const std::vector<std::string> as_placed = lines;
-    CHECK(place_settle(told, seen, lines) == 0u);
+    CHECK(place_settle(told, seen, since, kTestFrameS, lines) == 0u);
     CHECK(lines == as_placed);
 }
 

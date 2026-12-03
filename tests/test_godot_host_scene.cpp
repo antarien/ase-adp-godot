@@ -21,7 +21,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
  * @modified    2026-12-03
- * @version     00.00.21.00027 [refine]
+ * @version     00.00.21.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -288,11 +288,26 @@ TEST_CASE("03.11: the ground reaches the view - unit normals on every sample, ce
     }
     // every corner names a sample of the same snapshot: the view finds each vertex it indexes
     for (const VivariumGroundCellView& cell : resources.get_ground_cells()) {
+        // Which corner is missing and where its cell stands (register B1586): the place of the south-west sample
+        // tells the chunk edge the cell stands on. Read before the check, so the lazy INFO never re-enters it.
+        double sw_x = 0.0;
+        double sw_z = 0.0;
+        bool sw_found = false;
+        for (const VivariumTerrainView& sample : resources.get_terrain()) {
+            if (sample.object_id == cell.sw) {
+                sw_x = sample.x;
+                sw_z = sample.z;
+                sw_found = true;
+            }
+        }
         for (const uint32_t corner : {cell.sw, cell.se, cell.ne, cell.nw}) {
             bool found = false;
             for (const VivariumTerrainView& sample : resources.get_terrain()) {
                 found = found || sample.object_id == corner;
             }
+            INFO("cell ", cell.object_id, " kind ", cell.kind, " corner ", corner, " of sw ", cell.sw, " se ", cell.se,
+                 " ne ", cell.ne, " nw ", cell.nw, "; sw sample found ", sw_found, " at x ", sw_x, " z ", sw_z,
+                 "; samples ", resources.get_terrain().size());
             CHECK(found);
         }
         CHECK(cell.sw == cell.object_id);  // the cell stands on its south-west sample

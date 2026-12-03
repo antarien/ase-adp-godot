@@ -16,6 +16,11 @@
  *              end lines). The reader taps the middle of a told place: place_settle holds the told place while the
  *              place moves less than a quarter of its own size from it and has not come to rest, and the end line
  *              names the frames held so as `drift=N`.
+ *              A REST IS A SPAN, NOT A FRAME (register F1689): a place placed in whole pixels that creeps with the
+ *              camera repeats its pixel for many frames between two steps, and a rest of one equal frame told every
+ *              such pause as a gone, a came and an end line (window run 2026-12-03 09:38: 342 figure moves told, 462
+ *              end lines in all). A place counts as at rest once it stood unchanged for kPlaceRestS seconds of the
+ *              HUD clock.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -25,8 +30,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-12-01
- * @modified    2026-12-02
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-03
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -43,13 +48,21 @@ namespace ase::adp::godot {
  *  stays inside the place the reader taps. */
 inline constexpr int64_t kPlaceSettleShare = 4;
 
+/** Seconds of the HUD clock a place stands unchanged until it counts as at rest and is told where it rests: longer
+ *  than the pause between two pixel steps of a place creeping with the camera (window run 2026-12-03 09:38: 111 of
+ *  341 pauses between figure tells lasted 1 s or more, 21 lasted 2 s or more), so a creep stays held within its
+ *  bound and a place that stopped is told within this span (F1689). */
+inline constexpr double kPlaceRestS = 2.0;
+
 /** The place lines as the reader needs them (VivariumView::note_hud_places, F1488). `told` is the text the view
- *  noted last, `seen` the place lines of the frame before, joined with row ends; it receives this frame's lines as
- *  they were placed. A line in `lines` whose place (part, index and key, the text before ` x=`) stands once in it
- *  and once in `told`, moved less than 1/kPlaceSettleShare of its width and height from the told place (size alike)
- *  and differs from the line of the frame before (still moving) is replaced by the told line; a place that came to
- *  rest is told where it rests. Returns the lines held so. */
-uint32_t place_settle(const std::string& told, std::string& seen, std::vector<std::string>& lines);
+ *  noted last, `seen` the place lines of the frame before, joined with row ends, and `since` per row of `seen` the
+ *  HUD clock at which that line was placed first; both receive this frame's lines as they were placed. `now` is the
+ *  HUD clock of this frame. A line in `lines` whose place (part, index and key, the text before ` x=`) stands once in
+ *  it and once in `told`, moved less than 1/kPlaceSettleShare of its width and height from the told place (size
+ *  alike) and has not stood unchanged for kPlaceRestS (still moving, or paused between two pixel steps) is replaced
+ *  by the told line; a place that came to rest is told where it rests. Returns the lines held so. */
+uint32_t place_settle(const std::string& told, std::string& seen, std::vector<double>& since, double now,
+                      std::vector<std::string>& lines);
 
 /** A place set written as its changes. `before` is the text the view noted last: its place lines first, one per row,
  *  then the rest of that time; `lines` are the place lines now and `after` the text after them now. When the place
