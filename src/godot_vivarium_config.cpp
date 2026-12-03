@@ -16,8 +16,10 @@
  *              so a stage packed into an APK reads like one on disk. The units are opened beside
  *              the adapter when Godot loaded the adapter from a file on disk, else by their bare
  *              names in the app's linker namespace - never through res:// or a package path. The
- *              data files the units read lie below a REAL directory: the stage itself when it is
- *              one on disk, else the same files written out below user://.
+ *              data files the units read lie below a REAL directory: the files the bundle index
+ *              names, written out below user:// at every start, on every platform. The stage is the
+ *              delivered build and stays exactly as delivered; what a running build writes (the
+ *              last state of the hub, the chunk files of the modules) lands below user:// only.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -27,7 +29,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-18
  * @modified    2026-12-03
- * @version     00.00.21.00024 [init]
+ * @version     00.00.22.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -155,15 +157,13 @@ bool VivariumView::load_stage() {
 
 bool VivariumView::stage_data() {
     // THE DATA FILES LIE BELOW A REAL DIRECTORY (PLAN 01.2 point 4): the units read them with the
-    // file system, never through res://. A stage on disk (the desktop) is that directory itself;
-    // a stage inside a package (an APK) has its data files written out below user:// first - exactly
-    // the files the bundle index names, below the same data root.
-    const ::godot::String stage_on_disk =
-        ::godot::ProjectSettings::get_singleton()->globalize_path(stage_dir_).simplify_path();
-    if (::godot::DirAccess::dir_exists_absolute(stage_on_disk)) {
-        start_.files_dir = utf8_of(stage_on_disk);
-        return true;
-    }
+    // file system, never through res://. Every stage, in a package (an APK) or on disk (the desktop),
+    // has its data files written out below user:// first - exactly the files the bundle index names,
+    // below the same data root - and that copy is the data root of the host.
+    // THE STAGE IS NEVER THE DATA ROOT: the hub writes the last state of every unit and the modules
+    // their chunk files below the data root (HubFileResourceManager::write_state_file, write_file). A
+    // desktop stage used as the data root put that run state into the committed build folder under
+    // builds/, where a sync committed it and the delivery's fast-forward stopped on it.
     std::string index;
     VivariumBundleInfo bundle;
     if (!read_stage_file(GODOT_BUNDLE_INDEX, index, &stage_dir_) ||

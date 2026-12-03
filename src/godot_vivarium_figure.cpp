@@ -23,6 +23,10 @@
  *              The two rims of 07-G are written as lines on each edge: the figure held at a chunk border of the
  *              loaded raster (figure edge, RAND DES AREALS) and the player camera held on it (figure bound, cam.bound).
  *              The start configuration the view reads once stands in godot_vivarium_figure_config.cpp.
+ *              THE DETAIL LEVEL IS CHOSEN AFTER THE CAMERA STANDS (register F1712): the eye of this frame and the
+ *              body as it is drawn in this frame give the share of the frame height, so the level follows what
+ *              the camera shows. Chosen before the camera, from the port's record against the eye of the frame
+ *              before, every record step ahead of the drawn body jumped the level for one frame and back.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -31,8 +35,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
- * @modified    2026-12-01
- * @version     00.00.27.00028 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.27.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -41,6 +45,7 @@
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_figure_scene.hpp>
+#include <ase/adp/godot/godot_figure_level.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/kernel/kernel_embedded_host.hpp>
@@ -182,6 +187,8 @@ void VivariumView::follow_figure(double elapsed_s) {
              ::godot::String::num(camera.eye_y, 2) + " " + ::godot::String::num(camera.eye_z, 2));
         figure_state_.figure_view_shown_ = shown;
     }
+    // the detail level of every figure once the camera of this frame stands, player camera or fixed view (F1712)
+    figure_draw_levels(scene_state_.scene_, figures, figure_state_.figure_look_.motion.look_lift);
 
     // the rim of the area (07-G, RAND DES AREALS): ase-physics holds the followed figure at a chunk border of the
     // loaded ground (HUB_PHYS_STAND_BNDY, 07.13) and the camera record carries that mark; the line is written on each

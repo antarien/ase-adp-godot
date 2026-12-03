@@ -14,8 +14,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-30
- * @modified    2026-11-30
- * @version     00.00.27.00028 [init]
+ * @modified    2026-12-03
+ * @version     00.00.27.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -24,6 +24,7 @@
 
 #include <ase/adp/godot/godot_figure_level.hpp>
 #include <ase/adp/godot/godot_figure_node.hpp>
+#include <ase/adp/godot/scene/types.hpp>
 #include <ase/math/math.hpp>
 
 #include <godot_cpp/classes/camera3d.hpp>
@@ -131,6 +132,32 @@ int32_t figure_level_for(const ::godot::Camera3D* eye, double height, double dis
         return 1;
     }
     return share > figure.lod_far ? 2 : 3;
+}
+
+void figure_draw_levels(::godot::Node3D* scene, const std::vector<VivariumFigureView>& figures, double look_lift) {
+    // THE LEVEL FOLLOWS WHAT THE CAMERA SHOWS (register F1712): eye and body both stand where this frame draws them.
+    // Chosen inside fill_figures, before the camera was aimed, the distance ran from the eye of the frame before to
+    // the port's record, a fixed step ahead of the drawn body; every such step moved the level for one frame and
+    // back (window walk 2026-12-03: every level other than 1 returned within 50 ms), a mesh swap and a line each.
+    ::godot::Node3D* holder = scene == nullptr ? nullptr : figure_child_of<::godot::Node3D>(scene, kFigureHolder);
+    if (holder == nullptr) {
+        return;
+    }
+    const ::godot::Camera3D* eye = figure_child_of<::godot::Camera3D>(scene, GODOT_PLANT_CAMERA);
+    const ::godot::Vector3 lift(0.0f, static_cast<float>(look_lift), 0.0f);
+    for (const VivariumFigureView& figure : figures) {
+        ::godot::Node3D* body = figure_child_of<::godot::Node3D>(holder, figure_node_name(figure.object_id));
+        if (body == nullptr || !body->has_meta(kFigureMetaHeight)) {
+            continue;  // a figure without a measured place waits unseen (fill_figures) and has no level to draw
+        }
+        const double height = static_cast<double>(body->get_meta(kFigureMetaHeight));
+        const double distance =
+            eye == nullptr ? 0.0
+                           : static_cast<double>(eye->get_global_position().distance_to(body->get_global_position() + lift));
+        const int32_t level = figure_level_for(eye, height, distance, figure);
+        body->set_meta(kFigureMetaLevelDrawn, level);  // the level line of the view reads it per change (07-G)
+        figure_show_level(body, level);
+    }
 }
 
 }  // namespace ase::adp::godot

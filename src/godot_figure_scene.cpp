@@ -2,7 +2,7 @@
  * ASE GODOT ADAPTER - FIGURE SCENE IMPLEMENTATION
  *
  * @file        godot_figure_scene.cpp
- * @brief       Places, turns, animates and details the figures of the body port; aims the camera at the player camera's eye
+ * @brief       Places, turns and animates the figures of the body port; aims the camera at the player camera's eye
  * @description See godot_figure_scene.hpp. The figures stand under one node of the scene, one child per figure
  *              named by its object id; place, course, gait and detail bands of every child come each frame
  *              from the body port. The bound figure file is parsed and packed once by a task of the
@@ -29,8 +29,8 @@
  * @usecase     usecase:101611 - animate character motion
  * @actor       SS/PC
  * @created     2026-11-13
- * @modified    2026-12-02
- * @version     00.00.27.00031 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.27.00032 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -323,7 +323,6 @@ void fill_figures(::godot::Node3D* scene, const std::vector<VivariumFigureView>&
         holder->set_name(kFigureHolder);
         scene->add_child(holder);
     }
-    const ::godot::Camera3D* eye = figure_child_of<::godot::Camera3D>(scene, GODOT_PLANT_CAMERA);
     const double dt = scene->is_inside_tree() ? scene->get_process_delta_time() : 0.0;
     // every figure of this frame at its place; the plugin's axis order is already Godot's here
     // (VivariumFigureView: y up, z north), the course is ase-player's yaw, Godot's rotation around y
@@ -384,15 +383,8 @@ void fill_figures(::godot::Node3D* scene, const std::vector<VivariumFigureView>&
                                 pose_of(figure, body, rests, stones));
         }
 
-        // the detail level by the figure's share of the frame height
-        const double height = static_cast<double>(body->get_meta(kFigureMetaHeight));
-        const double distance =
-            eye == nullptr ? 0.0
-                           : static_cast<double>(eye->get_global_position().distance_to(
-                                 place + ::godot::Vector3(0.0f, static_cast<float>(look.motion.look_lift), 0.0f)));
-        const int32_t level = figure_level_for(eye, height, distance, figure);
-        body->set_meta(kFigureMetaLevelDrawn, level);  // the level line of the view reads it per change (07-G)
-        figure_show_level(body, level);
+        // the detail level is chosen once the camera of this frame stands, from the body as drawn here
+        // (godot_figure_level.cpp:figure_draw_levels, called by the view after aim_figure_camera, register F1712)
 
         // what the gear port hangs at each place of the body, below the socket of that bone (rig or stand-in)
         const ::godot::TypedArray<::godot::Node> sockets = body->find_children(kFigureSocketPattern, "Node3D", true, false);

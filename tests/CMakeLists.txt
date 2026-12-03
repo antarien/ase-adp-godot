@@ -143,6 +143,8 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-figzoom-test  The zoom rail cam.zoom: its place under CORPO, its pearl chain, the fade of its
                               metres and its symbol, and the calendar rows the band gave up, read from SHA's
                               theme.css (EXT_2 rows 4a, 7, 8a, 17 to 17e). Pure computation.
+  ase-adp-godot-figlevel-test The detail level of a figure chosen after the camera of the frame stands, from the
+                              body as drawn, with one place noting it (register F1712). Pure text.
   ase-adp-godot-survivalband-test The band of each CORPO value: every end survival.comfort.v1 and survival.danger.v1
                               carry replaces the SHA end, a set out of order keeps the SHA band whole (EXT_2
                               row 11, band_merge). Pure computation.
@@ -254,7 +256,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice uiwarm activitygoal activitysess jumpeclipse handstab weatherline placeset brooktell gwline camphull survivalband shaderule showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom figlevel bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice uiwarm activitygoal activitysess jumpeclipse handstab weatherline placeset brooktell gwline camphull survivalband shaderule showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -317,6 +319,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_figure_switch_hit.cpp)  # usecase:101554 receive player input
     elseif(_adp_godot_pure_test STREQUAL "figzoom")
         set(_adp_godot_pure_source test_godot_hud_figure_zoom.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rows 4a, 7, 8a, 17 to 17e
+    elseif(_adp_godot_pure_test STREQUAL "figlevel")
+        set(_adp_godot_pure_source test_godot_figure_level_draw.cpp)  # usecase:101588 move player figure over ground, F1712
     elseif(_adp_godot_pure_test STREQUAL "bagstate")
         set(_adp_godot_pure_source test_godot_hud_bag_state.cpp)  # usecase:101440 grow the interface with skills, EXT_2 rows 19b and 142
     elseif(_adp_godot_pure_test STREQUAL "prunemarks")
@@ -424,7 +428,7 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
        OR _adp_godot_pure_test STREQUAL "window" OR _adp_godot_pure_test STREQUAL "figzoom"
        OR _adp_godot_pure_test STREQUAL "bagstate" OR _adp_godot_pure_test STREQUAL "prunemarks"
        OR _adp_godot_pure_test STREQUAL "debuggate" OR _adp_godot_pure_test STREQUAL "waterfire"
-       OR _adp_godot_pure_test STREQUAL "crumbs"
+       OR _adp_godot_pure_test STREQUAL "crumbs" OR _adp_godot_pure_test STREQUAL "figlevel"
        OR _adp_godot_pure_test STREQUAL "warmth" OR _adp_godot_pure_test STREQUAL "rulebounds")
         # the rulebounds test reads the body rail's sources, SHA's theme.css and vivarium_start.json: the alarm pulse
         # of a closed row and the regions of the flags (usecase:101440, EXT_2 rules R1 point 3 and R3)
@@ -432,6 +436,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         # state and the cold, comfort and heat zones of its scale (usecase:101440, EXT_2 rows 9, 9b and 9e)
         # the debuggate test reads the drawers' sources: every developer text hangs on the debug switch
         # (usecase:101440, EXT_2 rows 1c, 122 and 272)
+        # the figlevel test reads the view, the figure scene, the level unit and the figure queries: the detail level
+        # is chosen after the camera of the frame stands, from the drawn body (usecase:101588, register F1712)
         # the waterfire test reads the bridge, the water mark, the fire card and SHA's theme.css: the marks and the
         # card stand in the world (usecase:101440, EXT_2 rows 13f, 133, 16 and 16a)
         # the crumbs test reads the crumbs drawer, SHA's ground paint and project.godot: the loosened soil is a layer

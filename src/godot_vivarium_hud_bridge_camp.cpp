@@ -31,10 +31,10 @@
  * @category    ecs/module
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
- * @register    N0532, B0657, B0662, E0257, D2500, N0639, carrier N0448
+ * @register    N0532, B0657, B0662, E0257, D2500, N0639, F1710, carrier N0448
  * @created     2026-11-28
- * @modified    2026-12-01
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -284,6 +284,10 @@ void VivariumView::bridge_water(SurvivalWaterFrame& water) {
     // EXT_2 ANHANG A R1: the word ÁGUA TURVA stands only in the marks' flag, which a tap on a drop opened
     water.opened = hud_state_.hud_water_open_;
     water.places.clear();
+    // SEEN IS IN FRONT OF THE CAMERA AND INSIDE THE DRAWN SURFACE (register F1710): anchor.place answers every point
+    // ahead of the near plane, so marks far beside the frame (x -3933 to 4031 on the VM100 walk log of 2026-12-03)
+    // drew nothing, yet moved with every turn of the camera and wrote 2411 place lines and as many gone lines.
+    const ::godot::Rect2 drawn = hud_state_.hud_now_.cover.surface;
     std::vector<WaterSpot> spots;
     for (const VivariumStreamView& stream : resources_.get_streams()) {
         spots.clear();
@@ -292,7 +296,8 @@ void VivariumView::bridge_water(SurvivalWaterFrame& water) {
             const double at_x = spot.x;
             const double at_z = spot.z;
             SurvivalWaterPlace place;
-            if (!hud_state_.hud_ground_.surface(hud_state_.hud_anchor_, at_x, at_z, stream.depth_m, place.centre)) {
+            if (!hud_state_.hud_ground_.surface(hud_state_.hud_anchor_, at_x, at_z, stream.depth_m, place.centre) ||
+                !drawn.has_point(place.centre)) {
                 continue;
             }
             const VivariumCurrentView* nearest = nullptr;
@@ -320,7 +325,7 @@ void VivariumView::bridge_water(SurvivalWaterFrame& water) {
     for (const WaterSpot& spot : spots) {
         SurvivalWaterPlace place;
         const ::godot::Vector3 at(static_cast<float>(spot.x), static_cast<float>(spot.y), static_cast<float>(spot.z));
-        if (hud_state_.hud_anchor_.place(at, place.centre)) {
+        if (hud_state_.hud_anchor_.place(at, place.centre) && drawn.has_point(place.centre)) {
             water.places.push_back(place);
         }
     }
@@ -334,7 +339,7 @@ void VivariumView::bridge_water(SurvivalWaterFrame& water) {
     }
     for (const ::godot::Vector3& at : lying) {
         SurvivalWaterPlace place;
-        if (hud_state_.hud_anchor_.place(at, place.centre)) {
+        if (hud_state_.hud_anchor_.place(at, place.centre) && drawn.has_point(place.centre)) {
             water.places.push_back(place);
         }
     }

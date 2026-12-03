@@ -18,8 +18,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-12-01
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-03
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -145,7 +145,7 @@ TEST_CASE("EXT_2 row 133: a mark at every vessel that holds water, at the body o
     CHECK(holds(bridge, "brook_spots(stream.x, stream.z, stream.end_x, stream.end_z, hud_state_.hud_water_spacing_m_"));
     CHECK(holds(bridge, "vessel_spots(resources_.get_figure_gear(), resources_.get_figures(), "
                         "hud_state_.hud_water_vessel_lift_m_, spots);"));
-    CHECK(holds(bridge, "if (hud_state_.hud_anchor_.place(at, place.centre)) {"));
+    CHECK(holds(bridge, "if (hud_state_.hud_anchor_.place(at, place.centre) && drawn.has_point(place.centre)) {"));
     // a vessel that lies with water: its mark at the place the carry bridge draws it, the body gap N0487 marked
     CHECK(holds(bridge, "hud_state_.hud_carry_.ground_water();"));
     CHECK(holds(bridge, "open_gap(VivariumCarryBridge::GAP_BODY, \"ase-physics body place of a lying vessel"));
@@ -160,6 +160,40 @@ TEST_CASE("EXT_2 row 133: a mark at every vessel that holds water, at the body o
     CHECK(holds(mark, "for (const SurvivalWaterPlace& place : places_) {"));
     // the skill decides how much of the grade shows: empty, half or full, never filled by the view
     CHECK(holds(mark, "fill_share(canvas, drop_, centre, drop_size_, place.known, calm);"));
+}
+
+TEST_CASE("F1710: a water mark stands only where the camera sees it, in front of it and inside the drawn surface") {
+    const std::string bridge = tree_text("src/godot_vivarium_hud_bridge_camp.cpp");
+    REQUIRE_MESSAGE(!bridge.empty(), "src/godot_vivarium_hud_bridge_camp.cpp");
+    const std::size_t begin = bridge.find("void VivariumView::bridge_water(SurvivalWaterFrame& water) {");
+    REQUIRE(begin != std::string::npos);
+    const std::string body = bridge.substr(begin);
+    const auto count = [&body](const char* needle) {
+        std::size_t found = 0;
+        for (std::size_t at = body.find(needle); at != std::string::npos; at = body.find(needle, at + 1)) {
+            ++found;
+        }
+        return found;
+    };
+    // entry: the drawn surface is the HUD's cover surface of this frame, read once before the first projection
+    const std::size_t drawn = body.find("const ::godot::Rect2 drawn = hud_state_.hud_now_.cover.surface;");
+    REQUIRE(drawn != std::string::npos);
+    CHECK(drawn < body.find("hud_state_.hud_ground_.surface(hud_state_.hud_anchor_"));
+    // repetition: each kind of place (the brook's bed, a borne vessel, a lying vessel) asks the surface after its
+    // projection, so no projection lays a mark beside the frame
+    const std::size_t projected = count("hud_state_.hud_ground_.surface(hud_state_.hud_anchor_") +
+                                  count("hud_state_.hud_anchor_.place(at, place.centre)");
+    CHECK(projected == 3u);
+    CHECK(count("drawn.has_point(place.centre)") == projected);
+    CHECK(holds(body, "stream.depth_m, place.centre) ||\n                !drawn.has_point(place.centre)) {\n"
+                      "                continue;"));
+    // end: the drawer takes the places as the bridge laid them, so a mark it skipped draws no square and logs no
+    // `watermark` place line (godot_vivarium_hud_place.cpp reads the drawn squares)
+    const std::string mark = tree_text("src/godot_hud_survival_water_mark.cpp");
+    REQUIRE(!mark.empty());
+    CHECK(holds(mark, "places_ = water.places;"));
+    CHECK(holds(mark, "void SurvivalWaterMark::places(std::vector<::godot::Rect2>& out) const {\n"
+                      "    for (const ::godot::Rect2& part : drawn_) {"));
 }
 
 TEST_CASE("RSM EXT Z8: the drop's fill is the row of the perception stage ase-skill files, read from SHA") {

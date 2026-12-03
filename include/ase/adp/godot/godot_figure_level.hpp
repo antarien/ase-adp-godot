@@ -21,8 +21,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-30
- * @modified    2026-11-30
- * @version     00.00.27.00028 [init]
+ * @modified    2026-12-03
+ * @version     00.00.27.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -33,8 +33,10 @@
 
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/node.hpp>
+#include <godot_cpp/classes/node3d.hpp>
 
 #include <cstdint>
+#include <vector>
 
 namespace ase::adp::godot {
 
@@ -59,5 +61,14 @@ void figure_show_level(::godot::Node* node, int32_t level);
  * height against the three bands of the port (the mockup's pickLod). Level 0 without an eye.
  */
 int32_t figure_level_for(const ::godot::Camera3D* eye, double height, double distance, const VivariumFigureView& figure);
+
+/**
+ * Chooses and shows the detail level of every figure node of `scene` (register F1712): the camera of the scene as it
+ * stands in this frame sees the body as it is drawn in this frame, from its eye to the node's place lifted by
+ * `look_lift`. Called after the camera was aimed, so a step of the port ahead of the drawn body never moves the
+ * level. The node notes the level it draws (kFigureMetaLevelDrawn) for the view's level line. No-op while the
+ * scene stands no figure.
+ */
+void figure_draw_levels(::godot::Node3D* scene, const std::vector<VivariumFigureView>& figures, double look_lift);
 
 }  // namespace ase::adp::godot
