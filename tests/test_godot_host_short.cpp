@@ -32,7 +32,7 @@
  * @actor       VPS Basic Growth Time (VPSGROWTHTIME)
  * @created     2026-11-27
  * @modified    2026-12-03
- * @version     00.03.23.00178 [refine]
+ * @version     00.03.23.00179 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -65,6 +65,7 @@ constexpr uint32_t kBirchSeed = 42u;      // its seed there
 constexpr uint32_t kSoilBoundFrames = 32u; // frames the case waits for the soil class of the cell at most
 constexpr uint32_t kBoundFrames = 256u;   // frames the case waits for a shoot or a forecast at most
 constexpr uint32_t kRootDays = 60u;       // game days of care the case gives the root at most to lift its first water
+constexpr double kSettleS = 4.0;          // debug.settle_s there: simulated seconds a jump settles before it is judged
 
 // The forecast port has answered for the growing stage: an hour or a lack.
 bool answered(const GodotHostResourceManager& resources, const VivariumPatchView& patch) {
@@ -72,16 +73,31 @@ bool answered(const GodotHostResourceManager& resources, const VivariumPatchView
     return resources.stage_due_h(patch, position) > 0.0 || std::isfinite(resources.stage_short_d(patch, position));
 }
 
-// Frames until the clock record says ase-phytomer's growth clock ran the cycle of the last jump: its cycle end
-// (PHY_CLK_LAST_S, VivariumClockView::shoot_s) stands and lies past `shot_before_s`, the end it carried before the
-// seek, or stood not at all then. Only that cycle lays the sun factor, the level and the forecast of the day.
-uint32_t await_cycle(GodotHostResourceManager& resources, bool shot_before, double shot_before_s) {
+// Frames until the clock record says the shoot stands at the clock of the last jump: ase-phytomer's growth clock
+// (PHY_CLK_LAST_S, VivariumClockView::shoot_s) stands at `target_s`, the game second the jump set, or past it - the
+// sign an embedding host holds its loading screen for (phytomer_module.hpp, PhytomerHubClkPubSystem). The clock
+// takes the new time in the Dissemination tick that sees it; the cycle over the new day follows once ase-calendar
+// counted it, which the settle after it covers (await_settle).
+uint32_t await_cycle(GodotHostResourceManager& resources, double target_s) {
     uint32_t frames = 0u;
     for (; frames < kBoundFrames; ++frames) {
         const VivariumClockView& clock = resources.get_clock();
-        if (clock.shoot_known && (!shot_before || clock.shoot_s > shot_before_s)) {
+        if (clock.shoot_known && clock.shoot_s >= target_s) {
             break;
         }
+        advance_frames(resources, 1u);
+    }
+    return frames;
+}
+
+// Frames until the host simulated kSettleS at the new time since `landed_s` (stage_seconds when the clock stood at
+// the jump's hour), or the port answered first: the settle of the app's own landing (VivariumView::follow_debug,
+// VivariumJump::sought_run_s against debug.settle_s), after which the slower tiers ran their passes at the new time.
+uint32_t await_settle(GodotHostResourceManager& resources, double landed_s) {
+    uint32_t frames = 0u;
+    for (; frames < kBoundFrames && resources.stage_seconds() - landed_s < kSettleS &&
+           !answered(resources, patch_at(resources, kBirchPlace));
+         ++frames) {
         advance_frames(resources, 1u);
     }
     return frames;
@@ -144,27 +160,25 @@ TEST_CASE("D2676, B1210: the forecast port gives the birch of seed 42 the hour o
     // number (CAUSA_ASE_TIME, "The Seek Contract"). Under one number for every day the clock jumped once (run
     // t0500_short_unbound_1130: one TimeClkSeekCalcSystem line for 20 requests), every later day ran both bounds of
     // 256 frames out, and the program took 203.73 s against the 30 s bound of ctest.
-    // A DAY WAITS FOR ITS CYCLE, NEVER FOR THE BOUND (register B1587): the answer of a day comes only from the cycle of
-    // its jump, so once the clock record carries that cycle's end the day has given what it can. Waiting the bound of
-    // frames for an answer the cycle did not give cost every unanswered day the whole bound (data/probes/
-    // short_day_profile_1203.py: 12.00 s to 12.95 s a day in test_short_1203b.txt, 43.72 s in short_test_alone_1203.txt)
-    // and ran the case past the 30 s of ctest though it passed (ctest_adp_red5_1203.txt: 265.36 s). An answer the
-    // ports carry a frame after the cycle is read before the next pour, or in the frames of the next jump.
+    // A DAY WAITS FOR ITS CYCLE AND ITS SETTLE, NEVER FOR THE BOUND (register B1587): the answer of a day comes only
+    // from the cycle of its jump, and that chain has run once the shoot stands at the clock and the host simulated
+    // debug.settle_s at the new time, as the app's own landing waits. Waiting the bound of frames for an answer the
+    // cycle did not give cost every unanswered day the whole bound (data/probes/short_day_profile_1203.py: 12.00 s to
+    // 12.95 s a day in test_short_1203b.txt, 43.72 s in short_test_alone_1203.txt) and ran the case past the 30 s of
+    // ctest though it passed (ctest_adp_red5_1203.txt: 265.36 s).
     const VivariumClockView& clock = resources.get_clock();
     REQUIRE(clock.seconds_per_hour > 0.0);
     REQUIRE(clock.hours_per_day > 0.0);
     for (uint32_t day = 0u; day < kRootDays && !answered(resources, patch_at(resources, kBirchPlace)); ++day) {
         REQUIRE(resources.irrigate(cared, amount_mm) == ase::kernel::HostStatusOk);
         const double target_h = clock.elapsed_s / clock.seconds_per_hour + clock.hours_per_day;
-        const bool shot_before = clock.shoot_known;
-        const double shot_before_s = clock.shoot_s;
         const double seq = static_cast<double>(day + 1u);
         REQUIRE(resources.seek(seq, GODOT_SEEK_FORM_NONE, clock.hours_per_day, GODOT_SEEK_FORM_NONE) ==
                 ase::kernel::HostStatusOk);
         CAPTURE(day);
-        CAPTURE(shot_before_s);
         CHECK(test::await_hour(resources, target_h) < test::kShootBoundFrames);
-        CHECK(await_cycle(resources, shot_before, shot_before_s) < kBoundFrames);
+        CHECK(await_cycle(resources, target_h * clock.seconds_per_hour) < kBoundFrames);
+        CHECK(await_settle(resources, resources.stage_seconds()) < kBoundFrames);
     }
     const VivariumPatchView& birch = patch_at(resources, kBirchPlace);
     REQUIRE(birch.sprout);
