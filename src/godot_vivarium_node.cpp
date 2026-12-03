@@ -39,7 +39,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
  * @modified    2026-12-03
- * @version     00.00.21.00026 [init]
+ * @version     00.00.21.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -331,9 +331,9 @@ void VivariumView::boot_host(bool new_seeds) {
     start_hold_.render_frames = 0u;
     note(boot_line());
     // V7: every patch names the seed it was sown with, so a Reiniciar shows its new seed in the log.
-    for (const VivariumPatchSpec& patch : sown.patches) {
-        note("sow place=" + ::godot::String::num_uint64(patch.place) + " seed=" +
-             ::godot::String::num_uint64(patch.seed) + " sowing=" + ::godot::String::num_uint64(sowing));
+    for (const std::string& line :
+         sow_lines(sown.patches, start_.patches, measurement_.active ? modes_.measure_stand_count : 0u, sowing)) {
+        note(text_of(line));  // the measure stand, sown by one rule, names that rule once (sow_lines, B1823)
     }
     // 03.2 point 3: one line per missing name and boot, after the boot line that counts them.
     for (const std::string& missing : scene_state_.assets_.missing) {

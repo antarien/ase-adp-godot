@@ -20,7 +20,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-20
  * @modified    2026-12-01
- * @version     00.00.26.00029 [refine]
+ * @version     00.00.26.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -255,7 +255,14 @@ void VivariumView::draw_hud() {
     hud_state_.hud_.clouds().lay(CloudBankFrame{hud_state_.hud_now_.veil.kind, hud_state_.hud_cloud_run_}, banks);
     light_plant_clouds(scene_state_.scene_, banks, hud_state_.hud_.clouds().veil(), hud_state_.hud_frame_);
     const uint64_t cpu_clouded = thread_cpu_usec();
-    note_hud_places();
+    // A PLACE IS NAMED ONLY WHILE A TAP CAN REACH IT. Under the start screen unhandled_input
+    // (godot_vivarium_input.cpp) drops every tap but the start choice until follow_initialisation sets
+    // initialised_ with the line "start_screen lifted", so a place named before names a target no tap reaches:
+    // the window suite of 2026-12-03 09:25 pressed the play chip of the trail 401 ms before the lift and the
+    // arrival screen never left (register B1536).
+    if (initialised_) {
+        note_hud_places();
+    }
     // The flank of the sky arc (EXT.6): the shares of now of this frame, the signs laid on a new set and the reading
     // under the needle on a change, taken out of the arc so that the list does not grow while the log is read.
     // The now lines are windows of frames (B1432): SkyArc::draw folds every frame and its own CPU time of the frame

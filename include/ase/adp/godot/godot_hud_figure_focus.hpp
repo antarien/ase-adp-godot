@@ -47,8 +47,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -104,7 +104,7 @@ public:
     bool hit_comb(const ::godot::Vector2& point) const;
 
     /** The square round the reach laid last, mockup units; its middle is a point hit_figure() takes. False before the
-     *  first lay. */
+     *  first lay and while the square lies wholly beside the frame (figure_reach_meets_frame, B1827). */
     bool reach_place(::godot::Rect2& reach) const;
 
     /** The square round the comb drawn last at the size hit_comb() takes, mockup units; its middle is a point

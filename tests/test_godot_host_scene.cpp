@@ -21,7 +21,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
  * @modified    2026-12-03
- * @version     00.00.21.00028 [refine]
+ * @version     00.00.21.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -300,6 +300,25 @@ TEST_CASE("03.11: the ground reaches the view - unit normals on every sample, ce
                 sw_found = true;
             }
         }
+        // The rows beside the south-west sample the port carries, one step north and south of it within a cell's
+        // reach, and whether the skin holds a tile for the chunk of the sample and for the one south of it: a
+        // corner missing on the side whose chunk holds a tile was withheld for the skin while its cell was not.
+        uint32_t row_north = 0u;
+        uint32_t row_south = 0u;
+        for (const VivariumTerrainView& sample : resources.get_terrain()) {
+            const bool beside = ase::math::abs(static_cast<float>(sample.x - sw_x)) <= 2.5f;
+            row_north += beside && sample.z > sw_z + 0.5 && sample.z < sw_z + 2.5 ? 1u : 0u;
+            row_south += beside && sample.z < sw_z - 0.5 && sample.z > sw_z - 2.5 ? 1u : 0u;
+        }
+        const double grid_z = sw_z / chunk_m;
+        const auto sw_chunk_x = static_cast<int32_t>(ase::math::floor(static_cast<float>(sw_x / chunk_m)));
+        const auto sw_chunk_z = static_cast<int32_t>(ase::math::floor(static_cast<float>(grid_z)));
+        uint32_t tile_here = 0u;   // levels holding a tile on the chunk of the sample
+        uint32_t tile_south = 0u;  // levels holding a tile on the chunk south of it
+        for (uint32_t level = 0u; level < ase::kernel::HostRasterLevelsMax; ++level) {
+            tile_here += skin.has_tile(level, sw_chunk_x, sw_chunk_z) ? 1u : 0u;
+            tile_south += skin.has_tile(level, sw_chunk_x, sw_chunk_z - 1) ? 1u : 0u;
+        }
         for (const uint32_t corner : {cell.sw, cell.se, cell.ne, cell.nw}) {
             bool found = false;
             for (const VivariumTerrainView& sample : resources.get_terrain()) {
@@ -307,11 +326,32 @@ TEST_CASE("03.11: the ground reaches the view - unit normals on every sample, ce
             }
             INFO("cell ", cell.object_id, " kind ", cell.kind, " corner ", corner, " of sw ", cell.sw, " se ", cell.se,
                  " ne ", cell.ne, " nw ", cell.nw, "; sw sample found ", sw_found, " at x ", sw_x, " z ", sw_z,
-                 "; samples ", resources.get_terrain().size());
+                 " (z over chunk minus its floor ", grid_z - static_cast<double>(sw_chunk_z), ", chunk ", sw_chunk_x,
+                 ",", sw_chunk_z, " of ", chunk_m, " m); samples beside it north ", row_north, " south ", row_south,
+                 "; levels with a tile on its chunk ", tile_here, ", on the chunk south ", tile_south, "; samples ",
+                 resources.get_terrain().size());
             CHECK(found);
         }
         CHECK(cell.sw == cell.object_id);  // the cell stands on its south-west sample
         CHECK(cell.kind == kTestCellKindSkin);  // the scene lays no gallery: every cell is skin
+    }
+    // Does the mismatch settle with the frames (register B1586)? The cell and the terrain port are filed as two
+    // sets over several passes each; a corner missing only while one set is open is gone a few frames later.
+    // Read after every check above, so the frames advanced here change nothing they measured.
+    for (uint32_t frame = 0u; frame <= kBoundFrames; frame += 8u) {
+        uint32_t missing = 0u;
+        for (const VivariumGroundCellView& cell : resources.get_ground_cells()) {
+            for (const uint32_t corner : {cell.sw, cell.se, cell.ne, cell.nw}) {
+                bool found = false;
+                for (const VivariumTerrainView& sample : resources.get_terrain()) {
+                    found = found || sample.object_id == corner;
+                }
+                missing += found ? 0u : 1u;
+            }
+        }
+        MESSAGE("B1586 frame +", frame, ": ", missing, " corner(s) missing of ", resources.get_ground_cells().size(),
+                " cell(s), ", resources.get_terrain().size(), " sample(s)");
+        advance_frames(resources, 8u);
     }
 }
 

@@ -13,8 +13,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -22,6 +22,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_figure_focus.hpp>
+#include <ase/adp/godot/godot_hud_figure_focus_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
@@ -254,6 +255,11 @@ bool FigureFocus::reach_place(::godot::Rect2& reach) const {
         return false;
     }
     const float half = static_cast<float>(radius_);
+    // a square beside the frame is no place a finger reaches: told, it moved with every step (B1827)
+    if (!figure_reach_meets_frame(static_cast<double>(centre_.x - half), static_cast<double>(centre_.y - half),
+                                  radius_ * 2.0, frame_w_, frame_h_)) {
+        return false;
+    }
     reach = ::godot::Rect2(centre_.x - half, centre_.y - half, half * 2.0f, half * 2.0f);
     return true;
 }

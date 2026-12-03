@@ -18,7 +18,7 @@
  * @register    carrier N0448
  * @created     2026-12-01
  * @modified    2026-12-03
- * @version     00.00.02.00004 [refine]
+ * @version     00.00.02.00005 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -146,6 +146,9 @@ uint32_t place_settle(const std::string& told, std::string& seen, std::vector<do
             held += 1u;
         }
     }
+    // The clocks of this frame are the ones the next frame reads beside `seen`: kept only locally, every place was
+    // placed "now" in every frame and none ever came to rest (B1833).
+    since = placed_since;
     return held;
 }
 

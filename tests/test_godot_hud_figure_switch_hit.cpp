@@ -25,8 +25,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-28
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-03
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -35,11 +35,15 @@
 
 #include <doctest/doctest.h>
 
+#include <ase/adp/godot/godot_hud_figure_focus_pure.hpp>
+#include <ase/adp/godot/godot_vivarium_hud_place_set.hpp>
 #include <ase/fileio/path.hpp>
 #include <ase/fileio/text_reader.hpp>
 
+#include <cstdint>
 #include <cstdlib>
 #include <string>
+#include <vector>
 
 namespace {
 
@@ -153,4 +157,66 @@ TEST_CASE("EXT_2 row 17: the zoom rail moved down never takes the tap of put awa
     CHECK_FALSE(overlaps(hit_x));
     CHECK(overlaps(330.0));                 // counter-check: the former 330 took 6 units of put away's square
     CHECK(hit_x <= zoom_x - held);          // the held knob stays inside what the finger takes
+}
+
+TEST_CASE("B1827: a figure walking out beside the frame writes one gone line, not a set change per step") {
+    // RED-WHEN: FigureFocus::reach_place tells the reach square wherever it lies (godot_hud_figure_focus.cpp before
+    // B1827): the square stood at x 38384 to 3990885 in the VM100 window run 20261203-095330 and wrote 243 of the
+    // 515 debug place lines, a gone, a came and an end line per step
+    using namespace ase::adp::godot;
+    const double frame_w = 720.0;   // hud_frame_width of the mockup
+    const double frame_h = 1280.0;  // hud_frame_height of the mockup
+    const double side = 440.0;      // the edge of the run's first figure square
+    const double y = 304.0;         // its top
+    CHECK(figure_reach_meets_frame(100.0, y, side, frame_w, frame_h));
+    CHECK(figure_reach_meets_frame(-side, y, side, frame_w, frame_h));         // touches the left edge
+    CHECK(figure_reach_meets_frame(frame_w, y, side, frame_w, frame_h));       // touches the right edge
+    CHECK_FALSE(figure_reach_meets_frame(65340.0, y, side, frame_w, frame_h)); // the run's square
+    CHECK_FALSE(figure_reach_meets_frame(100.0, y, 0.0, frame_w, frame_h));    // no edge, no place
+
+    const auto text_of = [](const std::vector<std::string>& lines) {
+        std::string text;
+        for (const std::string& line : lines) {
+            text += line + "\n";
+        }
+        return text;
+    };
+    const auto count = [](const std::vector<std::string>& notes, const std::string& part) {
+        uint32_t found = 0u;
+        for (const std::string& note : notes) {
+            found += note.find(part) != std::string::npos ? 1u : 0u;
+        }
+        return found;
+    };
+    std::string told;      // the set as the fixed focus tells it
+    std::string told_all;  // the set as the focus before B1827 told it
+    std::vector<std::string> notes;
+    std::vector<std::string> notes_all;
+    uint32_t steps = 0u;
+    for (double x = 500.0; x < 70000.0; x += 2000.0) {
+        const std::string figure =
+            "debug place part=figure index=1 x=" + std::to_string(static_cast<int>(x)) + " y=304 w=440 h=440";
+        std::vector<std::string> lines{"debug place part=play x=320 y=1120 w=80 h=80"};
+        std::vector<std::string> lines_all = lines;
+        lines_all.push_back(figure);
+        if (figure_reach_meets_frame(x, y, side, frame_w, frame_h)) {
+            lines.push_back(figure);
+        }
+        (void)place_change_notes(told, lines, "", notes);
+        (void)place_change_notes(told_all, lines_all, "", notes_all);
+        told = text_of(lines);
+        told_all = text_of(lines_all);
+        steps += 1u;
+    }
+    REQUIRE(steps > 2u);
+    // entry: the first step tells the set whole, play, figure and the end line
+    // change: the step that leaves the frame tells the figure gone once, with its end line
+    // repetition: every later step beside the frame tells nothing
+    CHECK(notes.size() == 5u);
+    CHECK(count(notes, "debug place gone part=figure") == 1u);
+    CHECK(count(notes, "debug place end ") == 2u);
+    // end: the figure no longer stands in the set the reader rebuilds
+    CHECK(told.find("part=figure") == std::string::npos);
+    // counter-check: told wherever it lies, every step after the first writes gone, came and end
+    CHECK(notes_all.size() == 3u + 3u * (steps - 1u));
 }

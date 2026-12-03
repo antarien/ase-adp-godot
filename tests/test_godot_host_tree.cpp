@@ -22,7 +22,7 @@
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
  * @modified    2026-12-03
- * @version     00.00.30.00033 [refine]
+ * @version     00.00.30.00034 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -126,17 +126,28 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
             break;
         }
     }
-    // the knot ports page their records (B0677): the set stands when its size held over a whole Dissemination run
+    // the knot ports page their records (B0677): the set stands when its size held over a whole Dissemination run.
+    // The sway port pages too, each page cut to the records the free entity space grants it (B1769), and the view
+    // keeps the last whole sway set until the next one closes: an internode grown since carries GODOT_SWAY_NONE
+    // until then. The stand counts only frames in which every stem internode of the body carries its sway.
     const GodotKnotResourceManager& store = resources.knots();
     constexpr uint32_t kStillFrames = 16u;
     std::size_t knot_size = 0u;
     uint32_t still = 0u;
+    uint32_t unswayed = 0u;
     for (uint32_t frame = 0u; frame < kBoundFrames && still < kStillFrames; ++frame) {
         advance_frames(resources, 1u);
         const std::size_t size = store.get_knots().size();
-        still = size == knot_size && size > 0u ? still + 1u : 0u;
+        unswayed = 0u;
+        for (const VivariumOrganView& organ : resources.get_organs(GODOT_ORGAN_SEGMENT)) {
+            if (organ.body == cared && organ.order == 0.0 && organ.sway_freq == GODOT_SWAY_NONE) {
+                ++unswayed;
+            }
+        }
+        still = size == knot_size && size > 0u && unswayed == 0u ? still + 1u : 0u;
         knot_size = size;
     }
+    CAPTURE(unswayed);  // above 0: the sway set never closed over the stem within the bound
     CAPTURE(mature_h);
     CAPTURE(frames);
     CAPTURE(knot_size);  // 0: the knot port never paged a knot after the jump; growing: it never held still

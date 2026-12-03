@@ -12,8 +12,8 @@
  * @usecase     usecase:100388 - sow a new seed
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-12
- * @modified    2026-10-12
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -32,6 +32,36 @@ uint32_t sown_seed(uint32_t start_seed, uint32_t sowing) {
         return start_seed;
     }
     return ase::math::random_hash_u32(start_seed, sowing);
+}
+
+std::string sow_stand_line(uint32_t stems, uint32_t first_place, uint32_t first_seed, uint32_t sowing) {
+    if (stems == 0u) {
+        return std::string();
+    }
+    const uint32_t last = stems - 1u;
+    return "sow stand stems=" + std::to_string(stems) + " place=" + std::to_string(first_place) + ".." +
+           std::to_string(first_place + last) + " start_seed=" + std::to_string(first_seed) + ".." +
+           std::to_string(first_seed + last) + " sowing=" + std::to_string(sowing) +
+           ": stem i on place " + std::to_string(first_place) + "+i, sown from start seed " +
+           std::to_string(first_seed) + "+i; the last seed=" + std::to_string(sown_seed(first_seed + last, sowing));
+}
+
+std::vector<std::string> sow_lines(const std::vector<VivariumPatchSpec>& sown,
+                                   const std::vector<VivariumPatchSpec>& start, uint32_t stand_stems,
+                                   uint32_t sowing) {
+    const size_t stand = static_cast<size_t>(stand_stems) <= sown.size() ? static_cast<size_t>(stand_stems) : 0u;
+    const size_t configured = sown.size() - stand;
+    std::vector<std::string> lines;
+    lines.reserve(configured + 1u);
+    for (size_t index = 0u; index < configured; ++index) {
+        lines.push_back("sow place=" + std::to_string(sown[index].place) + " seed=" +
+                        std::to_string(sown[index].seed) + " sowing=" + std::to_string(sowing));
+    }
+    if (stand > 0u && configured < start.size()) {
+        lines.push_back(sow_stand_line(static_cast<uint32_t>(stand), start[configured].place, start[configured].seed,
+                                       sowing));
+    }
+    return lines;
 }
 
 }  // namespace ase::adp::godot
