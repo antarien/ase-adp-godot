@@ -25,8 +25,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.27.00027 [init]
+ * @modified    2026-12-03
+ * @version     00.00.27.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -51,7 +51,7 @@ struct VivariumFigureState {
     bool                     figure_bound_shown_ = false;  // ase-camera held the player camera on the rim of the area last frame (07-G, cam.bound, usecase:101612)
     std::vector<uint32_t>    figure_area_bound_;           // the figures bound to the area plate they first stood on (07.7), each once
     std::vector<uint32_t>    figure_stocked_;              // the figures of this seat given their start outfit (T.8 stock, N0590 pack), each once
-    bool                     figure_switch_held_ = false;  // the key of cam.mode was held last frame: one switch per press
+    uint32_t                 figure_switch_asked_ = 0;     // presses of the key of cam.mode since the last frame, from their events (B1536)
     bool                     figure_steered_ = false;      // the stick was off its rest last frame: a released stick is sent once at rest
     bool                     figure_zoomed_ = false;       // a zoom key was held last frame: the eye the rail settled at is noted once on release (07.6)
     bool                     figure_hand_sent_ = false;    // a hold or drop for the figure's hand went out since its figure was led (07.10)

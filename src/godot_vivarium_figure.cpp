@@ -36,7 +36,7 @@
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
  * @modified    2026-12-03
- * @version     00.00.27.00029 [refine]
+ * @version     00.00.27.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -359,17 +359,19 @@ void VivariumView::follow_figure(double elapsed_s) {
 
     const ::godot::Input* input = ::godot::Input::get_singleton();
     if (led == nullptr || input == nullptr) {
+        figure_state_.figure_switch_asked_ = 0u;  // a press without a led figure switches nothing, now or later
         return;
     }
 
-    // cam.mode (07.5): one switch per press of C, on its rising edge
-    const bool switch_held = input->is_key_pressed(::godot::KEY_C);
-    if (switch_held && !figure_state_.figure_switch_held_) {
+    // cam.mode (07.5): one switch per press of C, each press counted from its event by unhandled_input
+    // (godot_vivarium_input.cpp, B1536): a press shorter than the frame, or one on a frame whose host step was not Ok,
+    // stood unseen by a poll of the held key and switched nothing.
+    while (figure_state_.figure_switch_asked_ > 0u) {
         const ase::kernel::HostStatus switched = resources_.switch_figure_camera(led->object_id);
         note("figure switch figure=" + ::godot::String::num_uint64(led->object_id) + " status " +
              ::godot::String::num_int64(switched));
+        --figure_state_.figure_switch_asked_;
     }
-    figure_state_.figure_switch_held_ = switch_held;
 
     // the stick (07.4): forward and sideways from W A S D; the course they walk along is the course of the
     // active camera, read by ase-pl-avatar from ase-camera. A released stick is sent once more with both axes
