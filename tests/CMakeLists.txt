@@ -51,6 +51,10 @@ The same form as plugins/ase-pl-vegetation/tests.
                               embedded, B1340): more hull corners than ingle.hull.v1 queues are filed before
                               a frame, and no delivery meets the full port, so no full-queue warning and no
                               refusal line stand in the log.
+  ase-adp-godot-stick-test    The host thread on a game host of its own (usecase:100364 host the engine
+                              embedded, B1860): bursts of steers filed between two frames reach
+                              avatar.stick.v1 as one steer per figure and tick, the newest, so the stick port
+                              never meets its full queue.
   ase-adp-godot-layout-test   place_view, band_offset and in_one_band on the surfaces of the Android
                               market (PLAN_ASE_VIVARIUM_PHASE_02_ANDROID 02.3): logical size, a 9:20
                               handset, camera and gesture bar insets, a 3:4 tablet, a safe area too
@@ -219,7 +223,7 @@ endif()
 # manager it drives: a .cpp whose name carries resource_manager is a resource manager implementation
 # (file_types.json, resource_mgr_impl). Each target writes its own log file - ABSOLUTE, like the
 # user:// path the node hands over - so no run rotates the file of another.
-foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune camera cap lod skill short patchqueue portheld measure)
+foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune camera cap lod skill short patchqueue portheld stick measure)
     if(_adp_godot_bundle_test STREQUAL "host")
         set(_adp_godot_bundle_source test_godot_host.cpp)
     else()

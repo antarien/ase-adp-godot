@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-03
- * @version     00.00.35.00056 [refine]
+ * @version     00.00.35.00057 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -2994,6 +2994,40 @@ void GodotHostResourceManager::host_main() {
     back_->clear_all();  // stop and destroy the host on the thread that made it
 }
 
+namespace {
+
+/**
+ * THE STICK IS A STATE, NOT AN EVENT (register B1860). The view files one steer per frame while the stick is off its
+ * rest and once when it comes back (godot_vivarium_figure.cpp, follow_figure), and AvatarHostStikSystem writes the
+ * NET_INP_* of the figure from every steer it takes, so of the steers one tick takes only the newest acts. Delivered
+ * as filed, every steer since the last pass met the port before one tick: with frames faster than ticks 33 steers met
+ * the queue of HostRequestsMax and KernelHostPortRegistry refused one at every tick (window run 2026-12-03 12:22:
+ * 471 full spells of avatar.stick.v1). Of the steers of a figure only the newest stays: walked from the newest, an
+ * older steer of a figure already seen is dropped, its state was overwritten before any tick read it. In a pass that
+ * ticks the newest goes to the port before the tick; in a pass without a tick it waits in `waiting`, so the port
+ * takes at most one steer per figure and tick. Every other request keeps its place and its order.
+ */
+void keep_newest_steer(std::vector<GodotHostRequest>& requests, std::vector<GodotHostRequest>& waiting,
+                       const std::string& port, const std::string& operation, bool ticks) {
+    std::vector<GodotHostRequest> kept;
+    kept.reserve(requests.size());
+    std::unordered_set<uint32_t> steered;  // the figures whose newest steer is already kept or waiting
+    for (auto it = requests.rbegin(); it != requests.rend(); ++it) {
+        const bool steer = !it->note && it->port == port && it->operation == operation;
+        if (steer && !steered.insert(it->input.object_id).second) {
+            continue;  // an older stick state of a figure whose newer one stands
+        }
+        if (steer && !ticks) {
+            waiting.push_back(std::move(*it));  // the pass runs no tick: the state goes with the next one that does
+            continue;
+        }
+        kept.push_back(std::move(*it));
+    }
+    requests.assign(std::make_move_iterator(kept.rbegin()), std::make_move_iterator(kept.rend()));
+}
+
+}  // anonymous namespace
+
 bool GodotHostResourceManager::serve_hand(GodotHostWorker& hand) {
     std::vector<GodotHostRequest> requests;
     std::vector<GodotHostMeasureJob> jobs;
@@ -3028,8 +3062,12 @@ bool GodotHostResourceManager::serve_hand(GodotHostWorker& hand) {
                      std::make_move_iterator(requests.end()));
     requests.swap(hand.held);
     hand.held.clear();
+    std::vector<GodotHostRequest> waiting;  // the newest steer of each figure, for the next pass that ticks (B1860)
+    keep_newest_steer(requests, waiting, config_.figure_stick_port, config_.op_steer, frames > 0u && running());
     deliver_requests(requests);
     hand.held.swap(requests);
+    hand.held.insert(hand.held.end(), std::make_move_iterator(waiting.begin()),
+                     std::make_move_iterator(waiting.end()));
     run_measures(hand, jobs);
     if (frames == 0u || !running()) {
         return true;
