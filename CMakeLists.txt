@@ -409,6 +409,8 @@ add_library(ase-adp-godot SHARED
     src/godot_vivarium_hud_place.cpp    # VivariumView: the places a tap reaches the HUD through, logged on change (usecase:101440, 06.5/06.11)
     src/godot_vivarium_hud_place_brook.cpp  # brook_place: the pixel of the brook's bed a tap lands in, for the place lines (usecase:101440, 06.11)
     src/godot_vivarium_hud_place_sky.cpp    # sky_place_lines: the place lines of the SURA date, its fan, the ring ends and the calendar sheet (usecase:101440, EXT_2 T05, T06, Z123)
+    src/godot_vivarium_hud_place_card.cpp   # card_place_lines: the place lines of the pearl chains, Conforto, the skill rings, the plant card and CORPO's rows (usecase:101440, EXT_2 T03, T08, T09, T13)
+    src/godot_vivarium_hud_place_figure.cpp # figure_place_lines: the figure's controls, the rest pictogram and the world marks, cut at the drawn surface (usecase:101440, 07-G, T10, F1720)
     src/godot_vivarium_hud_place_line.cpp   # place_line, drawn_line, place_part: the format of the place and drawn lines (usecase:101440, 06.11)
     src/godot_vivarium_return.cpp       # VivariumView: background, foreground and the return to the garden, the HUD opens on the trail (usecase:100390, 03.6/06.4 A08)
     src/godot_vivarium_frame_rate.cpp   # VivariumView: the frames per second of every frame and the line of an edge (usecase:101440 grow the interface with skills)

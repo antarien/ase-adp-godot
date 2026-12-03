@@ -21,7 +21,11 @@
  *              (place_line, drawn_line, place_part) stands in godot_vivarium_hud_place_line.cpp. Beside the taps the
  *              sky's measured parts stand here too: the weather group (T07) in this file; the SURA date and its fan
  *              (T06), the ends of the three rings with the room kept round the frames per second (T05) and the
- *              calendar sheet of the mode sky (List 1.4 row Z123) in godot_vivarium_hud_place_sky.cpp.
+ *              calendar sheet of the mode sky (List 1.4 row Z123) in godot_vivarium_hud_place_sky.cpp. The measured
+ *              cards and chains (T03, T08, T09, T13, CORPO's rows) stand in godot_vivarium_hud_place_card.cpp; the
+ *              figure's controls, the rest pictogram and the world-anchored marks in godot_vivarium_hud_place_figure.cpp,
+ *              which cuts every place the world anchors at the drawn surface, as this file cuts the tool place
+ *              (register F1720: a world place wholly outside the window was told as gone, came and end every frame).
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -32,7 +36,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-03
- * @version     00.00.42.00052 [init]
+ * @version     00.00.42.00053 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -41,6 +45,8 @@
 
 #include <ase/adp/godot/godot_hud_compose_place.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_place_brook.hpp>
+#include <ase/adp/godot/godot_vivarium_hud_place_card.hpp>
+#include <ase/adp/godot/godot_vivarium_hud_place_figure.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_place_line.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_place_set.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_place_sky.hpp>
@@ -228,24 +234,9 @@ void VivariumView::note_hud_places() {
     // The sky's measured parts: the SURA date and its fan (T06), the ring ends and the room kept round the frames per
     // second (T05), the calendar sheet while the mode sky shows it (List 1.4 row Z123), godot_vivarium_hud_place_sky.cpp
     sky_place_lines(hud_state_.hud_, hud_state_.hud_frame_, lines);
-    // T03 THE PEARL CHAINS (EXT_2 rows 10, 11, 12): every line piece `chainline key=<chain>_<n>` and every pearl it
-    // breaks for `chainbead key=<chain>_<n>`, so the acceptance judges the gap of half a diameter on the drawn chain
-    std::vector<std::pair<std::string, ::godot::Rect2>> chain_lines;
-    std::vector<std::pair<std::string, ::godot::Rect2>> chain_beads;
-    VivariumHudPlaces::chain_places(hud_state_.hud_, chain_lines, chain_beads);
-    for (const std::pair<std::string, ::godot::Rect2>& piece : chain_lines) {
-        lines.push_back(place_line("chainline", UINT32_MAX, piece.first, hud_state_.hud_frame_, piece.second));
-    }
-    for (const std::pair<std::string, ::godot::Rect2>& pearl : chain_beads) {
-        lines.push_back(place_line("chainbead", UINT32_MAX, pearl.first, hud_state_.hud_frame_, pearl.second));
-    }
-    // T08 THE CARD CONFORTO (EXT_2 row 9): its box while it shows, keyed by the scale's own verdict on the comfort band
-    ::godot::Rect2 warmth;
-    bool warmth_outside = false;
-    if (VivariumHudPlaces::warmth_place(hud_state_.hud_, warmth, warmth_outside)) {
-        lines.push_back(place_line("warmth", UINT32_MAX, warmth_outside ? "outside" : "inside", hud_state_.hud_frame_,
-                                   warmth));
-    }
+    // The measured cards and chains: the pearl chains (T03), the card Conforto (T08), the skill rings (T13), the plant
+    // card (T09) and CORPO's rows (Anhang A R1), godot_vivarium_hud_place_card.cpp
+    card_place_lines(hud_state_.hud_, hud_state_.hud_frame_, lines);
     for (const std::pair<std::string, ::godot::Rect2>& drop : drops) {
         lines.push_back(place_line("drop", UINT32_MAX, drop.first, hud_state_.hud_frame_, drop.second));  // a drag carried here
     }
@@ -255,103 +246,11 @@ void VivariumView::note_hud_places() {
     if (!focus_hidden) {
         lines.push_back(place_line("focus", UINT32_MAX, none, hud_state_.hud_frame_, ring_focus));  // a tap here goes to rest
     }
-    // T10 THE WORLD-ANCHORED MARKS (EXT_2 rows 16, 13f, 133): every box of the fire's card (`firecard index=<n>`,
-    // none without a tap on the fire) and every water mark (`watermark index=<n>`), so the acceptance judges at the
-    // drawn marks that the card stays shut at rest and every mark keeps the free area
-    std::vector<::godot::Rect2> fire_card;
-    std::vector<::godot::Rect2> water_marks;
-    VivariumHudPlaces::world_marks(hud_state_.hud_, fire_card, water_marks);
-    for (size_t index = 0; index < fire_card.size(); ++index) {
-        lines.push_back(place_line("firecard", static_cast<uint32_t>(index), none, hud_state_.hud_frame_,
-                                   fire_card[index]));
-    }
-    for (size_t index = 0; index < water_marks.size(); ++index) {
-        lines.push_back(place_line("watermark", static_cast<uint32_t>(index), none, hud_state_.hud_frame_,
-                                   water_marks[index]));
-    }
-    // T13 THE SKILL RINGS (EXT_2 row 204): each ring's square with its word (`skillring index=<n>`, DCD first), so the
-    // acceptance reads their heights in the arc's frame units against hud_skill_ring_dcd_y and _acd_y
-    std::vector<::godot::Rect2> skill_rings;
-    VivariumHudPlaces::skill_ring_places(hud_state_.hud_, skill_rings);
-    for (size_t index = 0; index < skill_rings.size(); ++index) {
-        lines.push_back(place_line("skillring", static_cast<uint32_t>(index), none, hud_state_.hud_frame_,
-                                   skill_rings[index]));
-    }
-    // T09 THE PLANT CARD (EXT_2 rows 12, 13d): every box of the card (`focuscard index=<n>`), the leader's knee
-    // (`focusknee`) and the text middles of both ring numbers (`ringnum key=water|growth`), each point as a box of
-    // no size, so the acceptance judges CORPO's distance, the dot off the knee and the one orbit on the drawn card
-    std::vector<::godot::Rect2> card;
-    ::godot::Vector2 knee;
-    ::godot::Vector2 water_number;
-    ::godot::Vector2 growth_number;
-    bool numbers = false;
-    if (VivariumHudPlaces::focus_detail(hud_state_.hud_, card, knee, water_number, growth_number, numbers)) {
-        for (size_t index = 0; index < card.size(); ++index) {
-            lines.push_back(place_line("focuscard", static_cast<uint32_t>(index), none, hud_state_.hud_frame_,
-                                       card[index]));
-        }
-        lines.push_back(place_line("focusknee", UINT32_MAX, none, hud_state_.hud_frame_,
-                                   ::godot::Rect2(knee, ::godot::Vector2())));
-        if (numbers) {
-            lines.push_back(place_line("ringnum", UINT32_MAX, "water", hud_state_.hud_frame_,
-                                       ::godot::Rect2(water_number, ::godot::Vector2())));
-            lines.push_back(place_line("ringnum", UINT32_MAX, "growth", hud_state_.hud_frame_,
-                                       ::godot::Rect2(growth_number, ::godot::Vector2())));
-        }
-    }
-    // The figure (PLAN_ASE_VIVARIUM_PHASE_07_FIGURE 07-G), in the mockup's units of the same frame: cam.mode in every
-    // camera (`cam_mode`); while the player camera stands the left half a finger takes the stick in (`stick`) and
-    // the right half a drag turns the camera in (`orbit`), since the fixed view takes neither; while the seat's
-    // figure stands the square round its reach (`figure`), whose middle opens and closes its focus; while that
-    // focus is open the square round the comb soul.mode (`soul`), whose middle hands the figure to the AI or back.
-    const VivariumFigureControls& figure = figure_state_.figure_controls_;
-    lines.push_back(place_line("cam_mode", UINT32_MAX, none, hud_state_.hud_frame_, figure.cam_switch.place()));
-    if (figure_state_.figure_view_shown_) {
-        lines.push_back(place_line("stick", UINT32_MAX, none, hud_state_.hud_frame_, figure.stick_zone));
-        lines.push_back(place_line("orbit", UINT32_MAX, none, hud_state_.hud_frame_, figure.orbit_zone));
-    }
-    // cam.zoom's rail wherever it was drawn: in the player camera and in the fixed view (EXT_2 row 17)
-    if (figure.camera_drawn) {
-        lines.push_back(place_line("zoom", UINT32_MAX, none, hud_state_.hud_frame_, figure.zoom.place()));
-        // List 1.4 row 17c: the near and the far sign at the rail's ends, the "+" and the "−"
-        ::godot::Rect2 zoom_ends;
-        if (figure.zoom.ends_place(zoom_ends)) {
-            lines.push_back(place_line("zoomends", UINT32_MAX, none, hud_state_.hud_frame_, zoom_ends));
-        }
-        // T03 at 17b: the zoom rail's pearl chain, the ink of its pieces and the knob
-        std::vector<::godot::Rect2> zoom_lines;
-        std::vector<::godot::Rect2> zoom_beads;
-        figure.zoom.chain(zoom_lines, zoom_beads);
-        for (size_t index = 0; index < zoom_lines.size(); ++index) {
-            lines.push_back(place_line("chainline", UINT32_MAX, "zoom_" + std::to_string(index), hud_state_.hud_frame_,
-                                       zoom_lines[index]));
-        }
-        for (size_t index = 0; index < zoom_beads.size(); ++index) {
-            lines.push_back(place_line("chainbead", UINT32_MAX, "zoom_" + std::to_string(index), hud_state_.hud_frame_,
-                                       zoom_beads[index]));
-        }
-    }
-    ::godot::Rect2 reach;
-    if (figure.led_known && figure.focus.reach_place(reach) && on_surface(reach)) {
-        lines.push_back(place_line("figure", figure.led, none, hud_state_.hud_frame_, reach));
-    }
-    ::godot::Rect2 comb;
-    if (figure.focus_open && figure.focus.comb_place(comb)) {
-        lines.push_back(place_line("soul", figure.led, figure.led_self ? "self" : "ai", hud_state_.hud_frame_, comb));
-    }
-    // The rest pictogram over the resting figure (EXT_2 row Z131): a tap here opens its flag, a second closes it.
-    ::godot::Rect2 rest;
-    bool rest_hidden = true;
-    VivariumHudPlaces::rest_place(hud_state_.hud_, rest, rest_hidden);
-    if (!rest_hidden) {
-        lines.push_back(place_line("rest", UINT32_MAX, none, hud_state_.hud_frame_, rest));
-    }
-    // Every shown row of CORPO (EXT_2 Anhang A R1): a tap on `bodyrow index=<n>` opens that row's flag alone.
-    std::vector<::godot::Rect2> body_rows;
-    VivariumHudPlaces::body_row_places(hud_state_.hud_, body_rows);
-    for (size_t row = 0; row < body_rows.size(); ++row) {
-        lines.push_back(place_line("bodyrow", static_cast<uint32_t>(row), none, hud_state_.hud_frame_, body_rows[row]));
-    }
+    // The figure's controls of Phase 07, the rest pictogram and the world-anchored marks (firecard, watermark),
+    // godot_vivarium_hud_place_figure.cpp; the places the world anchors are cut at the drawn surface there (F1720)
+    const ::godot::Rect2& surface = hud_state_.hud_now_.cover.surface;
+    figure_place_lines(hud_state_.hud_, figure_state_.figure_controls_, figure_state_.figure_view_shown_, surface,
+                       hud_state_.hud_frame_, lines);
     for (const PruneMarkPlace& cut : cuts) {
         lines.push_back(place_line("cut", cut.internode, none, hud_state_.hud_frame_, cut.rect));  // a tap here cuts it
     }
@@ -423,7 +322,11 @@ void VivariumView::note_hud_places() {
     if (!pouch_grip_hidden) {
         lines.push_back(place_line("pouchgrip", UINT32_MAX, none, hud_state_.hud_frame_, pouch_grip));  // a drag moves the pouch
     }
-    if (rack_shown && on_surface(tool_rack)) {
+    // the tool place stands at the figure's hand in the world: wholly outside the drawn surface it gets no line (F1720:
+    // 1358 of 1454 told toolrack lines lay outside the window in the run of 2026-12-03 12:22 to 12:32)
+    if (rack_shown && place_on_surface(surface.position.x, surface.position.y, surface.size.x, surface.size.y,
+                                       tool_rack.position.x, tool_rack.position.y, tool_rack.size.x,
+                                       tool_rack.size.y)) {
         lines.push_back(place_line("toolrack", UINT32_MAX, none, hud_state_.hud_frame_, tool_rack));  // a tap opens the tool place
     }
     for (const DebugLayerChip& chip : chips) {

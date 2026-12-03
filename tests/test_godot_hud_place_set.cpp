@@ -14,8 +14,12 @@
  *              names the frames held as drift=N. A chain line 1 px wide is held as well while it grows (F1676):
  *              a quarter of its width is 0, and its unchanged x still counts as near. A rest is a span of
  *              kPlaceRestS seconds of the HUD clock, never one equal frame (F1689): a place creeping a pixel a
- *              second stays held between its steps and is told once it stood still that long. The lines are texts
- *              of the test, never a value of the adapter.
+ *              second stays held between its steps and is told once it stood still that long. place_on_surface
+ *              (F1720): a world-anchored mark wholly outside the drawn surface gets no line, so a mark the camera
+ *              carries off the window is told gone once, writes nothing while it stays off however far it moves, and
+ *              is told came once when it enters again; the counter-check without the cut writes a gone, a came and
+ *              an end line at every step off the window. The lines are texts of the test, never a value of the
+ *              adapter.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -25,7 +29,7 @@
  * @register    B1448
  * @created     2026-12-01
  * @modified    2026-12-03
- * @version     00.00.00.00003 [seed]
+ * @version     00.00.00.00004 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -260,6 +264,65 @@ TEST_CASE("F1488: a new place, a place standing twice and a place without a rect
     const std::vector<std::string> as_placed = lines;
     CHECK(place_settle(told, seen, since, kTestFrameS, lines) == 0u);
     CHECK(lines == as_placed);
+}
+
+TEST_CASE("F1720: a place counts on the surface where it shares area with it, a point where it lies on it") {
+    CHECK(place_on_surface(0.0, 0.0, 720.0, 1091.0, 100.0, 50.0, 20.0, 20.0));
+    CHECK(place_on_surface(0.0, 0.0, 720.0, 1091.0, -10.0, 50.0, 20.0, 20.0));    // half over the left edge
+    CHECK(place_on_surface(0.0, 0.0, 720.0, 1091.0, 710.0, 1080.0, 20.0, 20.0));  // a corner inside
+    CHECK_FALSE(place_on_surface(0.0, 0.0, 720.0, 1091.0, -20.0, 50.0, 20.0, 20.0));  // touches the edge, no area
+    CHECK_FALSE(place_on_surface(0.0, 0.0, 720.0, 1091.0, -1604.0, 50.0, 20.0, 20.0));
+    CHECK_FALSE(place_on_surface(0.0, 0.0, 720.0, 1091.0, 720.0, 50.0, 20.0, 20.0));
+    CHECK_FALSE(place_on_surface(0.0, 0.0, 720.0, 1091.0, 100.0, -60.0, 20.0, 20.0));
+    CHECK(place_on_surface(0.0, 0.0, 720.0, 1091.0, 720.0, 1091.0, 0.0, 0.0));        // a point on the far corner
+    CHECK_FALSE(place_on_surface(0.0, 0.0, 720.0, 1091.0, 721.0, 50.0, 0.0, 0.0));
+}
+
+TEST_CASE("F1720: a mark the camera carries off the window is told gone once, quiet while off, came once back") {
+    // The view's cut for one water mark of 20 px at x (godot_vivarium_hud_place_figure.cpp, figure_place_lines)
+    const auto marks = [](int x, bool cut) {
+        std::vector<std::string> lines;
+        if (!cut || place_on_surface(0.0, 0.0, 720.0, 1091.0, static_cast<double>(x), 50.0, 20.0, 20.0)) {
+            lines.push_back("debug place part=watermark index=0 x=" + std::to_string(x) + " y=50 w=20 h=20");
+        }
+        return lines;
+    };
+    // Entry: the mark on the window comes with its end line
+    std::vector<std::string> notes;
+    std::vector<std::string> now = marks(100, true);
+    place_change_notes("", now, "", notes);
+    REQUIRE(notes.size() == 2u);
+    CHECK(notes[0] == "debug place part=watermark index=0 x=100 y=50 w=20 h=20");
+    CHECK(notes[1] == "debug place end count=1 came=1 gone=0 held=0");
+    // The camera turns: the mark leaves the window and is told gone once
+    std::string told = noted(now, "");
+    notes.clear();
+    now = marks(-40, true);
+    place_change_notes(told, now, "", notes);
+    REQUIRE(notes.size() == 2u);
+    CHECK(notes[0] == "debug place gone part=watermark index=0 x=100 y=50 w=20 h=20");
+    CHECK(notes[1] == "debug place end count=0 came=0 gone=1 held=0");
+    // Repetition: while it stays off, however far it moves, nothing is written
+    told = noted(now, "");
+    for (int x : {-200, -800, -1604}) {
+        notes.clear();
+        now = marks(x, true);
+        place_change_notes(told, now, "", notes);
+        CHECK(notes.empty());
+        told = noted(now, "");
+    }
+    // End: the mark enters the window again and is told came once
+    notes.clear();
+    now = marks(700, true);
+    place_change_notes(told, now, "", notes);
+    REQUIRE(notes.size() == 2u);
+    CHECK(notes[0] == "debug place part=watermark index=0 x=700 y=50 w=20 h=20");
+    CHECK(notes[1] == "debug place end count=1 came=1 gone=0 held=0");
+    // Counter-check without the cut: every step off the window writes a gone, a came and an end line
+    told = noted(marks(-200, false), "");
+    notes.clear();
+    place_change_notes(told, marks(-800, false), "", notes);
+    CHECK(notes.size() == 3u);
 }
 
 }  // namespace ase::adp::godot

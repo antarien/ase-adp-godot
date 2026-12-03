@@ -16,8 +16,8 @@ ASE ADAPTER BUILD GROUP
 @usecase     usecase:100035 - compile used headers
 @design      DSGN_021
 @created     2026-11-21
-@modified    2026-12-01
-@version     00.00.29.00031 [refine]
+@modified    2026-12-03
+@version     00.00.29.00032 [refine]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,6 +39,8 @@ target_sources(ase-adp-godot PRIVATE
     include/ase/adp/godot/godot_vivarium_hud_loose.hpp  # VivariumLooseBridge (usecase:5939 adapt area terrain)
     include/ase/adp/godot/godot_vivarium_hud_place_brook.hpp  # brook_place, the brook's place line (usecase:101440 grow the interface with skills)
     include/ase/adp/godot/godot_vivarium_hud_place_sky.hpp    # sky_place_lines, the place lines of the sky's measured parts (usecase:101440 grow the interface with skills)
+    include/ase/adp/godot/godot_vivarium_hud_place_card.hpp   # card_place_lines, the place lines of the measured cards and chains (usecase:101440 grow the interface with skills)
+    include/ase/adp/godot/godot_vivarium_hud_place_figure.hpp # figure_place_lines, the figure's controls and the world marks cut at the surface (usecase:101440, F1720)
     include/ase/adp/godot/godot_hud_ui_rng.hpp          # ui_rng_draw, the mockup's seeded draw (usecase:101440 grow the interface with skills)
     include/ase/adp/godot/godot_vivarium_hud_sign_rules.hpp  # VivariumSignRules (usecase:100370 wilt from drought)
     include/ase/adp/godot/godot_vivarium_hud_trail.hpp  # VivariumTrailBridge (usecase:100390 return to the garden)
