@@ -24,15 +24,15 @@
  * @usecase     usecase:101643 - ring the tubes by curvature
  * @actor       Tube Ring Divider (TUBERINDIV)
  * @created     2026-11-13
- * @modified    2026-11-29
- * @version     00.02.09.00109 [refine]
+ * @modified    2026-12-03
+ * @version     00.02.09.00110 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
-#include <ase/adp/godot/godot_host_organ_view.hpp>
+#include <ase/adp/godot/godot_host_organ_view_organ.hpp>
 #include <ase/adp/godot/godot_plant_geometry.hpp>
 #include <ase/adp/godot/tube/godot_knot_resource_manager.hpp>
 

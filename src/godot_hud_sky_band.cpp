@@ -14,7 +14,7 @@
  * @register    N0460 (flora.day.v1: light hours, season; flora.phase.v1: phase starts), N0449 (sky.weather.v1), carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-03
- * @version     00.00.23.00024 [refine]
+ * @version     00.00.23.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -30,7 +30,6 @@
 #include <ase/adp/godot/hud/touch/types.hpp>
 #include <ase/adp/godot/hud/weather/types.hpp>
 #include <ase/adp/godot/hud/window/types.hpp>
-#include <ase/adp/godot/port/types.hpp>
 
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>

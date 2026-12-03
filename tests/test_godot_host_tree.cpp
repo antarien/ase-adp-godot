@@ -22,7 +22,7 @@
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
  * @modified    2026-12-03
- * @version     00.00.29.00031 [init]
+ * @version     00.00.29.00032 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -32,7 +32,9 @@
 #include "test_godot_host_support.hpp"
 
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
-#include <ase/adp/godot/port/types.hpp>
+#include <ase/adp/godot/port/clock/types.hpp>
+#include <ase/adp/godot/port/organ/types.hpp>
+#include <ase/adp/godot/port/record/types.hpp>
 #include <ase/adp/godot/tube/godot_knot_resource_manager.hpp>
 #include <ase/math/math.hpp>
 

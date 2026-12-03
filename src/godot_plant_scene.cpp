@@ -28,7 +28,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-11
  * @modified    2026-12-03
- * @version     00.00.24.00025 [refine]
+ * @version     00.00.24.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -53,7 +53,7 @@
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
 #include <ase/adp/godot/lod/godot_plant_level_scene.hpp>
 #include <ase/adp/godot/lod/types.hpp>
-#include <ase/adp/godot/port/types.hpp>
+#include <ase/adp/godot/port/organ/types.hpp>
 #include <ase/adp/godot/scene/types.hpp>
 #include <ase/adp/godot/template/types.hpp>
 #include <ase/math/math.hpp>

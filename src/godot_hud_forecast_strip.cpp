@@ -14,7 +14,7 @@
  * @register    N0449 (sky.weather.v1: the forecast of the next phases), carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-03
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -26,7 +26,7 @@
 #include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/weather/types.hpp>
-#include <ase/adp/godot/port/types.hpp>
+#include <ase/adp/godot/port/clock/types.hpp>
 
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/string.hpp>

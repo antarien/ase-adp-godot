@@ -23,7 +23,7 @@
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-10-25
  * @modified    2026-12-03
- * @version     00.00.23.00024 [refine]
+ * @version     00.00.23.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -35,7 +35,8 @@
 #include <ase/adp/godot/godot_plant_ground.hpp>
 #include <ase/adp/godot/godot_plant_look_shader.hpp>
 #include <ase/adp/godot/godot_terrain_samples.hpp>
-#include <ase/adp/godot/port/types.hpp>
+#include <ase/adp/godot/port/ground/types.hpp>
+#include <ase/adp/godot/port/record/types.hpp>
 #include <ase/fileio/path.hpp>
 #include <ase/fileio/text_reader.hpp>
 #include <ase/kernel/kernel_host_port.hpp>

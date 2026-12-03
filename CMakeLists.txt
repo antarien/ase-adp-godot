@@ -152,10 +152,14 @@ add_library(ase-adp-godot-host STATIC
     hud/types.hpp is the collector of the thirteen purpose headers the HUD constants were dedicated into
     (usecase:100387 view the plant, header ratchet): it holds no constant of its own, and every reader includes
     the narrowest purpose header, never the collector.
+    port/types.hpp is the collector of the six purpose headers the port keys of ase-pl-flora were cut into
+    (usecase:100387 view the plant, A1839): plant, clock, organ, record, view and ground; it holds no constant
+    of its own, and every reader includes the header of its purpose, never the collector.
     ]]
     include/ase/adp/godot/godot_host_resource_manager.hpp
     include/ase/adp/godot/godot_hud_ui_pen.hpp
     include/ase/adp/godot/hud/types.hpp
+    include/ase/adp/godot/port/types.hpp
     include/ase/adp/godot/godot_host_resource_manager_class.hpp  # the class and the survival body view, apart from the view types (wipe_guard ratchet)
     include/ase/adp/godot/godot_host_bundle_info.hpp    # the bundle info of a boot
     include/ase/adp/godot/godot_host_camp_view.hpp      # the camp body and refuel views (usecase:5436 kindle fire)
@@ -208,7 +212,8 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/tube/types.hpp
     include/ase/adp/godot/leaf/types.hpp
     include/ase/adp/godot/lineage/types.hpp
-    include/ase/adp/godot/port/types.hpp
+    include/ase/adp/godot/godot_host_organ_view_organ.hpp     # one organ record of the host, cut by purpose from godot_host_organ_view.hpp (usecase:100364, A1839)
+    include/ase/adp/godot/godot_host_organ_view_instance.hpp  # one instance record of the host, cut by purpose from godot_host_organ_view.hpp (usecase:100364, A1839)
     include/ase/adp/godot/port/plant/types.hpp   # patch records and lay requests, cut by purpose from port/types.hpp (usecase:100387, A1839)
     include/ase/adp/godot/port/clock/types.hpp   # clock, date, day, phase and season records and the SURA line (usecase:100387, A1839)
     include/ase/adp/godot/port/organ/types.hpp   # organ classes, their words, the organ and instance ports (usecase:100387, A1839)

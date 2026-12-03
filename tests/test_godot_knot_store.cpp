@@ -19,7 +19,7 @@
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-21
  * @modified    2026-12-03
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -28,10 +28,10 @@
 
 #include <doctest/doctest.h>
 
-#include <ase/adp/godot/godot_host_organ_view.hpp>
+#include <ase/adp/godot/godot_host_organ_view_organ.hpp>
 #include <ase/adp/godot/tube/godot_knot_resource_manager.hpp>
 #include <ase/adp/godot/tube/types.hpp>
-#include <ase/adp/godot/port/types.hpp>
+#include <ase/adp/godot/port/organ/types.hpp>
 
 #include <cstdint>
 #include <vector>

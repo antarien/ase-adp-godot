@@ -35,15 +35,15 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0462 (flora.scene.v1: the internodes that may be cut), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
-#include <ase/adp/godot/godot_host_organ_view.hpp>
+#include <ase/adp/godot/godot_host_organ_view_instance.hpp>
 #include <ase/adp/godot/godot_hud_prune_marks_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_anchor.hpp>
 #include <ase/adp/godot/godot_hud_ui_icon_class.hpp>

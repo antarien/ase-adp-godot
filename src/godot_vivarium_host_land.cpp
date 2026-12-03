@@ -18,7 +18,7 @@
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-11-20
  * @modified    2026-12-03
- * @version     00.00.22.00023 [init]
+ * @version     00.00.22.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -29,7 +29,8 @@
 #include <ase/adp/godot/godot_config_read.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/patch/types.hpp>
-#include <ase/adp/godot/port/types.hpp>
+#include <ase/adp/godot/port/plant/types.hpp>
+#include <ase/adp/godot/port/record/types.hpp>
 
 #include <godot_cpp/variant/array.hpp>
 

@@ -16,7 +16,7 @@
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-11-05
  * @modified    2026-12-03
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -26,7 +26,9 @@
 // Own header FIRST
 #include <ase/adp/godot/godot_organ_records.hpp>
 #include <ase/adp/godot/godot_host_record.hpp>
-#include <ase/adp/godot/port/types.hpp>
+#include <ase/adp/godot/port/ground/types.hpp>
+#include <ase/adp/godot/port/record/types.hpp>
+#include <ase/adp/godot/port/view/types.hpp>
 #include <ase/adp/godot/lineage/types.hpp>
 #include <ase/adp/godot/template/types.hpp>
 #include <ase/adp/godot/leaf/types.hpp>

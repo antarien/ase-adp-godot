@@ -15,7 +15,7 @@
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-11-05
  * @modified    2026-12-03
- * @version     00.00.22.00023 [refine]
+ * @version     00.00.22.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -25,7 +25,8 @@
 // Own header FIRST
 #include <ase/adp/godot/godot_terrain_samples.hpp>
 #include <ase/adp/godot/godot_host_record.hpp>
-#include <ase/adp/godot/port/types.hpp>
+#include <ase/adp/godot/port/ground/types.hpp>
+#include <ase/adp/godot/port/record/types.hpp>
 
 #include <cmath>
 #include <cstdint>

@@ -14,7 +14,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-12-03
- * @version     00.00.27.00028 [init]
+ * @version     00.00.27.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -26,7 +26,7 @@
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
-#include <ase/adp/godot/port/types.hpp>
+#include <ase/adp/godot/port/clock/types.hpp>
 #include <ase/math/math.hpp>
 
 #include <initializer_list>

@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-03
- * @version     00.00.05.00014 [refine]
+ * @version     00.00.05.00015 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -82,7 +82,8 @@
 #include <ase/adp/godot/godot_host_clock_view.hpp>
 #include <ase/adp/godot/godot_host_figure_view.hpp>
 #include <ase/adp/godot/godot_host_fire_view.hpp>
-#include <ase/adp/godot/godot_host_organ_view.hpp>
+#include <ase/adp/godot/godot_host_organ_view_instance.hpp>
+#include <ase/adp/godot/godot_host_organ_view_organ.hpp>
 #include <ase/adp/godot/godot_host_patch_view.hpp>
 #include <ase/adp/godot/godot_host_camp_view.hpp>
 #include <ase/adp/godot/godot_host_rack_view.hpp>
@@ -103,7 +104,9 @@
 #include <ase/adp/godot/ground/godot_grnd_rst_reader.hpp>            // GodotGrndRstReader, GodotGrndRstBatch: the raster port of the ground skin (T.7b)
 #include <ase/adp/godot/ground/godot_grnd_mic_reader.hpp>            // GodotGrndMicReader: the micro raster port of the ground skin (P.6 point 7)
 #include <ase/adp/godot/ground/godot_grnd_rst_resource_manager.hpp>  // GodotGrndRstResourceManager: its window store (T.7b)
-#include <ase/adp/godot/port/types.hpp>
+#include <ase/adp/godot/port/clock/types.hpp>
+#include <ase/adp/godot/port/ground/types.hpp>
+#include <ase/adp/godot/port/organ/types.hpp>
 #include <ase/adp/godot/lod/godot_host_lod_view.hpp>  // VivariumLodView, the level of a graded plant body (usecase:101657)
 #include <ase/kernel/kernel_embedded_host.hpp>
 #include <ase/kernel/kernel_host_port.hpp>

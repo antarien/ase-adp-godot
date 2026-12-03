@@ -62,7 +62,7 @@
  * @actor       Growth Clock Controller (GROWCLOCON), Plant Keeper (PLNTKEEPER)
  * @created     2026-11-07
  * @modified    2026-12-03
- * @version     00.00.22.00023 [init]
+ * @version     00.00.22.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -76,7 +76,7 @@
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/hud/log/types.hpp>
 #include <ase/adp/godot/patch/types.hpp>
-#include <ase/adp/godot/port/types.hpp>
+#include <ase/adp/godot/port/clock/types.hpp>
 #include <ase/kernel/kernel_types.hpp>
 
 #include <cstdint>
