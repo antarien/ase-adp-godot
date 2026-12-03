@@ -19,7 +19,7 @@
  * @actor       Tube Ring Divider (TUBERINDIV)
  * @created     2026-11-13
  * @modified    2026-12-03
- * @version     00.02.09.00111 [refine]
+ * @version     00.02.10.00112 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -31,7 +31,7 @@
 #include <ase/adp/godot/tube/godot_tube_ring.hpp>
 #include <ase/adp/godot/tube/types.hpp>
 #include <ase/adp/godot/port/record/types.hpp>
-#include <ase/adp/godot/port/view/types.hpp>
+#include <ase/adp/godot/port/view/default/types.hpp>
 #include <ase/adp/godot/scene/types.hpp>
 #include <ase/math/math.hpp>
 

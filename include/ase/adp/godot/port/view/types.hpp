@@ -4,17 +4,17 @@
  * ASE MODULE TYPES (SSOT)
  *
  * @file        types.hpp
- * @brief       Single Source of Truth for the bark key, the defaults of an organ without tile or sway record and the instance width
- * @description The four values the organ view lays every organ out with: the key of the bark share on a segment
- *              record, the tiling of an internode without a tile record, the sway of an organ without a sway record
- *              and the values of one instance record (PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.11 step 2), repeated here
- *              because the adapter reads the ports and never links the plugin.
+ * @brief       Single Source of Truth collector of the sub-headers that hold the values the organ view lays an organ out with
+ * @description Declares no constant itself. The width of one instance record (port/view/instance/types.hpp), the tile
+ *              and sway values of an organ without a tile or sway record (port/view/default/types.hpp) and the key of
+ *              the bark share on a segment record (port/view/bark/types.hpp), repeated in the adapter because it reads
+ *              the ports and never links the plugin.
  *
- *              WHY A HEADER OF ITS OWN: port/types.hpp reached more than a hundred own units of the avt build and took
- *              no new line (header ratchet, operator decision 2026-11-21, A1839); it is cut by purpose into
- *              sub-headers and stays a pure collector of them. godot_host_organ_view.hpp reaches more than a hundred
- *              units itself and reads only these four; they stand apart so the organ record keys reach only their
- *              readers. This header takes no new line: a new value of the organ view goes to port/record/types.hpp.
+ *              WHY A COLLECTOR: this header carried four purposes and reached more than a hundred own units of the avt
+ *              build through godot_host_organ_view_instance.hpp (header ratchet, operator decision 2026-11-21, A1839);
+ *              it is cut by purpose into sub-headers and stays a pure collector of them. A unit includes the
+ *              sub-header of the purpose it reads, never this collector; a new value goes to the sub-header of its
+ *              purpose.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -23,7 +23,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-12-03
  * @modified    2026-12-03
- * @version     00.00.01.00001 [init]
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -40,13 +40,6 @@
  * [ ] NO structs (structs belong in Components)
  */
 
-#include <cstdint>
-
-namespace ase::adp::godot {
-
-constexpr const char* GODOT_KEY_BARK = "bark";                // segment record only: share of the stem-base bark at the middle of the internode, 0 white to 1 base bark (usecase:100395)
-constexpr double GODOT_TILE_NONE = 1.0;                       // tiling of an internode without a tile record: the scale of the material itself
-constexpr double GODOT_SWAY_NONE = 0.0;                       // every sway value of an organ without a sway record: it stands still
-constexpr uint32_t GODOT_INSTANCE_VALUES = 12u;               // values of one instance record: three rows of basis and origin
-
-}  // namespace ase::adp::godot
+#include <ase/adp/godot/port/view/bark/types.hpp>
+#include <ase/adp/godot/port/view/default/types.hpp>
+#include <ase/adp/godot/port/view/instance/types.hpp>

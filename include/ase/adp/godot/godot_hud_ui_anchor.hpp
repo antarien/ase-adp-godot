@@ -39,14 +39,14 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
  * @modified    2026-12-03
- * @version     00.00.21.00022 [init]
+ * @version     00.00.22.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
-#include <ase/adp/godot/godot_host_organ_view_instance.hpp>
+#include <ase/adp/godot/godot_host_instance_view.hpp>
 #include <ase/adp/godot/godot_plant_geometry.hpp>
 
 #include <godot_cpp/classes/camera3d.hpp>

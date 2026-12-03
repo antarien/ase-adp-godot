@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-03
- * @version     00.00.05.00015 [refine]
+ * @version     00.00.06.00016 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -82,7 +82,7 @@
 #include <ase/adp/godot/godot_host_clock_view.hpp>
 #include <ase/adp/godot/godot_host_figure_view.hpp>
 #include <ase/adp/godot/godot_host_fire_view.hpp>
-#include <ase/adp/godot/godot_host_organ_view_instance.hpp>
+#include <ase/adp/godot/godot_host_instance_view.hpp>
 #include <ase/adp/godot/godot_host_organ_view_organ.hpp>
 #include <ase/adp/godot/godot_host_patch_view.hpp>
 #include <ase/adp/godot/godot_host_camp_view.hpp>

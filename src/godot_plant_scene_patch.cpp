@@ -23,7 +23,7 @@
  * @actor       Organ Transform Shaper (ORGATRASHA)
  * @created     2026-11-24
  * @modified    2026-12-03
- * @version     00.00.01.00003 [init]
+ * @version     00.00.02.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -37,7 +37,7 @@
 #include <ase/adp/godot/cap/types.hpp>
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
-#include <ase/adp/godot/port/view/types.hpp>
+#include <ase/adp/godot/port/view/instance/types.hpp>
 #include <ase/adp/godot/scene/types.hpp>
 #include <ase/adp/godot/template/types.hpp>
 

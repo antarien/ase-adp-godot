@@ -4,11 +4,11 @@
  * ASE GODOT ADAPTER - HOST ORGAN VIEW, ONE INSTANCE
  *
  * @file        godot_host_organ_view_instance.hpp
- * @brief       One drawn organ's instance as the last snapshot of its instance port showed it
- * @description The copy GodotHostResourceManager keeps of one instance record: the plant-local 3x4 of every drawn
- *              organ. One purpose of godot_host_organ_view.hpp, which reached more than a hundred own units of the
- *              avt build and took no changed line (header ratchet, operator decision 2026-11-21, A1839): it is cut by
- *              purpose and stays a pure collector.
+ * @brief       Collector of the instance record GodotHostResourceManager reads for one drawn organ
+ * @description Declares nothing itself. The instance record of one drawn organ, filled from its instance port at
+ *              every snapshot (godot_host_instance_view.hpp). This header reached more than a hundred own units of
+ *              the avt build and took no changed line (header ratchet, operator decision 2026-11-21, A1839); it is
+ *              dedicated and stays a pure collector: a unit includes the sub-header of the purpose it reads.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -17,28 +17,11 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-03
  * @modified    2026-12-03
- * @version     00.00.01.00001 [init]
+ * @version     00.00.02.00002 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
-#include <ase/adp/godot/port/view/types.hpp>
-
-#include <cstdint>
-
-namespace ase::adp::godot {
-
-/**
- * One organ's instance as the last snapshot of its instance port showed it - a copy. The twelve values
- * are the plant-local 3x4 ase-render-data computed, in the row order of MultiMesh::set_buffer for
- * TRANSFORM_3D; the view hands them over unchanged and stands the plant at its patch as a scene node.
- * The organ record of the same object id names body and order.
- */
-struct VivariumInstanceView {
-    uint32_t object_id = 0;                    // the organ, as the plugin names it on its port
-    float    rows[GODOT_INSTANCE_VALUES] = {};  // row 0 (east), row 1 (up), row 2 (north): x, y, z axis and origin
-};
-
-}  // namespace ase::adp::godot
+#include <ase/adp/godot/godot_host_instance_view.hpp>

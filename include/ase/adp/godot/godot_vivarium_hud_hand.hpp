@@ -65,14 +65,14 @@
  *              (flora.scene.v1 cuttable), carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-03
- * @version     00.00.25.00027 [init]
+ * @version     00.00.26.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
-#include <ase/adp/godot/godot_host_organ_view_instance.hpp>
+#include <ase/adp/godot/godot_host_instance_view.hpp>
 #include <ase/adp/godot/godot_host_organ_view_organ.hpp>
 #include <ase/adp/godot/godot_host_patch_view.hpp>
 #include <ase/adp/godot/godot_hud_ground_reticle.hpp>
