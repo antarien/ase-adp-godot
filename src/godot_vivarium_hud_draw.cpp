@@ -19,8 +19,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-20
- * @modified    2026-12-01
- * @version     00.00.26.00030 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.26.00031 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -175,6 +175,7 @@ void VivariumView::draw_hud() {
         fail_hud(failed);
         return;
     }
+    const uint64_t cpu_hud_drawn = thread_cpu_usec();
     // The figure's controls draw after the HUD on the same pen; while debug is on their rectangles join the layers'
     // as `figure`, since cam.zoom stands in two pairs of the overlap list R6 (EXT_2 U.0, T02).
     if (hud_state_.hud_.debug_on()) {
@@ -186,6 +187,7 @@ void VivariumView::draw_hud() {
                                                       figure_drawn.sizes, figure_drawn.numerals, figure_drawn.outlines)) {
         hud_state_.hud_.note_drawn(std::move(figure_drawn));
     }
+    const uint64_t cpu_figure_drawn = thread_cpu_usec();
     // cam.mode is a part of the group top right (EXT_2 row 8b), never of cam.zoom: its own tally, so its square
     // meets the other layers' marks (drawn_overlaps) but never stands as the rail in R6 292 and 297
     if (hud_state_.hud_.debug_on()) {
@@ -197,9 +199,14 @@ void VivariumView::draw_hud() {
                                                       switch_drawn.sizes, switch_drawn.numerals, switch_drawn.outlines)) {
         hud_state_.hud_.note_drawn(std::move(switch_drawn));
     }
+    const uint64_t cpu_mode_drawn = thread_cpu_usec();
     // THE LEARNING NOTICES (RSM EXT.3 step 6): the event rows of avatar.skill.evt.v1 that belong to the figure of this
     // seat, as ase-skill filed them; the window of a record is the length of the slice of its entry as the skill port
     // carries it. The adapter counts nothing: the lane takes a row it has not seen, merges and shows one at a time.
+    // The counts of both port sets stand on the long frame line beside the compose parts (B1754): the pairing below
+    // walks the skills once per event row, so its cost grows with the product of the two.
+    long_frame_.last_skill_event_rows = resources_.get_skill_events().size();
+    long_frame_.last_skill_rows = resources_.get_skills().size();
     std::vector<RsmNoticeEvent> events;
     for (const VivariumSkillEventView& row : resources_.get_skill_events()) {
         if (figure_state_.figure_controls_.led_known &&
@@ -277,6 +284,10 @@ void VivariumView::draw_hud() {
     long_frame_.last_hud_fill_usec = cpu_filled - cpu_placed;
     long_frame_.last_hud_resolve_usec = cpu_resolved - cpu_filled;
     long_frame_.last_hud_compose_usec = cpu_drawn - cpu_resolved;
+    long_frame_.last_hud_compose_hud_usec = cpu_hud_drawn - cpu_resolved;
+    long_frame_.last_hud_compose_figure_usec = cpu_figure_drawn - cpu_hud_drawn;
+    long_frame_.last_hud_compose_mode_usec = cpu_mode_drawn - cpu_figure_drawn;
+    long_frame_.last_hud_compose_notice_usec = cpu_drawn - cpu_mode_drawn;
     long_frame_.last_hud_clouds_usec = cpu_clouded - cpu_drawn;
     long_frame_.last_hud_places_usec = cpu_noted - cpu_clouded;
     if (!ground_watch_.op.empty()) {

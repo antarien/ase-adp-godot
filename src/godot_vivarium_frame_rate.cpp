@@ -26,8 +26,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
- * @modified    2026-11-30
- * @version     00.00.07.00007 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.07.00008 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -133,6 +133,12 @@ void VivariumView::follow_long_frame(uint64_t interval_usec, uint64_t cpu_usec, 
                               " hud_fill_cpu_usec=" + std::to_string(watch.last_hud_fill_usec) +
                               " hud_resolve_cpu_usec=" + std::to_string(watch.last_hud_resolve_usec) +
                               " hud_compose_cpu_usec=" + std::to_string(watch.last_hud_compose_usec) +
+                              " hud_compose_hud_cpu_usec=" + std::to_string(watch.last_hud_compose_hud_usec) +
+                              " hud_compose_figure_cpu_usec=" + std::to_string(watch.last_hud_compose_figure_usec) +
+                              " hud_compose_mode_cpu_usec=" + std::to_string(watch.last_hud_compose_mode_usec) +
+                              " hud_compose_notice_cpu_usec=" + std::to_string(watch.last_hud_compose_notice_usec) +
+                              " skill_event_rows=" + std::to_string(watch.last_skill_event_rows) +
+                              " skill_rows=" + std::to_string(watch.last_skill_rows) +
                               " hud_clouds_cpu_usec=" + std::to_string(watch.last_hud_clouds_usec) +
                               " hud_places_cpu_usec=" + std::to_string(watch.last_hud_places_usec);
             watch.draw_steps.clear();

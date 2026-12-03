@@ -21,8 +21,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-13
- * @modified    2026-11-30
- * @version     00.00.25.00025 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.25.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -150,6 +150,15 @@ struct VivariumLongFrameWatch {
     uint64_t last_hud_fill_usec = 0;    // fill_hud, CPU
     uint64_t last_hud_resolve_usec = 0; // VivariumHud::resolve, CPU
     uint64_t last_hud_compose_usec = 0; // VivariumHud::draw and the figure's controls, CPU
+    // the four parts of compose (register B1754, VM100 gdunit_20261203-145521: hud_compose_cpu_usec 79341 while the
+    // steps of VivariumHud::draw named about 4 ms together): the HUD's own draw, the figure's controls, cam.mode and
+    // the learning notices with the skill event rows they are fed from
+    uint64_t last_hud_compose_hud_usec = 0;    // VivariumHud::draw, CPU
+    uint64_t last_hud_compose_figure_usec = 0; // draw_figure_hud, CPU
+    uint64_t last_hud_compose_mode_usec = 0;   // draw_cam_mode, CPU
+    uint64_t last_hud_compose_notice_usec = 0; // the skill event rows fed to RsmNoticeLane and its draw, CPU
+    std::size_t last_skill_event_rows = 0;     // rows of avatar.skill.evt.v1 that frame's notices were fed from
+    std::size_t last_skill_rows = 0;           // skill records that frame's pairing walked per event row
     uint64_t last_hud_clouds_usec = 0;  // the cloud banks laid into the sky, CPU
     uint64_t last_hud_places_usec = 0;  // note_hud_places and the arc flank lines, CPU
 };
