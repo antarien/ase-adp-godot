@@ -10,7 +10,9 @@
  *              as a window of one frame; repetition, no line while the frames stay inside GODOT_ARC_NOW_WINDOW_USEC,
  *              then one line with the frame count, the spreads of the frame times and the CPU time and the steps of
  *              every ring; end, a new set closes the window with its last frame whole and enters the new set with its
- *              first frame, the wall interval between them kept and no step counted across them.
+ *              first frame, the wall interval between them kept and no step counted across them. Register B1810: a
+ *              window in which no ring stepped writes no line on the wall clock; it stays open over the standing frames
+ *              and closes with the first frame that moves a ring again, its still steps counted.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -18,8 +20,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-03
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -134,6 +136,45 @@ TEST_CASE("a new set ends the window with its last frame and enters the new one 
     CHECK(std::string(out[3].why) == GODOT_ARC_NOW_WINDOW);
     CHECK(out[3].frames == 2u);
     CHECK(out[3].first[GODOT_ARC_SLOT_DAY] == doctest::Approx(0.50));
+}
+
+TEST_CASE("B1810: a window in which no ring stepped writes no line until a ring moves again") {
+    ArcNowWindow window;
+    std::vector<ArcNowLine> out;
+    // Entry: the first frame at once.
+    arc_now_fold(window, now_frame(0.30, 5u, 1.0), 2000000u, out);
+    arc_now_cpu(window, 100u, GODOT_ARC_NOW_WINDOW_USEC, out);
+    REQUIRE(out.size() == 1u);
+    // Repetition: the rings stand for 90 frames 16 ms apart, 1.44 s of wall clock, nearly three windows long.
+    for (uint32_t frame = 1u; frame <= 90u; ++frame) {
+        arc_now_fold(window, now_frame(0.30, 5u, 1.0 + 0.016 * frame), 2000000u + 16000u * frame, out);
+        arc_now_cpu(window, 100u, GODOT_ARC_NOW_WINDOW_USEC, out);
+    }
+    // RED when: a standing window closes on the wall clock again (52 of 622 lines of the run 20261203-093815 repeated
+    // the shares of the line before).
+    CHECK(out.size() == 1u);
+    // End of the stand: the first frame that moves the day closes the window, the standing frames counted in it.
+    arc_now_fold(window, now_frame(0.31, 5u, 2.456), 2000000u + 16000u * 91u, out);
+    arc_now_cpu(window, 100u, GODOT_ARC_NOW_WINDOW_USEC, out);
+    REQUIRE(out.size() == 2u);
+    const ArcNowLine& closed = out[1];
+    CHECK(std::string(closed.why) == GODOT_ARC_NOW_WINDOW);
+    CHECK(closed.frames == 92u);
+    CHECK(closed.first[GODOT_ARC_SLOT_DAY] == doctest::Approx(0.30));
+    CHECK(closed.last[GODOT_ARC_SLOT_DAY] == doctest::Approx(0.31));
+    CHECK(closed.steps[GODOT_ARC_SLOT_DAY].count == 91u);
+    CHECK(closed.steps[GODOT_ARC_SLOT_DAY].still == 90u);
+    CHECK(closed.frame_sum_ms == doctest::Approx(16.0 * 91.0));
+    // After the end: a moving window closes again on the wall clock as before.
+    double day = 0.31;
+    for (uint32_t frame = 92u; frame < 125u; ++frame) {
+        day += 0.001;
+        arc_now_fold(window, now_frame(day, 5u, 1.0 + 0.016 * frame), 2000000u + 16000u * frame, out);
+        arc_now_cpu(window, 100u, GODOT_ARC_NOW_WINDOW_USEC, out);
+    }
+    REQUIRE(out.size() == 3u);
+    CHECK(std::string(out[2].why) == GODOT_ARC_NOW_WINDOW);
+    CHECK(out[2].steps[GODOT_ARC_SLOT_DAY].still == 0u);
 }
 
 }  // namespace ase::adp::godot

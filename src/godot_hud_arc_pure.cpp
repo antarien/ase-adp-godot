@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-12-02
- * @version     00.00.28.00030 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.28.00031 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -412,7 +412,17 @@ void arc_now_cpu(ArcNowWindow& window, uint64_t cpu_usec, uint64_t window_usec, 
         return;
     }
     window.cpu_usec.push_back(static_cast<double>(cpu_usec));
-    if (window.last_usec - window.begun_usec >= window_usec) {
+    // A window closes on the wall clock only once a ring stepped in it (B1810): a window whose rings all stood still
+    // would repeat the shares of the line before (52 of 622 lines in the window run 20261203-093815, and one every
+    // half second through a pause). It stays open, counting its frames and still steps, until a ring moves again
+    // and the next time check closes it, or a new set or stillness ends it (arc_now_fold).
+    bool moved = false;
+    for (const std::vector<double>& steps : window.steps) {
+        for (const double step : steps) {
+            moved = moved || step != 0.0;
+        }
+    }
+    if (moved && window.last_usec - window.begun_usec >= window_usec) {
         now_close(window, GODOT_ARC_NOW_WINDOW, out);
     }
 }

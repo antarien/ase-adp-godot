@@ -24,8 +24,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.28.00029 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.28.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -197,7 +197,8 @@ void arc_now_fold(ArcNowWindow& window, const SkyArcFrame& now, uint64_t wall_us
 
 /**
  * Folds the CPU time of the layer arc of the frame folded last and closes the window into `out` (GODOT_ARC_NOW_WINDOW)
- * once its frames span `window_usec` of the wall clock.
+ * once its frames span `window_usec` of the wall clock and a ring stepped in it; a window in which every ring stood
+ * still stays open until one moves, so no line repeats the shares of the line before (B1810).
  */
 void arc_now_cpu(ArcNowWindow& window, uint64_t cpu_usec, uint64_t window_usec, std::vector<ArcNowLine>& out);
 
