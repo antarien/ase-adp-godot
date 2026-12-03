@@ -13,9 +13,10 @@
  *              THE CAUSE BEHIND THE CHANGES (register F1488): the figure's reach and the tool rack are placed in whole
  *              pixels every frame and move a pixel a frame with the walking figure and the camera, so each frame
  *              still told a gone, a came and an end line (walk of 2026-12-02 09:55: 2176 figure, 638 toolrack, 2699
- *              end lines). The reader taps the middle of a told place: place_settle holds the told place while the
- *              place moves less than a quarter of its own size from it and has not come to rest, and the end line
- *              names the frames held so as `drift=N`.
+ *              end lines). The reader taps the centre of a told place, or at a covered centre a point of its inner
+ *              half (figure_free_point): place_settle holds the told place while the inner half of it lies on the
+ *              place as it stands, its size changed less than a quarter of the smaller size and it has not come to
+ *              rest, and the end line names the frames held so as `drift=N`.
  *              A REST IS A SPAN, NOT A FRAME (register F1689): a place placed in whole pixels that creeps with the
  *              camera repeats its pixel for many frames between two steps, and a rest of one equal frame told every
  *              such pause as a gone, a came and an end line (window run 2026-12-03 09:38: 342 figure moves told, 462
@@ -37,7 +38,7 @@
  * @register    carrier N0448
  * @created     2026-12-01
  * @modified    2026-12-03
- * @version     00.00.01.00004 [init]
+ * @version     00.00.01.00005 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -50,8 +51,8 @@
 
 namespace ase::adp::godot {
 
-/** The share of a place's own width and height it may move from the told place and still be held: its middle then
- *  stays inside the place the reader taps. */
+/** The share of the smaller of the told and the present width and height a place's size may change by and still be
+ *  held (F1720); where it may stand is bound by the inner half of the told place the reader taps (place_settle). */
 inline constexpr int64_t kPlaceSettleShare = 4;
 
 /** Seconds of the HUD clock a place stands unchanged until it counts as at rest and is told where it rests: longer
@@ -70,8 +71,9 @@ bool place_on_surface(double surface_x, double surface_y, double surface_w, doub
  *  noted last, `seen` the place lines of the frame before, joined with row ends, and `since` per row of `seen` the
  *  HUD clock at which that line was placed first; both receive this frame's lines as they were placed. `now` is the
  *  HUD clock of this frame. A line in `lines` whose place (part, index and key, the text before ` x=`) stands once in
- *  it and once in `told`, moved less than 1/kPlaceSettleShare of its width and height from the told place (size
- *  alike) and has not stood unchanged for kPlaceRestS (still moving, or paused between two pixel steps) is replaced
+ *  it and once in `told`, covers the inner half of the told place on both axes, changed its width and height by less
+ *  than 1/kPlaceSettleShare of the smaller of the told and the present size, and has not stood unchanged for
+ *  kPlaceRestS (still moving, or paused between two pixel steps) is replaced
  *  by the told line; a place that came to rest is told where it rests. Returns the lines held so. */
 uint32_t place_settle(const std::string& told, std::string& seen, std::vector<double>& since, double now,
                       std::vector<std::string>& lines);

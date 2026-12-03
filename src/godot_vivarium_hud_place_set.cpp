@@ -18,7 +18,7 @@
  * @register    carrier N0448
  * @created     2026-12-01
  * @modified    2026-12-03
- * @version     00.00.02.00007 [refine]
+ * @version     00.00.02.00008 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -95,12 +95,28 @@ size_t sole_index(const std::vector<std::string>& rows, const std::string& place
     return count == 1u ? found : rows.size();
 }
 
-/** Whether `now` lies within 1/kPlaceSettleShare of the smaller of the told and the present width and height from
- *  `told`, size alike: the told middle then lies inside the place as it stands, also where it shrank with the
- *  distance to the camera (F1720). A coordinate that did not change is always near. A chain line 1 px wide has a
- *  share of 0, and the strict
- *  compare alone made even its unchanged x far, so every frame of the growing SINAIS rail was told as gone, came and
- *  end (register F1676: 45 came and 43 gone rail lines in the window run gdunit_20261203-052015). */
+/** Whether the inner half of the told span (`told_from` over `told_size`, from a quarter to three quarters of it)
+ *  lies on the span from `from` over `size`, both ends included; counted in quarters, so no division rounds a pixel
+ *  away. A told span of no size is its own point. */
+bool on_span(int64_t told_from, int64_t told_size, int64_t from, int64_t size) {
+    const int64_t told_low = told_size < 0 ? told_from + told_size : told_from;
+    const int64_t told_len = told_size < 0 ? -told_size : told_size;
+    const int64_t low = size < 0 ? from + size : from;
+    const int64_t high = size < 0 ? from : from + size;
+    return 4 * low <= 4 * told_low + told_len && 4 * told_low + 3 * told_len <= 4 * high;
+}
+
+/** Whether `now` is near the told place `told`, so the told line still serves its reader.
+ *  THE PLACE: the reader (vivarium_figure_acceptance.py, figure_free_point, called by Figure._comb_open under
+ *  Figure.open_focus) taps the centre of the told place, or where a drawn place covers the centre the nearest free
+ *  point of a grid over the inner half of the told box. Every such tap hits while the inner half of the told place
+ *  lies on the place as it stands now, on both axes (F1720); a place of unchanged size may so move a quarter of its
+ *  size, a place that grew more, one that shrank less. The told middle alone is no bound: at a covered centre the
+ *  tap lands up to a quarter of the size beside it.
+ *  THE SIZE: width and height may change by less than 1/kPlaceSettleShare of the smaller of the told and the present
+ *  size; a size that did not change is always near. A chain line 1 px wide has a share of 0, and the strict compare
+ *  alone made even its unchanged width far, so every frame of the growing SINAIS rail was told as gone, came and end
+ *  (register F1676: 45 came and 43 gone rail lines in the window run gdunit_20261203-052015). */
 bool place_near(const std::string& told, const std::string& now) {
     int64_t tx = 0, ty = 0, tw = 0, th = 0, nx = 0, ny = 0, nw = 0, nh = 0;
     if (!place_field(told, " x=", tx) || !place_field(told, " y=", ty) || !place_field(told, " w=", tw) ||
@@ -108,15 +124,17 @@ bool place_near(const std::string& told, const std::string& now) {
         !place_field(now, " w=", nw) || !place_field(now, " h=", nh)) {
         return false;
     }
+    if (!on_span(tx, tw, nx, nw) || !on_span(ty, th, ny, nh)) {
+        return false;  // a tap the reader may lay in the told place misses the place as it stands
+    }
     const int64_t told_w = std::llabs(tw);
     const int64_t told_h = std::llabs(th);
     const int64_t now_w = std::llabs(nw);
     const int64_t now_h = std::llabs(nh);
-    const int64_t bound_x = (now_w < told_w ? now_w : told_w) / kPlaceSettleShare;
-    const int64_t bound_y = (now_h < told_h ? now_h : told_h) / kPlaceSettleShare;
-    const auto near = [](int64_t moved, int64_t bound) { return moved == 0 || moved < bound; };
-    return near(std::llabs(nx - tx), bound_x) && near(std::llabs(ny - ty), bound_y) &&
-           near(std::llabs(nw - tw), bound_x) && near(std::llabs(nh - th), bound_y);
+    const int64_t bound_w = (now_w < told_w ? now_w : told_w) / kPlaceSettleShare;
+    const int64_t bound_h = (now_h < told_h ? now_h : told_h) / kPlaceSettleShare;
+    const auto near = [](int64_t changed, int64_t bound) { return changed == 0 || changed < bound; };
+    return near(std::llabs(nw - tw), bound_w) && near(std::llabs(nh - th), bound_h);
 }
 
 }  // namespace
