@@ -26,8 +26,8 @@
  *              (root zone, flora.organ.root.v1 segments), N0465 (the things as asset rows), N0487 (physics.body.v1 bodies
  *              of the tool place and the ground things), carrier N0448
  * @created     2026-11-11
- * @modified    2026-12-02
- * @version     00.00.21.00023 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -216,15 +216,19 @@ void VivariumView::fill_hud_world(const VivariumPatchView* patch, const PlantOri
     // tap on the fill port or of the AI, and names ENCHEU NO RIACHO with the litres the can holds now (m.html 970).
     double rose_to = -1.0;
     hud_state_.hud_carry_.engine_fill(resources_.get_figure_gear(), rose_to);
-    // EXT_2 row 19g: the spoil of each piece of food the led figure carries, ase-entropy's ENT_FOOD_ROT_LEVEL on the
-    // gear port; the wear of every other piece no port carries yet (N0643), so its condition bar stays out and the gap
-    // is marked. Without a led figure no piece is the player's, and no thing takes a spoil.
+    // EXT_2 row 19g: the spoil of each piece of food the led figure carries (ENT_FOOD_ROT_LEVEL of ase-entropy) and the
+    // wear of every other piece (HUB_EQP_ITEM_WEAR of ase-equipment, N0643), both on the gear port. A carried thing
+    // that is no food and took no wear keeps its condition bar out and marks the gap. Without a led figure no piece
+    // is the player's, and no thing takes either.
     uint32_t ambiguous = 0u;
+    uint32_t unworn = 0u;
     hud_state_.hud_carry_.engine_spoil(resources_.get_figure_gear(),
                                        figure_state_.figure_controls_.led_known ? figure_state_.figure_controls_.led
                                                                                 : GODOT_NO_OBJECT,
-                                       ambiguous);
-    open_gap(VivariumCarryBridge::GAP_WEAR, "avatar.gear.v1(wear from ase-equipment)");
+                                       ambiguous, unworn);
+    if (unworn > 0u) {
+        open_gap(VivariumCarryBridge::GAP_WEAR, "avatar.gear.v1(wear from ase-equipment)");
+    }
     if (ambiguous > 0u) {
         open_gap(VivariumCarryBridge::GAP_PIECE, "avatar.gear.v1(piece identity of food of one kind)");
     }

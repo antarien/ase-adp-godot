@@ -36,8 +36,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), N0452 (flora.stow.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-29
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-03
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -175,15 +175,18 @@ public:
      * The spoil of each carried piece of food (EXT_2 row 19g, Jan 27.11. 18:09): the gear pieces of `bearer` (the led
      * figure) whose record carries spoil (ENT_FOOD_ROT_LEVEL of ase-entropy) give it to the thing of the same kind
      * (name_id of the item key) the figure carries, every snapshot, where one piece and one carried thing share the
-     * kind (spoil_match); `ambiguous` counts the kinds the port cannot pair (N0644). A thing no piece names carries
-     * none and its condition bar is not drawn. Returns how many carried things got a spoil.
+     * kind (spoil_match); `ambiguous` counts the kinds the port cannot pair (N0644). Every other piece of `bearer`
+     * whose record carries wear (HUB_EQP_ITEM_WEAR of ase-equipment, N0643) gives it to its carried thing by the same
+     * rule. A thing no piece names carries neither and its condition bar is not drawn; `unworn` counts the carried
+     * things that are no food and took no wear. Returns how many carried things got a spoil or a wear.
      */
-    uint32_t engine_spoil(const std::vector<VivariumFigureGearView>& gear, uint32_t bearer, uint32_t& ambiguous);
+    uint32_t engine_spoil(const std::vector<VivariumFigureGearView>& gear, uint32_t bearer, uint32_t& ambiguous,
+                          uint32_t& unworn);
 
     /** Two pieces or two carried things of one kind: the gear port names no identity that pairs them (N0644). */
     static constexpr const char* GAP_PIECE = "N0644";
 
-    /** The wear of a carried piece that is no food: no port carries it yet (N0643, ase-equipment). */
+    /** The wear of a carried piece that is no food: a carried thing no gear record of the led figure gives a wear (N0643). */
     static constexpr const char* GAP_WEAR = "N0643";
 
     /**
@@ -252,6 +255,10 @@ private:
         double sap_l = 0.0;           // o.sap
         bool food = false;            // a gear piece of ase-equipment named its spoil (engine_spoil)
         double spoil = 0.0;           // that spoil, 0 fresh to 1 spoiled through (ENT_FOOD_ROT_LEVEL, EXT_2 19g)
+        bool worn = false;            // a gear piece of ase-equipment named its wear (engine_spoil, N0643)
+        double wear = 0.0;            // that wear, 0 whole to 1 worn out (HUB_EQP_ITEM_WEAR, EXT_2 19g)
+        uint32_t piece = 0;           // the host's id of the piece this thing is (N0644); 0 while the inventory of
+                                      // the bridge knows none (flora.carry.v1 files no record, N0451)
         Home home;                    // o.home
     };
 

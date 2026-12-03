@@ -17,8 +17,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
- * @modified    2026-11-29
- * @version     00.00.04.00024 [seed]
+ * @modified    2026-12-03
+ * @version     00.00.04.00025 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -86,6 +86,10 @@ struct VivariumFigureGearView {
                              // (AVATAR_HOST_KEY_POUR, N0517); 0 while the vessel's record carries no column yet
     bool     food = false;   // true while the record carried spoil: the piece is food ase-entropy rots
     double   spoil = 0.0;    // the share 0 fresh to 1 spoiled through, ENT_FOOD_ROT_LEVEL (AVATAR_HOST_KEY_SPOIL, EXT_2 19g)
+    bool     worn = false;   // true while the record carried wear: the piece has a condition ase-equipment abrades (N0643)
+    double   wear = 0.0;     // the share 0 whole to 1 worn out, HUB_EQP_ITEM_WEAR (AVATAR_HOST_KEY_WEAR, EXT_2 19g)
+    uint32_t piece = 0;      // the id the host gave the piece when it asked for it, HUB_EQP_ITEM_HOST (AVATAR_HOST_KEY_PIECE,
+                             // N0644); 0 while the host named none
 };
 
 /**

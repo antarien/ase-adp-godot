@@ -13,8 +13,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
- * @modified    2026-12-02
- * @version     00.00.33.00051 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.33.00052 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -421,6 +421,8 @@ constexpr const char* kFigureKeyKind = "kind";      // gear record: catalog id o
 constexpr const char* kFigureKeyWater = "water_l";  // gear record: litres a vessel holds, only on a vessel (AVATAR_HOST_KEY_WATER)
 constexpr const char* kFigureKeyPour = "mm_per_l";  // gear record: column one litre lays in the bearer's hand, mm (AVATAR_HOST_KEY_POUR)
 constexpr const char* kFigureKeySpoil = "spoil";    // gear record: share of a food piece rotted, ENT_FOOD_ROT_LEVEL (AVATAR_HOST_KEY_SPOIL, EXT_2 19g)
+constexpr const char* kFigureKeyWear = "wear";      // gear record: share of a piece worn, HUB_EQP_ITEM_WEAR (AVATAR_HOST_KEY_WEAR, N0643)
+constexpr const char* kFigureKeyPiece = "piece";    // gear record: the host's id of the piece, HUB_EQP_ITEM_HOST (AVATAR_HOST_KEY_PIECE, N0644)
 constexpr const char* kFigureKeyGaitStnd = "gait_stnd";    // code record: gait of a standing figure (AVATAR_HOST_KEY_GAIT_STND)
 constexpr const char* kFigureKeyGaitWalk = "gait_walk";    // code record: gait of a walking figure (AVATAR_HOST_KEY_GAIT_WALK)
 constexpr const char* kFigureKeyGaitRun = "gait_run";      // code record: gait of a running figure (AVATAR_HOST_KEY_GAIT_RUN)
@@ -458,6 +460,9 @@ bool figure_id_of(double value, uint32_t& out) {
  * A vessel also carries mm_per_l, the column one of its litres lays in its bearer's hand (N0517); missing it
  * stays 0 (the owner has not laid it yet), a negative or endless one breaks the record. A piece of food carries
  * spoil, the share ase-entropy has rotted (EXT_2 row 19g): a record without it is no food, one outside 0 to 1 is broken.
+ * Every other piece with a condition carries wear, the share ase-equipment has abraded (N0643): without it the piece
+ * has no condition, outside 0 to 1 the record is broken. piece is the id the host gave the piece when it asked for it
+ * (N0644): without it the host named none and it stays 0, a value that is no whole id above 0 breaks the record.
  */
 bool figure_gear_of(const KernelHostRecord& record, VivariumFigureGearView& out) {
     out = VivariumFigureGearView{};
@@ -465,6 +470,18 @@ bool figure_gear_of(const KernelHostRecord& record, VivariumFigureGearView& out)
     if (!figure_id_of(record_value(record, kFigureKeyBearer), out.bearer) ||
         !figure_id_of(record_value(record, kFigureKeySlot), out.slot) ||
         !figure_id_of(record_value(record, kFigureKeyKind), out.kind)) {
+        return false;
+    }
+    const double wear = record_value(record, kFigureKeyWear);
+    if (!std::isnan(wear)) {
+        if (!(wear >= 0.0 && wear <= 1.0)) {
+            return false;
+        }
+        out.worn = true;
+        out.wear = wear;
+    }
+    const double piece = record_value(record, kFigureKeyPiece);
+    if (!std::isnan(piece) && (!figure_id_of(piece, out.piece) || out.piece == 0u)) {
         return false;
     }
     const double spoil = record_value(record, kFigureKeySpoil);

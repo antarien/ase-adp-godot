@@ -18,9 +18,15 @@
  *              The carried thing knows no object id of its piece, so where two pieces or two carried things share a
  *              kind no pair is certain: none of them draws a bar and the view marks the gap (GAP_PIECE, N0644).
  *
- *              THE WEAR. No owner keeps the wear of a piece that is no food (register N0643, ase-equipment): such a
- *              thing carries no condition and draws no bar, and the view marks the gap on the edge of the bridge
- *              (VivariumView::open_gap with GAP_WEAR).
+ *              THE WEAR. ase-equipment abrades every piece with a condition that is no food (EquipmentCalcAbrsSystem,
+ *              N0643) and writes the share as HUB_EQP_ITEM_WEAR; ase-pl-avatar lays it as wear on the gear record,
+ *              figure_gear_of reads it into VivariumFigureGearView::wear, and this unit pairs it by the same rule as
+ *              the spoil, in a second call of spoil_match over the pieces that are no food. A carried thing that is
+ *              no food and took no wear draws no bar, and the view marks the gap (VivariumView::open_gap, GAP_WEAR).
+ *
+ *              THE PIECE. A gear record names the host's id of its piece (N0644); a carried thing that knows the same
+ *              id pairs with it before any pair by kind (spoil_match). The bridge's inventory is the mockup's while
+ *              flora.carry.v1 files no record (N0451), so its things know no id yet and pair by kind.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -30,8 +36,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0643 (wear per carried piece, ase-equipment), N0644 (no piece identity on the gear port)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-03
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -51,12 +57,15 @@
 namespace ase::adp::godot {
 
 uint32_t VivariumCarryBridge::engine_spoil(const std::vector<VivariumFigureGearView>& gear, uint32_t bearer,
-                                           uint32_t& ambiguous) {
-    // every snapshot names the spoil anew: a thing whose piece left the gear port carries none again
-    std::vector<SpoilPiece> pieces;
+                                           uint32_t& ambiguous, uint32_t& unworn) {
+    // every snapshot names spoil and wear anew: a thing whose piece left the gear port carries neither again
+    std::vector<SpoilPiece> food;
+    std::vector<SpoilPiece> worn;
     for (const VivariumFigureGearView& piece : gear) {
         if (piece.food) {
-            pieces.push_back(SpoilPiece{piece.bearer, piece.kind, piece.spoil});
+            food.push_back(SpoilPiece{piece.bearer, piece.kind, piece.spoil, piece.piece});
+        } else if (piece.worn) {
+            worn.push_back(SpoilPiece{piece.bearer, piece.kind, piece.wear, piece.piece});
         }
     }
     std::vector<SpoilThing> things;
@@ -66,12 +75,26 @@ uint32_t VivariumCarryBridge::engine_spoil(const std::vector<VivariumFigureGearV
         view.kind = ase::kernel::KernelEmbeddedHost::name_id(facts_[thing.facts].id.c_str());
         // carried: on the body (a bag, a holster, the hand), never on the ground or at the tool place
         view.carried = thing.count > 0 && !thing.rack && !same_place(thing.place, GODOT_HUD_PLACE_GROUND);
+        view.piece = thing.piece;
         things.push_back(view);
     }
-    const uint32_t named = spoil_match(pieces, bearer, things, ambiguous);
+    uint32_t named = spoil_match(food, bearer, things, ambiguous);
     for (std::size_t index = 0; index < carried_.size(); ++index) {
         carried_[index].food = things[index].food;
         carried_[index].spoil = things[index].spoil;
+    }
+    // the wear pass: only the carried things no spoil named take part, so a piece of food never takes a wear
+    for (std::size_t index = 0; index < carried_.size(); ++index) {
+        things[index].carried = things[index].carried && !carried_[index].food;
+    }
+    uint32_t ambiguous_worn = 0u;
+    named += spoil_match(worn, bearer, things, ambiguous_worn);
+    ambiguous += ambiguous_worn;
+    unworn = 0u;
+    for (std::size_t index = 0; index < carried_.size(); ++index) {
+        carried_[index].worn = things[index].food;  // spoil_match names a paired thing food: here it took a wear
+        carried_[index].wear = things[index].spoil;
+        unworn += things[index].carried && !things[index].food ? 1u : 0u;
     }
     return named;
 }
