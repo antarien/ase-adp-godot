@@ -20,7 +20,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-02
- * @version     00.00.28.00033 [init]
+ * @version     00.00.28.00034 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -258,6 +258,9 @@ TEST_CASE("usecase:101588: the camera keeps its distance to the drawn figure in 
 }
 
 TEST_CASE("usecase:101588: the share of the turn is free of the frame rate") {
+    // RED-WHEN figure_turn_closed takes the share as rate times frame length instead of the closed decay
+    // 1 - exp(-dt * rate): two half frames then close more of the course than one whole frame, and a frame of 10 s
+    // closes more than the whole course.
     const double whole = figure_turn_closed(kStep, kTurnRate);
     const double half = figure_turn_closed(kStep / 2.0, kTurnRate);
     // two half frames close 1 - (1 - half)^2 of the open course, as much as one whole frame
