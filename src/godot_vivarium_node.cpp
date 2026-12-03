@@ -38,8 +38,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
- * @modified    2026-12-02
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -214,6 +214,13 @@ void VivariumView::exit_tree() {
     // unreference freed a material on a server Godot had already torn down (signal 11 in ~PlantSceneLook at the
     // close of figure-20261129-190447, figure_touch_godot.log)
     scene_state_.scene_look_ = PlantSceneLook();
+    // The figure's look goes the same way: its packed figure file, the stand-in material, the packed tools and the
+    // rack, held until ~VivariumView, crashed Godot with signal 11 in ~FigureSceneLook when the window suite freed its
+    // first scene (data/probes/runs/walk_memory_1203.txt, 00:48). Its loads ended above, so nothing writes into it any
+    // more; the motion load_figure_hud read stays, since ready() binds the next look with it.
+    const FigureSceneMotion motion = figure_state_.figure_look_.motion;
+    figure_state_.figure_look_ = FigureSceneLook();
+    figure_state_.figure_look_.motion = motion;
     clear_ground_skin();  // the skin's arrays and material go with the scene's, while the rendering server stands
     // The looseness texture of the ground (GroundCrumbs::paint) hangs as meta on the rendering server: held to the
     // end, it was freed after the server and left "1 RID allocations of type Texture were leaked at exit" and a null
