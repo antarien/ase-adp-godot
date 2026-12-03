@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-03
- * @version     00.00.35.00057 [refine]
+ * @version     00.00.35.00058 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -342,6 +342,7 @@ constexpr const char* kSurvivalKeySoot = "soot";                      // surviva
 constexpr const char* kSurvivalKeySmell = "smell";                    // survival smoke: PER_SMELL_SMOKE, share of smoke the figure's nose caught (B3)
 constexpr const char* kSurvivalKeyKind = "kind";                      // survival stock: the hash of the item_art.json key of the food (T.8)
 constexpr const char* kSurvivalKeyKg = "kg";                          // survival stock: the fresh mass of the piece, kg (T.8)
+constexpr const char* kSurvivalKeyPiece = "piece";                    // survival stock: the identity the host gives the piece, HUB_EQP_FOOD_REQ_PIECE (N0669)
 // survival.comfort.v1 and survival.danger.v1 of ase-pl-survival (T0449, EXT_2 row 11): SURVIVAL_HOST_KEY_* in its types.hpp
 constexpr const char* kSurvivalKeyTempGoodLow = "temp_good_low";        // survival comfort: MTB_RANGE_TEMP_GOOD_LOW
 constexpr const char* kSurvivalKeyTempGoodHigh = "temp_good_high";      // survival comfort: MTB_RANGE_TEMP_GOOD_HIGH
@@ -6931,9 +6932,12 @@ HostStatus GodotHostResourceManager::don_figure(uint32_t figure, uint32_t item) 
     return submit_request(config_.figure_don_port.c_str(), config_.op_don.c_str(), &input);
 }
 
-HostStatus GodotHostResourceManager::stock_figure(uint32_t figure, uint32_t item, double kg) {
+HostStatus GodotHostResourceManager::stock_figure(uint32_t figure, uint32_t item, double kg, uint32_t piece) {
     // One piece of the start stock (T.8, usecase:5378): the item travels as the hash of its item_art.json key, the
-    // mass in kg; whether the figure stands and the piece is whole is ase-pl-survival's and ase-equipment's to check.
+    // mass in kg, and the piece as the identity the host gives it (N0669); ase-pl-survival keeps it as
+    // HUB_EQP_FOOD_REQ_PIECE, refuses 0 and every value outside the u32, and ase-equipment names it back as
+    // HUB_EQP_ITEM_HOST. Whether the figure stands and the piece is whole is ase-pl-survival's and ase-equipment's to
+    // check.
     if (!running()) {
         return ase::kernel::HostStatusInvalidState;
     }
@@ -6944,6 +6948,7 @@ HostStatus GodotHostResourceManager::stock_figure(uint32_t figure, uint32_t item
     input.object_id = figure;
     (void)put_value(input, kSurvivalKeyKind, static_cast<double>(item));
     (void)put_value(input, kSurvivalKeyKg, kg);
+    (void)put_value(input, kSurvivalKeyPiece, static_cast<double>(piece));
     return submit_request(config_.survival_stock_port.c_str(), config_.op_stock.c_str(), &input);
 }
 

@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-03
- * @version     00.00.07.00017 [refine]
+ * @version     00.00.07.00018 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -951,9 +951,11 @@ public:
     [[nodiscard]] bool survival_smoke_offered() const;
     /**
      * Lays one piece of the start stock into the bag of a figure (T.8): the item travels as the hash of its
-     * item_art.json key, the mass in kg; ase-pl-survival files it as HUB_EQP_FOOD_REQ.
+     * item_art.json key, the mass in kg, and `piece` as the identity the host gives that piece (never 0, one per piece
+     * of figure.stock); ase-pl-survival files it as HUB_EQP_FOOD_REQ with HUB_EQP_FOOD_REQ_PIECE, and ase-equipment
+     * names it back as HUB_EQP_ITEM_HOST, so the host pairs two pieces of one kind (N0669).
      */
-    ase::kernel::HostStatus stock_figure(uint32_t figure, uint32_t item, double kg);
+    ase::kernel::HostStatus stock_figure(uint32_t figure, uint32_t item, double kg, uint32_t piece);
     /**
      * Lays the camp place `place` (the index of the entry camp) at `east`, `north` world metres on ingle.camp.v1
      * (T.0, T.3); IngleHostCampSystem lays one camp entity per request. HostStatusNotFound without the camp ports.

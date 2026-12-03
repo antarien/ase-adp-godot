@@ -36,7 +36,7 @@
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
  * @modified    2026-12-03
- * @version     00.00.27.00030 [refine]
+ * @version     00.00.27.00031 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -314,14 +314,18 @@ void VivariumView::follow_figure(double elapsed_s) {
     // item_art.json key; ase-pl-survival files it as HUB_EQP_FOOD_REQ, ase-equipment lays it into the pouch and
     // ase-entropy spoils it there, and the ring ESTRAGO reads the share back from survival.food.v1. A host without the
     // stock port answers NotFound for each piece once and lays nothing; a stock is laid once, never resent.
+    // Each piece travels with its own identity, its place in figure.stock counted from 1 (N0669): 0 names no piece
+    // for ase-pl-survival, and two pieces of one kind stay apart when ase-equipment names them back.
     if (led != nullptr &&
         std::find(figure_state_.figure_stocked_.begin(), figure_state_.figure_stocked_.end(), led->object_id) == figure_state_.figure_stocked_.end()) {
-        for (const VivariumStockSpec& piece : start_.stock) {
+        for (std::size_t index = 0; index < start_.stock.size(); ++index) {
+            const VivariumStockSpec& piece = start_.stock[index];
             const uint32_t item = ase::kernel::KernelEmbeddedHost::name_id(piece.item.c_str());
-            const ase::kernel::HostStatus stocked = resources_.stock_figure(led->object_id, item, piece.kg);
+            const auto identity = static_cast<uint32_t>(index + 1);
+            const ase::kernel::HostStatus stocked = resources_.stock_figure(led->object_id, item, piece.kg, identity);
             note(::godot::String("figure stock figure=") + ::godot::String::num_uint64(led->object_id) + " item=" +
-                 ::godot::String::utf8(piece.item.c_str()) + " kg " + ::godot::String::num(piece.kg, 3) + " status " +
-                 ::godot::String::num_int64(stocked));
+                 ::godot::String::utf8(piece.item.c_str()) + " piece=" + ::godot::String::num_uint64(identity) + " kg " +
+                 ::godot::String::num(piece.kg, 3) + " status " + ::godot::String::num_int64(stocked));
         }
         // the pack on the back (N0590, usecase:101332 - wear equipment in slots) belongs to the same start outfit:
         // once per figure, one don request for figure.don. The item travels as the catalog id of its item key
