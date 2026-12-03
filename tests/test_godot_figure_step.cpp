@@ -20,7 +20,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-02
- * @version     00.00.28.00032 [init]
+ * @version     00.00.28.00033 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -30,6 +30,7 @@
 #include <doctest/doctest.h>
 
 #include <ase/adp/godot/godot_figure_step.hpp>
+#include <ase/adp/godot/godot_figure_ride.hpp>
 
 #include <cmath>
 #include <limits>
@@ -53,6 +54,7 @@ constexpr int kUnmeasuredFrames = 5;       // frames in a row the port gives no 
 
 using ase::adp::godot::figure_step_drawn;
 using ase::adp::godot::figure_step_lag;
+using ase::adp::godot::figure_step_ride;
 using ase::adp::godot::figure_step_take;
 using ase::adp::godot::figure_turn_closed;
 using ase::adp::godot::FigureStepWay;
@@ -215,9 +217,9 @@ TEST_CASE("usecase:101588: the drawn figure walks at the pace of its body in eve
 }
 
 TEST_CASE("usecase:101588: the camera keeps its distance to the drawn figure in every frame of a walk") {
-    // RED-WHEN: aim_figure_camera sets the eye from the raw place of the port (godot_figure_scene.cpp without
-    // figure_way_lag): at a correction the eye then leaps the whole jump in one frame while the mesh stays where it
-    // was drawn, so the figure jerks against the camera
+    // RED-WHEN: figure_step_ride leaves the offset of the drawn mesh out (the eye then stands at the raw place of the
+    // port): at a correction the eye leaps the whole jump in one frame while the mesh stays where it was drawn, so
+    // the distance check and the leap check fall in that frame
     FigureStepWay way;
     double place = 0.0;
     figure_step_take(way, place, 0.0, 0.0, kFrame, true);
@@ -237,8 +239,14 @@ TEST_CASE("usecase:101588: the camera keeps its distance to the drawn figure in 
         double lag_y = 0.0;
         double lag_z = 0.0;
         figure_step_lag(way, lag_x, lag_y, lag_z);
-        const double drawn_eye = way.to_x + kEyeBehind + lag_x;
+        // the eye is filed from the place of the port, as the follow camera files it, and rides the drawn offset
+        double drawn_eye = way.to_x + kEyeBehind;
+        double eye_y = 0.0;
+        double eye_z = 0.0;
+        figure_step_ride(way, drawn_eye, eye_y, eye_z);
         CHECK(drawn_eye - x == doctest::Approx(kEyeBehind));
+        CHECK(eye_y == doctest::Approx(lag_y));
+        CHECK(eye_z == doctest::Approx(lag_z));
         CHECK(lag_y == doctest::Approx(0.0));
         CHECK(lag_z == doctest::Approx(0.0));
         // the eye never leaps: no frame moves it by the larger half of the correction

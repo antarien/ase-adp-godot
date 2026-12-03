@@ -294,6 +294,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/rsm/types.hpp               # the views of the debug status area and the numbers of the RSM table (usecase:101305)
     include/ase/adp/godot/godot_figure_pose.hpp
     include/ase/adp/godot/godot_figure_step.hpp   # FigureStepWay, figure_step_take, figure_turn_closed without a Godot type (usecase:101588 move player figure over ground)
+    include/ase/adp/godot/godot_figure_ride.hpp   # figure_step_ride, figure_way_ride: the follow camera rides the drawn offset (usecase:101588 move player figure over ground)
     include/ase/adp/godot/godot_asset_binding.hpp
     include/ase/adp/godot/godot_asset_showcase.hpp
     include/ase/adp/godot/types.hpp
