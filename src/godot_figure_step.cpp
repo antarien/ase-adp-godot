@@ -14,7 +14,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-02
- * @version     00.00.29.00033 [init]
+ * @version     00.00.29.00034 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -76,9 +76,14 @@ void figure_step_lag(const FigureStepWay& way, double& x, double& y, double& z) 
 }
 
 void figure_step_ride(const FigureStepWay& way, double& x, double& y, double& z) {
-    x += way.off_x;
-    y += way.off_y;
-    z += way.off_z;
+    // the follow camera rides the lag of the drawn mesh behind the place of the port, the same figure_step_lag
+    double lag_x = 0.0;
+    double lag_y = 0.0;
+    double lag_z = 0.0;
+    figure_step_lag(way, lag_x, lag_y, lag_z);
+    x += lag_x;
+    y += lag_y;
+    z += lag_z;
 }
 
 double figure_turn_closed(double dt, double rate) {
