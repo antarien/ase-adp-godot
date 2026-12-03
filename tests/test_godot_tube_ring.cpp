@@ -18,8 +18,8 @@
  * @usecase     usecase:101644 - count ring corners by size
  * @actor       Tube Ring Divider (TUBERINDIV)
  * @created     2026-11-21
- * @modified    2026-11-21
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

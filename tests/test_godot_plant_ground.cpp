@@ -22,8 +22,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-10-25
- * @modified    2026-11-30
- * @version     00.00.23.00023 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.23.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

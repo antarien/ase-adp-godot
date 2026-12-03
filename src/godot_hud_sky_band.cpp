@@ -13,8 +13,8 @@
  * @actor       Sky Watch Guide (SKYWATGUI)
  * @register    N0460 (flora.day.v1: light hours, season; flora.phase.v1: phase starts), N0449 (sky.weather.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-30
- * @version     00.00.23.00023 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.23.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

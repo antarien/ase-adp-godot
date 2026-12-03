@@ -17,8 +17,8 @@
  * @usecase     usecase:101256 - run the vivarium self-test
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-10-18
- * @modified    2026-12-01
- * @version     00.00.29.00031 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.29.00032 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

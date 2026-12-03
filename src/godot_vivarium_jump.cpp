@@ -61,8 +61,8 @@
  * @usecase     usecase:100390 - return to the garden
  * @actor       Growth Clock Controller (GROWCLOCON), Plant Keeper (PLNTKEEPER)
  * @created     2026-11-07
- * @modified    2026-11-29
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-03
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

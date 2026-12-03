@@ -64,8 +64,8 @@
  * @register    N0454 (flora.patch.v1 preview after the pour), N0463 (root zone, flora.organ.root.v1 segments), N0462
  *              (flora.scene.v1 cuttable), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-20
- * @version     00.00.25.00025 [init]
+ * @modified    2026-12-03
+ * @version     00.00.25.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

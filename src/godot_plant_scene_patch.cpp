@@ -22,8 +22,8 @@
  * @usecase     usecase:101362 - scale the organ templates
  * @actor       Organ Transform Shaper (ORGATRASHA)
  * @created     2026-11-24
- * @modified    2026-11-24
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-03
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

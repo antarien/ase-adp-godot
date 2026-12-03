@@ -18,8 +18,8 @@
  * @usecase     usecase:101643 - ring the tubes by curvature
  * @actor       Tube Ring Divider (TUBERINDIV)
  * @created     2026-11-13
- * @modified    2026-11-29
- * @version     00.02.09.00109 [refine]
+ * @modified    2026-12-03
+ * @version     00.02.09.00110 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

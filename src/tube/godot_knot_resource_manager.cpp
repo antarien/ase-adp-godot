@@ -13,8 +13,8 @@
  * @usecase     usecase:101613 - lay bark tubes
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-21
- * @modified    2026-11-29
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-03
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

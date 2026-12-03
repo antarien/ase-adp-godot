@@ -25,7 +25,7 @@ ASE GODOT ADAPTER BUILD CONFIGURATION
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-10-05
-@modified    2026-12-02
+@modified    2026-12-03
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -209,6 +209,12 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/leaf/types.hpp
     include/ase/adp/godot/lineage/types.hpp
     include/ase/adp/godot/port/types.hpp
+    include/ase/adp/godot/port/plant/types.hpp   # patch records and lay requests, cut by purpose from port/types.hpp (usecase:100387, A1839)
+    include/ase/adp/godot/port/clock/types.hpp   # clock, date, day, phase and season records and the SURA line (usecase:100387, A1839)
+    include/ase/adp/godot/port/organ/types.hpp   # organ classes, their words, the organ and instance ports (usecase:100387, A1839)
+    include/ase/adp/godot/port/record/types.hpp  # organ, view, tile, sway and instance record keys (usecase:100387, A1839)
+    include/ase/adp/godot/port/view/types.hpp    # the four values the organ view reads, apart from the record keys (usecase:100387, A1839)
+    include/ase/adp/godot/port/ground/types.hpp  # ground, brook, stream, terrain and ground cell records (usecase:100387, A1839)
     include/ase/adp/godot/port/real/types.hpp
     include/ase/adp/godot/port/cell/types.hpp   # the cell kind key of the ground cell port, a header of its own because port/types.hpp takes no new line (usecase:100364, A1839)
     include/ase/adp/godot/scene/types.hpp

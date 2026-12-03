@@ -32,8 +32,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0449 (sky.weather.v1, sky.weather.code.v1), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-22
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
