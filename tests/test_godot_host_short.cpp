@@ -32,7 +32,7 @@
  * @actor       VPS Basic Growth Time (VPSGROWTHTIME)
  * @created     2026-11-27
  * @modified    2026-12-03
- * @version     00.03.23.00180 [refine]
+ * @version     00.03.23.00182 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -179,9 +179,22 @@ TEST_CASE("D2676, B1210: the forecast port gives the birch of seed 42 the hour o
         REQUIRE(resources.seek(seq, GODOT_SEEK_FORM_NONE, clock.hours_per_day, GODOT_SEEK_FORM_NONE) ==
                 ase::kernel::HostStatusOk);
         CAPTURE(day);
-        CHECK(test::await_hour(resources, target_h) < test::kShootBoundFrames);
-        CHECK(await_cycle(resources, target_h * clock.seconds_per_hour) < kBoundFrames);
-        CHECK(await_settle(resources, resources.stage_seconds()) < kBoundFrames);
+        const uint32_t hour_frames = test::await_hour(resources, target_h);
+        CHECK(hour_frames < test::kShootBoundFrames);
+        // The settle counts from the landing, the frame in which the clock stood at the jump's hour, as the app's own
+        // landing does (VivariumJump::sought_run_s): the frames the shoot clock takes to reach the jump run inside the
+        // settle, never before it. Taken after await_cycle, every day added those frames to the settle (build ctest 14:43,
+        // ase-adp-godot-short-test Timeout 30.26 s with the fourth day's answer still out).
+        const double landed_s = resources.stage_seconds();
+        const uint32_t cycle_frames = await_cycle(resources, target_h * clock.seconds_per_hour);
+        CHECK(cycle_frames < kBoundFrames);
+        const uint32_t settle_frames = await_settle(resources, landed_s);
+        CHECK(settle_frames < kBoundFrames);
+        // EVERY DAY NAMES WHERE ITS FRAMES WENT (register B1587): the ctest run of 14:43 on 2026-12-03 jumped four
+        // days 4.11 s, 4.79 s and 4.75 s apart (TimeClkSeekCalcSystem, seek 1 to 4) and timed out without an answer,
+        // but no line said which wait took the day; the next run reads it here.
+        MESSAGE("day " << day << ": hour " << hour_frames << " cycle " << cycle_frames << " settle " << settle_frames
+                       << " frames, answered " << answered(resources, patch_at(resources, kBirchPlace)));
     }
     const VivariumPatchView& birch = patch_at(resources, kBirchPlace);
     REQUIRE(birch.sprout);

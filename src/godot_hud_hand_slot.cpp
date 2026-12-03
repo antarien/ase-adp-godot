@@ -14,7 +14,7 @@
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-03
- * @version     00.00.21.00026 [init]
+ * @version     00.00.21.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -391,7 +391,19 @@ void HandSlot::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int
     // v00.81.28.04078: draw_inventory_hand_warm 37526 usec at 16:23:05, the first frame that drew the hand).
     // THE BUDGET IS THE FRAME'S (P0777): SHA's --ase-hud-text-warm-glyphs, or what the trail left of it in a frame
     // that readies the arrival too; the shaping of a line's sample is sliced by it as its raster is (UiTextBlock::warm).
+    // THE HAND GLYPH FIRST (B1754): the VM100 window run of v00.119.39.05989 (gdunit_20261203-145521) drew the empty
+    // hand at a median of 107 usec and a spike of 36618, of it draw_inventory_hand_art 34819 and text at most 296: the
+    // glyph of the empty hand was rastered by its first draw, since only the text lines were readied here. It goes
+    // before them, as the first frame that draws the hand is a rest frame showing it. UiIcon::draw takes the glyph at
+    // hud_raster and shapes its advance there once per size (UiIcon::width_at); asking that advance here shapes and
+    // rasters the glyph at that size ahead of the draw, which then finds it measured. One glyph of the budget.
     const uint64_t warm_start = thread_cpu_usec();
+    if (budget > 0) {
+        const double glyph_raster =
+            static_cast<double>(hud_raster(canvas.screen() * frame, empty_glyph_size_));
+        (void)hand_icon_.advance(glyph_raster);
+        --budget;
+    }
     for (const std::pair<UiTextBlock*, double>& line : std::initializer_list<std::pair<UiTextBlock*, double>>{
              {&free_text_, empty_label_size_},
              {&rest_text_, hint_size_},

@@ -22,7 +22,7 @@
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
  * @modified    2026-12-03
- * @version     00.00.30.00034 [refine]
+ * @version     00.00.30.00035 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -49,6 +49,7 @@ using test::AdapterEnvironment;
 using test::advance_frames;
 using test::environment;
 using test::patch_at;
+using test::take_log_lines;
 using test::vivarium_config;
 
 namespace {
@@ -135,8 +136,15 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
     std::size_t knot_size = 0u;
     uint32_t still = 0u;
     uint32_t unswayed = 0u;
+    // AN UNCHANGED FOOTPRINT KEEPS ITS TILES (B1769): the occupancy rows of the grown birch are filed when its
+    // footprint covers other tiles, never in every frame. Filing all 131083 tiles anew in each pass cost 2.23 to
+    // 3.39 s per frame after the jump (data/probes/runs/tree_b1769_alone_1203b.txt) and ran the case past its bound.
+    std::vector<std::string> before_still;
+    (void)take_log_lines(before_still);
+    uint32_t walked = 0u;
     for (uint32_t frame = 0u; frame < kBoundFrames && still < kStillFrames; ++frame) {
         advance_frames(resources, 1u);
+        ++walked;
         const std::size_t size = store.get_knots().size();
         unswayed = 0u;
         for (const VivariumOrganView& organ : resources.get_organs(GODOT_ORGAN_SEGMENT)) {
@@ -153,6 +161,17 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
     CAPTURE(knot_size);  // 0: the knot port never paged a knot after the jump; growing: it never held still
     CAPTURE(resources.get_organs(GODOT_ORGAN_SEGMENT).size());
     REQUIRE(still >= kStillFrames);
+    std::vector<std::string> during_still;
+    (void)take_log_lines(during_still);
+    uint32_t filings = 0u;
+    for (const std::string& line : during_still) {
+        if (line.find("[GisLthOccpHubWrtSystem]") != std::string::npos &&
+            line.find("row(s) of HUB_GIS_OCC filed") != std::string::npos) {
+            ++filings;
+        }
+    }
+    CAPTURE(walked);
+    CHECK(filings < walked);  // a still birch files its occupied tiles again only where its footprint moved
 
     const std::vector<VivariumOrganView>& internodes = resources.get_organs(GODOT_ORGAN_SEGMENT);
     const std::vector<VivariumKnotView>& knots = store.get_knots();

@@ -16,8 +16,8 @@
  * @usecase     usecase:100386 - select a patch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
- * @modified    2026-12-01
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-03
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -28,6 +28,8 @@
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/host/types.hpp>
 
+#include <godot_cpp/classes/global_constants.hpp>
+#include <godot_cpp/classes/input_event_key.hpp>
 #include <godot_cpp/classes/input_event_magnify_gesture.hpp>
 #include <godot_cpp/classes/input_event_mouse_button.hpp>
 #include <godot_cpp/classes/input_event_screen_touch.hpp>
@@ -48,6 +50,17 @@ void VivariumView::unhandled_input(const ::godot::Ref<::godot::InputEvent>& even
         if (configured_ && start_mode_ == GODOT_START_MODE_NONE) {
             start_input(node_->make_input_local(event));
         }
+        return;
+    }
+    // THE KEY OF cam.mode IS COUNTED FROM ITS EVENT (B1536): follow_figure polled is_key_pressed(KEY_C) once per
+    // frame, and only on a frame whose host step returned Ok, so a press shorter than that frame was lost. The
+    // window run of build 1203k (2026-12-03 14:10 to 14:31) wrote no "figure switch" line in four host sessions while
+    // the suite pressed C for one frame each. Every press arrives here as its event, whatever the frame does;
+    // follow_figure switches once per press it finds counted.
+    const ::godot::Ref<::godot::InputEventKey> key = event;
+    if (key.is_valid() && key->is_pressed() && !key->is_echo() &&
+        (key->get_keycode() == ::godot::KEY_C || key->get_physical_keycode() == ::godot::KEY_C)) {
+        ++figure_state_.figure_switch_asked_;
         return;
     }
     // ONE PATH PER PHYSICAL TAP: touch arrives as ScreenTouch, a mouse as MouseButton - the
