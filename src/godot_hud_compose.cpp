@@ -17,8 +17,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-01
- * @version     00.00.24.00025 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.25.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -28,6 +28,7 @@
 #include <ase/adp/godot/godot_hud_compose.hpp>
 #include <ase/adp/godot/godot_config_read.hpp>
 #include <ase/adp/godot/godot_hud_context_every.hpp>
+#include <ase/adp/godot/godot_hud_ui_shade_rule.hpp>
 #include <ase/adp/godot/hud/drag/types.hpp>
 #include <ase/adp/godot/hud/touch/types.hpp>
 
@@ -329,8 +330,8 @@ void VivariumHud::fill(VivariumHudFrame& now) const {
     // A TOAST COVERS ONLY WHILE IT STANDS (standing on the clock it was posted with), never because one was posted
     // once: posted() stays true for the rest of the session, and run bars_20261201-161100 drew every bar flat after
     // the first stab's toast.lowered, without the lift, the soft sides and the grid of hud_rsm_bar.gdshader.
-    const bool covered = window_.pack_open() || window_.pouch_open() || !dragged.empty() || toast_.standing(wall_) ||
-                         debug_on_;
+    const bool covered = hud_shade_covered(window_.pack_open(), window_.pouch_open(), !dragged.empty(),
+                                           toast_.standing(wall_), debug_on_);
     now.bars.flat = covered;
     now.skill.flat = covered;
 

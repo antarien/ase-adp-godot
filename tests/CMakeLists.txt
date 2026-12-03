@@ -115,6 +115,9 @@ The same form as plugins/ase-pl-vegetation/tests.
   ase-adp-godot-uiwarm-test  A waiting line readies a budget a frame before it shows (P0777, usecase:101440): no frame
                               takes more than SHA's --ase-hud-text-warm-glyphs, a size opened alone in its frame, the
                               held clock of a waiting layer on a clock of 0.5 s a frame. Pure computation.
+  ase-adp-godot-shaderule-test The shade rule of the bars and rings (EXT_2 R1, D2782, usecase:101440): through their
+                              shader only with nothing over them and their material bound, flat under pack, pouch,
+                              drag, a standing toast and debug, each one alone. Pure computation.
   ase-adp-godot-activitygoal-test The goal over the activity bars (RSM step 7, usecase:101305): the first lit action
                               with a limit, the strip share and its fullness, the record height by the unit of the
                               measure, and the record's gold. Pure computation.
@@ -247,7 +250,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice uiwarm activitygoal activitysess jumpeclipse handstab weatherline placeset brooktell gwline camphull survivalband showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice uiwarm activitygoal activitysess jumpeclipse handstab weatherline placeset brooktell gwline camphull survivalband shaderule showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -396,6 +399,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_camp_hull.cpp)  # usecase:5436 kindle fire, B1467: the hull corners of one camp frame never pass the room of the port queue
     elseif(_adp_godot_pure_test STREQUAL "survivalband")
         set(_adp_godot_pure_source test_godot_hud_survival_band.cpp)  # usecase:101440 grow the interface with skills, EXT_2 row 11: each body value's band from survival.comfort.v1 and survival.danger.v1 over the SHA band
+    elseif(_adp_godot_pure_test STREQUAL "shaderule")
+        set(_adp_godot_pure_source test_godot_hud_ui_shade.cpp)  # usecase:101440 grow the interface with skills, D2782: the bars and rings through their shader only with nothing over them, flat under pack, pouch, drag, toast and debug
     else()
         set(_adp_godot_pure_source test_godot_asset_showcase.cpp)
     endif()

@@ -13,8 +13,8 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.02.00003 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.03.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -23,6 +23,7 @@
 
 #include <ase/adp/godot/godot_hud_skill_rings_draw.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
+#include <ase/adp/godot/godot_hud_ui_shade_rule.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/godot_plant_shader.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
@@ -165,7 +166,7 @@ bool SkillRings::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Sk
     text.opacity = 1.0;
     text.elapsed = elapsed;
     text.still = still;
-    shaded_ = now.shade != nullptr && material_.is_valid() && !now.flat;
+    shaded_ = hud_shade_wanted(now.shade != nullptr, material_.is_valid(), now.flat);
     points_.clear();
     colors_.clear();
     uvs_.clear();

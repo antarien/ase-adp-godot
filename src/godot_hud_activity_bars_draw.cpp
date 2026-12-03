@@ -12,8 +12,8 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.03.00004 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.04.00005 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -23,6 +23,7 @@
 #include <ase/adp/godot/godot_hud_activity_bars_draw.hpp>
 #include <ase/adp/godot/godot_config_read.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
+#include <ase/adp/godot/godot_hud_ui_shade_rule.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/godot_plant_shader.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
@@ -313,7 +314,7 @@ bool ActivityBars::draw(UiPen& canvas, const ::godot::Transform2D& frame, const 
     }
     bool lit = false;
     bool lit_m3 = true;  // every lit bar books cubic metres: the sum takes the decimals of that measure
-    const bool shaded = now.shade != nullptr && material_.is_valid() && !now.flat;
+    const bool shaded = hud_shade_wanted(now.shade != nullptr, material_.is_valid(), now.flat);
     for (const ActivityBarPlace& place : places_) {
         lit_m3 = lit_m3 && (!place.lit || std::find(cubic_.begin(), cubic_.end(), place.action) != cubic_.end());
         const auto found = std::find_if(actions_.begin(), actions_.end(),
