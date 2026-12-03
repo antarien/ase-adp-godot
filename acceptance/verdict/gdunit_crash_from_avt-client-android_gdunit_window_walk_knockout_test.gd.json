@@ -1,9 +1,9 @@
 {
   "module": "ase-adp-godot",
   "seen_by": "avt-client-android",
-  "build": "20261203-012412",
-  "written_unix": 1796271852,
-  "built_unix": 1796271207,
+  "build": "20261203-043116",
+  "written_unix": 1796283076,
+  "built_unix": 1796281482,
   "criteria": [
     {
       "id": "AC-AVT-CLIENT-ANDROID-0006",

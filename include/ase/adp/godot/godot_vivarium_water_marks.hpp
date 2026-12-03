@@ -24,6 +24,13 @@
  *              a moved ground only while ice stands; ground_moves counts the moves since the start, so the line names
  *              them and the moves between two lines are their difference.
  *
+ *              THE SKIN UNDER THE WATER MOVES ONLY UNDER ITS BOXES (register F1665). The revision of the raster store
+ *              moves with every listed tile of every level (GodotGrndRstResourceManager::list_layer), and the view
+ *              laid the brook ground, the brook water and the line "scene water cells" anew on each of them: 29 lines
+ *              of the same window run, most with the same cells, brook and table. water_ground_due takes the new lay
+ *              only when a port that places a box moved or the skin under the boxes differs from the held one; a store
+ *              change that left it as it was is counted in ground_still, which the line names.
+ *
  *              NO GODOT TYPE: plain values only.
  *
  * @module      ase-adp-godot
@@ -33,16 +40,19 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-23
- * @register    F1528
- * @modified    2026-12-02
- * @version     00.00.31.00032 [core]
+ * @register    F1528, F1665
+ * @modified    2026-12-03
+ * @version     00.00.31.00033 [core]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_plant_geometry.hpp>
+
 #include <cstdint>
+#include <utility>
 
 namespace ase::adp::godot {
 
@@ -59,7 +69,25 @@ struct VivariumWaterMarks {
     uint64_t seas = 0;      // sea generation the sea plane was last laid from (H.13, water.sea.v1)
     uint64_t glaciers = 0;  // glacier generation the ice caps were last laid from (H.13, water.glacier.v1)
     uint64_t ground_moves = 0;  // moves of the ground under the water since the start, named in the line of the standing waters
+    uint64_t ground_still = 0;  // raster store changes that left the skin under the water as held, named in the line of the brook water (F1665)
 };
+
+/**
+ * Whether the skin under the water is taken from the lay just made (F1665): a port that places a box moved, or the
+ * lay differs from the held skin in a vertex, a normal, a uv, an index or a colour. Then the lay becomes the held
+ * skin and true is returned; otherwise the held skin stays, the change of the store is counted in
+ * `marks.ground_still` and false is returned.
+ */
+inline bool water_ground_due(VivariumWaterMarks& marks, bool ports_moved, PlantMeshArrays& laid, PlantMeshArrays& held) {
+    const bool same = laid.positions == held.positions && laid.normals == held.normals && laid.uvs == held.uvs &&
+                      laid.indices == held.indices && laid.colors == held.colors;
+    if (!ports_moved && same) {
+        marks.ground_still += 1u;
+        return false;
+    }
+    held = std::move(laid);
+    return true;
+}
 
 /**
  * Whether the standing and frozen waters are laid anew: one of their three ports moved, or the ground under the water

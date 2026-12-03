@@ -16,8 +16,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-24
- * @modified    2026-12-02
- * @version     00.00.01.00002 [seed]
+ * @modified    2026-12-03
+ * @version     00.00.01.00003 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -218,6 +218,57 @@ TEST_CASE("F1528: the standing waters are laid on their ports, and on a moved gr
     // Ice: the cap lies over the ground, so a moved ground under standing ice lays it again.
     CHECK(water_kinds_due(marks, true, true, 1u, 0u, 0u));
     CHECK(marks.ground_moves == 7u);
+}
+
+TEST_CASE("F1665: the skin under the water is taken from a lay that changed it, a store change beside it is counted") {
+    /* RED when: a lay equal to the held skin is taken again, a moved port does not take the lay, a changed vertex
+     * under the boxes is missed, or a store change that left the skin as held goes uncounted. */
+    VivariumWaterMarks marks;
+    PlantMeshArrays held;
+
+    // Entry: the stream port carries its first generation, the skin is taken.
+    PlantMeshArrays first = flat_ground(0.0f, 0.0f, 32.0f, 10.0f);
+    CHECK(water_ground_due(marks, true, first, held));
+    CHECK_FALSE(held.positions.empty());
+    CHECK(marks.ground_still == 0u);
+
+    // Repetition: the store moved elsewhere, the skin under the boxes is the same: held, each change counted.
+    for (int change = 0; change < 4; ++change) {
+        PlantMeshArrays again = flat_ground(0.0f, 0.0f, 32.0f, 10.0f);
+        CHECK_FALSE(water_ground_due(marks, false, again, held));
+    }
+    CHECK(marks.ground_still == 4u);
+
+    // A moved port takes the lay even when it equals the held skin.
+    PlantMeshArrays same = flat_ground(0.0f, 0.0f, 32.0f, 10.0f);
+    CHECK(water_ground_due(marks, true, same, held));
+    CHECK(marks.ground_still == 4u);
+
+    // End: a dig under the boxes lowers the skin, the lay is taken and the count stays.
+    PlantMeshArrays dug = flat_ground(0.0f, 0.0f, 32.0f, 9.0f);
+    CHECK(water_ground_due(marks, false, dug, held));
+    CHECK(held.positions[1] == doctest::Approx(9.0f));
+    CHECK(marks.ground_still == 4u);
+
+    // End per array: a lay that differs only in its normals, its uvs, its indices or its colours is taken as well,
+    // so none of the five comparisons can fall away unseen.
+    PlantMeshArrays turned = held;
+    turned.normals[0] = 0.5f;
+    CHECK(water_ground_due(marks, false, turned, held));
+    CHECK(held.normals[0] == doctest::Approx(0.5f));
+    PlantMeshArrays mapped = held;
+    mapped.uvs[0] += 1.0f;
+    CHECK(water_ground_due(marks, false, mapped, held));
+    CHECK(held.uvs[0] == doctest::Approx(1.0f));
+    PlantMeshArrays wound = held;
+    wound.indices[1] = 3;
+    CHECK(water_ground_due(marks, false, wound, held));
+    CHECK(held.indices[1] == 3);
+    PlantMeshArrays tinted = held;
+    tinted.colors[0] = 0.25f;
+    CHECK(water_ground_due(marks, false, tinted, held));
+    CHECK(held.colors[0] == doctest::Approx(0.25f));
+    CHECK(marks.ground_still == 4u);
 }
 
 }  // namespace ase::adp::godot

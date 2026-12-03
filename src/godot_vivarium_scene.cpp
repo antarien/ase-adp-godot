@@ -24,8 +24,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0487 (the stem base as a body its owner reports through its port), carrier N0448
  * @created     2026-10-18
- * @modified    2026-12-02
- * @version     00.00.38.00044 [refine]
+ * @modified    2026-12-03
+ * @version     00.00.38.00045 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -122,18 +122,18 @@ void VivariumView::follow_scene(double elapsed_s) {
     const uint64_t currents = resources_.current_generation();
     const uint64_t glaciers = resources_.glacier_generation();
     // the ground under the water, from the window store of the skin (T.7b point 4): laid anew when the store moved or
-    // a record that places a box did, before either water reads it
+    // a record that places a box did, before either water reads it; a skin unchanged under the boxes stays (F1665)
     const uint64_t raster = resources_.get_ground_raster().get_revision();
-    const bool water_ground_moved = raster != scene_state_.scene_raster_ || streams != scene_state_.water_marks_.streams ||
-                                    pits != scene_state_.water_marks_.pits ||
-                                    glaciers != scene_state_.water_marks_.glaciers;
-    if (water_ground_moved) {
+    const bool water_ports_moved = streams != scene_state_.water_marks_.streams || pits != scene_state_.water_marks_.pits ||
+                                   glaciers != scene_state_.water_marks_.glaciers;
+    bool water_ground_moved = false;
+    if (raster != scene_state_.scene_raster_ || water_ports_moved) {
         scene_state_.scene_raster_ = raster;
-        scene_state_.water_ground_ = PlantMeshArrays();
+        PlantMeshArrays laid;
         (void)lay_raster_ground(resources_.get_ground_raster(),
-                                water_ground_boxes(resources_.get_streams(), resources_.get_pits(), resources_.get_glaciers()),
-                                scene_state_.water_ground_);
-        scene_state_.water_ground_revision_ += 1u;  // a reader of the water ground derives anew (P0692)
+                                water_ground_boxes(resources_.get_streams(), resources_.get_pits(), resources_.get_glaciers()), laid);
+        water_ground_moved = water_ground_due(scene_state_.water_marks_, water_ports_moved, laid, scene_state_.water_ground_);
+        scene_state_.water_ground_revision_ += water_ground_moved ? 1u : 0u;  // a reader of the water ground derives anew (P0692)
     }
     if (water_ground_moved || currents != scene_state_.water_marks_.currents) {
         scene_state_.water_marks_.streams = streams;
@@ -164,7 +164,7 @@ void VivariumView::follow_scene(double elapsed_s) {
         // THE MEASURING POINT OF H.3 (the 3 m pit beside the brook stands just below the brook stage): every pit
         // with the place, the open water and the ice its record carries, every brook with its depth and the table
         // beside its bed, so a picture of the pit is read against the numbers the view drew it from
-        ::godot::String waters;
+        ::godot::String waters = " ground_still=" + ::godot::String::num_uint64(scene_state_.water_marks_.ground_still);
         for (const VivariumPitView& pit : resources_.get_pits()) {
             waters += " pit x=" + ::godot::String::num(pit.x, 2) + " z=" + ::godot::String::num(pit.z, 2) +
                       " depth_m=" + ::godot::String::num(pit.depth_m, 3) + " ice_m=" +

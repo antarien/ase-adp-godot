@@ -39,7 +39,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
  * @modified    2026-12-03
- * @version     00.00.21.00025 [init]
+ * @version     00.00.21.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -243,6 +243,9 @@ void VivariumView::exit_tree() {
     // bound of 4G, while Godot's own memory stood near 100 MB. This line tells which heap stays once host and looks are
     // gone: in_use is memory still allocated (a leak of the scene), free_held is freed memory the allocator keeps from
     // the system (the arenas of the host and loader threads). Both summed over every arena of the process.
+    // The freed heap goes back to the system first: kept, the next boot of the same Godot grew on top of it until the
+    // bound ended it (04:07:46, 2026-12-03; held free 5998261680 of 7455162368 bytes after one suite alone).
+    malloc_trim(0);
     const struct mallinfo2 heap = mallinfo2();
     note("exit heap in_use_bytes " + ::godot::String::num_uint64(heap.uordblks + heap.hblkhd) + " free_held_bytes " +
          ::godot::String::num_uint64(heap.fordblks) + " arena_bytes " + ::godot::String::num_uint64(heap.arena));
