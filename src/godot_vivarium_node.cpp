@@ -39,7 +39,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
  * @modified    2026-12-03
- * @version     00.00.21.00024 [init]
+ * @version     00.00.21.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -76,6 +76,10 @@
 #include <cmath>
 #include <cstdint>
 #include <string>
+
+#if defined(__GLIBC__)
+#include <malloc.h>  // mallinfo2: the heap a freed scene leaves behind (register B0361)
+#endif
 
 namespace ase::adp::godot {
 
@@ -233,6 +237,16 @@ void VivariumView::exit_tree() {
         server->remove_meta(GODOT_GROUND_LOOSE_TEXTURE_META);
         server->remove_meta(GODOT_GROUND_LOOSE_BYTES_META);
     }
+#if defined(__GLIBC__)
+    // THE HEAP THE SCENE LEAVES (register B0361). The window suite boots a scene per test; the run of 2026-12-03 01:22
+    // (walk_knockout_1203d.txt) freed its first scene at 3469 MB resident and the kernel ended the second boot at the
+    // bound of 4G, while Godot's own memory stood near 100 MB. This line tells which heap stays once host and looks are
+    // gone: in_use is memory still allocated (a leak of the scene), free_held is freed memory the allocator keeps from
+    // the system (the arenas of the host and loader threads). Both summed over every arena of the process.
+    const struct mallinfo2 heap = mallinfo2();
+    note("exit heap in_use_bytes " + ::godot::String::num_uint64(heap.uordblks + heap.hblkhd) + " free_held_bytes " +
+         ::godot::String::num_uint64(heap.fordblks) + " arena_bytes " + ::godot::String::num_uint64(heap.arena));
+#endif
 }
 
 // HOST LIFECYCLE
