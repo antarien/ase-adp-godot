@@ -18,7 +18,7 @@
  * @register    carrier N0448
  * @created     2026-12-01
  * @modified    2026-12-03
- * @version     00.00.02.00005 [refine]
+ * @version     00.00.02.00006 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -114,6 +114,17 @@ bool place_near(const std::string& told, const std::string& now) {
 }
 
 }  // namespace
+
+bool place_on_surface(double surface_x, double surface_y, double surface_w, double surface_h, double x, double y,
+                      double w, double h) {
+    // the far edges of the surface; a place of no size (a knee, a ring number) counts where its point lies on it
+    const double right = surface_x + surface_w;
+    const double bottom = surface_y + surface_h;
+    if (w <= 0.0 || h <= 0.0) {
+        return x >= surface_x && x <= right && y >= surface_y && y <= bottom;
+    }
+    return x < right && x + w > surface_x && y < bottom && y + h > surface_y;
+}
 
 uint32_t place_settle(const std::string& told, std::string& seen, std::vector<double>& since, double now,
                       std::vector<std::string>& lines) {

@@ -14,7 +14,7 @@
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-03
- * @version     00.00.21.00025 [init]
+ * @version     00.00.21.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -341,6 +341,11 @@ bool HandSlot::with_thing(UiPen& canvas, const ::godot::Transform2D& frame, cons
 
 bool HandSlot::without_thing(UiPen& canvas, const ::godot::Transform2D& frame,
                              const HandSlotFrame& now, std::string& failed) {
+    // THE EMPTY HAND WRITES ITS PARTS TOO (P0777): the rest frame of VM100 at 12:22:55 on 2026-12-03 cost
+    // draw_inventory_hand 37148 usec while every part it names stood at 0 (shape 148, warm 17), since only the held
+    // thing wrote its parts. art_usec takes the hexagon, its dashes and the hand glyph; text_usec the free word and
+    // the rest hint, so the next run names which of the two holds the cost.
+    uint64_t mark = thread_cpu_usec();
     const ::godot::Vector2 hand = at(hand_x_, hand_y_);
     const ::godot::PackedVector2Array corners = hud_hex_points(hand, radius_);
     ::godot::PackedVector2Array outline = corners;
@@ -356,13 +361,17 @@ bool HandSlot::without_thing(UiPen& canvas, const ::godot::Transform2D& frame,
     canvas.draw_set_transform_matrix(frame);
     drawn_.push_back(::godot::Rect2(static_cast<float>(hand_x_ - radius_), static_cast<float>(hand_y_ - radius_),
                                     static_cast<float>(radius_ + radius_), static_cast<float>(radius_ + radius_)));
+    cost_.art_usec = since(mark);
     if (!say(canvas, frame, free_text_, hand_free_, hand_x_, hand_y_ + empty_label_dy_, empty_label_size_,
              GODOT_TEXT_ANCHOR_MIDDLE, faint_, failed)) {
+        cost_.text_usec = since(mark);
         return false;
     }
-    return now.mode != GODOT_HUD_MODE_REST || now.level != level_words_ || now.toast_posted ||
-           say(canvas, frame, rest_text_, hint_rest_, hand_x_, hint_y_, hint_size_, GODOT_TEXT_ANCHOR_MIDDLE, faint_,
-               failed);
+    const bool hinted = now.mode != GODOT_HUD_MODE_REST || now.level != level_words_ || now.toast_posted ||
+                        say(canvas, frame, rest_text_, hint_rest_, hand_x_, hint_y_, hint_size_,
+                            GODOT_TEXT_ANCHOR_MIDDLE, faint_, failed);
+    cost_.text_usec = since(mark);
+    return hinted;
 }
 
 void HandSlot::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget) {

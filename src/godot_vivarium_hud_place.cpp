@@ -32,7 +32,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-03
- * @version     00.00.42.00051 [init]
+ * @version     00.00.42.00052 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -332,7 +332,7 @@ void VivariumView::note_hud_places() {
         }
     }
     ::godot::Rect2 reach;
-    if (figure.led_known && figure.focus.reach_place(reach)) {
+    if (figure.led_known && figure.focus.reach_place(reach) && on_surface(reach)) {
         lines.push_back(place_line("figure", figure.led, none, hud_state_.hud_frame_, reach));
     }
     ::godot::Rect2 comb;
@@ -423,7 +423,7 @@ void VivariumView::note_hud_places() {
     if (!pouch_grip_hidden) {
         lines.push_back(place_line("pouchgrip", UINT32_MAX, none, hud_state_.hud_frame_, pouch_grip));  // a drag moves the pouch
     }
-    if (rack_shown) {
+    if (rack_shown && on_surface(tool_rack)) {
         lines.push_back(place_line("toolrack", UINT32_MAX, none, hud_state_.hud_frame_, tool_rack));  // a tap opens the tool place
     }
     for (const DebugLayerChip& chip : chips) {

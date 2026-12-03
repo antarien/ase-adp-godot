@@ -208,7 +208,7 @@ SPDX-License-Identifier: LicenseRef-ASE-LIC
 ]]
 
 foreach(_adp_godot_test_input ASE_ADP_GODOT_TEST_BUNDLE_DIR ASE_ADP_GODOT_TEST_BUNDLE_TARGET
-                              ASE_ADP_GODOT_TEST_SELFTEST_TABLE)
+                              ASE_ADP_GODOT_TEST_SELFTEST_TABLE ASE_ADP_GODOT_TEST_FIGURE_CASES)
     if(NOT DEFINED ${_adp_godot_test_input})
         message(FATAL_ERROR "ase-adp-godot tests: ${_adp_godot_test_input} missing - the embedding CMake (clients/avt-client-android) sets it before add_subdirectory")
     endif()
@@ -251,7 +251,17 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
     # The plugin is loaded from the bundle, not linked - without this edge the test would run
     # against a bundle that is not written yet.
     add_dependencies(${_adp_godot_bundle_target} ${ASE_ADP_GODOT_TEST_BUNDLE_TARGET})
-    add_test(NAME ${_adp_godot_bundle_target} COMMAND ${_adp_godot_bundle_target})
+    # ONE PROCESS PER LONG FIGURE CASE (register B1520, the house pattern of P0707): the figure entry ran all its
+    # cases on one host and passed the bound of TEST_TIMEOUT_S in build v00.116.34.05834 with no failed check
+    # (data/probes/runs/figure_test_timeout_b1520_1203.txt). The embedding CMake names the long cases in
+    # ASE_ADP_GODOT_TEST_FIGURE_CASES and gives each its own entry on this binary after its closure check; the
+    # figure entry excludes exactly them with -tce, so a case added later runs here until it gets an entry.
+    if(_adp_godot_bundle_test STREQUAL "figure")
+        list(JOIN ASE_ADP_GODOT_TEST_FIGURE_CASES "," _adp_godot_figure_filter)
+        add_test(NAME ${_adp_godot_bundle_target} COMMAND ${_adp_godot_bundle_target} --duration=true "-tce=${_adp_godot_figure_filter}")
+    else()
+        add_test(NAME ${_adp_godot_bundle_target} COMMAND ${_adp_godot_bundle_target})
+    endif()
     set_target_properties(${_adp_godot_bundle_target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 endforeach()
 

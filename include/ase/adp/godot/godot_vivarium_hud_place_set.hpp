@@ -21,6 +21,12 @@
  *              such pause as a gone, a came and an end line (window run 2026-12-03 09:38: 342 figure moves told, 462
  *              end lines in all). A place counts as at rest once it stood unchanged for kPlaceRestS seconds of the
  *              HUD clock.
+ *              A PLACE OFF THE SURFACE IS NO PLACE (register F1720): the fire's card, the water marks, the figure's
+ *              reach and the tool place are projected from the world every frame and follow the camera; in the
+ *              window run of 2026-12-03 12:22 to 12:32 2058 of 2411 told watermark lines, 1358 of 1454 toolrack
+ *              lines and 385 of 2060 figure lines lay wholly outside the window, each told as gone, came and end.
+ *              place_on_surface lets the view make a line only for a place a tap can reach, so the set names a
+ *              world place gone once when it leaves the drawn surface and came once when it enters it again.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -31,7 +37,7 @@
  * @register    carrier N0448
  * @created     2026-12-01
  * @modified    2026-12-03
- * @version     00.00.01.00003 [init]
+ * @version     00.00.01.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -53,6 +59,12 @@ inline constexpr int64_t kPlaceSettleShare = 4;
  *  341 pauses between figure tells lasted 1 s or more, 21 lasted 2 s or more), so a creep stays held within its
  *  bound and a place that stopped is told within this span (F1689). */
 inline constexpr double kPlaceRestS = 2.0;
+
+/** Whether a place (x, y, w, h) can be reached on the drawn surface (surface_x, surface_y, surface_w, surface_h),
+ *  both in the same units (VivariumView::note_hud_places, F1720): a place with a size shares area with the surface,
+ *  a place of no size has its point on it, edges included. A place wholly outside it gets no place line. */
+bool place_on_surface(double surface_x, double surface_y, double surface_w, double surface_h, double x, double y,
+                      double w, double h);
 
 /** The place lines as the reader needs them (VivariumView::note_hud_places, F1488). `told` is the text the view
  *  noted last, `seen` the place lines of the frame before, joined with row ends, and `since` per row of `seen` the
