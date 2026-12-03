@@ -14,8 +14,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.27.00029 [init]
+ * @modified    2026-12-02
+ * @version     00.00.27.00030 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -24,6 +24,7 @@
 
 #include <ase/adp/godot/godot_figure_way.hpp>
 #include <ase/adp/godot/godot_figure_step.hpp>
+#include <ase/adp/godot/godot_figure_ride.hpp>
 
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/variant/packed_float64_array.hpp>
@@ -86,6 +87,18 @@ constexpr int64_t kFigureWayNumbers = 6;            // to x y z, offset x y z: t
     double z = 0.0;
     figure_step_lag(way, x, y, z);
     return ::godot::Vector3(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
+}
+
+void figure_way_ride(const ::godot::Node3D* body, double& x, double& y, double& z) {
+    if (body == nullptr || !body->has_meta(kFigureMetaWay)) {
+        return;
+    }
+    const ::godot::PackedFloat64Array kept = body->get_meta(kFigureMetaWay);
+    if (kept.size() != kFigureWayNumbers) {
+        return;
+    }
+    const FigureStepWay way{kept[0], kept[1], kept[2], kept[3], kept[4], kept[5]};
+    figure_step_ride(way, x, y, z);
 }
 
 }  // namespace ase::adp::godot

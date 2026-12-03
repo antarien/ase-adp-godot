@@ -30,7 +30,7 @@
  * @actor       SS/PC
  * @created     2026-11-13
  * @modified    2026-12-02
- * @version     00.00.27.00030 [refine]
+ * @version     00.00.27.00031 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -45,6 +45,7 @@
 #include <ase/adp/godot/godot_figure_node.hpp>
 #include <ase/adp/godot/godot_figure_rig.hpp>
 #include <ase/adp/godot/godot_figure_step.hpp>
+#include <ase/adp/godot/godot_figure_ride.hpp>
 #include <ase/adp/godot/godot_figure_way.hpp>
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
 #include <ase/adp/godot/scene/types.hpp>
@@ -434,11 +435,17 @@ bool aim_figure_camera(::godot::Node3D* scene, const VivariumFigureCameraView& c
     ::godot::Node3D* holder = figure_child_of<::godot::Node3D>(scene, kFigureHolder);
     const ::godot::Node3D* followed =
         holder == nullptr ? nullptr : figure_child_of<::godot::Node3D>(holder, figure_node_name(camera.figure));
-    const ::godot::Vector3 lag = figure_way_lag(followed);
-    eye->look_at_from_position(::godot::Vector3(static_cast<float>(camera.eye_x), static_cast<float>(camera.eye_y),
-                                                static_cast<float>(camera.eye_z)) + lag,
-                               ::godot::Vector3(static_cast<float>(camera.aim_x), static_cast<float>(camera.aim_y),
-                                                static_cast<float>(camera.aim_z)) + lag);
+    double eye_x = camera.eye_x;
+    double eye_y = camera.eye_y;
+    double eye_z = camera.eye_z;
+    double aim_x = camera.aim_x;
+    double aim_y = camera.aim_y;
+    double aim_z = camera.aim_z;
+    figure_way_ride(followed, eye_x, eye_y, eye_z);
+    figure_way_ride(followed, aim_x, aim_y, aim_z);
+    eye->look_at_from_position(
+        ::godot::Vector3(static_cast<float>(eye_x), static_cast<float>(eye_y), static_cast<float>(eye_z)),
+        ::godot::Vector3(static_cast<float>(aim_x), static_cast<float>(aim_y), static_cast<float>(aim_z)));
     return true;
 }
 
