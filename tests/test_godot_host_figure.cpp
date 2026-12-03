@@ -34,8 +34,8 @@
  * @usecase     usecase:101625 - carry a tool in hand
  * @actor       SS/PC
  * @created     2026-11-14
- * @modified    2026-12-02
- * @version     00.00.24.00027 [init]
+ * @modified    2026-12-03
+ * @version     00.00.24.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -297,8 +297,17 @@ TEST_CASE("usecase:5939 adapt area terrain: Nivelar of the led figure levels the
     const VivariumFigureView* first = the_figure(resources);
     REQUIRE(first != nullptr);
     const uint32_t figure = first->object_id;
+    // The patch stands on the ground as it lies: its height is the answer of ase-gis under its centre, a number. The
+    // answer comes some frames after the boot (ctest runs this case alone on a fresh host, ase-adp-godot-figure-level,
+    // so no case before it advanced the frames): frames advance until the patch carries it, bounded like every other
+    // wait of a figure case.
+    uint32_t ground_frames = 0u;
+    while (!std::isfinite(test::patch_at(resources, 0u).y) && ground_frames < kFigureBoundFrames) {
+        advance_frames(resources, 1u);
+        ++ground_frames;
+    }
+    CAPTURE(ground_frames);  // kFigureBoundFrames: ase-gis never answered a height under the centre of the patch
     const VivariumPatchView before = test::patch_at(resources, 0u);
-    // The patch stands on the ground as it lies: its height is the answer of ase-gis under its centre, a number.
     REQUIRE(std::isfinite(before.y));
 
     CHECK(resources.level(before.object_id, figure) == ase::kernel::HostStatusOk);

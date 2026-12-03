@@ -25,7 +25,7 @@
  * @register    N0487 (the stem base as a body its owner reports through its port), carrier N0448
  * @created     2026-10-18
  * @modified    2026-12-03
- * @version     00.00.38.00046 [refine]
+ * @version     00.00.38.00047 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -372,7 +372,7 @@ void VivariumView::follow_scene(double elapsed_s) {
         GroundSeasonFrame season;
         season.season = static_cast<int32_t>(ase::math::floor(
             static_cast<float>(clock.day_known ? clock.season : hud_state_.hud_bridge_clock_.season)));
-        season.weather = hud_state_.hud_now_.sky.kind;
+        season.weather = hud_state_.hud_now_.sky.cover;
         season.horizon = overcast.sky_horizon.lerp(overcast.horizon, overcast.mix);
         season.frame_top = hud_state_.hud_frame_.get_origin().y;
         season.frame_pixels = hud_state_.hud_frame_.get_scale().y;
