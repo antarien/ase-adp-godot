@@ -1,20 +1,18 @@
 {
   "module": "ase-adp-godot",
   "seen_by": "avt-client-android",
-  "build": "20261203-004952",
-  "written_unix": 1796269792,
-  "built_unix": 1796254969,
+  "build": "20261203-012412",
+  "written_unix": 1796271852,
+  "built_unix": 1796271207,
   "criteria": [
     {
       "id": "AC-AVT-CLIENT-ANDROID-0006",
       "statement": "Das Fenster beendet sich nicht von selbst, wenn das Spiel gestartet wird: kein Absturz, kein Core-Dump, kein Abbruch durch ein Signal.",
       "state": "draft",
-      "nominal_passed": false,
-      "nominal_detail": "ended by signal 9 in ase::adp::godot::FigureSceneLook::~FigureSceneLook (frame [16] of the backtrace), seen by avt-client-android res://tests/window/walk_knockout_test.gd; the crashed code lies in adapter/ase-adp-godot",
-      "red": true
+      "nominal_passed": true,
+      "nominal_detail": "passed",
+      "red": false
     }
   ],
-  "red": [
-    "AC-AVT-CLIENT-ANDROID-0006"
-  ]
+  "red": []
 }

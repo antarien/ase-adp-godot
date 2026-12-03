@@ -32,8 +32,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-12-01
- * @version     00.00.01.00003 [init]
+ * @modified    2026-12-03
+ * @version     00.00.01.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -139,28 +139,37 @@ TEST_CASE("EXT_2 row 19g: the chosen thing carries condition bar 1 with its numb
         CHECK_MESSAGE(words.find("item_condition: \"{n}\"") != std::string::npos, language);
     }
 
-    // the chain: the gear record's spoil (ENT_FOOD_ROT_LEVEL) into the gear view, to the carried thing, into the bag
+    // the chain: the gear record's spoil (ENT_FOOD_ROT_LEVEL) and wear (HUB_EQP_ITEM_WEAR, N0643) into the gear view,
+    // to the carried thing, into the bag (F1615)
     const std::string record = tree_text("src/godot_host_resource_manager.cpp");
     REQUIRE(!record.empty());
     CHECK(record.find("kFigureKeySpoil = \"spoil\"") != std::string::npos);
     CHECK(record.find("out.spoil = spoil;") != std::string::npos);
+    CHECK(record.find("kFigureKeyWear = \"wear\"") != std::string::npos);
+    CHECK(record.find("kFigureKeyPiece = \"piece\"") != std::string::npos);
+    CHECK(record.find("out.wear = wear;") != std::string::npos);
     const std::string spoil = tree_text("src/godot_vivarium_hud_carry_spoil.cpp");
     REQUIRE(!spoil.empty());
-    CHECK(spoil.find("spoil_match(pieces, bearer, things, ambiguous)") != std::string::npos);
+    // two passes: the spoil over the pieces of food, then the wear over the pieces that are no food, the second only
+    // for the carried things the first named no food
+    CHECK(spoil.find("spoil_match(food, bearer, things, ambiguous)") != std::string::npos);
+    CHECK(spoil.find("spoil_match(worn, bearer, things, ambiguous_worn)") != std::string::npos);
+    CHECK(spoil.find("things[index].carried && !carried_[index].food") != std::string::npos);
     // carried means on the body: never a thing on the ground or at the tool place
     CHECK(spoil.find("!thing.rack && !same_place(thing.place, GODOT_HUD_PLACE_GROUND)") != std::string::npos);
     const std::string frame = tree_text("src/godot_vivarium_hud_carry_frame.cpp");
     REQUIRE(!frame.empty());
-    CHECK(frame.find("bag.condition_shown = thing.food;") != std::string::npos);
-    CHECK(frame.find("bag.condition = thing.spoil;") != std::string::npos);
+    CHECK(frame.find("bag.condition_shown = thing.food || thing.worn;") != std::string::npos);
+    CHECK(frame.find("bag.condition = thing.food ? thing.spoil : thing.wear;") != std::string::npos);
     const std::string world = tree_text("src/godot_vivarium_hud_world.cpp");
     REQUIRE(!world.empty());
     // only the led figure's pieces count; without a led figure none does
     CHECK(world.find("figure_state_.figure_controls_.led_known ? figure_state_.figure_controls_.led") !=
           std::string::npos);
-    // the wear is a marked gap of the bridge, never a constant in its place (N0643), and so is a kind the port
-    // cannot pair (N0644)
+    // a carried thing that is no food and took no wear is a marked gap of the bridge, never a constant in its place
+    // (N0643), and so is a kind the port cannot pair (N0644)
     CHECK(world.find("open_gap(VivariumCarryBridge::GAP_WEAR") != std::string::npos);
+    CHECK(world.find("unworn > 0u") != std::string::npos);
     CHECK(world.find("open_gap(VivariumCarryBridge::GAP_PIECE") != std::string::npos);
 
     // the bar only for the chosen thing, in DOMAIN_ALERT, its number as whole per cent
