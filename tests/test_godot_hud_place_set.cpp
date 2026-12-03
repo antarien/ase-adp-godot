@@ -29,7 +29,7 @@
  * @register    B1448
  * @created     2026-12-01
  * @modified    2026-12-03
- * @version     00.00.00.00004 [seed]
+ * @version     00.00.00.00005 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -323,6 +323,29 @@ TEST_CASE("F1720: a mark the camera carries off the window is told gone once, qu
     notes.clear();
     place_change_notes(told, marks(-800, false), "", notes);
     CHECK(notes.size() == 3u);
+}
+
+TEST_CASE("F1720: the bound is taken from the smaller of the told and the present size, so the told middle stays hit") {
+    /* RED when: the bound is taken from the told size alone - a reach that shrank with the distance to the camera
+     * is held at a place whose middle the tap no longer reaches in the place as it stands. */
+    const std::string told_reach = "debug place part=figure index=7 x=100 y=540 w=40 h=40";
+    const std::string told = noted({told_reach}, "");
+    std::string seen = told;
+    std::vector<double> since;
+    // Entry: moved and shrunk within the share of both sizes - held
+    std::vector<std::string> near = {"debug place part=figure index=7 x=104 y=540 w=36 h=36"};
+    CHECK(place_settle(told, seen, since, kTestFrameS, near) == 1u);
+    CHECK(near[0] == told_reach);
+    // Repetition: the same place the next frame - held again
+    std::vector<std::string> again = {"debug place part=figure index=7 x=104 y=540 w=36 h=36"};
+    CHECK(place_settle(told, seen, since, 2.0 * kTestFrameS, again) == 1u);
+    CHECK(again[0] == told_reach);
+    // End: shrunk to 32, moved by the share of the present size but under that of the told one - told as it stands
+    const int64_t shift = 32 / kPlaceSettleShare;
+    const std::string shrunk = "debug place part=figure index=7 x=" + std::to_string(100 + shift) + " y=540 w=32 h=32";
+    std::vector<std::string> past = {shrunk};
+    CHECK(place_settle(told, seen, since, 3.0 * kTestFrameS, past) == 0u);
+    CHECK(past[0] == shrunk);
 }
 
 }  // namespace ase::adp::godot

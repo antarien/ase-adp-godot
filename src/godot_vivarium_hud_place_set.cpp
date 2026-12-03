@@ -18,7 +18,7 @@
  * @register    carrier N0448
  * @created     2026-12-01
  * @modified    2026-12-03
- * @version     00.00.02.00006 [refine]
+ * @version     00.00.02.00007 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -95,8 +95,10 @@ size_t sole_index(const std::vector<std::string>& rows, const std::string& place
     return count == 1u ? found : rows.size();
 }
 
-/** Whether `now` lies within 1/kPlaceSettleShare of the told place's width and height from `told`, size alike; a
- *  coordinate that did not change is always near. A chain line 1 or 2 px wide has a quarter of 0, and the strict
+/** Whether `now` lies within 1/kPlaceSettleShare of the smaller of the told and the present width and height from
+ *  `told`, size alike: the told middle then lies inside the place as it stands, also where it shrank with the
+ *  distance to the camera (F1720). A coordinate that did not change is always near. A chain line 1 px wide has a
+ *  share of 0, and the strict
  *  compare alone made even its unchanged x far, so every frame of the growing SINAIS rail was told as gone, came and
  *  end (register F1676: 45 came and 43 gone rail lines in the window run gdunit_20261203-052015). */
 bool place_near(const std::string& told, const std::string& now) {
@@ -106,8 +108,12 @@ bool place_near(const std::string& told, const std::string& now) {
         !place_field(now, " w=", nw) || !place_field(now, " h=", nh)) {
         return false;
     }
-    const int64_t bound_x = std::llabs(tw) / kPlaceSettleShare;
-    const int64_t bound_y = std::llabs(th) / kPlaceSettleShare;
+    const int64_t told_w = std::llabs(tw);
+    const int64_t told_h = std::llabs(th);
+    const int64_t now_w = std::llabs(nw);
+    const int64_t now_h = std::llabs(nh);
+    const int64_t bound_x = (now_w < told_w ? now_w : told_w) / kPlaceSettleShare;
+    const int64_t bound_y = (now_h < told_h ? now_h : told_h) / kPlaceSettleShare;
     const auto near = [](int64_t moved, int64_t bound) { return moved == 0 || moved < bound; };
     return near(std::llabs(nx - tx), bound_x) && near(std::llabs(ny - ty), bound_y) &&
            near(std::llabs(nw - tw), bound_x) && near(std::llabs(nh - th), bound_y);
