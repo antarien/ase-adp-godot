@@ -39,7 +39,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
  * @modified    2026-12-03
- * @version     00.00.21.00023 [init]
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -208,6 +208,9 @@ void VivariumView::exit_tree() {
     for (auto& [kind, tool] : figure_state_.figure_look_.tools) {
         end_figure_load(tool.load);
     }
+    // the rack loads like a tool (ready() starts it); its task writes into rack.load by address, and the reset of
+    // the figure's look below frees that load, so the task ends here first
+    end_figure_load(figure_state_.figure_look_.rack.load);
     end_camp(camp_);  // the camp exports load the same way (godot_camp_load.hpp)
     resources_.clear_all();
     // The scene's materials are let go while the rendering server still stands: held until ~VivariumView, their last
