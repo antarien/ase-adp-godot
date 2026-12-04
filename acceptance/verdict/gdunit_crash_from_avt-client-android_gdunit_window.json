@@ -1,10 +1,10 @@
 {
   "module": "ase-adp-godot",
   "seen_by": "avt-client-android",
-  "build": "20261204-074813",
-  "written_unix": 1796381293,
-  "built_unix": 1796379872,
-  "root_commit": "2a826661fcea522b46d0491ae2f9018cf9549c54",
+  "build": "20261204-095651",
+  "written_unix": 1796389011,
+  "built_unix": 1796388374,
+  "root_commit": "ad36c32dd7c0f17e43e76bd258a938c88232b9e8",
   "source": "",
   "criteria": [
     {
