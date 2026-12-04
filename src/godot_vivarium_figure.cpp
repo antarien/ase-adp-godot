@@ -35,8 +35,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
- * @modified    2026-12-03
- * @version     00.00.27.00031 [refine]
+ * @modified    2026-12-04
+ * @version     00.00.27.00032 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -92,6 +92,24 @@ double held(const ::godot::Input* input, ::godot::Key key) {
 }
 
 }  // namespace
+
+// cam.mode (07.5): every counted press of C goes to ase-camera for the figure this seat leads. The key event calls
+// it at once (godot_vivarium_input.cpp), follow_figure once more on its frame. Counted only, a press waited for the
+// next frame whose host step returned Ok, one kernel tick under load (B1972, run 06261 on vm100: 1938.143 ms from
+// the press to the moved picture against the 1000 ms of AC-AVT-CLIENT-ANDROID-0016). Without a running host or a
+// figure of this seat the presses stay counted, and follow_figure decides on its next frame.
+void VivariumView::send_figure_switch() {
+    const VivariumFigureControls& controls = figure_state_.figure_controls_;
+    if (!resources_.running() || !controls.led_known) {
+        return;
+    }
+    while (figure_state_.figure_switch_asked_ > 0u) {
+        const ase::kernel::HostStatus switched = resources_.switch_figure_camera(controls.led);
+        note("figure switch figure=" + ::godot::String::num_uint64(controls.led) + " status " +
+             ::godot::String::num_int64(switched));
+        --figure_state_.figure_switch_asked_;
+    }
+}
 
 void VivariumView::follow_figure(double elapsed_s) {
     if (scene_state_.scene_ == nullptr) {
@@ -369,13 +387,9 @@ void VivariumView::follow_figure(double elapsed_s) {
 
     // cam.mode (07.5): one switch per press of C, each press counted from its event by unhandled_input
     // (godot_vivarium_input.cpp, B1536): a press shorter than the frame, or one on a frame whose host step was not Ok,
-    // stood unseen by a poll of the held key and switched nothing.
-    while (figure_state_.figure_switch_asked_ > 0u) {
-        const ase::kernel::HostStatus switched = resources_.switch_figure_camera(led->object_id);
-        note("figure switch figure=" + ::godot::String::num_uint64(led->object_id) + " status " +
-             ::godot::String::num_int64(switched));
-        --figure_state_.figure_switch_asked_;
-    }
+    // stood unseen by a poll of the held key and switched nothing. The event sends at once when it can (B1972);
+    // what it left counted goes out here, now that this frame's led figure stands in the controls.
+    send_figure_switch();
 
     // the stick (07.4): forward and sideways from W A S D; the course they walk along is the course of the
     // active camera, read by ase-pl-avatar from ase-camera. A released stick is sent once more with both axes

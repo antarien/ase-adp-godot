@@ -13,8 +13,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
- * @modified    2026-12-03
- * @version     00.00.35.00059 [refine]
+ * @modified    2026-12-04
+ * @version     00.00.35.00060 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -2873,6 +2873,7 @@ void GodotHostResourceManager::visit_views(GodotHostViews& v, Visit&& visit) {
     visit(patches_, v.patches_);
     visit(places_, v.places_);
     visit(caps_, v.caps_);
+    visit(cap_generation_, v.cap_generation_);
     visit(grow_shorts_, v.grow_shorts_);
     visit(lods_, v.lods_);
     visit(cnpys_, v.cnpys_);
@@ -3591,6 +3592,7 @@ HostStatus GodotHostResourceManager::fail(const char* step, HostStatus status) {
     patches_.clear();
     places_.clear();
     caps_.clear();
+    cap_generation_ += 1u;
     grow_shorts_.clear();
     lods_.clear();
     cnpys_.clear();
@@ -4152,11 +4154,17 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     // files one record per patch whose fruit body has a cap, its object id the patch, cap_radius the radius
     // ase-phytomer passed on for its individual (PHY_CAP_RADIUS). A patch without such a record has no fruit body to
     // draw; a record that names no patch of the patch port, or carries no finite radius, is a broken port.
-    caps_.clear();
+    // THE CAPS ARE READ INTO A MAP OF THEIR OWN AND COUNT A GENERATION ONLY WHEN THEY CHANGED (B1754, perf on VM100
+    // v00.125.11.06261: fill_plant_caps held 10.25 percent of the main thread's samples, 36.2 percent of them in
+    // operator new, laying every cap patch anew in every frame with the port unchanged), as the pits do (read_pits):
+    // the view fills the fruit bodies on a new generation, a moved stem base or new templates, never once per frame
+    std::unordered_map<uint32_t, double> caps;
     status = snapshot_all(*host_, config_.cap_port, records_, written);
     if (status != ase::kernel::HostStatusOk) {
         patches_.clear();
         places_.clear();
+        caps_.clear();
+        cap_generation_ += 1u;
         return status;
     }
     for (uint32_t i = 0u; i < written; ++i) {
@@ -4165,6 +4173,7 @@ HostStatus GodotHostResourceManager::read_snapshot() {
             patches_.clear();
             places_.clear();
             caps_.clear();
+            cap_generation_ += 1u;
             return refuse_record(*host_, config_.cap_port, record.object_id, "cap of no patch");
         }
         const double cap_radius = record_value(record, GODOT_KEY_CAP_RADIUS);
@@ -4172,9 +4181,15 @@ HostStatus GodotHostResourceManager::read_snapshot() {
             patches_.clear();
             places_.clear();
             caps_.clear();
+            cap_generation_ += 1u;
             return refuse_record(*host_, config_.cap_port, record.object_id, "cap without a radius");
         }
-        caps_[record.object_id] = cap_radius;
+        caps[record.object_id] = cap_radius;
+    }
+    // exact equality, not a tolerance: both maps are read from the same port values, the last read and this one
+    if (caps != caps_) {
+        caps_ = std::move(caps);
+        cap_generation_ += 1u;
     }
 
     // THE LEVEL IS GRADED BY ase-render-data (FLORA_HOST_PORT_LOD, usecase:101657 grade plants by picture height,
@@ -4189,6 +4204,7 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         patches_.clear();
         places_.clear();
         caps_.clear();
+        cap_generation_ += 1u;
         return status;
     }
     for (uint32_t i = 0u; i < written; ++i) {
@@ -4197,6 +4213,7 @@ HostStatus GodotHostResourceManager::read_snapshot() {
             patches_.clear();
             places_.clear();
             caps_.clear();
+            cap_generation_ += 1u;
             lods_.clear();
             return refuse_record(*host_, config_.lod_port, record.object_id, "level of no patch");
         }
@@ -4210,6 +4227,7 @@ HostStatus GodotHostResourceManager::read_snapshot() {
             patches_.clear();
             places_.clear();
             caps_.clear();
+            cap_generation_ += 1u;
             lods_.clear();
             return refuse_record(*host_, config_.lod_port, record.object_id, "level without its five values");
         }
@@ -4234,6 +4252,7 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         patches_.clear();
         places_.clear();
         caps_.clear();
+        cap_generation_ += 1u;
         lods_.clear();
         return status;
     }
@@ -4243,6 +4262,7 @@ HostStatus GodotHostResourceManager::read_snapshot() {
             patches_.clear();
             places_.clear();
             caps_.clear();
+            cap_generation_ += 1u;
             lods_.clear();
             cnpys_.clear();
             return refuse_record(*host_, config_.cnpy_port, record.object_id, "canopy of no patch");
@@ -4254,6 +4274,7 @@ HostStatus GodotHostResourceManager::read_snapshot() {
             patches_.clear();
             places_.clear();
             caps_.clear();
+            cap_generation_ += 1u;
             lods_.clear();
             cnpys_.clear();
             return refuse_record(*host_, config_.cnpy_port, record.object_id, "canopy without its three values");
@@ -7468,6 +7489,10 @@ uint64_t GodotHostResourceManager::pit_generation() const {
     return pit_generation_;
 }
 
+uint64_t GodotHostResourceManager::cap_generation() const {
+    return cap_generation_;
+}
+
 const std::vector<VivariumGroundwaterView>& GodotHostResourceManager::get_groundwater() const {
     return groundwater_;
 }
@@ -8049,6 +8074,7 @@ void GodotHostResourceManager::clear_all() {
     patches_.clear();
     places_.clear();
     caps_.clear();
+    cap_generation_ += 1u;
     lods_.clear();
     cnpys_.clear();
     clock_ = VivariumClockView{};

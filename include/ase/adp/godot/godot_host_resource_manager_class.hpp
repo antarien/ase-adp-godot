@@ -25,8 +25,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
- * @modified    2026-12-03
- * @version     00.00.07.00019 [refine]
+ * @modified    2026-12-04
+ * @version     00.00.07.00020 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -359,6 +359,7 @@ struct GodotHostViews {
     std::unordered_map<uint32_t, VivariumPatchView>  patches_;
     std::unordered_map<uint32_t, uint32_t>           places_;      // place → object id of the last snapshot
     std::unordered_map<uint32_t, double>             caps_;        // patch object id → cap radius in metres of the cap port, last read (usecase:101362 scale the organ templates)
+    uint64_t                                         cap_generation_ = 0;  // cap reads since the start that differed from the read before, or cleared it (B1754)
     std::unordered_map<uint32_t, double>             grow_shorts_; // patch object id → growing days the stand lacks to CRESCENDO (PLT_GROW_SHRT_D, forecast port, register D2676); a patch without an entry reaches it
     std::unordered_map<uint32_t, VivariumLodView>    lods_;        // patch object id → graded level of its plant body of the level port, last read (usecase:101657 grade plants by picture height)
     std::unordered_map<uint32_t, VivariumCnpyView>   cnpys_;       // patch object id → canopy of its raster cell of the canopy port, last read (usecase:100387 view the plant)
@@ -822,6 +823,9 @@ public:
     [[nodiscard]] const std::vector<VivariumPitView>& get_pits() const;
     /** Grows by one every time the water of a pit differs from the last read; the view lays it anew then. */
     [[nodiscard]] uint64_t pit_generation() const;
+    /** Grows by one every time the caps (get_caps) differ from the last read or are cleared; the view fills the fruit
+     *  bodies anew then (B1754), never once per frame. */
+    [[nodiscard]] uint64_t cap_generation() const;
     /**
      * The groundwater of every chunk as the groundwater port of ase-pl-hydrogeology showed it, read with every
      * snapshot once the plugin offers the port; empty before.
@@ -1231,6 +1235,7 @@ private:
     std::unordered_map<uint32_t, VivariumPatchView>  patches_;
     std::unordered_map<uint32_t, uint32_t>           places_;      // place → object id of the last snapshot
     std::unordered_map<uint32_t, double>             caps_;        // patch object id → cap radius in metres of the cap port, last read (usecase:101362 scale the organ templates)
+    uint64_t                                         cap_generation_ = 0;  // cap reads since the start that differed from the read before, or cleared it (B1754)
     std::unordered_map<uint32_t, double>             grow_shorts_; // patch object id → growing days the stand lacks to CRESCENDO (PLT_GROW_SHRT_D, forecast port, register D2676); a patch without an entry reaches it
     std::unordered_map<uint32_t, VivariumLodView>    lods_;        // patch object id → graded level of its plant body of the level port, last read (usecase:101657 grade plants by picture height)
     std::unordered_map<uint32_t, VivariumCnpyView>   cnpys_;       // patch object id → canopy of its raster cell of the canopy port, last read (usecase:100387 view the plant)

@@ -16,8 +16,8 @@
  * @usecase     usecase:100386 - select a patch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
- * @modified    2026-12-03
- * @version     00.00.21.00024 [init]
+ * @modified    2026-12-04
+ * @version     00.00.21.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -58,6 +58,7 @@ void VivariumView::unhandled_input(const ::godot::Ref<::godot::InputEvent>& even
         (key->get_keycode() == ::godot::KEY_C || key->get_physical_keycode() == ::godot::KEY_C) &&
         (initialised_ || start_mode_ != GODOT_START_MODE_NONE)) {
         ++figure_state_.figure_switch_asked_;
+        send_figure_switch();  // at once while the host runs and a figure of this seat stands, not on the next Ok frame (B1972)
         return;
     }
     // Under the start screen only the choice how the world starts is tapped (start_input); once chosen, nothing

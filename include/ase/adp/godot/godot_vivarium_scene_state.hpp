@@ -26,8 +26,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
- * @modified    2026-12-02
- * @version     00.00.28.00031 [refine]
+ * @modified    2026-12-04
+ * @version     00.00.28.00032 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -84,6 +84,8 @@ struct VivariumSceneState {
     int64_t                  scene_hour_ = -1;     // whole game hour of the day of the last `scene hour` line, -1 before the clock
     uint64_t                 scene_stars_ = 0;     // star generation of the sky port at the last `scene sky` line, 0 before the first star set
     uint64_t                 scene_templates_ = 0; // template generation the plant was last filled from (the organ templates tessellated)
+    uint64_t                 scene_caps_ = 0;      // cap generation the fruit bodies were last filled from, 0 before the first cap read (B1754)
+    uint64_t                 scene_cap_templates_ = 0;  // template generation the fruit bodies were last filled from (their unit shape)
     uint32_t                 scene_focus_ = GODOT_NO_PLACE;  // the place the camera last looked at
     float                    pick_px_ = 0.0f;      // logical pixels around a tap that hit an internode's middle (view.pick_px)
     float                    least_ring_px_ = 0.0f;  // screen pixels a bark ring narrower than this is held at (view.least_ring_px)

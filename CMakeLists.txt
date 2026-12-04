@@ -378,6 +378,7 @@ add_library(ase-adp-godot SHARED
     src/godot_vivarium_start.cpp       # VivariumView: the start screen, its progress bar and the versions from build.identity (B0357, usecase:100387)
     src/godot_vivarium_scene.cpp        # VivariumView: what a frame fills of the 3D scene (03.1)
     src/godot_vivarium_scene_counts.cpp # VivariumView: the scene's count line for the window acceptance (D1647)
+    src/godot_vivarium_scene_water.cpp  # VivariumView::fill_scene_water: the waters of the scene, each on a move of its port (usecase:100399 carry brook water)
     src/godot_vivarium_figure.cpp       # VivariumView::follow_figure: the figure's body in the scene, the player camera, its two rims and the keys that lead it (usecase:101554 receive player input, 07.4 to 07.9, 07-G)
     src/godot_vivarium_figure_config.cpp # VivariumView::load_figure_config: the ports, operations and spawn place of the figure of the seat (usecase:101554 receive player input, 07.8)
     src/godot_vivarium_figure_controls.cpp # VivariumView: the phone's stick, orbit drag and the figure's focus with cam.mode and soul.mode (usecase:101554 receive player input, 07.9, 07.11)
