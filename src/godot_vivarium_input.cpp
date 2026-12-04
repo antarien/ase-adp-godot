@@ -17,7 +17,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
  * @modified    2026-12-03
- * @version     00.00.21.00023 [init]
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,23 +44,28 @@ void VivariumView::unhandled_input(const ::godot::Ref<::godot::InputEvent>& even
     if (in_editor() || !node_->is_visible_in_tree()) {
         return;
     }
+    // THE KEY OF cam.mode IS COUNTED FROM ITS EVENT (B1536): follow_figure polled is_key_pressed(KEY_C) once per
+    // frame, and only on a frame whose host step returned Ok, so a press shorter than that frame was lost. The
+    // window run of build 1203k (2026-12-03 14:10 to 14:31) wrote no "figure switch" line in four host sessions while
+    // the suite pressed C for one frame each. Every press arrives here as its event, whatever the frame does;
+    // follow_figure switches once per press it finds counted, and only while a figure of this seat stands.
+    // IT IS COUNTED ALSO BEHIND THE START SCREEN, once the start is chosen: the host runs and follow_figure leads the
+    // figure there already. The window run of build 1203ze (2026-12-03 21:01) pressed C at 21:01:09, when the figure
+    // stood behind the screen, and the screen lifted at 21:01:47; the press fell into the return below and the run
+    // wrote no "figure swtc" line at all. Before the choice no host runs and no figure stands, so nothing is counted.
+    const ::godot::Ref<::godot::InputEventKey> key = event;
+    if (key.is_valid() && key->is_pressed() && !key->is_echo() &&
+        (key->get_keycode() == ::godot::KEY_C || key->get_physical_keycode() == ::godot::KEY_C) &&
+        (initialised_ || start_mode_ != GODOT_START_MODE_NONE)) {
+        ++figure_state_.figure_switch_asked_;
+        return;
+    }
     // Under the start screen only the choice how the world starts is tapped (start_input); once chosen, nothing
     // is tapped while the world is initialised (follow_initialisation).
     if (!initialised_ && failure_text_.is_empty()) {
         if (configured_ && start_mode_ == GODOT_START_MODE_NONE) {
             start_input(node_->make_input_local(event));
         }
-        return;
-    }
-    // THE KEY OF cam.mode IS COUNTED FROM ITS EVENT (B1536): follow_figure polled is_key_pressed(KEY_C) once per
-    // frame, and only on a frame whose host step returned Ok, so a press shorter than that frame was lost. The
-    // window run of build 1203k (2026-12-03 14:10 to 14:31) wrote no "figure switch" line in four host sessions while
-    // the suite pressed C for one frame each. Every press arrives here as its event, whatever the frame does;
-    // follow_figure switches once per press it finds counted.
-    const ::godot::Ref<::godot::InputEventKey> key = event;
-    if (key.is_valid() && key->is_pressed() && !key->is_echo() &&
-        (key->get_keycode() == ::godot::KEY_C || key->get_physical_keycode() == ::godot::KEY_C)) {
-        ++figure_state_.figure_switch_asked_;
         return;
     }
     // ONE PATH PER PHYSICAL TAP: touch arrives as ScreenTouch, a mouse as MouseButton - the

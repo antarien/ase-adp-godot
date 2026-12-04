@@ -14,7 +14,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-11-30
- * @version     00.00.28.00028 [init]
+ * @version     00.00.28.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -26,6 +26,7 @@
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_ring.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
+#include <ase/adp/godot/godot_vivarium_watch.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/math/math.hpp>
 
@@ -182,12 +183,21 @@ void ArcRing::draw_stroke(UiPen& canvas, const Stroke& stroke, const ::godot::Tr
 
 bool ArcRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, const ArcRingFrame& now, uint64_t seq,
                    double elapsed, bool still, std::vector<std::string>& flank, std::string& failed) {
+    // THE PARTS OF THE RING (P0788): the arc cost 1943 usec on average in each long frame on VM100 with no part
+    // named (run avt_window_walk_20261204-014143); each part keeps its own CPU time for VivariumHud's shares.
+    uint64_t cpu_part = thread_cpu_usec();
+    lay_usec_ = 0u;
+    strokes_usec_ = 0u;
+    signs_usec_ = 0u;
     const double scale = static_cast<double>(ase::math::abs((canvas.screen() * frame).get_scale().x));
     if (!laid_ || laid_seq_ != seq || laid_scale_ != scale) {
         if (!lay(canvas.screen() * frame, now, seq, failed)) {
             return false;
         }
     }
+    uint64_t cpu_now = thread_cpu_usec();
+    lay_usec_ = cpu_now - cpu_part;
+    cpu_part = cpu_now;
     // THE WHOLE DISC TURNS: clockwise about the common centre by the share of now times the half span, so a point
     // laid at share s stands (s - now) times that span from the needle.
     const float turn_rad = static_cast<float>(now.now * half_deg_) * ase::math::DEG_TO_RAD;
@@ -199,6 +209,9 @@ bool ArcRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, const ArcRi
         draw_stroke(canvas, stroke, turn);
     }
     canvas.draw_set_transform_matrix(frame);
+    cpu_now = thread_cpu_usec();
+    strokes_usec_ = cpu_now - cpu_part;
+    cpu_part = cpu_now;
     ArcSignPlace place;
     place.centre = centre_;
     place.radius = radius_;
@@ -221,6 +234,7 @@ bool ArcRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, const ArcRi
     for (ArcLaidSign& sign : signs_) {
         sign_->draw(canvas, frame, place, sign, flank);
     }
+    signs_usec_ = thread_cpu_usec() - cpu_part;
     return true;
 }
 

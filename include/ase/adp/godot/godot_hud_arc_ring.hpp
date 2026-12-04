@@ -35,7 +35,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-11-30
- * @version     00.00.28.00028 [init]
+ * @version     00.00.28.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -71,6 +71,12 @@ public:
 
     /** The low point of the ring below the common centre, where the needle crosses it. */
     ::godot::Vector2 low_point() const;
+
+    /** The CPU time of the parts of the last draw (P0788): laying the strokes and signs anew on a new set, drawing
+     *  the strokes with the fade of every point, drawing the signs. 0 for a part the frame did not run. */
+    uint64_t lay_usec() const { return lay_usec_; }
+    uint64_t strokes_usec() const { return strokes_usec_; }
+    uint64_t signs_usec() const { return signs_usec_; }
 
 private:
     /** One stroke in ring coordinates: two points are a line, more are a polyline. */
@@ -111,6 +117,9 @@ private:
     uint64_t laid_seq_ = 0;             // the set the strokes and signs stand for
     double laid_scale_ = 0.0;           // the device scale their points were counted at
     bool laid_ = false;                 // the ring was laid once
+    uint64_t lay_usec_ = 0;             // CPU time of lay in the last draw, 0 when it laid nothing (P0788)
+    uint64_t strokes_usec_ = 0;         // CPU time of the strokes in the last draw (P0788)
+    uint64_t signs_usec_ = 0;           // CPU time of the signs in the last draw (P0788)
 };
 
 }  // namespace ase::adp::godot

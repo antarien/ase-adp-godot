@@ -22,7 +22,7 @@
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
  * @modified    2026-12-03
- * @version     00.00.30.00035 [refine]
+ * @version     00.00.30.00036 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -38,6 +38,7 @@
 #include <ase/adp/godot/tube/godot_knot_resource_manager.hpp>
 #include <ase/math/math.hpp>
 
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <unordered_map>
@@ -66,9 +67,18 @@ struct RingCentre {
 }  // namespace
 
 TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings meet along the axis and swing as one beam") {
+    // THE WALL TIME OF EACH PHASE IS PRINTED (B1769): the case ran out at 30.30 s in build v00.122.33.06133 and took
+    // about 118 s alone on a loaded host (test log 21:39:53 to 21:41:51), and the rule of the test bound shortens the
+    // case, never the bound (synt_avt_ctest_timeout). The phase line names where the seconds go: boot and sprout,
+    // the jump up to the landing of MADURA, and the wait for the still knot and sway sets.
+    const auto started = std::chrono::steady_clock::now();
+    const auto seconds_since = [&started]() {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
+    };
     AdapterEnvironment& env = environment();
     REQUIRE(env.booted == ase::kernel::HostStatusOk);
     GodotHostResourceManager& resources = env.resources;
+    const double booted_s = seconds_since();
 
     // The seed of place 0 sprouts after a pour, and ase-plant forecasts the hour of MADURA on the patch record.
     advance_frames(resources, 8u);
@@ -116,6 +126,7 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
     }
     const double mature_h = patch_at(resources, 0u).mtur_at_h;
     REQUIRE(mature_h > 0.0);
+    const double sprouted_s = seconds_since();
 
     // The jump: ase-time sets the clock to that hour in one write, every module computes the span up to it.
     REQUIRE(resources.seek(1.0, mature_h, GODOT_SEEK_FORM_NONE, GODOT_SEEK_FORM_NONE) == ase::kernel::HostStatusOk);
@@ -127,6 +138,7 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
             break;
         }
     }
+    const double landed_s = seconds_since();
     // the knot ports page their records (B0677): the set stands when its size held over a whole Dissemination run.
     // The sway port pages too, each page cut to the records the free entity space grants it (B1769), and the view
     // keeps the last whole sway set until the next one closes: an internode grown since carries GODOT_SWAY_NONE
@@ -160,6 +172,9 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
     CAPTURE(frames);
     CAPTURE(knot_size);  // 0: the knot port never paged a knot after the jump; growing: it never held still
     CAPTURE(resources.get_organs(GODOT_ORGAN_SEGMENT).size());
+    MESSAGE("phases booted_s=" << booted_s << " sprouted_s=" << sprouted_s << " landed_s=" << landed_s
+                               << " still_s=" << seconds_since() << " jump_frames=" << frames
+                               << " still_frames=" << walked);
     REQUIRE(still >= kStillFrames);
     std::vector<std::string> during_still;
     (void)take_log_lines(during_still);
