@@ -14,7 +14,7 @@
  * @register    T0357
  * @created     2026-11-23
  * @modified    2026-12-04
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -68,10 +68,12 @@ float angle_of(const UiStrokePoint& direction) {
     return ase::math::atan2(direction.y, direction.x);
 }
 
-// One corner of the mesh with its share of the ink's alpha, written through the mesh's pointers.
+// One corner of the mesh with its share of the ink's alpha and the point of the run it is laid around, written
+// through the mesh's pointers.
 int32_t lay(UiStrokeMesh& mesh, const UiStrokePoint& point, float opacity) {
     mesh.corners[mesh.laid] = point;
     mesh.opacity[mesh.laid] = opacity;
+    mesh.sources[mesh.laid] = mesh.at;
     return mesh.laid++;
 }
 
@@ -249,11 +251,12 @@ void butt_end(UiStrokeMesh& mesh, const UiStrokePoint& end, const UiStrokePoint&
 
 }  // namespace
 
-int64_t stroke_run(UiStrokePoint* run, int64_t given, bool closed) {
+int64_t stroke_run(UiStrokePoint* run, int64_t given, bool closed, int32_t* kept) {
     int64_t count = 0;
     for (int64_t index = 0; index < given; ++index) {
         if (count == 0 || length_of(minus(run[index], run[count - 1])) > GODOT_STROKE_POINT_EPS_PX) {
             run[count] = run[index];
+            kept[count] = static_cast<int32_t>(index);
             ++count;
         }
     }
@@ -296,6 +299,7 @@ void stroke_lay(const UiStrokePoint* run, int64_t count, bool closed, bool butt,
     if (count == 1 && butt) {
         return;  // a subpath of no length strokes nothing under a butt end
     }
+    mesh.at = 0;  // the first round end, the disc and a ring's first knee lie around the first point
     if (count == 1) {
         // A stroke of no length: the disc of its width, as stroke-linecap round draws it.
         const UiStrokePoint centre = run[0];
@@ -353,6 +357,7 @@ void stroke_lay(const UiStrokePoint* run, int64_t count, bool closed, bool butt,
             const UiStrokePoint next_span = minus(run[(index + 2) % count], run[index + 1]);
             next_length = length_of(next_span);
             next_direction = times(next_span, 1.0f / next_length);
+            mesh.at = static_cast<int32_t>(index + 1);
             knee(mesh, run[index + 1], direction, length, next_direction, next_length, half, reach, end_left,
                  end_left_feather, end_right, end_right_feather, next_left, next_left_feather, next_right,
                  next_right_feather);
@@ -362,9 +367,11 @@ void stroke_lay(const UiStrokePoint* run, int64_t count, bool closed, bool butt,
             end_right = last_right;
             end_right_feather = last_right_feather;
         } else if (butt) {
+            mesh.at = static_cast<int32_t>(count - 1);
             butt_end(mesh, run[count - 1], normal_of(direction), direction, half, reach, end_left, end_left_feather,
                      end_right, end_right_feather);
         } else {
+            mesh.at = static_cast<int32_t>(count - 1);
             cap(mesh, run[count - 1], normal_of(direction), half, reach, false, end_left, end_left_feather, end_right,
                 end_right_feather);
         }

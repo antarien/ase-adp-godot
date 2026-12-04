@@ -22,7 +22,10 @@
  *              mockup strokes every heightfield row in every mode, so outside the ground mode the rows lie there
  *              too (layer ground_rows, draw_rows): in OVERLAY_SHADOW from hud_ground_line_alpha up by
  *              hud_ground_line_alpha_depth, hud_ground_line_w wide, without columns. The mode terrain names the
- *              layer ground_terrain instead (draw_mesh), so the two never lie over each other.
+ *              layer ground_terrain instead (draw_mesh), so the two never lie over each other. Every unbroken run of
+ *              the rows and columns of one draw goes into one batch with butt ends, as the pen's polyline ended it
+ *              (trim_run, P0768), and ui_strokes hands the batch as one triangle array: one polygon command per draw,
+ *              where each run was one before (B2005).
  *
  *              THE ARROWS OF THE BROOK. Along every brook the stream port carries water for (a bed without
  *              measured water has no record and no arrow), hud_terrain_flow_count arrows in DOMAIN_FLOW ride
@@ -54,8 +57,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0463 (the radius of the root zone: the patch record's root_m, RDX_SPREAD), N0456 (flora.patch.v1 loose), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-20
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-04
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -83,6 +86,8 @@
 #include <vector>
 
 namespace ase::adp::godot {
+
+struct UiStrokeRun;  // one run of a stroke batch (godot_hud_ui_stroke.hpp)
 
 /** What the ground mode shows this frame. */
 struct TerrainKitFrame {
@@ -124,13 +129,14 @@ private:
     /** Lays the lattice points of this frame; false where no point lies on the screen. */
     bool lay_lattice(const UiAnchor& anchor, const UiGround& ground);
 
-    /** Every row, fading with its depth from `alpha` up by `alpha_depth`, in `tone` at `width`. */
-    void draw_lattice_rows(UiPen& canvas, const ::godot::Color& tone, double alpha, double alpha_depth,
-                           double width) const;
+    /** Every row, fading with its depth from `alpha` up by `alpha_depth`, in `tone` at `width`, laid into `runs`. */
+    void draw_lattice_rows(std::vector<UiStrokeRun>& runs, const ::godot::Color& tone, double alpha,
+                           double alpha_depth, double width) const;
 
-    /** One line through the lattice points `from` + k * `step`; broken where a point is missing. */
-    void draw_line(UiPen& canvas, int64_t column, int64_t row, int64_t step_column, int64_t step_row,
-                   const ::godot::Color& color, double width) const;
+    /** One line through the lattice points `from` + k * `step`; broken where a point is missing: each unbroken
+        run of it laid into `runs` with butt ends. */
+    void draw_line(std::vector<UiStrokeRun>& runs, int64_t column, int64_t row, int64_t step_column,
+                   int64_t step_row, const ::godot::Color& color, double width) const;
 
     /** The arrows along `stream`; false for a bed without length. */
     bool draw_flow(UiPen& canvas, const UiAnchor& anchor, const UiGround& ground,

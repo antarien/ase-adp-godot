@@ -17,7 +17,7 @@
  * @register    B0678
  * @created     2026-11-21
  * @modified    2026-12-04
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -29,6 +29,7 @@
 #include <ase/adp/godot/godot_hud_ui_pen_cover.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/adp/godot/stroke/godot_stroke_mesh.hpp>
+#include <ase/adp/godot/stroke/types.hpp>
 
 #include <ase/math/math.hpp>
 
@@ -43,19 +44,23 @@ namespace ase::adp::godot {
 
 namespace {
 
-// THE BROWSER'S BUTT END (stroke-linecap butt, P0768). stroke_lay ends an open run in a half disc of the core around
-// its end point, where a butt end stops at the point. Each end moves in along its segment by half the core, at most a
-// quarter of the segment, so the round end reaches no farther than the point and the two ends of a run of two points
-// never meet. Both ends are read before either moves: a run of two points shares its one segment.
-void butt_ends(UiStrokePoint* run, int64_t count, float half) {
-    const auto pull = [half](UiStrokePoint& end, const UiStrokePoint& toward) {
+// THE BROWSER'S BUTT END (stroke-linecap butt, P0768), as trim_run lays it for the pen's polyline. stroke_lay's butt
+// end (butt_end) lays the core to the end point and the feather a whole feather past it, as Godot ends a polyline;
+// half of that feather is coverage the browser's butt end lacks. Each end moves in along its segment by
+// GODOT_STROKE_BUTT_FEATHER_SHARE of the feather first, so the feather lies centred on the point given; an end whose
+// segment is no longer than that (than both shares on a run of two points, whose ends share the one segment) stays.
+// Both ends are read before either moves.
+void butt_ends(UiStrokePoint* run, int64_t count, float feather) {
+    const float cut = feather * GODOT_STROKE_BUTT_FEATHER_SHARE;
+    const float room = count == 2 ? cut + cut : cut;
+    const auto pull = [cut, room](UiStrokePoint& end, const UiStrokePoint& toward) {
         const float dx = toward.x - end.x;
         const float dy = toward.y - end.y;
         const float length = ase::math::sqrt(dx * dx + dy * dy);
-        if (!(length > 0.0f)) {
+        if (!(length > room)) {
             return;
         }
-        const float share = ase::math::min(half, length * GODOT_HALF * GODOT_HALF) / length;
+        const float share = cut / length;
         end.x += dx * share;
         end.y += dy * share;
     };
@@ -82,7 +87,7 @@ void ui_stroke(UiPen& canvas, const ::godot::Transform2D& frame, const ::godot::
         return;
     }
     // The batch of one run: ui_strokes lays it into the mesh and hands it as one triangle array (B2005).
-    ui_strokes(canvas, frame, std::vector<UiStrokeRun>{UiStrokeRun{points, color, width, closed}});
+    ui_strokes(canvas, frame, std::vector<UiStrokeRun>{UiStrokeRun{points, color, ::godot::PackedColorArray(), width, closed}});
 }
 
 void ui_strokes(UiPen& canvas, const ::godot::Transform2D& frame, const std::vector<UiStrokeRun>& runs) {
@@ -94,6 +99,8 @@ void ui_strokes(UiPen& canvas, const ::godot::Transform2D& frame, const std::vec
     // point on the one before it and, on a closed run, the end that lies on its first point. Per run that lays a
     // core: where its points begin, how many stand, its half core and its feather's reach.
     std::vector<UiStrokePoint> placed;
+    std::vector<int32_t> kept;          // per placed point the given point of its run it is (stroke_run)
+    std::vector<::godot::Color> inks;   // per placed point its tinted ink
     std::vector<size_t> taken;
     std::vector<size_t> starts;
     std::vector<int64_t> counts;
@@ -103,7 +110,7 @@ void ui_strokes(UiPen& canvas, const ::godot::Transform2D& frame, const std::vec
     for (size_t at = 0; at < runs.size(); ++at) {
         const UiStrokeRun& given_run = runs[at];
         const int64_t given = given_run.points.size();
-        if (given == 0 || given_run.width < 0.0) {
+        if (given == 0 || given_run.width < 0.0 || (!given_run.colors.is_empty() && given_run.colors.size() != given)) {
             continue;
         }
         const float core = pen_core(static_cast<float>(given_run.width) * scale);
@@ -119,12 +126,23 @@ void ui_strokes(UiPen& canvas, const ::godot::Transform2D& frame, const std::vec
             const ::godot::Vector2 point = device.xform(source[index]);
             placed[start + static_cast<size_t>(index)] = UiStrokePoint{point.x, point.y};
         }
-        const int64_t count = stroke_run(placed.data() + start, given, given_run.closed);
+        kept.resize(start + static_cast<size_t>(given));
+        const int64_t count = stroke_run(placed.data() + start, given, given_run.closed, kept.data() + start);
         placed.resize(start + static_cast<size_t>(count));
-        if (given_run.butt && !given_run.closed && count > 1) {
-            butt_ends(placed.data() + start, count, half);
+        kept.resize(start + static_cast<size_t>(count));
+        // Every kept point's ink, tinted once: the ink of the given point it is where the run carries one per point,
+        // else the run's.
+        const bool per_point = !given_run.colors.is_empty();
+        const ::godot::Color* inked = given_run.colors.ptr();
+        inks.resize(start + static_cast<size_t>(count));
+        for (int64_t index = 0; index < count; ++index) {
+            const size_t at_point = start + static_cast<size_t>(index);
+            inks[at_point] = canvas.tinted(per_point ? inked[kept[at_point]] : given_run.color);
         }
-        const UiStrokeSize size = stroke_bound(count, given_run.closed, reach);
+        if (given_run.butt && !given_run.closed && count > 1) {
+            butt_ends(placed.data() + start, count, reach - half);
+        }
+        const UiStrokeSize size = stroke_bound(count, given_run.closed, given_run.butt, reach);
         bound.corners += size.corners;
         bound.indices += size.indices;
         taken.push_back(at);
@@ -141,22 +159,24 @@ void ui_strokes(UiPen& canvas, const ::godot::Transform2D& frame, const std::vec
     // stroke_lay lays each run from the counts the run before it left, its indices pointing at its own corners.
     std::vector<UiStrokePoint> corners(static_cast<size_t>(bound.corners));
     std::vector<float> opacity(static_cast<size_t>(bound.corners));
+    std::vector<int32_t> sources(static_cast<size_t>(bound.corners));
     std::vector<int32_t> ends(taken.size());
     ::godot::PackedInt32Array index_array;
     index_array.resize(bound.indices);
     UiStrokeMesh mesh;
     mesh.corners = corners.data();
     mesh.opacity = opacity.data();
+    mesh.sources = sources.data();
     mesh.indices = index_array.ptrw();
     for (size_t index = 0; index < taken.size(); ++index) {
-        stroke_lay(placed.data() + starts[index], counts[index], runs[taken[index]].closed, halves[index],
-                   reaches[index], mesh);
+        stroke_lay(placed.data() + starts[index], counts[index], runs[taken[index]].closed, runs[taken[index]].butt,
+                   halves[index], reaches[index], mesh);
         ends[index] = mesh.laid;
     }
     index_array.resize(mesh.filled);
 
-    // Every corner in the ink of its run, its alpha the ink's times the share stroke_lay gave it: full at the core,
-    // clear at the feather's end.
+    // Every corner in the ink of the point it was laid around, its alpha the ink's times the share stroke_lay gave it:
+    // full at the core, clear at the feather's end.
     ::godot::PackedVector2Array mesh_array;
     ::godot::PackedColorArray color_array;
     mesh_array.resize(mesh.laid);
@@ -165,8 +185,8 @@ void ui_strokes(UiPen& canvas, const ::godot::Transform2D& frame, const std::vec
     ::godot::Color* tinting = color_array.ptrw();
     int32_t first = 0;
     for (size_t run = 0; run < taken.size(); ++run) {
-        const ::godot::Color shade = canvas.tinted(runs[taken[run]].color);
         for (int32_t index = first; index < ends[run]; ++index) {
+            const ::godot::Color& shade = inks[starts[run] + static_cast<size_t>(sources[static_cast<size_t>(index)])];
             const UiStrokePoint& corner = corners[static_cast<size_t>(index)];
             placing[index] = ::godot::Vector2(corner.x, corner.y);
             tinting[index] = shade;

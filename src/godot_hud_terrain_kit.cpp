@@ -14,7 +14,7 @@
  * @register    N0463 (flora.patch.v1 root_m: the radius of the root zone, ase-radix RDX_SPREAD), carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-04
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -23,6 +23,7 @@
 
 #include <ase/adp/godot/godot_hud_terrain_kit.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
+#include <ase/adp/godot/godot_hud_ui_stroke.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
 #include <ase/adp/godot/types.hpp>
 
@@ -108,24 +109,28 @@ const GroundReticle& TerrainKit::reticle() const {
     return reticle_;
 }
 
-void TerrainKit::draw_line(UiPen& canvas, int64_t column, int64_t row, int64_t step_column,
+void TerrainKit::draw_line(std::vector<UiStrokeRun>& runs, int64_t column, int64_t row, int64_t step_column,
                            int64_t step_row, const ::godot::Color& color, double width) const {
-    // Each run of seen points is drawn as one polyline. Its packed array is sized once and written through one
-    // pointer: a push_back per point crossed the GDExtension border for every point of the lattice (P0696, as
-    // UiPen::moved writes its run, P0690).
+    // Each run of seen points goes into the batch as one run with butt ends, as the pen's polyline ended it
+    // (trim_run, P0768); ui_strokes hands the batch as one triangle array (B2005). Its packed array is sized once
+    // and written through one pointer: a push_back per point crossed the GDExtension border for every point of the
+    // lattice (P0696, as UiPen::moved writes its run, P0690).
     const int64_t step = row * columns_ + column;
     const int64_t stride = step_row * columns_ + step_column;
     int64_t from = step;     // the first point of the open run
     int64_t length = 0;      // the points of the open run
     const auto flush = [&]() {
         if (length > 1) {
-            ::godot::PackedVector2Array run;
-            run.resize(length);
-            ::godot::Vector2* to = run.ptrw();
+            UiStrokeRun run;
+            run.points.resize(length);
+            ::godot::Vector2* to = run.points.ptrw();
             for (int64_t index = 0; index < length; ++index) {
                 to[index] = points_[static_cast<size_t>(from + index * stride)];
             }
-            canvas.draw_polyline(run, color, static_cast<float>(width), true);
+            run.color = color;
+            run.width = width;
+            run.butt = true;
+            runs.push_back(std::move(run));
         }
         length = 0;
     };
@@ -177,7 +182,7 @@ bool TerrainKit::lay_lattice(const UiAnchor& anchor, const UiGround& ground) {
     return any;
 }
 
-void TerrainKit::draw_lattice_rows(UiPen& canvas, const ::godot::Color& tone, double alpha,
+void TerrainKit::draw_lattice_rows(std::vector<UiStrokeRun>& runs, const ::godot::Color& tone, double alpha,
                                    double alpha_depth, double width) const {
     // Each row fades with its depth: its mean height on the surface between the highest and the lowest.
     for (int64_t row = 0; row < rows_; ++row) {
@@ -194,7 +199,7 @@ void TerrainKit::draw_lattice_rows(UiPen& canvas, const ::godot::Color& tone, do
             continue;
         }
         const double depth = span_ > 0.0 ? (sum / seen - top_) / span_ : 0.0;
-        draw_line(canvas, 0, row, 1, 0, faded(tone, alpha + alpha_depth * depth), width);
+        draw_line(runs, 0, row, 1, 0, faded(tone, alpha + alpha_depth * depth), width);
     }
 }
 
@@ -206,7 +211,10 @@ bool TerrainKit::draw_rows(UiPen& canvas, const ::godot::Transform2D& frame, con
     }
     canvas.draw_set_transform_matrix(frame);
     if (lay_lattice(*now.anchor, *now.ground)) {
-        draw_lattice_rows(canvas, shadow_, line_alpha_, line_alpha_depth_, line_ground_w_);
+        // Every row of this draw in one batch, one triangle array on the canvas (B2005).
+        std::vector<UiStrokeRun> runs;
+        draw_lattice_rows(runs, shadow_, line_alpha_, line_alpha_depth_, line_ground_w_);
+        ui_strokes(canvas, frame, runs);
     }
     // The loosened soil lies on the ground in every mode (m.html drawGround 441 to 444, row N08): a layer of the ground
     // material, handed to it here (GroundCrumbs::paint), never drawn over the rows.
@@ -223,11 +231,14 @@ bool TerrainKit::draw_mesh(UiPen& canvas, const ::godot::Transform2D& frame, con
     }
     canvas.draw_set_transform_matrix(frame);
     if (lay_lattice(*now.anchor, *now.ground)) {
-        draw_lattice_rows(canvas, ground_, grid_alpha_, grid_alpha_depth_, grid_w_);
+        // The rows and the columns of this draw in one batch, one triangle array on the canvas (B2005).
+        std::vector<UiStrokeRun> runs;
+        draw_lattice_rows(runs, ground_, grid_alpha_, grid_alpha_depth_, grid_w_);
         const auto every = static_cast<int64_t>(column_every_);
         for (int64_t column = 0; column < columns_; column += every) {
-            draw_line(canvas, column, 0, 0, 1, faded(ground_, column_alpha_), column_w_);
+            draw_line(runs, column, 0, 0, 1, faded(ground_, column_alpha_), column_w_);
         }
+        ui_strokes(canvas, frame, runs);
     }
     crumbs_.paint(now.crumbs);
     canvas.draw_set_transform_matrix(::godot::Transform2D());

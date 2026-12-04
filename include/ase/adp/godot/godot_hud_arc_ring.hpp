@@ -26,6 +26,11 @@
  *              THE ENDS FADE OUT. Godot knows no mask on the canvas: every stroke takes its opacity from UiArcFade at
  *              its place, a polyline by its own points, a tick by its middle, and a sign by its disc.
  *
+ *              ONE BATCH PER DRAW (B2017). Every stroke of a draw goes into one ui_strokes batch in the order laid, a
+ *              tick in its faded ink, a polyline with the faded ink of each point, all with butt ends as the pen's
+ *              line and polyline ended them (trim_run, P0768): one triangle array per ring and draw, where each
+ *              stroke was one polygon command before.
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_067
@@ -34,8 +39,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-30
- * @version     00.00.28.00029 [init]
+ * @modified    2026-12-04
+ * @version     00.00.28.00030 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -58,6 +63,8 @@
 #include <vector>
 
 namespace ase::adp::godot {
+
+struct UiStrokeRun;  // one run of a stroke batch (godot_hud_ui_stroke.hpp)
 
 /** One ring. */
 class ArcRing {
@@ -90,7 +97,8 @@ private:
     void lay_grid(double scale);
     void lay_span(const ArcLaidSign& sign, double scale);
     ::godot::PackedVector2Array arc_points(double from_deg, double to_deg, double scale) const;
-    void draw_stroke(UiPen& canvas, const Stroke& stroke, const ::godot::Transform2D& turn) const;
+    /** `stroke` with the fade at its place under `turn`, laid into `runs`; a tick faded out lays nothing. */
+    void draw_stroke(std::vector<UiStrokeRun>& runs, const Stroke& stroke, const ::godot::Transform2D& turn) const;
 
     ::godot::Vector2 centre_;        // hud_arc_cx, hud_arc_cy
     double radius_ = 0.0;            // hud_arc_<ring>_r

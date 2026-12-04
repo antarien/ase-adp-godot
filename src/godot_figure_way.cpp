@@ -15,7 +15,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-04
- * @version     00.00.27.00031 [init]
+ * @version     00.00.27.00032 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -71,22 +71,6 @@ constexpr int64_t kFigureWayNumbers = 6;            // to x y z, offset x y z: t
     double y = 0.0;
     double z = 0.0;
     figure_step_drawn(way, x, y, z);
-    return ::godot::Vector3(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
-}
-
-::godot::Vector3 figure_way_lag(const ::godot::Node3D* body) {
-    if (body == nullptr || !body->has_meta(kFigureMetaWay)) {
-        return ::godot::Vector3();
-    }
-    const ::godot::PackedFloat64Array kept = body->get_meta(kFigureMetaWay);
-    if (kept.size() != kFigureWayNumbers) {
-        return ::godot::Vector3();
-    }
-    const FigureStepWay way{kept[0], kept[1], kept[2], kept[3], kept[4], kept[5]};
-    double x = 0.0;
-    double y = 0.0;
-    double z = 0.0;
-    figure_step_lag(way, x, y, z);
     return ::godot::Vector3(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
 }
 

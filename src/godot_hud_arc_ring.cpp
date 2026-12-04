@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-30
- * @version     00.00.28.00029 [init]
+ * @modified    2026-12-04
+ * @version     00.00.28.00030 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -25,6 +25,7 @@
 #include <ase/adp/godot/godot_hud_arc_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_ring.hpp>
+#include <ase/adp/godot/godot_hud_ui_stroke.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/godot_vivarium_watch.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
@@ -161,24 +162,35 @@ bool ArcRing::lay(const ::godot::Transform2D& device, const ArcRingFrame& now, u
     return true;
 }
 
-void ArcRing::draw_stroke(UiPen& canvas, const Stroke& stroke, const ::godot::Transform2D& turn) const {
+void ArcRing::draw_stroke(std::vector<UiStrokeRun>& runs, const Stroke& stroke,
+                          const ::godot::Transform2D& turn) const {
+    // A tick fades by its middle, a polyline by each of its points; both go into the batch with butt ends, as the
+    // pen's line and polyline ended them (trim_run, P0768), and ui_strokes lays the batch as one mesh (B2017).
     const int64_t count = stroke.points.size();
+    UiStrokeRun run;
+    run.points = stroke.points;
+    run.width = stroke.width;
+    run.butt = true;
     if (count == 2) {
         const ::godot::Vector2 middle = turn.xform((stroke.points[0] + stroke.points[1]) * GODOT_HALF);
         const double opacity = fade_->opacity(static_cast<double>(middle.x));
         if (opacity > 0.0) {
-            canvas.draw_line(stroke.points[0], stroke.points[1], UiArcFade::faded(stroke.color, opacity),
-                             static_cast<float>(stroke.width), true);
+            run.color = UiArcFade::faded(stroke.color, opacity);
+            runs.push_back(std::move(run));
         }
         return;
     }
     ::godot::PackedColorArray colors;
     colors.resize(count);
+    ::godot::Color* inking = colors.ptrw();
+    const ::godot::Vector2* from = stroke.points.ptr();
     for (int64_t index = 0; index < count; ++index) {
-        colors.set(index, UiArcFade::faded(stroke.color, fade_->opacity(static_cast<double>(
-                                                              turn.xform(stroke.points[index]).x))));
+        inking[index] =
+            UiArcFade::faded(stroke.color, fade_->opacity(static_cast<double>(turn.xform(from[index]).x)));
     }
-    canvas.draw_polyline_colors(stroke.points, colors, static_cast<float>(stroke.width));
+    run.color = stroke.color;
+    run.colors = colors;
+    runs.push_back(std::move(run));
 }
 
 bool ArcRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, const ArcRingFrame& now, uint64_t seq,
@@ -205,9 +217,13 @@ bool ArcRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, const ArcRi
                                       ::godot::Transform2D(turn_rad, ::godot::Vector2()) *
                                       ::godot::Transform2D(0.0f, -centre_);
     canvas.draw_set_transform_matrix(frame * turn);
+    // Every stroke of this draw in one batch, in the order laid: one triangle array for the ring (B2017).
+    std::vector<UiStrokeRun> runs;
+    runs.reserve(strokes_.size());
     for (const Stroke& stroke : strokes_) {
-        draw_stroke(canvas, stroke, turn);
+        draw_stroke(runs, stroke, turn);
     }
+    ui_strokes(canvas, frame * turn, runs);
     canvas.draw_set_transform_matrix(frame);
     cpu_now = thread_cpu_usec();
     strokes_usec_ = cpu_now - cpu_part;

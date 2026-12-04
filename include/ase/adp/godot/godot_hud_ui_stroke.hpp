@@ -35,10 +35,13 @@
  *              lattice handed each of its runs to Godot's polyline, one command per run, 62.1 percent of the samples
  *              under UiPen::draw_polyline on the VM100 walk (data/probes/runs/b1754_poly_callers_06351_1204.txt).
  *              ui_strokes lays every run of a batch with stroke_lay into one mesh, each run with its own ink and
- *              width, and hands it as one triangle array; ui_stroke is the batch of one run. A run marked butt ends
- *              as the browser's butt end, as the pen's own polyline ends (trim_run, P0768): stroke_lay ends an open
- *              run in a half disc of its core, so each end moves in along its segment by half the core first, at
- *              most a quarter of the segment, and the round end reaches no farther than the end point.
+ *              width, and hands it as one triangle array; ui_stroke is the batch of one run. An open run marked butt
+ *              ends as the browser's butt end, as the pen's own polyline ends after trim_run (P0768): each end moves
+ *              in along its segment by half the feather (butt_ends), and stroke_lay lays it without a round piece,
+ *              the core to the moved point and the feather a whole feather on, so the feather lies centred on the
+ *              point given. A run with an ink per point (colors) colours every corner with the ink of the point it
+ *              was laid around, so the ink runs from point to point as Godot's polyline with a colour per point
+ *              draws it (B2017); a run whose colors do not match its points lays nothing, as the pen refuses it.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -49,7 +52,7 @@
  * @register    B0678
  * @created     2026-11-21
  * @modified    2026-12-04
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -59,6 +62,7 @@
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 
@@ -69,10 +73,11 @@ namespace ase::adp::godot {
 /** One run of a batch for ui_strokes: its points in the units of the batch's frame, its ink and its width. */
 struct UiStrokeRun {
     ::godot::PackedVector2Array points;  // the polyline, units of the frame
-    ::godot::Color color;                // its ink
+    ::godot::Color color;                // its ink, where it carries no ink per point
+    ::godot::PackedColorArray colors;    // an ink per point, as many as points; empty: every point in color (B2017)
     double width = 0.0;                  // its width in the units of the frame; a run under the core's floor lays nothing
     bool closed = false;                 // runs back onto its first point
-    bool butt = false;                   // an open run ends as the browser's stroke-linecap butt: its round ends reach no farther than its end points (P0768)
+    bool butt = false;                   // an open run ends as the browser's stroke-linecap butt, no round piece, its feather centred on each end point (P0768)
 };
 
 /**

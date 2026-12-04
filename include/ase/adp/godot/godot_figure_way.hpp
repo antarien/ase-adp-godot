@@ -9,7 +9,9 @@
  *              type (godot_figure_step.hpp). The figure scene builds and places the nodes and holds no state of
  *              its own across frames, so the way stands on the body node, as its other measures do
  *              (godot_figure_node.hpp): one meta value carries the six numbers of FigureStepWay. A body that
- *              leaves the scene takes its way with it, and a new body starts without one.
+ *              leaves the scene takes its way with it, and a new body starts without one. The player camera
+ *              lays the offset of the drawn mesh on its eye and its aim through figure_way_ride
+ *              (godot_figure_ride.hpp).
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -19,7 +21,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-04
- * @version     00.00.28.00031 [init]
+ * @version     00.00.28.00032 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -38,11 +40,5 @@ namespace ase::adp::godot {
  */
 ::godot::Vector3 figure_way_place(::godot::Node3D* body, const ::godot::Vector3& place, double vel_x, double vel_z,
                                   double dt, bool fresh);
-
-/**
- * The lag of the place `body` is drawn at in this frame behind the place its port gave last (figure_step_lag of
- * the way on its node); 0 for a body without a way. Read after figure_way_place of the same frame.
- */
-::godot::Vector3 figure_way_lag(const ::godot::Node3D* body);
 
 }  // namespace ase::adp::godot
