@@ -27,7 +27,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
  * @modified    2026-12-04
- * @version     00.00.07.00010 [refine]
+ * @version     00.00.07.00011 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -151,6 +151,19 @@ void VivariumView::follow_long_frame(uint64_t interval_usec, uint64_t cpu_usec, 
                                " rest_setup_usec=" + std::to_string(setup) +
                                " rest_render_cpu_usec=" + std::to_string(watch.render_cpu_usec) +
                                " rest_other_usec=" + std::to_string(rest > named ? rest - named : 0u);
+            // THE COMMANDS OF THE LAST RENDERED FRAME (B1754, B2005, B2017): Godot's own count of draw calls and
+            // primitives, so a run shows whether laying many strokes as one triangle array lowered the commands. Which
+            // passes Godot counts in them the run tells: a 0 in a frame that drew HUD strokes says the canvas is not
+            // among them.
+            const auto monitor_count = [perf](::godot::Performance::Monitor monitor) {
+                const double count = perf->get_monitor(monitor);
+                return count > 0.0 ? static_cast<uint64_t>(count) : uint64_t{0};
+            };
+            watch.rest_parts +=
+                " render_draw_calls=" +
+                std::to_string(monitor_count(::godot::Performance::RENDER_TOTAL_DRAW_CALLS_IN_FRAME)) +
+                " render_primitives=" +
+                std::to_string(monitor_count(::godot::Performance::RENDER_TOTAL_PRIMITIVES_IN_FRAME));
             // run 1130t: hud_draw_cpu_usec grew from 19530 to 108560 in the player camera; the steps of the draw name
             // the one that grew (HudDrawShare of the last VivariumHud::draw, the frame this interval closed)
             // what the host sink's writes cost since the _process before: the time at the stdout lock and the lines
