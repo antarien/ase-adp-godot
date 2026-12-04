@@ -21,8 +21,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-13
- * @modified    2026-12-03
- * @version     00.00.25.00027 [refine]
+ * @modified    2026-12-04
+ * @version     00.00.25.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -147,6 +147,9 @@ struct VivariumLongFrameWatch {
     uint32_t lock_waits = 0;      // how often the main thread asked for that lock then
     uint64_t last_lock_usec = 0;  // the wait read at the start of the _process running now, set before the interval it closes is judged
     uint32_t last_lock_waits = 0; // the asks of that read
+    // that interval's time outside the view's _process by part (B1754): " rest_<part>_usec=<n>" for the HUD canvas
+    // drawing, the other nodes' _process, physics, frame setup, render on the CPU and what none of them names
+    std::string rest_parts;
     // run 1130zb and 1130ze: hud_draw_cpu_usec 38967 to 291490 in the longest frames while the steps of VivariumHud::draw
     // named a few ms; the parts of VivariumView::draw_hud around it name where the rest went
     std::string hud_parts;              // that frame's draw_hud by part, " hud_<part>_cpu_usec=<n>" for place, fill, resolve, compose, clouds, places

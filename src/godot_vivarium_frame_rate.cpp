@@ -26,8 +26,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
- * @modified    2026-12-03
- * @version     00.00.07.00009 [refine]
+ * @modified    2026-12-04
+ * @version     00.00.07.00010 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -127,6 +127,30 @@ void VivariumView::follow_long_frame(uint64_t interval_usec, uint64_t cpu_usec, 
                 render->viewport_get_measured_render_time_cpu(viewport) * GODOT_USEC_PER_SECOND / GODOT_MS_PER_SECOND);
             watch.render_gpu_usec = static_cast<uint64_t>(
                 render->viewport_get_measured_render_time_gpu(viewport) * GODOT_USEC_PER_SECOND / GODOT_MS_PER_SECOND);
+            // THE REST OUTSIDE THE VIEW'S _process, SPLIT (B1754, VM100 v00.125.11.06261 run 20261204-063708: in the 8
+            // longest frames rest_usec held a median of 128586 of an interval median of 138488, scene_usec 7564): the
+            // HUD canvas drawing (draw_usec), the _process of every other node and the physics step as Godot's monitors
+            // count them for the frame before, the frame setup and the render on the CPU, and what none of them names.
+            // The monitors read the last finished frame, so the parts and the rest are of neighbouring frames and
+            // rest_other_usec is a bound, never a measured step: a large value points outside every named part
+            const ::godot::Performance* perf = ::godot::Performance::get_singleton();
+            const auto monitor_usec = [perf](::godot::Performance::Monitor monitor) {
+                const double seconds = perf->get_monitor(monitor);
+                return seconds > 0.0 ? static_cast<uint64_t>(seconds * GODOT_USEC_PER_SECOND) : uint64_t{0};
+            };
+            const uint64_t rest = process_usec <= interval_usec ? interval_usec - process_usec : 0u;
+            const uint64_t godot_process = monitor_usec(::godot::Performance::TIME_PROCESS);
+            const uint64_t nodes = godot_process > process_usec ? godot_process - process_usec : 0u;
+            const uint64_t physics = monitor_usec(::godot::Performance::TIME_PHYSICS_PROCESS);
+            const auto setup = static_cast<uint64_t>(render->get_frame_setup_time_cpu() * GODOT_USEC_PER_SECOND /
+                                                     GODOT_MS_PER_SECOND);
+            const uint64_t named = draw_usec + nodes + physics + setup + watch.render_cpu_usec;
+            watch.rest_parts = " rest_hud_draw_usec=" + std::to_string(draw_usec) +
+                               " rest_nodes_usec=" + std::to_string(nodes) +
+                               " rest_physics_usec=" + std::to_string(physics) +
+                               " rest_setup_usec=" + std::to_string(setup) +
+                               " rest_render_cpu_usec=" + std::to_string(watch.render_cpu_usec) +
+                               " rest_other_usec=" + std::to_string(rest > named ? rest - named : 0u);
             // run 1130t: hud_draw_cpu_usec grew from 19530 to 108560 in the player camera; the steps of the draw name
             // the one that grew (HudDrawShare of the last VivariumHud::draw, the frame this interval closed)
             // what the host sink's writes cost since the _process before: the time at the stdout lock and the lines
@@ -180,7 +204,7 @@ void VivariumView::follow_long_frame(uint64_t interval_usec, uint64_t cpu_usec, 
              " sink_lines=" + ::godot::String::num_uint64(watch.sink_lines) +
              " lock_usec=" + ::godot::String::num_uint64(watch.lock_usec) +
              " lock_waits=" + ::godot::String::num_uint64(watch.lock_waits) +
-             ::godot::String::utf8(watch.hud_parts.c_str()) + ::godot::String::utf8(watch.draw_steps.c_str()));
+             ::godot::String::utf8(watch.rest_parts.c_str()) + ::godot::String::utf8(watch.hud_parts.c_str()) + ::godot::String::utf8(watch.draw_steps.c_str()));
     }
     watch = VivariumLongFrameWatch();
 }
