@@ -20,7 +20,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-04
- * @version     00.00.28.00035 [init]
+ * @version     00.00.28.00036 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -73,6 +73,30 @@ TEST_CASE("usecase:101588: a new figure stands at the place of its port at once"
     figure_step_drawn(way, x, y, z);
     CHECK(x == doctest::Approx(2.0));
     CHECK(z == doctest::Approx(3.0));
+    CHECK(way.off_x == doctest::Approx(0.0));
+    CHECK(way.off_z == doctest::Approx(0.0));
+}
+
+TEST_CASE("usecase:101588: a fresh way takes no unmeasured place, and its first measured place stands at once") {
+    // RED-WHEN: the fresh branch of figure_step_take takes a NaN place (the finite check only after it): the way then
+    // holds NaN as the place of the body, and the next frame's offset takes it up as its correction
+    const double unmeasured = std::numeric_limits<double>::quiet_NaN();
+    FigureStepWay way;
+    figure_step_take(way, unmeasured, unmeasured, unmeasured, 0.0, 0.0, kFrame, true);
+    CHECK(std::isfinite(way.to_x));
+    CHECK(std::isfinite(way.to_y));
+    CHECK(std::isfinite(way.to_z));
+    CHECK(std::isfinite(way.off_x));
+    figure_step_take(way, unmeasured, 0.0, kCorrection, 0.0, 0.0, kFrame, true);
+    CHECK(std::isfinite(way.to_x));
+    // the first measured place is taken fresh: the body stands there and the mesh carries no offset
+    figure_step_take(way, kCorrection, 0.0, kCorrection, 0.0, 0.0, kFrame, true);
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+    figure_step_drawn(way, x, y, z);
+    CHECK(x == doctest::Approx(kCorrection));
+    CHECK(z == doctest::Approx(kCorrection));
     CHECK(way.off_x == doctest::Approx(0.0));
     CHECK(way.off_z == doctest::Approx(0.0));
 }

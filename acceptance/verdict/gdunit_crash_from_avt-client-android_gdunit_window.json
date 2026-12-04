@@ -1,23 +1,21 @@
 {
   "module": "ase-adp-godot",
   "seen_by": "avt-client-android",
-  "build": "20261204-040105",
-  "written_unix": 1796367665,
+  "build": "20261204-071413",
+  "written_unix": 1796379253,
   "built_unix": 1796366798,
-  "root_commit": "7abb1f6c061925c03cd3f70b51015d6e185c30e9",
-  "source": "adapter/ase-adp-godot/src/godot_vivarium_node.cpp",
+  "root_commit": "c6b7586e5b3a245d27f3339785834d194287b282",
+  "source": "",
   "criteria": [
     {
       "id": "AC-AVT-CLIENT-ANDROID-0006",
       "statement": "Das Fenster beendet sich nicht von selbst, wenn das Spiel gestartet wird: kein Absturz, kein Core-Dump, kein Abbruch durch ein Signal.",
       "state": "draft",
-      "nominal_passed": false,
-      "nominal_detail": "ended by signal 6 in ase::adp::godot::VivariumView::~VivariumView (frame [11] of the backtrace), seen by avt-client-android res://tests/window; the crashed code lies in adapter/ase-adp-godot",
-      "red": true,
-      "STATUS": "RED"
+      "nominal_passed": true,
+      "nominal_detail": "passed",
+      "red": false,
+      "STATUS": "PRECHECKED"
     }
   ],
-  "red": [
-    "AC-AVT-CLIENT-ANDROID-0006"
-  ]
+  "red": []
 }

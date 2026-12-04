@@ -15,7 +15,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-04
- * @version     00.00.27.00033 [init]
+ * @version     00.00.27.00034 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -30,6 +30,7 @@
 #include <godot_cpp/variant/packed_float64_array.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
+#include <cmath>
 #include <cstdint>
 
 namespace ase::adp::godot {
@@ -46,6 +47,12 @@ constexpr int64_t kFigureWayNumbers = 6;            // to x y z, offset x y z: t
                                   double dt, bool fresh) {
     if (body == nullptr) {
         return place;
+    }
+    // A PLACE THAT IS NOT FINITE LAYS NO WAY: the body keeps the transform it was given last, and a body that never had
+    // a way stays without one, so its first measured place is taken fresh. Kept as a way, the default place of an empty
+    // FigureStepWay would draw the figure at the origin.
+    if (!std::isfinite(place.x) || !std::isfinite(place.y) || !std::isfinite(place.z)) {
+        return body->get_position();
     }
     FigureStepWay way;
     ::godot::PackedFloat64Array kept;
