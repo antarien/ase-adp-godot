@@ -19,7 +19,7 @@
  * @actor       Game Areal Plate (AREAL)
  * @created     2026-10-25
  * @modified    2026-12-02
- * @version     00.00.22.00025 [refine]
+ * @version     00.00.22.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -28,7 +28,7 @@
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/host/types.hpp>
-#include <ase/kernel/kernel_types.hpp>
+#include <ase/kernel/kernel_types_port.hpp>
 
 #include <godot_cpp/classes/performance.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>

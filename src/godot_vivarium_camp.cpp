@@ -30,7 +30,7 @@
  * @actor       Funken (FNKN)
  * @created     2026-11-21
  * @modified    2026-12-02
- * @version     00.00.22.00027 [init]
+ * @version     00.00.22.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -43,7 +43,7 @@
 #include <ase/adp/godot/godot_vivarium_camp_hull.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/types.hpp>
-#include <ase/kernel/kernel_types.hpp>  // HostRequestsMax: the room of a port queue, the corners one frame files (B1467)
+#include <ase/kernel/kernel_types_port.hpp>  // HostRequestsMax: the room of a port queue, the corners one frame files (B1467)
 
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>

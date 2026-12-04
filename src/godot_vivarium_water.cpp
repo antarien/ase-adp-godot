@@ -29,7 +29,7 @@
  * @register    N0517 (the column of the can's pour, laid by its owner), carrier N0448
  * @created     2026-10-18
  * @modified    2026-11-20
- * @version     00.00.22.00023 [init]
+ * @version     00.00.22.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,7 +39,7 @@
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/hud/log/types.hpp>
-#include <ase/kernel/kernel_types.hpp>
+#include <ase/kernel/kernel_types_port.hpp>
 #include <ase/math/math.hpp>
 
 #include <cstdint>
