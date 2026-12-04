@@ -17,7 +17,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
  * @modified    2026-12-04
- * @version     00.00.21.00026 [init]
+ * @version     00.00.21.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -60,6 +60,13 @@ void VivariumView::unhandled_input(const ::godot::Ref<::godot::InputEvent>& even
         (key->get_keycode() == ::godot::KEY_C || key->get_physical_keycode() == ::godot::KEY_C) &&
         (initialised_ || start_mode_ != GODOT_START_MODE_NONE)) {
         ++figure_state_.figure_switch_asked_;
+        // THE PRESS IS NAMED WHERE IT ARRIVES (B1594): the window run of build 20261204-074813 wrote no "figure switch"
+        // line in its whole log, and nothing told a press that never reached this view from one counted and left
+        // waiting for a led figure. One line per press: "asked" without a later "figure switch" is a waiting press,
+        // no "asked" at all is an event that never arrived.
+        note(::godot::String("figure switch asked presses=") +
+             ::godot::String::num_uint64(figure_state_.figure_switch_asked_) + " led " +
+             (figure_state_.figure_controls_.led_known ? "yes" : "no"));
         send_figure_switch();  // at once while the host runs and a figure of this seat stands, not on the next Ok frame (B1972)
         return;
     }

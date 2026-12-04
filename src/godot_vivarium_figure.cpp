@@ -36,7 +36,7 @@
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
  * @modified    2026-12-04
- * @version     00.00.27.00033 [refine]
+ * @version     00.00.27.00034 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -101,6 +101,10 @@ double held(const ::godot::Input* input, ::godot::Key key) {
 void VivariumView::send_figure_switch() {
     const VivariumFigureControls& controls = figure_state_.figure_controls_;
     if (!resources_.running() || !controls.led_known) {
+        if (figure_state_.figure_switch_asked_ > 0u) {  // B1594: a waiting press is named, a frame without one is not
+            note(::godot::String("figure switch waits presses=") + ::godot::String::num_uint64(figure_state_.figure_switch_asked_) +
+                 (resources_.running() ? " host" : " no host") + (controls.led_known ? " led" : " no led"));
+        }
         return;
     }
     while (figure_state_.figure_switch_asked_ > 0u) {
