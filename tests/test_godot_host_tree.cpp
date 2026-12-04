@@ -22,7 +22,7 @@
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
  * @modified    2026-12-04
- * @version     00.00.31.00038 [refine]
+ * @version     00.00.31.00039 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -183,6 +183,12 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
             }
         }
         still = size == knot_size && size > 0u && unswayed == 0u ? still + 1u : 0u;
+        // EVERY FRAME OF THE STAND NAMES WHAT HELD OR RESET IT (B1767): the run of build v00.127.01.06351 landed at
+        // 6.99 s and spent the 23 s up to the time bound in this loop, about one second a frame, without a line on
+        // whether the knot size of the cared body or an internode without its sway reset the stand
+        // (data/probes/runs/tree_test_b1767_0347_lines.txt)
+        MESSAGE("still frame=" << walked << " s=" << seconds_since() << " knots=" << size << " before=" << knot_size
+                               << " unswayed=" << unswayed << " still=" << still);
         knot_size = size;
     }
     CAPTURE(unswayed);  // above 0: the sway set never closed over the stem within the bound
