@@ -17,12 +17,12 @@
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @category    ecs/module
- * @design      DSGN_024
- * @usecase     usecase:100399 - carry brook water
- * @actor       Groundwater Simulator (GROUNDWSIM)
+ * @design      DSGN_066
+ * @usecase     usecase:101650 - show the river water
+ * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-12-04
  * @modified    2026-12-04
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

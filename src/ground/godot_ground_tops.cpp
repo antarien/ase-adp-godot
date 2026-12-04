@@ -12,8 +12,8 @@
  * @usecase     usecase:101650 - show the river water
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-24
- * @modified    2026-11-24
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-04
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -42,6 +42,38 @@ double places_to_edge(double at, double per_place, double low, double high) {
         return (high - at) / per_place;
     }
     return per_place < 0.0 ? (low - at) / per_place : std::numeric_limits<double>::infinity();
+}
+
+/**
+ * The last place of `line` from `place` on that still lies off the square from 0 to `edge`: the place before the
+ * line enters the square ahead, the line's last place where it enters it no more. Off the square no ground stands
+ * (height_at answers none there), so every place up to it is passed. It stops one place short of the entry the two
+ * slabs name, so a place that rounding puts on the edge is judged by the test of `stretch` itself, never skipped.
+ */
+int64_t last_off_square(const GroundSightLine& line, int64_t place, double edge) {
+    const auto places = static_cast<double>(line.places);
+    double enter = static_cast<double>(place);
+    double leave = places;
+    const double ends[2][2] = {{line.from_column, line.to_column}, {line.from_row, line.to_row}};
+    for (const auto& axis : ends) {
+        const double per_place = (axis[1] - axis[0]) / places;
+        if (per_place == 0.0) {
+            if (axis[0] < 0.0 || axis[0] > edge) {
+                return line.places - 1;  // the line runs beside the square along this axis and never enters it
+            }
+            continue;
+        }
+        const double at_low = (0.0 - axis[0]) / per_place;
+        const double at_high = (edge - axis[0]) / per_place;
+        enter = ase::math::max(enter, ase::math::min(at_low, at_high));
+        leave = ase::math::min(leave, ase::math::max(at_low, at_high));
+    }
+    if (enter > leave) {
+        return line.places - 1;  // the square lies behind the place or beside the line
+    }
+    // enter is at least place, which is at least 1: the cast cuts toward zero and so names the whole place below it
+    const int64_t before = static_cast<int64_t>(enter) - 1;
+    return ase::math::min(ase::math::max(place, before), line.places - 1);
 }
 
 }  // namespace
@@ -75,9 +107,16 @@ int64_t GroundTops::stretch(const GroundSightLine& line, int64_t place, bool& pa
     const double row = along(line.from_row, line.to_row, place, line.places);
     const auto edge = static_cast<double>(side_ - 1);
     const bool inside = column >= 0.0 && row >= 0.0 && column <= edge && row <= edge;
-    if (tiles_ == 0 || !inside) {
-        passed = true;  // no height off the square
+    if (tiles_ == 0) {
+        passed = true;  // no height on a square without a cell
         return place;
+    }
+    if (!inside) {
+        // NO HEIGHT OFF THE SQUARE, AND THE LINE PASSES IT IN ONE STEP (B1754, B1977): place by place, the line from
+        // an eye 300 m off the square (window walk 20261204-064651, eye at z -300) took one call per half lattice
+        // step for each of 8362 hidden water points, 38.9 percent of the samples under fill_hud
+        passed = true;
+        return last_off_square(line, place, edge);
     }
     // On the far edge the last cell carries the place, as in UiGround::height.
     const int64_t tile_column = ase::math::min(static_cast<int64_t>(column), side_ - 2) / GODOT_GROUND_TILE_CELLS;

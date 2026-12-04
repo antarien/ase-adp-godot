@@ -22,7 +22,7 @@
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
  * @modified    2026-12-04
- * @version     00.00.31.00037 [refine]
+ * @version     00.00.31.00038 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -41,6 +41,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <unordered_map>
 #include <vector>
 
@@ -54,6 +55,13 @@ using test::take_log_lines;
 using test::vivarium_config;
 
 namespace {
+
+// LINE-BUFFERED BEFORE main, as avt_headless_env.cpp does for the avt tests: doctest writes through std::cout into
+// the pipe of ctest, fully buffered there, and the time bound of ctest kills the case with every line it has not
+// flushed. The run of build v00.125.11.06261 timed out at 30.49 s and its log (ctest_live.log 02:10:24 to 02:10:54,
+// data/probes/runs/tree_test_b1767_0213_lines.txt) holds the host's lines and not one phase line of this case (B1767).
+// setvbuf may only run before the first output, so it runs in the static initialisation of this translation unit.
+[[maybe_unused]] const int LineBuffered = std::setvbuf(stdout, nullptr, _IOLBF, BUFSIZ);
 
 /** The centre of one ring and the organ it closes. */
 struct RingCentre {
@@ -79,6 +87,8 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
     REQUIRE(env.booted == ase::kernel::HostStatusOk);
     GodotHostResourceManager& resources = env.resources;
     const double booted_s = seconds_since();
+    // each phase is printed as it is reached, so a case the time bound ends names the last phase it reached (B1767)
+    MESSAGE("phase booted_s=" << booted_s);
 
     // The seed of place 0 sprouts after a pour, and ase-plant forecasts the hour of MADURA on the patch record.
     advance_frames(resources, 8u);
@@ -127,6 +137,7 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
     const double mature_h = patch_at(resources, 0u).mtur_at_h;
     REQUIRE(mature_h > 0.0);
     const double sprouted_s = seconds_since();
+    MESSAGE("phase sprouted_s=" << sprouted_s << " mature_h=" << mature_h);
 
     // The jump: ase-time sets the clock to that hour in one write, every module computes the span up to it.
     REQUIRE(resources.seek(1.0, mature_h, GODOT_SEEK_FORM_NONE, GODOT_SEEK_FORM_NONE) == ase::kernel::HostStatusOk);
@@ -139,6 +150,7 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
         }
     }
     const double landed_s = seconds_since();
+    MESSAGE("phase landed_s=" << landed_s << " jump_frames=" << frames);
     // the knot ports page their records (B0677): the set stands when its size held over a whole Dissemination run.
     // The sway port pages too, each page cut to the records the free entity space grants it (B1769), and the view
     // keeps the last whole sway set until the next one closes: an internode grown since carries GODOT_SWAY_NONE

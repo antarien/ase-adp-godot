@@ -18,8 +18,8 @@
  * @usecase     usecase:101650 - show the river water
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-24
- * @modified    2026-11-24
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-04
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -200,6 +200,35 @@ TEST_CASE("usecase:101650: a line across the whole square and off it has the ans
             hold(sight_of(square, far_column, far_row, far_y, 128.0, 60.0, 0.5), asked_full, asked_tiles, hidden);
         }
     }
+    CHECK(hidden > 0);
+}
+
+TEST_CASE("usecase:101650: a line from an eye 300 m off the square has the answer of the full march") {
+    // B1977: the window walk 20261204-064651 stood the eye at z -300, far off the square of the skin; the line passes
+    // the part off the square in one step and must name the place and the ground the full march names, from every
+    // side and at every height, also where it runs along an edge or beside the square and never enters it.
+    const Square square = square_of(kSide, bed_height, all_held);
+    int64_t asked_full = 0;
+    int64_t asked_tiles = 0;
+    int64_t hidden = 0;
+    constexpr double kFar = 300.0 / kStep;  // 300 m in lattice steps
+    for (int64_t turn = 0; turn < 32; ++turn) {
+        const double angle = static_cast<double>(turn) * 0.196349540849362077;  // a full turn over 32
+        const double eye_column = 128.0 + kFar * std::cos(angle);
+        const double eye_row = 128.0 + kFar * std::sin(angle);
+        for (int64_t column = 20; column <= 236; column += 36) {
+            for (int64_t across = -7; across <= 7; across += 2) {
+                const double to_row = kBedRow + static_cast<double>(across);
+                hold(sight_of(square, eye_column, eye_row, kEye, static_cast<double>(column), to_row, kWater),
+                     asked_full, asked_tiles, hidden);
+                hold(sight_of(square, eye_column, eye_row, 40.0, static_cast<double>(column), to_row, kWater),
+                     asked_full, asked_tiles, hidden);
+            }
+        }
+    }
+    // along the edge row 0 and beside the square: the full march and the tiles agree, nothing hides beside it
+    hold(sight_of(square, -kFar, 0.0, kEye, 200.0, 0.0, kWater), asked_full, asked_tiles, hidden);
+    hold(sight_of(square, -kFar, -40.0, kEye, kFar, -40.0, kWater), asked_full, asked_tiles, hidden);
     CHECK(hidden > 0);
 }
 
