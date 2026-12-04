@@ -6,9 +6,10 @@
  * @brief       Single Source of Truth for the measures of the HUD pen in screen pixels
  * @description All compile-time constants of the pen sub-type; NO runtime values - those belong in the pen.
  *              The longest chord of a circle the pen divides, the rim along an opaque polygon, Godot's antialiasing
- *              feather, the test of a uniform scale and the kept discs and rings. Read by the pen
+ *              feather, the test of a uniform scale, the kept discs and rings and the kept rims. Read by the pen
  *              (godot_hud_ui_pen.cpp), its cover (godot_hud_ui_pen_cover.cpp), the joined stroke
- *              (godot_hud_ui_stroke.cpp) and the kept discs (godot_hud_ui_pen_disc_pure.cpp, godot_hud_ui_pen_discs.cpp).
+ *              (godot_hud_ui_stroke.cpp), the kept discs (godot_hud_ui_pen_disc_pure.cpp, godot_hud_ui_pen_discs.cpp)
+ *              and the kept rims (godot_hud_ui_pen_rims.cpp).
  *
  *              WHY A TYPES HEADER OF ITS OWN: godot_hud_ui_pen.hpp is included by more than a hundred own units of
  *              the avt build and takes no new line (header ratchet, operator decision 2026-11-21); it is dedicated
@@ -22,7 +23,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-23
  * @modified    2026-12-04
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -61,5 +62,13 @@ constexpr float GODOT_PEN_UNIFORM_EPS = 1.0e-4f; // largest difference of the ax
 constexpr int32_t GODOT_PEN_DISC_SEGMENTS = 64;       // sides of a kept disc or ring, as Godot divides every circle (renderer_canvas_cull.cpp circle_segments)
 constexpr float GODOT_PEN_DISC_STEPS_PX = 64.0f;      // steps per screen pixel of the radius and the width that name one kept mesh: sizes closer than one step share it
 constexpr uint64_t GODOT_PEN_DISC_IDLE_FRAMES = 600u; // frames a kept mesh no draw asked for stands before it is freed (about 10 s at 60 frames per second)
+
+/**
+ * Measures of the kept rims (UiPenRims, godot_hud_ui_pen_rims.hpp, B1754).
+ */
+constexpr uint64_t GODOT_PEN_RIM_IDLE_FRAMES = 2u;                     // HUD draws a kept rim no fill asked for stands before it goes: an outline that moves keeps at most this many
+constexpr float GODOT_PEN_RIM_STEPS_PX = 64.0f;                        // steps per screen pixel a corner and the inset are counted in for the key; the corners themselves decide a hit
+constexpr uint64_t GODOT_PEN_RIM_HASH_BASIS = 14695981039346656037ull; // FNV-1a 64 offset basis, the start of the key over an outline's corners
+constexpr uint64_t GODOT_PEN_RIM_HASH_PRIME = 1099511628211ull;        // FNV-1a 64 prime, multiplied in after each counted coordinate of the corners and the inset
 
 }  // namespace ase::adp::godot

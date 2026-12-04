@@ -63,6 +63,10 @@
  *              mesh of the circle's size in screen pixels, the same triangles and coverage, and hands it with a mesh
  *              command moved to the circle's middle and tinted with its colour, which creates no buffer.
  *
+ *              AN OPAQUE POLYGON'S RIM IS KEPT (B1754). fill_rimmed draws the outline in by Geometry2D::offset_polygon,
+ *              41.6 percent of its samples on the VM100 walk; the HUD's UiPenRims keeps the pieces and their runs per
+ *              outline, so an outline that stands still is drawn in once, not in every draw.
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_067
@@ -71,7 +75,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-23
  * @modified    2026-12-04
- * @version     00.00.24.00025 [init]
+ * @version     00.00.24.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -96,12 +100,16 @@
 namespace ase::adp::godot {
 
 class UiPenDiscs;
+class UiPenRims;
 
 /** The HUD's drawer onto one canvas: the shapes in the units of the transform set last, rendered at screen pixels. */
 class UiPen {
 public:
-    /** The pen on `canvas`; its circles take their meshes from `discs`, which the HUD keeps between frames. */
-    UiPen(::godot::CanvasItem& canvas, UiPenDiscs& discs);
+    /**
+     * The pen on `canvas`; its circles take their meshes from `discs` and its opaque polygons their rims from `rims`,
+     * both kept by the HUD between frames.
+     */
+    UiPen(::godot::CanvasItem& canvas, UiPenDiscs& discs, UiPenRims& rims);
 
     /**
      * The transform from the units of the shapes that follow into the canvas's units; the pen carries the shapes on
@@ -238,6 +246,7 @@ private:
 
     ::godot::CanvasItem& canvas_;
     UiPenDiscs& discs_;              // the kept meshes of the circles (B1754), held by the HUD between frames
+    UiPenRims& rims_;                // the kept rims of the opaque polygons (B1754), held by the HUD between frames
     ::godot::Transform2D matrix_;   // the shapes' units into the canvas's units, as the caller set it
     ::godot::Transform2D unscreen_;  // the inverse of screen(): the canvas's transform while the pen draws a shape
     ::godot::Transform2D device_;    // screen() times matrix_: the shapes' units into screen pixels

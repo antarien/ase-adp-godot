@@ -20,7 +20,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-20
  * @modified    2026-12-04
- * @version     00.00.26.00032 [refine]
+ * @version     00.00.26.00033 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -157,9 +157,11 @@ void VivariumView::draw_hud() {
     place_hud();
     const uint64_t cpu_placed = thread_cpu_usec();
     // The HUD lays its shapes in mockup units under hud_state_.hud_frame_; the pen renders each at the screen's pixels.
-    // Its circles take their kept meshes from hud_discs_, which frees once a frame what stood idle too long (B1754).
+    // Its circles take their kept meshes from hud_discs_ and its opaque polygons their rims from hud_rims_; each
+    // lets go once a draw what stood idle too long (B1754).
     hud_state_.hud_discs_.sweep();
-    UiPen pen(*node_, hud_state_.hud_discs_);
+    hud_state_.hud_rims_.sweep();
+    UiPen pen(*node_, hud_state_.hud_discs_, hud_state_.hud_rims_);
     if (!fill_hud(failed)) {
         fail_hud(failed);
         return;

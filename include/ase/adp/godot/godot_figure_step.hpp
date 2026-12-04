@@ -9,8 +9,10 @@
  *              most 0.05 s, at most eight, the last taking the rest (TickScheduler::tick), and the body port gives
  *              its place. The figure is never blended between two places of its port: the
  *              body stands at the place the port gives now, and only the drawn mesh carries an offset from it.
- *              When the port moves the body, the offset takes up the jump, so the mesh stays where it was drawn,
- *              and every frame the offset decays towards zero by the share 1 - e^(-dt / tau). A correction
+ *              When the port moves the body, the offset takes up the move less the walk of the frame, the level
+ *              velocity of the record times dt: the walk is drawn at once, a correction is kept as offset, so the
+ *              mesh stays where it was drawn, and every frame the offset decays towards zero by the share
+ *              1 - e^(-dt / tau). A correction
  *              therefore sets the body at once and the mesh follows it without a jump (CAUSA_ASE_CAMERA, chain
  *              step 8).
  *
@@ -37,7 +39,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-04
- * @version     00.00.29.00032 [init]
+ * @version     00.00.29.00033 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

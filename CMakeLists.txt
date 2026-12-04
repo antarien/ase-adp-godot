@@ -25,7 +25,7 @@ ASE GODOT ADAPTER BUILD CONFIGURATION
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-10-05
-@modified    2026-12-03
+@modified    2026-12-04
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -242,6 +242,8 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_hud_ui_pen_decl.hpp   # the name UiPen for a header that passes the pen on by reference (usecase:101440, P0722)
     include/ase/adp/godot/godot_hud_ui_shade_rule.hpp # whether the bars and rings draw through their shader or flat, without a Godot type (usecase:101440, D2782)
     include/ase/adp/godot/godot_hud_ui_pen_class.hpp  # the class UiPen for a unit that draws with the pen (usecase:101440, P0722)
+    include/ase/adp/godot/godot_hud_ui_pen_disc_pure.hpp # the triangles of an antialiased disc and ring, callable by the host test (usecase:101440)
+    include/ase/adp/godot/godot_hud_ui_pen_discs.hpp  # UiPenDiscs: one kept mesh per disc and ring size the pen draws (usecase:101440)
     include/ase/adp/godot/glyph/types.hpp     # a HUD glyph's oversampling and design size at the text server, cut from godot_hud_ui_icon.hpp (usecase:101440, P0722)
     include/ase/adp/godot/godot_hud_ui_raster.hpp     # hud_raster: the whole screen pixel size a HUD glyph is rastered at (usecase:101440, P0722)
     include/ase/adp/godot/godot_hud_ui_icon_class.hpp # the class UiIcon for a block that holds or draws an icon (usecase:101440, P0722)

@@ -13,7 +13,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-11
  * @modified    2026-12-04
- * @version     00.00.22.00023 [init]
+ * @version     00.00.22.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -23,6 +23,7 @@
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_cover.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_discs.hpp>
+#include <ase/adp/godot/godot_hud_ui_pen_rims.hpp>
 #include <ase/adp/godot/pen/types.hpp>
 
 #include <ase/math/math.hpp>
@@ -113,7 +114,8 @@ void trim_run(::godot::PackedVector2Array& run, float core) {
 
 }  // namespace
 
-UiPen::UiPen(::godot::CanvasItem& canvas, UiPenDiscs& discs) : canvas_(canvas), discs_(discs) {
+UiPen::UiPen(::godot::CanvasItem& canvas, UiPenDiscs& discs, UiPenRims& rims)
+    : canvas_(canvas), discs_(discs), rims_(rims) {
     device_ = canvas_.get_screen_transform();
     unscreen_ = device_.affine_inverse();
     scale_ = ase::math::sqrt(ase::math::abs(device_.columns[0].cross(device_.columns[1])));
@@ -203,22 +205,17 @@ void UiPen::fill_rimmed(const ::godot::PackedVector2Array& drawn, const ::godot:
     // The rim's core runs along the outline drawn in by half the core plus half the feather: the outer half of the
     // core and the feather's ramp then cover the band the nominal edge cuts in two, as the browser covers its edge.
     const float inset = (GODOT_PEN_RIM_PX + GODOT_PEN_FEATHER_PX) * 0.5f;
-    const ::godot::TypedArray<::godot::PackedVector2Array> pieces =
-        ::godot::Geometry2D::get_singleton()->offset_polygon(drawn, -inset, ::godot::Geometry2D::JOIN_MITER);
-    if (pieces.is_empty()) {
+    // The drawn-in pieces and their closed runs come from the HUD's kept rims (B1754): an outline that stood in the
+    // draw before is not drawn in by offset_polygon again.
+    const UiPenRim& rim = rims_.rim(drawn, inset);
+    if (rim.whole) {
         // Thinner than its rim: the shape draws as given, its area the nominal one.
         lay_polygon(canvas_, drawn, colors);
         return;
     }
-    for (int64_t index = 0; index < pieces.size(); ++index) {
-        const ::godot::PackedVector2Array piece = pieces[index];
-        if (piece.size() < 3) {
-            continue;
-        }
-        lay_polygon(canvas_, piece, colors);
-        ::godot::PackedVector2Array rim = piece;
-        rim.push_back(piece[0]);
-        canvas_.draw_polyline(rim, shade, GODOT_PEN_RIM_PX, true);
+    for (size_t index = 0; index < rim.pieces.size(); ++index) {
+        lay_polygon(canvas_, rim.pieces[index], colors);
+        canvas_.draw_polyline(rim.runs[index], shade, GODOT_PEN_RIM_PX, true);
     }
 }
 

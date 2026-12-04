@@ -30,7 +30,7 @@
  * @actor       Funken (FNKN)
  * @created     2026-11-21
  * @modified    2026-12-04
- * @version     00.00.22.00029 [init]
+ * @version     00.00.22.00030 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -130,7 +130,8 @@ void end_camp(VivariumCampState& camp) {
     }
     // Every mesh a taken load handed on and the flame material go here too, while the rendering server still
     // stands: held until ~VivariumView, their last unreference freed a resource on a server Godot had already torn
-    // down (signal 11 in ~VivariumView, avt-gdunit-window of 2026-12-04 04:00, register F1582)
+    // down: Godot aborted with SIGABRT in memdelete<Mesh> under the map of CampRoleLoad in ~VivariumView
+    // (avt-gdunit-window of 2026-12-04 04:00, core dump 04:01:00, register F1582 and B1770)
     camp.meshes.clear();
     camp.flame_material.unref();
 }

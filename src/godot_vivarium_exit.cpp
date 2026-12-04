@@ -22,7 +22,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-12-04
  * @modified    2026-12-04
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -56,6 +56,7 @@ void VivariumView::exit_tree() {
     end_figure_load(figure_state_.figure_look_.rack.load);
     end_camp(camp_);  // the camp loads end the same way and let their meshes and flame material go here (F1582)
     hud_state_.hud_discs_.clear();  // the pen's kept disc and ring meshes go the same way (B1754, F1582)
+    hud_state_.hud_rims_.clear();   // and its kept rims, Godot arrays that would otherwise outlive the view's Godot side
     resources_.clear_all();
     // The scene's materials are let go while the rendering server still stands: held until ~VivariumView, their last
     // unreference freed a material on a server Godot had already torn down (signal 11 in ~PlantSceneLook at the
