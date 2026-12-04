@@ -19,8 +19,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-02
- * @version     00.00.28.00034 [init]
+ * @modified    2026-12-04
+ * @version     00.00.28.00035 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -49,6 +49,9 @@ constexpr double kSlowShareLeft = 0.2;     // most share of a correction a frame
 constexpr double kEyeBehind = -4.0;        // m - the eye behind the figure along x, as the follow camera holds it
 constexpr double kCorrection = 1.0;        // m - a correction of the port that sets the body anew
 constexpr int kUnmeasuredFrames = 5;       // frames in a row the port gives no measured place
+constexpr double kHitchFrame = 0.5;        // s - a frame of a hitching window run, ten times the offset constant
+constexpr double kHalfHitchFrame = 0.25;   // s - the frame after it, half as long
+constexpr int kHitchFrames = 8;            // frames of a hitching walk, long and half long in turn
 
 }  // namespace
 
@@ -63,7 +66,7 @@ TEST_CASE("usecase:101588: a new figure stands at the place of its port at once"
     // RED-WHEN: a fresh way keeps an offset (figure_step_take without its fresh branch): a new figure is then drawn
     // away from its port and slides to it
     FigureStepWay way;
-    figure_step_take(way, 2.0, 0.0, 3.0, kFrame, true);
+    figure_step_take(way, 2.0, 0.0, 3.0, 0.0, 0.0, kFrame, true);
     double x = 0.0;
     double y = 0.0;
     double z = 0.0;
@@ -79,12 +82,12 @@ TEST_CASE("usecase:101588: a place the port has not measured never enters the wa
     // NaN in every frame after it, blocks of 68 refused transforms per frame): the offset then stays NaN for good
     const double unmeasured = std::numeric_limits<double>::quiet_NaN();
     FigureStepWay way;
-    figure_step_take(way, kCorrection, 0.0, kCorrection, kFrame, true);
+    figure_step_take(way, kCorrection, 0.0, kCorrection, 0.0, 0.0, kFrame, true);
     double x = 0.0;
     double y = 0.0;
     double z = 0.0;
     // ENTRY: the first unmeasured place leaves the way at the last measured one
-    figure_step_take(way, unmeasured, unmeasured, unmeasured, kFrame, false);
+    figure_step_take(way, unmeasured, unmeasured, unmeasured, 0.0, 0.0, kFrame, false);
     figure_step_drawn(way, x, y, z);
     CHECK(std::isfinite(x));
     CHECK(std::isfinite(y));
@@ -92,7 +95,7 @@ TEST_CASE("usecase:101588: a place the port has not measured never enters the wa
     CHECK(way.to_x == doctest::Approx(kCorrection));
     // REPEAT: frame after frame without a measured place, the way stays finite and where it was
     for (int frame = 0; frame < kUnmeasuredFrames; ++frame) {
-        figure_step_take(way, kCorrection, unmeasured, kCorrection, kFrame, false);
+        figure_step_take(way, kCorrection, unmeasured, kCorrection, 0.0, 0.0, kFrame, false);
     }
     figure_step_drawn(way, x, y, z);
     CHECK(std::isfinite(way.off_x));
@@ -101,7 +104,7 @@ TEST_CASE("usecase:101588: a place the port has not measured never enters the wa
     CHECK(x == doctest::Approx(kCorrection));
     CHECK(z == doctest::Approx(kCorrection));
     // END: the next measured place is taken up as any correction, the mesh drawn finite between both
-    figure_step_take(way, 2.0 * kCorrection, 0.0, kCorrection, kFrame, false);
+    figure_step_take(way, 2.0 * kCorrection, 0.0, kCorrection, 0.0, 0.0, kFrame, false);
     figure_step_drawn(way, x, y, z);
     CHECK(way.to_x == doctest::Approx(2.0 * kCorrection));
     CHECK(std::isfinite(x));
@@ -113,8 +116,8 @@ TEST_CASE("usecase:101588: a correction sets the body at once and the mesh stays
     // RED-WHEN: figure_step_take moves the mesh with the body (the offset does not take up the jump): the drawn
     // figure then leaps by the whole correction in one frame
     FigureStepWay way;
-    figure_step_take(way, 0.0, 0.0, 0.0, kFrame, true);
-    figure_step_take(way, kCorrection, 0.0, 0.0, kFrame, false);
+    figure_step_take(way, 0.0, 0.0, 0.0, 0.0, 0.0, kFrame, true);
+    figure_step_take(way, kCorrection, 0.0, 0.0, 0.0, 0.0, kFrame, false);
     CHECK(way.to_x == doctest::Approx(kCorrection));
     double x = 0.0;
     double y = 0.0;
@@ -127,13 +130,13 @@ TEST_CASE("usecase:101588: a correction sets the body at once and the mesh stays
     figure_step_lag(way, lag_x, lag_y, lag_z);
     CHECK(lag_x == doctest::Approx(-kCorrection));
     // the mesh follows: every frame closes part of the offset, never all of it
-    figure_step_take(way, kCorrection, 0.0, 0.0, kFrame, false);
+    figure_step_take(way, kCorrection, 0.0, 0.0, 0.0, 0.0, kFrame, false);
     figure_step_drawn(way, x, y, z);
     CHECK(x > 0.0);
     CHECK(x < kCorrection);
     // the next move starts where the mesh is drawn, never at the place the port gave before
     const double drawn_before = x;
-    figure_step_take(way, 2.0 * kCorrection, 0.0, 0.0, kFrame, false);
+    figure_step_take(way, 2.0 * kCorrection, 0.0, 0.0, 0.0, 0.0, kFrame, false);
     figure_step_drawn(way, x, y, z);
     CHECK(x > drawn_before);
     CHECK(x < 2.0 * kCorrection);
@@ -144,11 +147,11 @@ TEST_CASE("usecase:101588: a slow port under fast frames is spread over several 
     // RED-WHEN: the offset closes in one frame (a time constant at or under a frame of 120 Hz, or no offset at all):
     // every move of a port slower than the frame is then drawn at once and the figure jumps at each move
     FigureStepWay way;
-    figure_step_take(way, 0.0, 0.0, 0.0, kFrame, true);
+    figure_step_take(way, 0.0, 0.0, 0.0, 0.0, 0.0, kFrame, true);
     for (int frame = 0; frame < 23; ++frame) {
-        figure_step_take(way, 0.0, 0.0, 0.0, kFrame, false);
+        figure_step_take(way, 0.0, 0.0, 0.0, 0.0, 0.0, kFrame, false);
     }
-    figure_step_take(way, kCorrection, 0.0, 0.0, kFrame, false);  // the move of a port pass of 24 frames, 200 ms
+    figure_step_take(way, kCorrection, 0.0, 0.0, 0.0, 0.0, kFrame, false);  // the move of a port pass of 24 frames, 200 ms
     double x = 0.0;
     double y = 0.0;
     double z = 0.0;
@@ -157,7 +160,7 @@ TEST_CASE("usecase:101588: a slow port under fast frames is spread over several 
     double last = x;
     int rising = 0;
     for (int frame = 0; frame < 6; ++frame) {
-        figure_step_take(way, kCorrection, 0.0, 0.0, kFrame, false);
+        figure_step_take(way, kCorrection, 0.0, 0.0, 0.0, 0.0, kFrame, false);
         figure_step_drawn(way, x, y, z);
         CHECK(x > last);
         CHECK(x < kCorrection);
@@ -172,20 +175,20 @@ TEST_CASE("usecase:101588: the offset of the mesh decays free of the frame rate"
     // RED-WHEN: the decay takes a share of dt times a rate instead of 1 - e^(-dt / tau): two half frames then take
     // off less than one whole frame, and the mesh catches up slower at higher frame rates
     FigureStepWay whole;
-    figure_step_take(whole, 0.0, 0.0, 0.0, kFrame, true);
-    figure_step_take(whole, kCorrection, 0.0, 0.0, kFrame, false);
+    figure_step_take(whole, 0.0, 0.0, 0.0, 0.0, 0.0, kFrame, true);
+    figure_step_take(whole, kCorrection, 0.0, 0.0, 0.0, 0.0, kFrame, false);
     FigureStepWay halves = whole;
-    figure_step_take(whole, kCorrection, 0.0, 0.0, kStep, false);
-    figure_step_take(halves, kCorrection, 0.0, 0.0, kStep / 2.0, false);
-    figure_step_take(halves, kCorrection, 0.0, 0.0, kStep / 2.0, false);
+    figure_step_take(whole, kCorrection, 0.0, 0.0, 0.0, 0.0, kStep, false);
+    figure_step_take(halves, kCorrection, 0.0, 0.0, 0.0, 0.0, kStep / 2.0, false);
+    figure_step_take(halves, kCorrection, 0.0, 0.0, 0.0, 0.0, kStep / 2.0, false);
     CHECK(halves.off_x == doctest::Approx(whole.off_x).epsilon(1.0e-5));
     CHECK(whole.off_x > -kCorrection);
     CHECK(whole.off_x < 0.0);
     // a long frame, a frame of 10 Hz, closes nearly all of a correction by itself
     FigureStepWay slow;
-    figure_step_take(slow, 0.0, 0.0, 0.0, kSlowFrame, true);
-    figure_step_take(slow, 0.5, 0.0, 0.0, kSlowFrame, false);
-    figure_step_take(slow, 0.5, 0.0, 0.0, kSlowFrame, false);
+    figure_step_take(slow, 0.0, 0.0, 0.0, 0.0, 0.0, kSlowFrame, true);
+    figure_step_take(slow, 0.5, 0.0, 0.0, 0.0, 0.0, kSlowFrame, false);
+    figure_step_take(slow, 0.5, 0.0, 0.0, 0.0, 0.0, kSlowFrame, false);
     CHECK(slow.off_x > -0.5 * kSlowShareLeft);
     CHECK(slow.off_x < 0.0);
 }
@@ -196,7 +199,7 @@ TEST_CASE("usecase:101588: the drawn figure walks at the pace of its body in eve
     // of 1/120 s and 1/60 s in turn draw it at half and at twice its pace
     FigureStepWay way;
     double place = 0.0;
-    figure_step_take(way, place, 0.0, 0.0, kFrame, true);
+    figure_step_take(way, place, 0.0, 0.0, 0.0, 0.0, kFrame, true);
     double last = 0.0;
     double x = 0.0;
     double y = 0.0;
@@ -205,7 +208,7 @@ TEST_CASE("usecase:101588: the drawn figure walks at the pace of its body in eve
     for (int frame = 0; frame < kSettleFrames * 2; ++frame) {
         const double dt = frame % 2 == 0 ? kFrame : kLongFrame;
         place += kPace * dt;
-        figure_step_take(way, place, 0.0, 0.0, dt, false);
+        figure_step_take(way, place, 0.0, 0.0, kPace, 0.0, dt, false);
         figure_step_drawn(way, x, y, z);
         if (frame >= kSettleFrames) {
             CHECK((x - last) / dt == doctest::Approx(kPace).epsilon(kPaceShare));
@@ -216,13 +219,37 @@ TEST_CASE("usecase:101588: the drawn figure walks at the pace of its body in eve
     CHECK(judged == kSettleFrames);
 }
 
+TEST_CASE("usecase:101588: under frames longer than the offset constant the drawn figure walks at the pace of its body") {
+    // RED-WHEN: figure_step_take takes the walk of the frame into the offset as well (the whole move to_x - x, no
+    // vel_x * dt): a frame of 0.5 s then draws the place of the frame before, and frames of 0.5 s and 0.25 s in turn
+    // draw the figure at half and at twice its pace (window run 20261204-040105, jolts of 4.38 m/s over 548 ms)
+    FigureStepWay way;
+    double place = 0.0;
+    figure_step_take(way, place, 0.0, 0.0, kPace, 0.0, kFrame, true);
+    double last = 0.0;
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+    int judged = 0;
+    for (int frame = 0; frame < kHitchFrames; ++frame) {
+        const double dt = frame % 2 == 0 ? kHitchFrame : kHalfHitchFrame;
+        place += kPace * dt;
+        figure_step_take(way, place, 0.0, 0.0, kPace, 0.0, dt, false);
+        figure_step_drawn(way, x, y, z);
+        CHECK((x - last) / dt == doctest::Approx(kPace).epsilon(kPaceShare));
+        last = x;
+        ++judged;
+    }
+    CHECK(judged == kHitchFrames);
+}
+
 TEST_CASE("usecase:101588: the camera keeps its distance to the drawn figure in every frame of a walk") {
     // RED-WHEN: figure_step_ride leaves the offset of the drawn mesh out (the eye then stands at the raw place of the
     // port): at a correction the eye leaps the whole jump in one frame while the mesh stays where it was drawn, so
     // the distance check and the leap check fall in that frame
     FigureStepWay way;
     double place = 0.0;
-    figure_step_take(way, place, 0.0, 0.0, kFrame, true);
+    figure_step_take(way, place, 0.0, 0.0, 0.0, 0.0, kFrame, true);
     double last_eye = kEyeBehind;
     double x = 0.0;
     double y = 0.0;
@@ -233,7 +260,7 @@ TEST_CASE("usecase:101588: the camera keeps its distance to the drawn figure in 
         if (frame == kSettleFrames / 2) {
             place += kCorrection;  // the port corrects the body midway
         }
-        figure_step_take(way, place, 0.0, 0.0, kFrame, false);
+        figure_step_take(way, place, 0.0, 0.0, 0.0, 0.0, kFrame, false);
         figure_step_drawn(way, x, y, z);
         double lag_x = 0.0;
         double lag_y = 0.0;

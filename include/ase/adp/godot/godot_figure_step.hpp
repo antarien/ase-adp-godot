@@ -36,8 +36,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.29.00031 [init]
+ * @modified    2026-12-04
+ * @version     00.00.29.00032 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -58,10 +58,12 @@ struct FigureStepWay {
 
 /**
  * Takes the place `x`, `y`, `z` the port gives in a frame of `dt` seconds into `way`; `fresh` for a figure
- * without a way yet, which stands at the place at once. The offset first decays by the frame, then takes up the
- * move, so the frame of a move draws the mesh where the frame before left it, less the decay of this frame.
+ * without a way yet, which stands at the place at once. `vel_x` and `vel_z` are the level velocity of the body in
+ * the same record (VivariumFigureView). The offset first decays by the frame, then takes up the move less the walk
+ * `vel * dt` of a renewed record: a correction is drawn away smoothly, the walk is drawn at once.
  */
-void figure_step_take(FigureStepWay& way, double x, double y, double z, double dt, bool fresh);
+void figure_step_take(FigureStepWay& way, double x, double y, double z, double vel_x, double vel_z, double dt,
+                      bool fresh);
 
 /** The place the frame draws the mesh at: the place of the port plus the offset, into `x`, `y`, `z`. */
 void figure_step_drawn(const FigureStepWay& way, double& x, double& y, double& z);

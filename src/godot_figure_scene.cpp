@@ -29,8 +29,8 @@
  * @usecase     usecase:101611 - animate character motion
  * @actor       SS/PC
  * @created     2026-11-13
- * @modified    2026-12-03
- * @version     00.00.27.00032 [refine]
+ * @modified    2026-12-04
+ * @version     00.00.27.00033 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -347,7 +347,7 @@ void fill_figures(::godot::Node3D* scene, const std::vector<VivariumFigureView>&
         const ::godot::Vector3 place(static_cast<float>(figure.x), static_cast<float>(figure.y),
                                      static_cast<float>(figure.z));
         // drawn on the way between two fixed steps of the port, so it walks smooth above the step rate (godot_figure_step.hpp)
-        body->set_position(figure_way_place(body, place, dt, fresh));
+        body->set_position(figure_way_place(body, place, figure.vel_x, figure.vel_z, dt, fresh));
 
         // the body turns toward the course of the port by SHA's rate, by a share free of the frame rate; a new figure
         // stands at it at once

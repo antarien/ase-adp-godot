@@ -57,6 +57,12 @@
  *              on get_canvas_item take theirs through tinted. The canvas item's modulate would darken every block
  *              drawn after the group, the band and the windows with it.
  *
+ *              A CIRCLE OF A UNIFORM TRANSFORM IS A KEPT MESH (B1754). Godot lays an antialiased circle as two polygon
+ *              commands and its ring as an antialiased polyline, and the canvas renderer creates a vertex and an index
+ *              buffer on the GPU for each polygon command of every frame. The pen asks the HUD's UiPenDiscs for the
+ *              mesh of the circle's size in screen pixels, the same triangles and coverage, and hands it with a mesh
+ *              command moved to the circle's middle and tinted with its colour, which creates no buffer.
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_067
@@ -64,8 +70,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-23
- * @modified    2026-11-30
- * @version     00.00.24.00024 [init]
+ * @modified    2026-12-04
+ * @version     00.00.24.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -89,10 +95,13 @@
 
 namespace ase::adp::godot {
 
+class UiPenDiscs;
+
 /** The HUD's drawer onto one canvas: the shapes in the units of the transform set last, rendered at screen pixels. */
 class UiPen {
 public:
-    explicit UiPen(::godot::CanvasItem& canvas);
+    /** The pen on `canvas`; its circles take their meshes from `discs`, which the HUD keeps between frames. */
+    UiPen(::godot::CanvasItem& canvas, UiPenDiscs& discs);
 
     /**
      * The transform from the units of the shapes that follow into the canvas's units; the pen carries the shapes on
@@ -228,7 +237,8 @@ private:
     void fill_rimmed(const ::godot::PackedVector2Array& drawn, const ::godot::Color& shade);
 
     ::godot::CanvasItem& canvas_;
-    ::godot::Transform2D matrix_;    // the shapes' units into the canvas's units, as the caller set it
+    UiPenDiscs& discs_;              // the kept meshes of the circles (B1754), held by the HUD between frames
+    ::godot::Transform2D matrix_;   // the shapes' units into the canvas's units, as the caller set it
     ::godot::Transform2D unscreen_;  // the inverse of screen(): the canvas's transform while the pen draws a shape
     ::godot::Transform2D device_;    // screen() times matrix_: the shapes' units into screen pixels
     float scale_ = 1.0f;     // the length of a unit of the shapes in screen pixels (uniform transforms)

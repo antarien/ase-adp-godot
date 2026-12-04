@@ -19,8 +19,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-20
- * @modified    2026-12-03
- * @version     00.00.26.00031 [refine]
+ * @modified    2026-12-04
+ * @version     00.00.26.00032 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -157,7 +157,9 @@ void VivariumView::draw_hud() {
     place_hud();
     const uint64_t cpu_placed = thread_cpu_usec();
     // The HUD lays its shapes in mockup units under hud_state_.hud_frame_; the pen renders each at the screen's pixels.
-    UiPen pen(*node_);
+    // Its circles take their kept meshes from hud_discs_, which frees once a frame what stood idle too long (B1754).
+    hud_state_.hud_discs_.sweep();
+    UiPen pen(*node_, hud_state_.hud_discs_);
     if (!fill_hud(failed)) {
         fail_hud(failed);
         return;

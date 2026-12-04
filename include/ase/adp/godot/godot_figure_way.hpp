@@ -18,8 +18,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.28.00030 [init]
+ * @modified    2026-12-04
+ * @version     00.00.28.00031 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -32,10 +32,12 @@
 namespace ase::adp::godot {
 
 /**
- * The place a frame of `dt` seconds draws `body` at when the port gives it `place`; `fresh` for a body built in
- * this frame, which stands at the place at once. Advances the way kept on the node of `body`.
+ * The place a frame of `dt` seconds draws `body` at when the port gives it `place` and the level velocity
+ * `vel_x`, `vel_z` of the same record; `fresh` for a body built in this frame, which stands at the place at once.
+ * Advances the way kept on the node of `body`.
  */
-::godot::Vector3 figure_way_place(::godot::Node3D* body, const ::godot::Vector3& place, double dt, bool fresh);
+::godot::Vector3 figure_way_place(::godot::Node3D* body, const ::godot::Vector3& place, double vel_x, double vel_z,
+                                  double dt, bool fresh);
 
 /**
  * The lag of the place `body` is drawn at in this frame behind the place its port gave last (figure_step_lag of

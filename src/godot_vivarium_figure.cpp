@@ -36,7 +36,7 @@
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
  * @modified    2026-12-04
- * @version     00.00.27.00032 [refine]
+ * @version     00.00.27.00033 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -380,8 +380,12 @@ void VivariumView::follow_figure(double elapsed_s) {
     }
 
     const ::godot::Input* input = ::godot::Input::get_singleton();
+    // A PRESS BEFORE THE LED FIGURE STAYS COUNTED (B1536): the figure node stands a few frames before this seat
+    // leads it, and a press of C in those frames was dropped here. The window run of build 20261204-040105 pressed C
+    // once the figure node stood and saw no camera switch within 3000 ms (figure_walks_while_w_held_test.gd:93).
+    // As send_figure_switch says, the presses wait for the frame a figure of this seat stands; input counts them only
+    // once the start is chosen (godot_vivarium_input.cpp), so no press of the start screen waits here.
     if (led == nullptr || input == nullptr) {
-        figure_state_.figure_switch_asked_ = 0u;  // a press without a led figure switches nothing, now or later
         return;
     }
 

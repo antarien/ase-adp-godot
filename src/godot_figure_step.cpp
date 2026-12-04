@@ -13,8 +13,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-02
- * @version     00.00.29.00034 [init]
+ * @modified    2026-12-04
+ * @version     00.00.29.00035 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -37,7 +37,8 @@ constexpr double kFigureStepOffsetTau = 0.05;  // s - time constant of the mesh 
 
 }  // namespace
 
-void figure_step_take(FigureStepWay& way, double x, double y, double z, double dt, bool fresh) {
+void figure_step_take(FigureStepWay& way, double x, double y, double z, double vel_x, double vel_z, double dt,
+                      bool fresh) {
     if (fresh) {
         way = FigureStepWay{x, y, z, 0.0, 0.0, 0.0};
         return;
@@ -54,10 +55,16 @@ void figure_step_take(FigureStepWay& way, double x, double y, double z, double d
     if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
         return;
     }
-    // the port set the body anew: the offset takes up the jump, so the mesh stays where it is drawn
-    way.off_x += way.to_x - x;
+    // the port set the body anew: the offset takes up only the correction, never the walk. The body walked
+    // vel times dt in this frame; taken into the offset as well, the mesh showed the walk of the frame before, and
+    // under frames of changing length the drawn figure ran at half and at twice its pace in turn. A record the
+    // port did not renew moved nothing, so it adds no walk either.
+    const bool moved = x != way.to_x || y != way.to_y || z != way.to_z;
+    const double walked_x = moved && std::isfinite(vel_x) ? vel_x * dt : 0.0;
+    const double walked_z = moved && std::isfinite(vel_z) ? vel_z * dt : 0.0;
+    way.off_x += way.to_x - x + walked_x;
     way.off_y += way.to_y - y;
-    way.off_z += way.to_z - z;
+    way.off_z += way.to_z - z + walked_z;
     way.to_x = x;
     way.to_y = y;
     way.to_z = z;

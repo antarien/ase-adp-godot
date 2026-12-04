@@ -14,8 +14,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-02
- * @version     00.00.27.00030 [init]
+ * @modified    2026-12-04
+ * @version     00.00.27.00031 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -42,7 +42,8 @@ constexpr int64_t kFigureWayNumbers = 6;            // to x y z, offset x y z: t
 
 }  // namespace
 
-::godot::Vector3 figure_way_place(::godot::Node3D* body, const ::godot::Vector3& place, double dt, bool fresh) {
+::godot::Vector3 figure_way_place(::godot::Node3D* body, const ::godot::Vector3& place, double vel_x, double vel_z,
+                                  double dt, bool fresh) {
     if (body == nullptr) {
         return place;
     }
@@ -56,7 +57,7 @@ constexpr int64_t kFigureWayNumbers = 6;            // to x y z, offset x y z: t
         way = FigureStepWay{kept[0], kept[1], kept[2], kept[3], kept[4], kept[5]};
     }
     figure_step_take(way, static_cast<double>(place.x), static_cast<double>(place.y), static_cast<double>(place.z),
-                     dt, !known);
+                     vel_x, vel_z, dt, !known);
     kept.resize(kFigureWayNumbers);
     kept.set(0, way.to_x);
     kept.set(1, way.to_y);

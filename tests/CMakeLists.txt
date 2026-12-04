@@ -266,7 +266,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom figlevel bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice uiwarm activitygoal activitysess jumpeclipse handstab weatherline placeset brooktell gwline camphull survivalband shaderule showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom figlevel bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice uiwarm activitygoal activitysess jumpeclipse handstab weatherline placeset brooktell gwline camphull survivalband shaderule pendisc showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -419,6 +419,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_survival_band.cpp)  # usecase:101440 grow the interface with skills, EXT_2 row 11: each body value's band from survival.comfort.v1 and survival.danger.v1 over the SHA band
     elseif(_adp_godot_pure_test STREQUAL "shaderule")
         set(_adp_godot_pure_source test_godot_hud_ui_shade.cpp)  # usecase:101440 grow the interface with skills, D2782: the bars and rings through their shader only with nothing over them, flat under pack, pouch, drag, toast and debug
+    elseif(_adp_godot_pure_test STREQUAL "pendisc")
+        set(_adp_godot_pure_source test_godot_hud_ui_pen_disc.cpp)  # usecase:101440 grow the interface with skills, B1754: the kept disc and ring of the pen cover what Godot's antialiased circle covered
     else()
         set(_adp_godot_pure_source test_godot_asset_showcase.cpp)
     endif()

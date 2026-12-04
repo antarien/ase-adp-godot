@@ -71,6 +71,7 @@ add_library(ase-adp-godot-host STATIC
     src/godot_host_resource_manager.cpp
     src/godot_host_record.cpp        # the value under a key of a port record (usecase:101344 carry host records to app)
     src/godot_hud_arc_pure.cpp       # the turn of a ring, the fade of its ends and the names of the calendar's codes, without a Godot type (usecase:101440 grow the interface with skills, EXT.6)
+    src/godot_hud_ui_pen_disc_pure.cpp  # the triangles of an antialiased disc and ring as Godot lays them, without a Godot type (usecase:101440 grow the interface with skills, B1754)
     src/godot_hud_spine_pure.cpp     # where the plant card's values end beside the body rail, without a Godot type (usecase:101440 grow the interface with skills, B0937)
     src/godot_hud_figure_focus_pure.cpp  # whether the reach square of the seat's figure meets the frame, without a Godot type (usecase:101554 receive player input, B1827)
     src/godot_hud_figure_zoom_pure.cpp  # the zoom rail's pieces around its knob and the fade of its metres, without a Godot type (usecase:101440 grow the interface with skills, EXT_2 17b, 17d)
@@ -351,6 +352,7 @@ endif()
 add_library(ase-adp-godot SHARED
     src/godot_registration.cpp   # GDExtension entry vivarium_library_init + class binding
     src/godot_vivarium_node.cpp  # VivariumView: lifecycle, host boot, frame
+    src/godot_vivarium_exit.cpp  # VivariumView::exit_tree: everything held on the engine let go while its servers stand (usecase:100387 view the plant, F1582, B1754)
     src/godot_vivarium_log.cpp          # VivariumView: the one log stream, patch baseline, stage and condition events
     src/godot_vivarium_config.cpp       # VivariumView: start configuration, stage, modes, view section
     src/godot_vivarium_host_config.cpp  # VivariumView: record ports, pour

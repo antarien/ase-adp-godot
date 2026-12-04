@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-11
- * @modified    2026-11-30
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-04
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -22,11 +22,13 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_cover.hpp>
+#include <ase/adp/godot/godot_hud_ui_pen_discs.hpp>
 #include <ase/adp/godot/pen/types.hpp>
 
 #include <ase/math/math.hpp>
 
 #include <godot_cpp/classes/geometry2d.hpp>
+#include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 
 namespace ase::adp::godot {
@@ -111,7 +113,7 @@ void trim_run(::godot::PackedVector2Array& run, float core) {
 
 }  // namespace
 
-UiPen::UiPen(::godot::CanvasItem& canvas) : canvas_(canvas) {
+UiPen::UiPen(::godot::CanvasItem& canvas, UiPenDiscs& discs) : canvas_(canvas), discs_(discs) {
     device_ = canvas_.get_screen_transform();
     unscreen_ = device_.affine_inverse();
     scale_ = ase::math::sqrt(ase::math::abs(device_.columns[0].cross(device_.columns[1])));
@@ -346,8 +348,18 @@ void UiPen::draw_circle(const ::godot::Vector2& centre, float radius, const ::go
         const float nominal = radius * scale_;
         gather(::godot::Rect2(middle - ::godot::Vector2(nominal, nominal), ::godot::Vector2(nominal, nominal) * 2.0f)
                    .grow(filled ? 0.0f : pen_core(pixels(width)) * 0.5f));
+        // THE KEPT MESH (B1754): a mesh command moved to the middle and tinted with the colour, where Godot's own
+        // circle lays two polygon commands, each a new vertex and index buffer on the GPU in every frame
+        const ::godot::RID item = canvas_.get_canvas_item();
+        ::godot::RenderingServer* server = ::godot::RenderingServer::get_singleton();
+        const ::godot::Transform2D moved_to(0.0f, middle);
         if (!filled) {
-            canvas_.draw_circle(middle, nominal, shade, false, pen_core(pixels(width)), true);
+            const float core = pen_core(pixels(width));
+            if (core < 0.0f) {
+                canvas_.draw_circle(middle, nominal, shade, false, core, true);  // the hairline: a line strip, no polygon
+                return;
+            }
+            server->canvas_item_add_mesh(item, discs_.ring(nominal, core), moved_to, shade);
             return;
         }
         // The feather's middle on the nominal radius: half the feather in from it. Below a diameter of 1 Godot
@@ -363,7 +375,7 @@ void UiPen::draw_circle(const ::godot::Vector2& centre, float radius, const ::go
             const float share = nominal / (drawn + half);
             dot.a = shade.a * share * share;
         }
-        canvas_.draw_circle(middle, drawn, dot, true, -1.0f, true);
+        server->canvas_item_add_mesh(item, discs_.disc(drawn), moved_to, dot);
         return;
     }
     // An oval: the circle's points one by one through the transform.

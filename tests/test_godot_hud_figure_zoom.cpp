@@ -23,8 +23,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-12-01
- * @version     00.00.02.00003 [refine]
+ * @modified    2026-12-04
+ * @version     00.00.02.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -240,9 +240,10 @@ TEST_CASE("EXT_2 row 17e: a symbol of the field of view names the zoom rail, no 
 
 TEST_CASE("EXT_2 row 17c, List 1.4: the place zoomends names the near and the far sign the rail drew last") {
     const std::string zoom = adapter_text("src/godot_hud_figure_zoom.cpp");
-    const std::string place = adapter_text("src/godot_vivarium_hud_place.cpp");
+    // the place lines of the figure stand in their own unit since the split of the place (32e6a67)
+    const std::string place = adapter_text("src/godot_vivarium_hud_place_figure.cpp");
     REQUIRE_MESSAGE(!zoom.empty(), "src/godot_hud_figure_zoom.cpp");
-    REQUIRE_MESSAGE(!place.empty(), "src/godot_vivarium_hud_place.cpp");
+    REQUIRE_MESSAGE(!place.empty(), "src/godot_vivarium_hud_place_figure.cpp");
     // the box is the near and the far sign together, laid right after the far sign keeps its box
     const std::size_t far_kept = zoom.find("keep(far_, text);");
     const std::size_t ends_set = zoom.find("ends_ = drawn_[drawn_.size() - 2].merge(drawn_.back());");

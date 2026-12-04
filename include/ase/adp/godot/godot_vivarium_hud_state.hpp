@@ -26,8 +26,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
- * @modified    2026-12-03
- * @version     00.00.29.00035 [refine]
+ * @modified    2026-12-04
+ * @version     00.00.29.00036 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -52,6 +52,7 @@
 #include <ase/adp/godot/godot_hud_ui_anchor.hpp>
 #include <ase/adp/godot/godot_hud_ui_frame_rate.hpp>
 #include <ase/adp/godot/godot_hud_ui_ground.hpp>
+#include <ase/adp/godot/godot_hud_ui_pen_discs.hpp>
 #include <ase/adp/godot/godot_hud_ui_refresh.hpp>
 #include <ase/adp/godot/godot_hud_ui_shade.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_arc.hpp>
@@ -81,6 +82,7 @@ struct VivariumHudState {
     VivariumHudFrame         hud_now_;          // the frame the HUD was last resolved and drawn with
     UiShade                  bar_shade_;        // hud_rsm_bar.gdshader on a child item of the canvas: the activity bars (RSM step 5)
     UiShade                  ring_shade_;       // hud_rsm_ring.gdshader on a child item of the canvas: the skill rings (RSM step 5)
+    UiPenDiscs               hud_discs_;        // the kept meshes of every pen's circles between frames, swept once a frame (B1754)
     RsmNoticeLane            rsm_notice_;       // the learning notices in the upper third, one at a time (RSM EXT.3 step 6)
     HorizonRidge             hud_ridge_;        // the two ridges of hills on the horizon, bound from the HUD's theme (N05)
     GroundSeason             hud_ground_season_; // the ground's colour by season, snow, depth and horizon, bound from the HUD's theme (N06)

@@ -18,8 +18,8 @@ ASE ADAPTER BUILD GROUP
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-11-28
-@modified    2026-12-03
-@version     00.00.02.00005 [refine]
+@modified    2026-12-04
+@version     00.00.02.00006 [refine]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -63,6 +63,7 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_ui_pen.cpp            # UiPen: every HUD shape laid in mockup units, rendered anew at the screen's pixels (usecase:101440, 06.3)
     src/godot_hud_ui_pen_cover.cpp      # pen_core, pen_feather: the core and feather by which every HUD stroke covers its width (usecase:101440, B0678)
     src/godot_hud_ui_pen_tally.cpp      # UiPen: the rectangle each layer drew, gathered for the debug view's overlap verdict (usecase:101440, EXT_2 U.0)
+    src/godot_hud_ui_pen_discs.cpp      # UiPenDiscs: one kept mesh per disc and ring size the pen draws, no GPU buffer per circle and frame (usecase:101440, B1754)
     src/godot_hud_ui_ink.cpp            # hud_text_ink: the glyph ink of one line, the mark of a text or icon (usecase:101440, EXT_2 U.0, D2725)
     src/godot_hud_ui_stroke.cpp         # ui_stroke: a polyline with round joins and caps as one antialiased mesh in screen pixels (usecase:101440, B0678)
     src/godot_hud_ui_shade.cpp          # UiShade: one HUD shader on a child canvas item of the pen's item, triangles in screen pixels (usecase:101305, RSM step 5)

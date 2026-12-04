@@ -17,7 +17,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
  * @modified    2026-12-04
- * @version     00.00.21.00025 [init]
+ * @version     00.00.21.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -53,6 +53,8 @@ void VivariumView::unhandled_input(const ::godot::Ref<::godot::InputEvent>& even
     // figure there already. The window run of build 1203ze (2026-12-03 21:01) pressed C at 21:01:09, when the figure
     // stood behind the screen, and the screen lifted at 21:01:47; the press fell into the return below and the run
     // wrote no "figure swtc" line at all. Before the choice no host runs and no figure stands, so nothing is counted.
+    // A press counted while the figure node stands but this seat leads no figure yet waits in the count until it
+    // does (follow_figure keeps it); the window run of build 20261204-040105 lost such a press and switched nothing.
     const ::godot::Ref<::godot::InputEventKey> key = event;
     if (key.is_valid() && key->is_pressed() && !key->is_echo() &&
         (key->get_keycode() == ::godot::KEY_C || key->get_physical_keycode() == ::godot::KEY_C) &&
