@@ -36,7 +36,7 @@
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
  * @modified    2026-12-04
- * @version     00.00.27.00035 [refine]
+ * @version     00.00.27.00036 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -46,6 +46,7 @@
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_figure_scene.hpp>
 #include <ase/adp/godot/godot_figure_level.hpp>
+#include <ase/adp/godot/godot_figure_node.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/kernel/kernel_embedded_host.hpp>
@@ -70,6 +71,8 @@ namespace {
  */
 constexpr double kFigureAxisFull = 1.0;          // a pressed key moves its rate (turn, tilt, spin, zoom) to the full
 constexpr double kFigurePlaceStepM = 0.25;       // metres the led figure moves before its place line is written again
+constexpr const char* kFigureMetaStand = "figure_stand";  // meta of the led figure's node (T0304): x, z of the frame before, moving, frames, seconds, metres
+constexpr int64_t kFigureStandNumbers = 6;               // numbers kFigureMetaStand holds
 constexpr int32_t kFigureGaitDecimals = 3;       // decimals of the gait line: its value and the three codes, the resolution a gait change is noted at
 constexpr const char* kFigureCampStoneRole = "camp.stone";  // the role of the ring stones in camp.parts (T.3, T.11)
 
@@ -272,6 +275,42 @@ void VivariumView::follow_figure(double elapsed_s) {
         note(::godot::String("figure place figure=") + ::godot::String::num_uint64(led->object_id) + " x " +
              ::godot::String::num(place_x, 2) + " y " + ::godot::String::num(place_y, 2) + " z " +
              ::godot::String::num(place_z, 2));
+    }
+
+    // the stand of the figure led, per flank (register T0304): the knockout suite counts it standing only while x and z
+    // of its drawn node stay exactly equal from frame to frame (walk_knockout_test.gd _settle); a line whenever that
+    // starts or ends, with the frames, seconds and drawn metres of the phase that ended and the step of this frame
+    ::godot::Node3D* holder = led != nullptr ? figure_child_of<::godot::Node3D>(scene_state_.scene_, kFigureHolder) : nullptr;
+    ::godot::Node3D* drawn = holder != nullptr ? figure_child_of<::godot::Node3D>(holder, figure_node_name(led->object_id)) : nullptr;
+    if (drawn != nullptr) {
+        const ::godot::Vector3 now = drawn->get_global_position();
+        ::godot::PackedFloat64Array kept;
+        if (drawn->has_meta(kFigureMetaStand)) {
+            kept = drawn->get_meta(kFigureMetaStand);
+        }
+        const bool known = kept.size() == kFigureStandNumbers;
+        if (!known) {
+            kept.resize(kFigureStandNumbers);
+            kept.fill(0.0);
+        }
+        const bool moving = known && (static_cast<double>(now.x) != kept[0] || static_cast<double>(now.z) != kept[1]);
+        const double step = known ? static_cast<double>(::godot::Vector2(now.x, now.z).distance_to(
+                                        ::godot::Vector2(static_cast<float>(kept[0]), static_cast<float>(kept[1]))))
+                                  : 0.0;
+        if (known && moving != (kept[2] != 0.0)) {
+            note(::godot::String("figure stand figure=") + ::godot::String::num_uint64(led->object_id) +
+                 ::godot::String(moving ? " moves" : " stands") + " after frames " + ::godot::String::num(kept[3], 0) +
+                 " s " + ::godot::String::num(kept[4], 3) + " path " + ::godot::String::num(kept[5], 6) + " step " +
+                 ::godot::String::num(step, 7));
+            kept.fill(0.0);
+        }
+        kept.set(0, static_cast<double>(now.x));
+        kept.set(1, static_cast<double>(now.z));
+        kept.set(2, moving ? 1.0 : 0.0);
+        kept.set(3, kept[3] + 1.0);
+        kept.set(4, kept[4] + elapsed_s);
+        kept.set(5, kept[5] + step);
+        drawn->set_meta(kFigureMetaStand, kept);
     }
 
     // the sole of the figure led, once per node (P.2): the lower edge of its level-0 meshes new_figure moved the file
