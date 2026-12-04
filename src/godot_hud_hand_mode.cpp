@@ -7,15 +7,15 @@
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
- * @design      DSGN_066
+ * @design      DSGN_067
  * @category    ecs/module
- * @usecase     usecase:100367 - water a patch
- * @actor       Plant Keeper (PLNTKEEPER)
+ * @usecase     usecase:101440 - grow the interface with skills
+ * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0454 (flora.patch.v1), N0449 (sky.weather.v1), N0462, N0461, N0463 (flora.root.v1), N0457,
  *              N0464 (height and slope under the brush), carrier N0448: gaps of the bridge, never of this unit
  * @created     2026-11-10
- * @modified    2026-11-25
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-04
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -23,6 +23,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_hand_mode.hpp>
+#include <ase/adp/godot/godot_hud_hand_verbs_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/hud/hand/types.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
@@ -354,9 +355,7 @@ bool HandMode::terrain(UiPen& canvas, const ::godot::Transform2D& frame, const H
         if (entry == nullptr) {
             return false;
         }
-        const double angle = verbs == 1 ? 0.0
-                             : verbs == 2 ? (index == 0 ? -verb_two_ : verb_two_)
-                                          : -verb_three_ + static_cast<double>(index) * verb_three_;
+        const double angle = hand_verb_angle(verbs, index, verb_two_, verb_three_);
         UiHexChipPlace place;
         place.centre = UiRing::point(at(hand_x_, hand_y_), verb_distance_, angle);
         place.radius = verb_radius_;

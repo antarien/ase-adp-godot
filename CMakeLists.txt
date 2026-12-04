@@ -87,6 +87,7 @@ add_library(ase-adp-godot-host STATIC
     src/godot_vivarium_camp_hull.cpp         # camp_hull_frame: the hull corners one camp frame files, never more than the port queue holds (usecase:5436, B1467)
     src/godot_hud_flag_pure.cpp      # the bar of a flag as long as its widest measured line plus the inner margin, without a Godot type (usecase:101440, EXT_2 R2.2)
     src/godot_hud_ui_warm_pure.cpp   # what one frame readies of a waiting line and the held clock of a waiting layer, without a Godot type (usecase:101440, P0777)
+    src/godot_hud_hand_verbs_pure.cpp  # the angle of each verb chip on its arc above the hand, without a Godot type (usecase:101440, EXT_2 U.10 P-d)
     src/godot_organ_records.cpp     # organ, bark, tile, sway and instance records as views (usecase:100974 lay out organ records)
     src/godot_terrain_samples.cpp    # terrain records as ground samples (usecase:100971 lay out terrain samples)
     src/godot_view_layout.cpp
@@ -180,6 +181,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_vivarium_hud_weather_pure.hpp  # WeatherSeen, weather_kind, weather_line without a Godot type (usecase:101440, B1372)
     include/ase/adp/godot/godot_hud_flag_pure.hpp  # the bar of a flag as long as its widest measured line plus the inner margin without a Godot type (usecase:101440, EXT_2 R2.2)
     include/ase/adp/godot/godot_hud_ui_warm_pure.hpp  # warm_take and warm_held: the readying budget and the held clock without a Godot type (usecase:101440, P0777)
+    include/ase/adp/godot/godot_hud_hand_verbs_pure.hpp  # hand_verb_angle: the angle of each verb chip above the hand without a Godot type (usecase:101440, EXT_2 U.10 P-d)
     include/ase/adp/godot/arc/types.hpp                 # the keys of the three arc ports and the names the arc's units share (usecase:101440, EXT.6)
     include/ase/adp/godot/godot_host_figure_view.hpp    # the figure view (PLAN_ASE_VIVARIUM_PHASE_07_FIGURE)
     include/ase/adp/godot/godot_host_fire_view.hpp      # the fire view of ase-survival

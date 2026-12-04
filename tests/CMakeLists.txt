@@ -266,7 +266,7 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
 endforeach()
 
 # The targets of pure computation: neither bundle nor Godot.
-foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom figlevel bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice uiwarm activitygoal activitysess jumpeclipse handstab weatherline placeset brooktell gwline camphull survivalband shaderule pendisc showcase)
+foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke knots impostor level templates capscale groundtops grndrst grndbatch grndmic grndclip grndplace grndpick grndmark grndlay framerate stand binding ground groundbuild groundmix figlayout figswitch figzoom figlevel bagstate prunemarks debuggate rulebounds waterfire crumbs flagkeep warmth focuslayout skyweather hold water waterpit waterband waterkinds keeper focus seed exposure window context signs chips pose step arc arcnow rsmtable registro activityart activitybars rsmnotice uiwarm activitygoal activitysess jumpeclipse handstab weatherline placeset brooktell gwline camphull survivalband shaderule pendisc handverbs showcase)
     if(_adp_godot_pure_test STREQUAL "layout")
         set(_adp_godot_pure_source test_godot_view_layout.cpp)
     elseif(_adp_godot_pure_test STREQUAL "plant")
@@ -421,6 +421,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         set(_adp_godot_pure_source test_godot_hud_ui_shade.cpp)  # usecase:101440 grow the interface with skills, D2782: the bars and rings through their shader only with nothing over them, flat under pack, pouch, drag, toast and debug
     elseif(_adp_godot_pure_test STREQUAL "pendisc")
         set(_adp_godot_pure_source test_godot_hud_ui_pen_disc.cpp)  # usecase:101440 grow the interface with skills, B1754: the kept disc and ring of the pen cover what Godot's antialiased circle covered
+    elseif(_adp_godot_pure_test STREQUAL "handverbs")
+        set(_adp_godot_pure_source test_godot_hud_hand_verbs.cpp)  # usecase:101440 grow the interface with skills, EXT_2 U.10 P-d: the verb chips above the hand never overlap
     else()
         set(_adp_godot_pure_source test_godot_asset_showcase.cpp)
     endif()
@@ -441,7 +443,10 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
        OR _adp_godot_pure_test STREQUAL "bagstate" OR _adp_godot_pure_test STREQUAL "prunemarks"
        OR _adp_godot_pure_test STREQUAL "debuggate" OR _adp_godot_pure_test STREQUAL "waterfire"
        OR _adp_godot_pure_test STREQUAL "crumbs" OR _adp_godot_pure_test STREQUAL "figlevel"
-       OR _adp_godot_pure_test STREQUAL "warmth" OR _adp_godot_pure_test STREQUAL "rulebounds")
+       OR _adp_godot_pure_test STREQUAL "warmth" OR _adp_godot_pure_test STREQUAL "rulebounds"
+       OR _adp_godot_pure_test STREQUAL "handverbs")
+        # the handverbs test reads SHA's theme.css: the distance, radius and angles of the verb chips above the hand
+        # (usecase:101440, EXT_2 U.10 P-d)
         # the rulebounds test reads the body rail's sources, SHA's theme.css and vivarium_start.json: the alarm pulse
         # of a closed row and the regions of the flags (usecase:101440, EXT_2 rules R1 point 3 and R3)
         # the warmth test reads SHA's theme.css and godot_hud_survival_warmth_scale.cpp: the leader of CONFORTO by

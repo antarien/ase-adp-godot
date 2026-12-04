@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-12-03
- * @version     00.00.27.00029 [init]
+ * @modified    2026-12-04
+ * @version     00.00.27.00030 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -220,7 +220,10 @@ bool ArcReadout::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Sk
         next_.draw(canvas, frame, next);
         keep_word(canvas, frame, next_, next);
     }
-    if (!fan_laid_ && !lay_fan(canvas, frame, failed)) {
+    // THE FAN IS LAID ONLY WHERE IT CAN LIGHT (B1754): a changed number, a finger on the screen or a fan still shown;
+    // the first frame after the start screen shapes no fan middles while nothing lights it
+    const bool may_light = changed_ || now.finger_down || fan_opacity(now) > 0.0;
+    if (!fan_laid_ && may_light && !lay_fan(canvas, frame, failed)) {
         return false;
     }
     light_fan(now, flank);
