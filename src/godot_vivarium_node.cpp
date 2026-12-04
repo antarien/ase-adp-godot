@@ -40,7 +40,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
  * @modified    2026-12-04
- * @version     00.00.21.00030 [init]
+ * @version     00.00.21.00031 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -399,6 +399,9 @@ void VivariumView::process(double delta) {
     // clock (CAUSA_ASE_TIME, "The Seek Contract"), and every module computes its state at the new time in its
     // own ticks at the running pace. Host time (advance + snapshots) is measured apart from the whole _process
     // interval (PLAN 02.3).
+    // The stick of the seat's figure goes to the host BEFORE its step, so a press of W moves the figure in the frame
+    // drawn after it; sent after the step, it waited one whole frame (T0304: 32.5 ms against the 30 ms ceiling).
+    steer_figure_input();
     const HostStatus status = resources_.advance(elapsed_s);
     const uint64_t host_usec = clock->get_ticks_usec() - frame_start_usec;
     watch_ground_host(host_usec);  // the host's share of the frames after a ground act (P0690)

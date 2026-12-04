@@ -389,6 +389,7 @@ add_library(ase-adp-godot SHARED
     src/godot_vivarium_figure.cpp       # VivariumView::follow_figure: the figure's body in the scene, the player camera, its two rims and the keys that lead it (usecase:101554 receive player input, 07.4 to 07.9, 07-G)
     src/godot_vivarium_figure_config.cpp # VivariumView::load_figure_config: the ports, operations and spawn place of the figure of the seat (usecase:101554 receive player input, 07.8)
     src/godot_vivarium_figure_controls.cpp # VivariumView: the phone's stick, orbit drag and the figure's focus with cam.mode and soul.mode (usecase:101554 receive player input, 07.9, 07.11)
+    src/godot_vivarium_figure_steer.cpp  # VivariumView::steer_figure_input: W A S D, Shift, Space and the phone's stick to ase-pl-avatar before the host step (usecase:101554 receive player input, 07.4, 07.9, T0304)
     src/godot_vivarium_figure_input.cpp  # VivariumView::figure_input: the phone's fingers on stick, orbit half, arc, rail, pinch and taps through the ports of ase-pl-avatar (usecase:101554 receive player input, 07.6, 07.7, 07.9, 07.11)
     src/godot_vivarium_measure.cpp      # VivariumView: self-test and measurement modes (02.3)
     src/godot_vivarium_window.cpp       # VivariumView: the client window it opened in (usecase:101019 start the client window)

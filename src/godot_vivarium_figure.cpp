@@ -36,7 +36,7 @@
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
  * @modified    2026-12-04
- * @version     00.00.27.00034 [refine]
+ * @version     00.00.27.00035 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -68,10 +68,7 @@ namespace {
  * 07.5); on the desktop the keys stand in for both. Their rates are SHA's hud_figure_keys_*_rate, read with the
  * HUD into VivariumFigureControls (load_figure_hud); only the level of a pressed key stands here.
  */
-constexpr double kFigureAxisFull = 1.0;          // a pressed key moves its stick axis to the end of its range
-constexpr double kFigureLevelOn = 1.0;           // sprint and jump: the level of a pressed key
-constexpr double kFigureStickDeadZone = 0.15;    // reach of the thumb (share of the full walk) below which it asks no walk
-constexpr double kFigureStickCurve = 2.0;        // exponent of the response curve over the live reach of the thumb
+constexpr double kFigureAxisFull = 1.0;          // a pressed key moves its rate (turn, tilt, spin, zoom) to the full
 constexpr double kFigurePlaceStepM = 0.25;       // metres the led figure moves before its place line is written again
 constexpr int32_t kFigureGaitDecimals = 3;       // decimals of the gait line: its value and the three codes, the resolution a gait change is noted at
 constexpr const char* kFigureCampStoneRole = "camp.stone";  // the role of the ring stones in camp.parts (T.3, T.11)
@@ -399,45 +396,8 @@ void VivariumView::follow_figure(double elapsed_s) {
     // what it left counted goes out here, now that this frame's led figure stands in the controls.
     send_figure_switch();
 
-    // the stick (07.4): forward and sideways from W A S D; the course they walk along is the course of the
-    // active camera, read by ase-pl-avatar from ase-camera. A released stick is sent once more with both axes
-    // at 0, so the figure stops
-    double forward = held(input, ::godot::KEY_W) - held(input, ::godot::KEY_S);
-    double strafe = held(input, ::godot::KEY_D) - held(input, ::godot::KEY_A);  // negative is left (PlayerStaInpMovComponent)
-    double sprint = input->is_key_pressed(::godot::KEY_SHIFT) ? kFigureLevelOn : 0.0;
-    const double jump = input->is_key_pressed(::godot::KEY_SPACE) ? kFigureLevelOn : 0.0;
-    if (controls.stick_finger != VivariumFigureControls::NO_FINGER) {
-        // the thumb leads over the keys (07.9); up on the screen is forward. Its reach counts in units of the
-        // full walk (walk_share of the radius). Below kFigureStickDeadZone it asks no walk; above it the live
-        // rest is stretched back to 0..1 and raised to kFigureStickCurve, so a small deflection asks a slow
-        // walk and the direction of the thumb stands (B0943). Past walk_share the sprint rises without a step
-        // to the full run at run_share: every pace between walk and run (PlayerCtrlMovSystem STEP 5)
-        const ::godot::Vector2 off = controls.stick_at - controls.stick_origin;
-        const double length = static_cast<double>(off.length());
-        const double share = length / controls.stick_radius;
-        const double reach = ase::math::min(kFigureAxisFull, share / controls.walk_share);
-        const double live = ase::math::max(0.0, (reach - kFigureStickDeadZone) / (kFigureAxisFull - kFigureStickDeadZone));
-        const double shaped = static_cast<double>(
-            ase::math::pow(static_cast<float>(live), static_cast<float>(kFigureStickCurve)));
-        const double gain = length > 0.0 ? shaped / length : 0.0;
-        forward = -static_cast<double>(off.y) * gain;
-        strafe = static_cast<double>(off.x) * gain;
-        const double run_span = controls.run_share - controls.walk_share;
-        sprint = run_span > 0.0
-                     ? ase::math::clamp((share - controls.walk_share) / run_span, 0.0, kFigureLevelOn)
-                     : (share >= controls.run_share ? kFigureLevelOn : 0.0);
-    }
-    // only a figure its player leads takes the stick; under AI/PC the AI steers it (07.11)
-    const bool steering = controls.led_self && (forward != 0.0 || strafe != 0.0 || jump != 0.0);
-    if (controls.led_self && (steering || figure_state_.figure_steered_)) {
-        const ase::kernel::HostStatus steered =
-            resources_.steer_figure(led->object_id, forward, strafe, sprint, jump);
-        if (steered != ase::kernel::HostStatusOk) {
-            note("figure steer figure=" + ::godot::String::num_uint64(led->object_id) + " status " +
-                 ::godot::String::num_int64(steered));
-        }
-    }
-    figure_state_.figure_steered_ = steering;
+    // the stick (07.4, 07.9) went to the host before this frame's host step, in steer_figure_input
+    // (godot_vivarium_figure_steer.cpp): sent here, after the step, a press of W moved the figure one frame late (T0304)
 
     // fig.turn (07.7): Q and E turn the figure itself on the spot; only a figure its player leads takes it
     const double spin =

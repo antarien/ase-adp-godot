@@ -97,7 +97,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
  * @modified    2026-12-04
- * @version     00.00.30.00034 [refine]
+ * @version     00.00.30.00035 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -256,6 +256,7 @@ private:
     void follow_water();
     void follow_scene(double elapsed_s);
     void fill_scene_water();               // the brooks, pits, lakes, sea and ice of the scene, each on a move of its port (godot_vivarium_scene_water.cpp)
+    void steer_figure_input();             // the stick of the seat's figure to ase-pl-avatar, before the host step (07.4, 07.9, T0304)
     void follow_figure(double elapsed_s);  // the figures in the scene, the player camera and the keys that lead the seat's figure (07.4 to 07.9)
     void send_figure_switch();             // the counted presses of C to ase-camera, from the key event and from follow_figure (B1972)
     void follow_camp();                    // the camp fire: laid once through ase-pl-ingle, its bodies drawn, wood laid for a keeper (T.3, T.7)
