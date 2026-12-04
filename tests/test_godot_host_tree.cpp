@@ -22,7 +22,7 @@
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
  * @modified    2026-12-04
- * @version     00.00.31.00039 [refine]
+ * @version     00.00.31.00040 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -129,6 +129,13 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
         for (uint32_t frame = 0u; frame < kBoundFrames && resources.get_organs(GODOT_ORGAN_SEGMENT).empty(); ++frame) {
             advance_frames(resources, 1u);
         }
+        // THE SOIL THE SEED SEES IS PRINTED AFTER EVERY POUR: the seed germinates on the share of the raster cell
+        // under its patch (GIS_SOIL_WATER), never on the water of the hydro patch. Run 20261204-043434 poured the
+        // seed of place 0 to 0.78 in ase-hydro while the patch carried soil_rel 0.0 to the end, because the soil
+        // raster writer filed only the first patches of its walk in every tick. A red case names that gap here.
+        const VivariumPatchView& poured = patch_at(resources, 0u);
+        MESSAGE("phase poured_mm=" << poured_mm << " soil_mm=" << poured.soil_mm << " soil_rel=" << poured.soil_rel
+                                   << " capacity_mm=" << poured.capacity_mm << " seed=" << poured.seed);
     }
     REQUIRE(!resources.get_organs(GODOT_ORGAN_SEGMENT).empty());
     for (uint32_t frame = 0u; frame < kBoundFrames && !(patch_at(resources, 0u).mtur_at_h > 0.0); ++frame) {
