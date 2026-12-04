@@ -52,7 +52,7 @@
  * @register    B0678
  * @created     2026-11-21
  * @modified    2026-12-04
- * @version     00.00.21.00023 [init]
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -63,6 +63,7 @@
 
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/packed_color_array.hpp>
+#include <godot_cpp/variant/packed_int32_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 
@@ -86,6 +87,27 @@ struct UiStrokeRun {
  * nothing to the canvas.
  */
 void ui_strokes(UiPen& canvas, const ::godot::Transform2D& frame, const std::vector<UiStrokeRun>& runs);
+
+/** The mesh of one batch in screen pixels, as ui_strokes_lay laid it: kept by a caller whose runs stand (P0788). */
+struct UiStrokeBatch {
+    ::godot::PackedInt32Array indices;   // three per triangle, into corners
+    ::godot::PackedVector2Array corners;  // every corner in screen pixels
+    ::godot::PackedColorArray colors;     // every corner's tinted ink with its feather's share in alpha
+};
+
+/**
+ * The batch `runs` under `frame` laid into `batch` as ui_strokes lays it, tinted with the pen's tint of this call,
+ * nothing drawn. A batch that lays nothing leaves `batch` empty.
+ */
+void ui_strokes_lay(UiPen& canvas, const ::godot::Transform2D& frame, const std::vector<UiStrokeRun>& runs,
+                    UiStrokeBatch& batch);
+
+/**
+ * `batch` handed to the pen's canvas item as one triangle array under the inverse of screen(), then `frame` set again;
+ * an empty batch hands nothing. The screen it was laid under is the caller's to keep: a kept batch stands where it
+ * was laid (P0788).
+ */
+void ui_strokes_hand(UiPen& canvas, const ::godot::Transform2D& frame, const UiStrokeBatch& batch);
 
 /**
  * The polyline `points` in the units of `frame` stroked at `width` in `color` with stroke-linejoin round and, when it

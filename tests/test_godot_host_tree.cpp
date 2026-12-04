@@ -22,7 +22,7 @@
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
  * @modified    2026-12-04
- * @version     00.00.31.00040 [refine]
+ * @version     00.00.31.00041 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -173,15 +173,30 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
     // THE STAND COUNTS THE KNOTS OF THE CARED BODY ONLY (B1769): every other shoot of the vivarium hands its organs
     // over from its own workshop, one workshop after another at 2 to 6 s each after the jump (build v00.125.11.06261,
     // ctest_live.log 02:10:34 to 02:10:54), and a size over all bodies reset the stand at each of these takeovers.
+    // THE STAND OUTLASTS THE WIDEST MEASURED PAUSE OF THE CARED BODY (B1767): its knot set grows in steps, not in
+    // every frame, and a set stands once it held longer than any pause between two of its steps in this run. The
+    // run of 07:58 (ctest_live.log) changed the size at frames 2, 10, 18, 26 and 34, a pause of 8 frames, and the
+    // fixed kStillFrames of 16 waited two of these pauses: the stand closed at frame 50, 29.47 s, and the time bound
+    // ended the case at 30.12 s before its ring checks. kStillFrames stays the stand of a body whose set never
+    // stepped within the walk, where no pause is measured.
+    uint32_t last_step = 0u;
+    uint32_t widest_pause = 0u;
+    uint32_t stand_frames = kStillFrames;
     std::vector<std::string> before_still;
     (void)take_log_lines(before_still);
     uint32_t walked = 0u;
-    for (uint32_t frame = 0u; frame < kBoundFrames && still < kStillFrames; ++frame) {
+    for (uint32_t frame = 0u; frame < kBoundFrames && still < stand_frames; ++frame) {
         advance_frames(resources, 1u);
         ++walked;
         std::size_t size = 0u;
         for (const VivariumKnotView& knot : store.get_knots()) {
             size += knot.body == cared ? 1u : 0u;
+        }
+        if (size != knot_size) {
+            const uint32_t pause = walked - last_step;
+            widest_pause = pause > widest_pause ? pause : widest_pause;
+            last_step = walked;
+            stand_frames = widest_pause + 1u;
         }
         unswayed = 0u;
         for (const VivariumOrganView& organ : resources.get_organs(GODOT_ORGAN_SEGMENT)) {
@@ -195,9 +210,10 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
         // whether the knot size of the cared body or an internode without its sway reset the stand
         // (data/probes/runs/tree_test_b1767_0347_lines.txt)
         MESSAGE("still frame=" << walked << " s=" << seconds_since() << " knots=" << size << " before=" << knot_size
-                               << " unswayed=" << unswayed << " still=" << still);
+                               << " unswayed=" << unswayed << " still=" << still << " stand=" << stand_frames);
         knot_size = size;
     }
+    CAPTURE(widest_pause);  // the widest pause between two steps of the cared knot set, 0 where it never stepped
     CAPTURE(unswayed);  // above 0: the sway set never closed over the stem within the bound
     CAPTURE(mature_h);
     CAPTURE(frames);
@@ -206,7 +222,7 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
     MESSAGE("phases booted_s=" << booted_s << " sprouted_s=" << sprouted_s << " landed_s=" << landed_s
                                << " still_s=" << seconds_since() << " jump_frames=" << frames
                                << " still_frames=" << walked);
-    REQUIRE(still >= kStillFrames);
+    REQUIRE(still >= stand_frames);
     std::vector<std::string> during_still;
     (void)take_log_lines(during_still);
     uint32_t filings = 0u;

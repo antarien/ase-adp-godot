@@ -17,7 +17,7 @@
  * @register    B0678
  * @created     2026-11-21
  * @modified    2026-12-04
- * @version     00.00.21.00023 [init]
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -91,6 +91,19 @@ void ui_stroke(UiPen& canvas, const ::godot::Transform2D& frame, const ::godot::
 }
 
 void ui_strokes(UiPen& canvas, const ::godot::Transform2D& frame, const std::vector<UiStrokeRun>& runs) {
+    UiStrokeBatch batch;
+    ui_strokes_lay(canvas, frame, runs, batch);
+    if (batch.corners.is_empty()) {
+        return;
+    }
+    ui_strokes_hand(canvas, frame, batch);
+}
+
+void ui_strokes_lay(UiPen& canvas, const ::godot::Transform2D& frame, const std::vector<UiStrokeRun>& runs,
+                    UiStrokeBatch& batch) {
+    batch.indices.clear();
+    batch.corners.clear();
+    batch.colors.clear();
     const ::godot::Transform2D screen = canvas.screen();
     const ::godot::Transform2D device = screen * frame;
     const float scale = ase::math::sqrt(ase::math::abs(device.columns[0].cross(device.columns[1])));
@@ -161,7 +174,7 @@ void ui_strokes(UiPen& canvas, const ::godot::Transform2D& frame, const std::vec
     std::vector<float> opacity(static_cast<size_t>(bound.corners));
     std::vector<int32_t> sources(static_cast<size_t>(bound.corners));
     std::vector<int32_t> ends(taken.size());
-    ::godot::PackedInt32Array index_array;
+    ::godot::PackedInt32Array& index_array = batch.indices;
     index_array.resize(bound.indices);
     UiStrokeMesh mesh;
     mesh.corners = corners.data();
@@ -177,8 +190,8 @@ void ui_strokes(UiPen& canvas, const ::godot::Transform2D& frame, const std::vec
 
     // Every corner in the ink of the point it was laid around, its alpha the ink's times the share stroke_lay gave it:
     // full at the core, clear at the feather's end.
-    ::godot::PackedVector2Array mesh_array;
-    ::godot::PackedColorArray color_array;
+    ::godot::PackedVector2Array& mesh_array = batch.corners;
+    ::godot::PackedColorArray& color_array = batch.colors;
     mesh_array.resize(mesh.laid);
     color_array.resize(mesh.laid);
     ::godot::Vector2* placing = mesh_array.ptrw();
@@ -194,13 +207,18 @@ void ui_strokes(UiPen& canvas, const ::godot::Transform2D& frame, const std::vec
         }
         first = ends[run];
     }
+}
 
+void ui_strokes_hand(UiPen& canvas, const ::godot::Transform2D& frame, const UiStrokeBatch& batch) {
+    if (batch.corners.is_empty()) {
+        return;
+    }
     // The mesh lies in screen pixels: the canvas under the inverse of screen(), then the caller's frame again.
-    canvas.draw_set_transform_matrix(screen.affine_inverse());
-    canvas.cover(mesh_array);  // the mesh's reach joins the debug view's tally of this layer (EXT_2 U.0, T02)
+    canvas.draw_set_transform_matrix(canvas.screen().affine_inverse());
+    canvas.cover(batch.corners);  // the mesh's reach joins the debug view's tally of this layer (EXT_2 U.0, T02)
     const ::godot::RID item = canvas.get_canvas_item();
-    ::godot::RenderingServer::get_singleton()->canvas_item_add_triangle_array(item, index_array, mesh_array,
-                                                                              color_array);
+    ::godot::RenderingServer::get_singleton()->canvas_item_add_triangle_array(item, batch.indices, batch.corners,
+                                                                              batch.colors);
     canvas.draw_set_transform_matrix(frame);
 }
 

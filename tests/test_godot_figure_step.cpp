@@ -20,7 +20,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-04
- * @version     00.00.28.00037 [init]
+ * @version     00.00.28.00038 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -52,6 +52,7 @@ constexpr int kUnmeasuredFrames = 5;       // frames in a row the port gives no 
 constexpr double kHitchFrame = 0.5;        // s - a frame of a hitching window run, ten times the offset constant
 constexpr double kHalfHitchFrame = 0.25;   // s - the frame after it, half as long
 constexpr int kHitchFrames = 8;            // frames of a hitching walk, long and half long in turn
+constexpr double kPortShare = 0.5;         // share of the frame's walk a lagging port advances in a renewed frame
 
 }  // namespace
 
@@ -261,6 +262,37 @@ TEST_CASE("usecase:101588: under frames longer than the offset constant the draw
         figure_step_take(way, place, 0.0, 0.0, kPace, 0.0, dt, false);
         figure_step_drawn(way, x, y, z);
         CHECK((x - last) / dt == doctest::Approx(kPace).epsilon(kPaceShare));
+        last = x;
+        ++judged;
+    }
+    CHECK(judged == kHitchFrames);
+}
+
+TEST_CASE("usecase:101588: a port that advances less than the frame's walk never draws the figure backward") {
+    // RED-WHEN: figure_step_take takes the whole walk vel_x * dt into the offset although the port advanced only part
+    // of it in that frame: the mesh then stands ahead of the body, and the next frame without a renewed place decays
+    // the offset and draws the figure back to its body (window run 20261204-074813, AC-AVT-CLIENT-ANDROID-0013:
+    // speeds of -4.93, +4.98, -7.59 and +5.92 m/s in turn over frames of 381 to 520 ms)
+    FigureStepWay way;
+    double place = 0.0;
+    figure_step_take(way, place, 0.0, 0.0, kPace, 0.0, kHitchFrame, true);
+    double last = 0.0;
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+    int judged = 0;
+    for (int frame = 0; frame < kHitchFrames; ++frame) {
+        // a renewed frame in which the port advanced part of the walk, then a frame the port did not renew
+        const bool renewed = frame % 2 == 0;
+        if (renewed) {
+            place += kPortShare * kPace * kHitchFrame;
+        }
+        figure_step_take(way, place, 0.0, 0.0, kPace, 0.0, kHitchFrame, false);
+        figure_step_drawn(way, x, y, z);
+        INFO("frame " << frame << (renewed ? " renewed" : " not renewed") << ", drawn " << x << ", body " << place
+                      << ", before " << last);
+        CHECK(x >= last);       // the drawn figure never steps back while its body walks forward
+        CHECK(x <= place + 1.0e-9);  // the mesh never stands ahead of its body along the walk
         last = x;
         ++judged;
     }

@@ -40,7 +40,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-12-04
- * @version     00.00.28.00030 [init]
+ * @version     00.00.28.00031 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -50,6 +50,7 @@
 #include <ase/adp/godot/godot_hud_arc_frame.hpp>
 #include <ase/adp/godot/godot_hud_arc_sign.hpp>
 #include <ase/adp/godot/godot_hud_ui_arc_fade.hpp>
+#include <ase/adp/godot/godot_hud_ui_stroke.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
@@ -63,8 +64,6 @@
 #include <vector>
 
 namespace ase::adp::godot {
-
-struct UiStrokeRun;  // one run of a stroke batch (godot_hud_ui_stroke.hpp)
 
 /** One ring. */
 class ArcRing {
@@ -125,6 +124,11 @@ private:
     uint64_t laid_seq_ = 0;             // the set the strokes and signs stand for
     double laid_scale_ = 0.0;           // the device scale their points were counted at
     bool laid_ = false;                 // the ring was laid once
+    UiStrokeBatch batch_;               // the stroke mesh in screen pixels, handed again while it stands (P0788)
+    ::godot::Transform2D batch_device_; // the screen times frame it was laid under
+    ::godot::Color batch_tint_;         // the pen's tint it was inked with
+    float batch_turn_ = 0.0f;           // the turn of the disc it was laid at, radians
+    bool batched_ = false;              // a mesh was laid since the last lay of the strokes
     uint64_t lay_usec_ = 0;             // CPU time of lay in the last draw, 0 when it laid nothing (P0788)
     uint64_t strokes_usec_ = 0;         // CPU time of the strokes in the last draw (P0788)
     uint64_t signs_usec_ = 0;           // CPU time of the signs in the last draw (P0788)

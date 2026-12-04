@@ -14,7 +14,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-12-04
- * @version     00.00.28.00030 [init]
+ * @version     00.00.28.00031 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -159,6 +159,7 @@ bool ArcRing::lay(const ::godot::Transform2D& device, const ArcRingFrame& now, u
     laid_seq_ = seq;
     laid_scale_ = scale;
     laid_ = true;
+    batched_ = false;
     return true;
 }
 
@@ -216,14 +217,28 @@ bool ArcRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, const ArcRi
     const ::godot::Transform2D turn = ::godot::Transform2D(0.0f, centre_) *
                                       ::godot::Transform2D(turn_rad, ::godot::Vector2()) *
                                       ::godot::Transform2D(0.0f, -centre_);
-    canvas.draw_set_transform_matrix(frame * turn);
-    // Every stroke of this draw in one batch, in the order laid: one triangle array for the ring (B2017).
-    std::vector<UiStrokeRun> runs;
-    runs.reserve(strokes_.size());
-    for (const Stroke& stroke : strokes_) {
-        draw_stroke(runs, stroke, turn);
+    // THE MESH OF THE STROKES STANDS WHILE THE RING STANDS (P0788): fading every point and laying the whole ring into
+    // a new mesh cost about 1.9 ms in each frame on VM100 (run avt_window_walk_20261204-014143), while the disc turns
+    // by the clock far less than a pixel a frame. The mesh is laid anew only on a new lay, another screen or frame,
+    // another tint of the pen, or once its rim has turned GODOT_ARC_TURN_DRIFT_PX from where it was laid; between,
+    // the kept mesh is handed again as it stands.
+    const ::godot::Transform2D device = canvas.screen() * frame;
+    const ::godot::Color tint = canvas.tinted(::godot::Color(1.0f, 1.0f, 1.0f, 1.0f));
+    const double drift_px = static_cast<double>(ase::math::abs(turn_rad - batch_turn_)) * radius_ * scale;
+    if (!batched_ || batch_device_ != device || batch_tint_ != tint || !(drift_px < GODOT_ARC_TURN_DRIFT_PX)) {
+        // Every stroke of this draw in one batch, in the order laid: one triangle array for the ring (B2017).
+        std::vector<UiStrokeRun> runs;
+        runs.reserve(strokes_.size());
+        for (const Stroke& stroke : strokes_) {
+            draw_stroke(runs, stroke, turn);
+        }
+        ui_strokes_lay(canvas, frame * turn, runs, batch_);
+        batch_device_ = device;
+        batch_tint_ = tint;
+        batch_turn_ = turn_rad;
+        batched_ = true;
     }
-    ui_strokes(canvas, frame * turn, runs);
+    ui_strokes_hand(canvas, frame, batch_);
     canvas.draw_set_transform_matrix(frame);
     cpu_now = thread_cpu_usec();
     strokes_usec_ = cpu_now - cpu_part;

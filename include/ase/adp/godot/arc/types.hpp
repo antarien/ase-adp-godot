@@ -27,7 +27,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.27.00028 [refine]
+ * @version     00.00.27.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -119,6 +119,7 @@ constexpr uint32_t GODOT_ARC_SLOT_YEAR = 2u;                        // slot of t
 constexpr uint32_t GODOT_ARC_RINGS = 3u;                            // rings of the arc
 
 constexpr int64_t GODOT_ARC_POINTS_MIN = 2;                         // fewest segments of an arc: the shortest span is still a line
+constexpr double GODOT_ARC_TURN_DRIFT_PX = 0.25;                    // screen pixels the rim of a ring may turn before its kept stroke mesh is laid anew (P0788)
 constexpr uint32_t GODOT_ARC_FADE_STOPS = 6u;                      // stops of the fade across the frame's width (hud_arc_fade_0 .. hud_arc_fade_5)
 
 // The token prefixes of the three rings (hud_arc_<ring>_r, _half_deg, _step_share).

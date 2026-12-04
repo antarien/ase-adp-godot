@@ -14,7 +14,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-04
- * @version     00.00.29.00036 [init]
+ * @version     00.00.29.00037 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -67,9 +67,22 @@ void figure_step_take(FigureStepWay& way, double x, double y, double z, double v
     const bool moved = x != way.to_x || y != way.to_y || z != way.to_z;
     const double walked_x = moved && std::isfinite(vel_x) ? vel_x * dt : 0.0;
     const double walked_z = moved && std::isfinite(vel_z) ? vel_z * dt : 0.0;
-    way.off_x += way.to_x - x + walked_x;
+    way.off_x += way.to_x - x;
     way.off_y += way.to_y - y;
-    way.off_z += way.to_z - z + walked_z;
+    way.off_z += way.to_z - z;
+    // THE WALK OF THE FRAME NEVER CARRIES THE MESH AHEAD OF ITS BODY. A port that advanced less than vel * dt in this
+    // frame left the whole walk ahead of the body; the next frame without a renewed place decayed that offset and drew
+    // the figure back to its body, forward and back in turn (window run 20261204-074813, AC-AVT-CLIENT-ANDROID-0013).
+    // The walk closes at most the trail of the mesh behind the body along the walk: `behind` is that trail in seconds
+    // of walk, so a mesh at or ahead of its body (a correction against the walk) takes no walk and glides back as any
+    // correction does.
+    const double pace_sq = walked_x * walked_x + walked_z * walked_z;
+    if (pace_sq > 0.0) {
+        const double behind = -(way.off_x * walked_x + way.off_z * walked_z) / pace_sq;
+        const double share = behind <= 0.0 ? 0.0 : (behind < kFigureStepWhole ? behind : kFigureStepWhole);
+        way.off_x += share * walked_x;
+        way.off_z += share * walked_z;
+    }
     way.to_x = x;
     way.to_y = y;
     way.to_z = z;
