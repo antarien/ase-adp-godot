@@ -20,7 +20,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-04
- * @version     00.00.28.00036 [init]
+ * @version     00.00.28.00037 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -270,11 +270,16 @@ TEST_CASE("usecase:101588: under frames longer than the offset constant the draw
 TEST_CASE("usecase:101588: the camera keeps its distance to the drawn figure in every frame of a walk") {
     // RED-WHEN: figure_step_ride leaves the offset of the drawn mesh out (the eye then stands at the raw place of the
     // port): at a correction the eye leaps the whole jump in one frame while the mesh stays where it was drawn, so
-    // the distance check and the leap check fall in that frame
+    // the distance check and the leap check fall in that frame. The port corrects the body on all three axes, so the
+    // eye of each axis falls the same way when its offset is left out.
     FigureStepWay way;
     double place = 0.0;
-    figure_step_take(way, place, 0.0, 0.0, 0.0, 0.0, kFrame, true);
+    double place_y = 0.0;
+    double place_z = 0.0;
+    figure_step_take(way, place, place_y, place_z, 0.0, 0.0, kFrame, true);
     double last_eye = kEyeBehind;
+    double last_eye_y = 0.0;
+    double last_eye_z = 0.0;
     double x = 0.0;
     double y = 0.0;
     double z = 0.0;
@@ -282,27 +287,27 @@ TEST_CASE("usecase:101588: the camera keeps its distance to the drawn figure in 
     for (int frame = 0; frame < kSettleFrames; ++frame) {
         place += kPace * kFrame;
         if (frame == kSettleFrames / 2) {
-            place += kCorrection;  // the port corrects the body midway
+            place += kCorrection;  // the port corrects the body midway, on every axis
+            place_y += kCorrection;
+            place_z += kCorrection;
         }
-        figure_step_take(way, place, 0.0, 0.0, 0.0, 0.0, kFrame, false);
+        figure_step_take(way, place, place_y, place_z, 0.0, 0.0, kFrame, false);
         figure_step_drawn(way, x, y, z);
-        double lag_x = 0.0;
-        double lag_y = 0.0;
-        double lag_z = 0.0;
-        figure_step_lag(way, lag_x, lag_y, lag_z);
         // the eye is filed from the place of the port, as the follow camera files it, and rides the drawn offset
         double drawn_eye = way.to_x + kEyeBehind;
-        double eye_y = 0.0;
-        double eye_z = 0.0;
+        double eye_y = way.to_y;
+        double eye_z = way.to_z;
         figure_step_ride(way, drawn_eye, eye_y, eye_z);
         CHECK(drawn_eye - x == doctest::Approx(kEyeBehind));
-        CHECK(eye_y == doctest::Approx(lag_y));
-        CHECK(eye_z == doctest::Approx(lag_z));
-        CHECK(lag_y == doctest::Approx(0.0));
-        CHECK(lag_z == doctest::Approx(0.0));
-        // the eye never leaps: no frame moves it by the larger half of the correction
+        CHECK(eye_y == doctest::Approx(y));
+        CHECK(eye_z == doctest::Approx(z));
+        // the eye never leaps: no frame moves it by the larger half of the correction, on any axis
         CHECK(drawn_eye - last_eye < 0.5 * kCorrection);
+        CHECK(eye_y - last_eye_y < 0.5 * kCorrection);
+        CHECK(eye_z - last_eye_z < 0.5 * kCorrection);
         last_eye = drawn_eye;
+        last_eye_y = eye_y;
+        last_eye_z = eye_z;
         ++frames;
     }
     CHECK(frames == kSettleFrames);
