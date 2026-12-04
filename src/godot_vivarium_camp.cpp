@@ -29,8 +29,8 @@
  * @usecase     usecase:5436 - kindle fire
  * @actor       Funken (FNKN)
  * @created     2026-11-21
- * @modified    2026-12-02
- * @version     00.00.22.00028 [init]
+ * @modified    2026-12-04
+ * @version     00.00.22.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -128,6 +128,11 @@ void end_camp(VivariumCampState& camp) {
     for (auto& [role, load] : camp.loads) {
         end_camp_load(load);
     }
+    // Every mesh a taken load handed on and the flame material go here too, while the rendering server still
+    // stands: held until ~VivariumView, their last unreference freed a resource on a server Godot had already torn
+    // down (signal 11 in ~VivariumView, avt-gdunit-window of 2026-12-04 04:00, register F1582)
+    camp.meshes.clear();
+    camp.flame_material.unref();
 }
 
 void VivariumView::follow_camp() {
