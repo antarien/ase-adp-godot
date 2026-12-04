@@ -15,7 +15,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-04
- * @version     00.00.27.00032 [init]
+ * @version     00.00.27.00033 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

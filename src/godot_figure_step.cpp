@@ -14,7 +14,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-04
- * @version     00.00.29.00035 [init]
+ * @version     00.00.29.00036 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -40,7 +40,12 @@ constexpr double kFigureStepOffsetTau = 0.05;  // s - time constant of the mesh 
 void figure_step_take(FigureStepWay& way, double x, double y, double z, double vel_x, double vel_z, double dt,
                       bool fresh) {
     if (fresh) {
-        way = FigureStepWay{x, y, z, 0.0, 0.0, 0.0};
+        // A FRESH WAY TAKES NO UNMEASURED PLACE EITHER: taken in, the NaN stood as the place of the body and the next
+        // frame's offset took it up as its correction. The way keeps what it holds; the caller lays no way for a body
+        // whose place is not finite (figure_way_place).
+        if (std::isfinite(x) && std::isfinite(y) && std::isfinite(z)) {
+            way = FigureStepWay{x, y, z, 0.0, 0.0, 0.0};
+        }
         return;
     }
     // the offset decays by this frame first, free of the frame rate

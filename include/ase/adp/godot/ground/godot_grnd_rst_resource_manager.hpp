@@ -17,7 +17,7 @@
  *              scene. It lives OUTSIDE every ECS registry and carries no Godot type.
  *
  *              The layers a call changed are listed per level until the drawing takes them, so the texture array
- *              of a level is written layer by layer, never whole. Picking, the foot of the figure and the marks on
+ *              of a level is written layer by layer, never whole. Picking and the marks on
  *              the ground ask the height of a place here (get_height), from the same bytes the texture carries.
  *
  * @module      ase-adp-godot
@@ -27,8 +27,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-12-02
- * @version     00.00.02.00003 [refine]
+ * @modified    2026-12-04
+ * @version     00.00.02.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
