@@ -47,8 +47,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-12-03
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-04
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -96,6 +96,11 @@ public:
 
     /** Forgets the comb drawn last: the focus closed or the figure left. */
     void close();
+
+    /** Forgets the reach laid last: the figure left the picture of this camera, so reach_place names no square and
+     *  hit_figure takes no point until the next lay (run 20261204-045329: the square of the player camera stood on
+     *  after the switch to the fixed view and covered the birch). */
+    void clear();
 
     /** True when `point` (in the mockup's units) lies inside the reach laid last. */
     bool hit_figure(const ::godot::Vector2& point) const;

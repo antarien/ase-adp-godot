@@ -27,8 +27,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-04
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -385,12 +385,12 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
             }
         }
     } else {
-        // the figure stands behind the camera or not yet in the scene: nothing about it to draw or to hit
+        // the figure stands behind the camera or not yet in the scene: nothing about it to draw or to hit, and the
+        // reach laid under the camera before goes with it (run 20261204-045329: the square of the player camera,
+        // x -49 y 138 w 826, stood on after the switch to the fixed view and covered the tap on the birch)
         controls.turn.clear();
-        if (controls.focus_open) {
-            controls.focus_open = false;
-            controls.focus.close();
-        }
+        controls.focus.clear();
+        controls.focus_open = false;
     }
 
     // cam.zoom while the player camera stands and its record carries the eye and the aim; the touch reads the

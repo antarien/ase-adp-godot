@@ -13,8 +13,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-12-03
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-04
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -240,6 +240,11 @@ bool FigureFocus::draw(UiPen& canvas, const ::godot::Transform2D& frame, const F
 
 void FigureFocus::close() {
     comb_shown_ = false;
+}
+
+void FigureFocus::clear() {
+    radius_ = 0.0;
+    close();
 }
 
 bool FigureFocus::hit_comb(const ::godot::Vector2& point) const {
