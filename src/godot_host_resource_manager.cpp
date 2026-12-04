@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-04
- * @version     00.00.35.00060 [refine]
+ * @version     00.00.35.00061 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -4041,10 +4041,24 @@ HostStatus GodotHostResourceManager::read_snapshot() {
 
     // THE STAGE FORECASTS HAVE A PORT OF THEIR OWN (FLORA_HOST_PORT_FORECAST): the patch record is full
     // (HUB_CONST_HOST_VALUES_MAX), so ase-pl-flora files grow_at_h and mtur_at_h as one record per patch
-    // with a forecast, its object id the patch. A patch without such a record keeps both unmeasured; a
-    // record that names no patch of the patch port is a broken port.
+    // with a forecast, its object id the patch. A patch without such a record keeps both unmeasured.
     // Beside the two hours the record carries the growing days the stand lacks to CRESCENDO while its growth time
     // ends first (register D2676); the key stands only then, so a patch without it keeps no entry and reaches it.
+    //
+    // A PART RECORD OF A PATCH THE PATCH PORT DOES NOT HOLD YET IS HELD BACK, NEVER A BROKEN PORT (register B1371):
+    // ase-pl-flora pages every patch-keyed port on its own and the host swaps a port's set in with that port's last
+    // page, so in one frame the forecast, soil, stem, autumn, cap, level or canopy port can already name a patch the
+    // last close of the patch port does not carry. The patch port's next close brings it; until then the part is
+    // not drawn, as a patch without such a record. Each such record is counted, and the count is noted once per
+    // change after the canopy port (held_parts_), with the port and object of the last one held.
+    uint32_t held = 0u;
+    uint32_t held_object = 0u;
+    const std::string* held_port = nullptr;
+    auto hold = [&held, &held_object, &held_port](const std::string& port, uint32_t object_id) {
+        ++held;
+        held_object = object_id;
+        held_port = &port;
+    };
     grow_shorts_.clear();
     status = snapshot_all(*host_, config_.forecast_port, records_, written);
     if (status != ase::kernel::HostStatusOk) {
@@ -4056,10 +4070,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         const KernelHostRecord& record = records_[i];
         const auto found = patches_.find(record.object_id);
         if (found == patches_.end()) {
-            patches_.clear();
-            places_.clear();
-            grow_shorts_.clear();
-            return refuse_record(*host_, config_.forecast_port, record.object_id, "forecast of no patch");
+            hold(config_.forecast_port, record.object_id);
+            continue;
         }
         found->second.grow_at_h = record_value(record, GODOT_KEY_GROW_AT_H);
         found->second.mtur_at_h = record_value(record, GODOT_KEY_MTUR_AT_H);
@@ -4072,8 +4084,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     // THE SOIL WATER HAS A PORT OF ITS OWN (FLORA_HOST_PORT_SOIL, usecase:101340 - show the bed condition): the
     // patch record is full (HUB_CONST_HOST_VALUES_MAX), so ase-pl-flora files soil_mm, soil_rel, capacity_mm and
     // root_m of ase-hydrology as one record per patch whose soil row stands, its object id the patch. A patch
-    // without such a record keeps all four unmeasured; a record that names no patch of the patch port is a
-    // broken port.
+    // without such a record keeps all four unmeasured; a record of a patch the patch port does not hold yet is
+    // held back (B1371, above the forecast port).
     status = snapshot_all(*host_, config_.soil_port, records_, written);
     if (status != ase::kernel::HostStatusOk) {
         patches_.clear();
@@ -4084,9 +4096,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         const KernelHostRecord& record = records_[i];
         const auto found = patches_.find(record.object_id);
         if (found == patches_.end()) {
-            patches_.clear();
-            places_.clear();
-            return refuse_record(*host_, config_.soil_port, record.object_id, "soil of no patch");
+            hold(config_.soil_port, record.object_id);
+            continue;
         }
         found->second.soil_mm = record_value(record, GODOT_KEY_SOIL_MM);
         found->second.soil_rel = record_value(record, GODOT_KEY_SOIL_REL);
@@ -4097,8 +4108,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     // THE STEM FOOT IS A BODY OF ASE-PHYSICS (FLORA_HOST_PORT_STEM, usecase:100708 land the dispersed seeds,
     // N0487): ase-pl-flora files one record per patch whose stem body stands, its object id the patch, base_y
     // the height of the foot over the level of the patch - a dug hole lowers it, a heap raises it. A patch
-    // without such a record stands at its level (base_y 0, set by the view's default); a record that names no
-    // patch of the patch port, or carries no height, is a broken port.
+    // without such a record stands at its level (base_y 0, set by the view's default); a record of a patch the
+    // patch port does not hold yet is held back (B1371), a record that carries no height is a broken port.
     status = snapshot_all(*host_, config_.stem_port, records_, written);
     if (status != ase::kernel::HostStatusOk) {
         patches_.clear();
@@ -4109,9 +4120,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         const KernelHostRecord& record = records_[i];
         const auto found = patches_.find(record.object_id);
         if (found == patches_.end()) {
-            patches_.clear();
-            places_.clear();
-            return refuse_record(*host_, config_.stem_port, record.object_id, "stem of no patch");
+            hold(config_.stem_port, record.object_id);
+            continue;
         }
         const double base_y = record_value(record, GODOT_KEY_BASE_Y);
         if (!std::isfinite(base_y)) {
@@ -4125,8 +4135,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     // THE AUTUMN COLOUR IS THE INDIVIDUAL'S OWN (FLORA_HOST_PORT_AUTUMN, usecase:101646 colour the leaves in autumn,
     // CAUSA_ASE_PLANT step 6): ase-pl-flora files one record per patch whose colour ase-phytomer measured, its
     // object id the patch, autumn the share of the way from the start of autumn to the own leaf fall the warmth of
-    // its cell moved. A patch without such a record keeps it unmeasured; a record that names no patch of the patch
-    // port, or carries no finite share, is a broken port.
+    // its cell moved. A patch without such a record keeps it unmeasured; a record of a patch the patch port does not
+    // hold yet is held back (B1371), a record that carries no finite share is a broken port.
     status = snapshot_all(*host_, config_.autumn_port, records_, written);
     if (status != ase::kernel::HostStatusOk) {
         patches_.clear();
@@ -4137,9 +4147,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         const KernelHostRecord& record = records_[i];
         const auto found = patches_.find(record.object_id);
         if (found == patches_.end()) {
-            patches_.clear();
-            places_.clear();
-            return refuse_record(*host_, config_.autumn_port, record.object_id, "autumn of no patch");
+            hold(config_.autumn_port, record.object_id);
+            continue;
         }
         const double autumn = record_value(record, GODOT_KEY_AUTUMN);
         if (!std::isfinite(autumn)) {
@@ -4153,7 +4162,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     // THE CAP IS THE INDIVIDUAL'S OWN (FLORA_HOST_PORT_CAP, usecase:101362 scale the organ templates): ase-pl-flora
     // files one record per patch whose fruit body has a cap, its object id the patch, cap_radius the radius
     // ase-phytomer passed on for its individual (PHY_CAP_RADIUS). A patch without such a record has no fruit body to
-    // draw; a record that names no patch of the patch port, or carries no finite radius, is a broken port.
+    // draw; a record of a patch the patch port does not hold yet is held back (B1371), a record that carries no
+    // finite radius is a broken port.
     // THE CAPS ARE READ INTO A MAP OF THEIR OWN AND COUNT A GENERATION ONLY WHEN THEY CHANGED (B1754, perf on VM100
     // v00.125.11.06261: fill_plant_caps held 10.25 percent of the main thread's samples, 36.2 percent of them in
     // operator new, laying every cap patch anew in every frame with the port unchanged), as the pits do (read_pits):
@@ -4170,11 +4180,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     for (uint32_t i = 0u; i < written; ++i) {
         const KernelHostRecord& record = records_[i];
         if (patches_.find(record.object_id) == patches_.end()) {
-            patches_.clear();
-            places_.clear();
-            caps_.clear();
-            cap_generation_ += 1u;
-            return refuse_record(*host_, config_.cap_port, record.object_id, "cap of no patch");
+            hold(config_.cap_port, record.object_id);
+            continue;
         }
         const double cap_radius = record_value(record, GODOT_KEY_CAP_RADIUS);
         if (!std::isfinite(cap_radius)) {
@@ -4196,7 +4203,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     // PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN T.10): ase-pl-flora files one record per patch whose plant body is graded,
     // its object id the patch, the level, the share handed over to the next coarser level and the codes of the view
     // card, the billboard and the canopy. A patch without such a record is not graded and draws its body; a record
-    // that names no patch of the patch port, or carries a value that is not finite, is a broken port. The level is
+    // of a patch the patch port does not hold yet is held back (B1371), a record that carries a value that is not
+    // finite is a broken port. The level is
     // kept beside the patch (lods_), never in its view: the patch view header reaches over a hundred units.
     lods_.clear();
     status = snapshot_all(*host_, config_.lod_port, records_, written);
@@ -4210,12 +4218,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     for (uint32_t i = 0u; i < written; ++i) {
         const KernelHostRecord& record = records_[i];
         if (patches_.find(record.object_id) == patches_.end()) {
-            patches_.clear();
-            places_.clear();
-            caps_.clear();
-            cap_generation_ += 1u;
-            lods_.clear();
-            return refuse_record(*host_, config_.lod_port, record.object_id, "level of no patch");
+            hold(config_.lod_port, record.object_id);
+            continue;
         }
         const double level = record_value(record, GODOT_KEY_LOD_LEVEL);
         const double fade = record_value(record, GODOT_KEY_LOD_FADE);
@@ -4244,7 +4248,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     // PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN T.10): ase-pl-flora files one record per patch whose raster cell reports a
     // canopy, its object id the patch, the leaf area (GIS_CANOPY_LAI), the crown height (GIS_CANOPY_HEIGHT) and the
     // extinction coefficient (PLT_CONST_CNPY_LIGHT_EXT). A patch without such a record draws no canopy dome; a record
-    // that names no patch of the patch port, or carries a value that is not finite, is a broken port. Kept beside
+    // of a patch the patch port does not hold yet is held back (B1371), a record that carries a value that is not
+    // finite is a broken port. Kept beside
     // the patch (cnpys_) like the level, for the same reach of the patch view header.
     cnpys_.clear();
     status = snapshot_all(*host_, config_.cnpy_port, records_, written);
@@ -4259,13 +4264,8 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     for (uint32_t i = 0u; i < written; ++i) {
         const KernelHostRecord& record = records_[i];
         if (patches_.find(record.object_id) == patches_.end()) {
-            patches_.clear();
-            places_.clear();
-            caps_.clear();
-            cap_generation_ += 1u;
-            lods_.clear();
-            cnpys_.clear();
-            return refuse_record(*host_, config_.cnpy_port, record.object_id, "canopy of no patch");
+            hold(config_.cnpy_port, record.object_id);
+            continue;
         }
         const double lai = record_value(record, GODOT_KEY_CNPY_LAI);
         const double height = record_value(record, GODOT_KEY_CNPY_HEIGHT);
@@ -4284,6 +4284,24 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         cnpy.height = height;
         cnpy.ext = ext;
         cnpys_[record.object_id] = cnpy;
+    }
+
+    // The held part records, one line per change of their count: a skew that lasts shows as a standing count
+    if (held != held_parts_) {
+        std::string line = "parts held back ";
+        line += std::to_string(held);
+        line += " (was ";
+        line += std::to_string(held_parts_);
+        line += "): their patch is not in the last close of port ";
+        line += config_.patch_port;
+        if (held_port != nullptr) {
+            line += ", last at port ";
+            line += *held_port;
+            line += " object ";
+            line += std::to_string(held_object);
+        }
+        (void)host_->note(GODOT_LOG_SOURCE, line.c_str());
+        held_parts_ = held;
     }
 
     std::vector<KernelHostRecord> clock_records(2u);

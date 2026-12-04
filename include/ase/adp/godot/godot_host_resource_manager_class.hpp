@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-04
- * @version     00.00.07.00020 [refine]
+ * @version     00.00.07.00021 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -1232,6 +1232,7 @@ private:
     VivariumBundleInfo                               bundle_;
     std::vector<std::string>                         manifests_;   // text of each unit's manifest, index order
     std::vector<ase::kernel::KernelHostRecord>       records_;
+    uint32_t                                         held_parts_ = 0u;  // part records of the last snapshot whose patch the patch port's last close does not hold yet (B1371 pages each port on its own); a line is noted only when the count changes
     std::unordered_map<uint32_t, VivariumPatchView>  patches_;
     std::unordered_map<uint32_t, uint32_t>           places_;      // place → object id of the last snapshot
     std::unordered_map<uint32_t, double>             caps_;        // patch object id → cap radius in metres of the cap port, last read (usecase:101362 scale the organ templates)
