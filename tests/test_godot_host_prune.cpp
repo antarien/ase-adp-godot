@@ -23,8 +23,8 @@
  * @usecase     usecase:100365 - prune a branch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-29
- * @modified    2026-12-03
- * @version     00.00.04.00008 [refine]
+ * @modified    2026-12-04
+ * @version     00.00.04.00009 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -137,7 +137,7 @@ TEST_CASE("usecase:100365 prune a branch: the led figure cuts a branch through t
     // 04:18:15, still growing when the wait for a shoot at rest ran into the timeout. The wait ends at the first branch.
     std::string growth_steps;
     uint32_t still = 0u;
-    for (uint32_t frame = 0u; frame < test::kShootBoundFrames && !test::shoot_branched(resources); ++frame) {
+    for (uint32_t frame = 0u; frame < test::kShootBoundFrames && !test::shoot_branched(resources, cared); ++frame) {
         advance_frames(resources, 1u);
     }
     REQUIRE(!resources.get_organs(GODOT_ORGAN_SEGMENT).empty());  // the stem of the jump stands on the organ port
@@ -148,7 +148,7 @@ TEST_CASE("usecase:100365 prune a branch: the led figure cuts a branch through t
     // Those days lie in summer, as the days of B0299 do: the hour of MADURA measured 2026-11-27 (3.2485e6 h) lands on
     // year day 3737, HALITRIX, where the leaves fall (growth_steps 1 → 0 leaves); one seek carries the clock to the
     // first day of IGNIX first (register T0415).
-    const bool branched = test::shoot_branched(resources);  // the summer and the days run only without a branch (B1012)
+    const bool branched = test::shoot_branched(resources, cared);  // the summer and the days run only without a branch (B1012)
     CAPTURE(branched);
     // The keeper's care before every later seek (CAUSA_ASE_HYDRO, "Das Spieltempo": watering once a day holds the
     // plant, an unwatered patch falls under the wilting point in two to four sunny days, and the pace holds over a
@@ -182,7 +182,7 @@ TEST_CASE("usecase:100365 prune a branch: the led figure cuts a branch through t
         seq += 1.0;
         (void)test::await_hour(resources, target_h);
         growth_steps += "|summer ";
-        still = test::await_still_shoot(resources, growth_steps);
+        still = test::await_still_shoot(resources, cared, growth_steps);
     }
     for (uint32_t day = 1u; !branched && day <= test::kDaysAfterJump; ++day) {
         const VivariumClockView& clock = resources.get_clock();
@@ -195,11 +195,13 @@ TEST_CASE("usecase:100365 prune a branch: the led figure cuts a branch through t
         seq += 1.0;
         (void)test::await_hour(resources, target_h);
         growth_steps += "| ";
-        still = test::await_still_shoot(resources, growth_steps);
+        still = test::await_still_shoot(resources, cared, growth_steps);
     }
     uint32_t branch = 0u;
     uint32_t stem = 0u;
+    // the branch and the stem the figure taps are organs of the founder of place 0 (B1012), never of another shoot
     for (const VivariumOrganView& organ : resources.get_organs(GODOT_ORGAN_SEGMENT)) {
+        if (organ.body != cared) continue;
         if (organ.order >= 1.0 && branch == 0u) branch = organ.object_id;
         if (organ.order < 1.0 && stem == 0u) stem = organ.object_id;
     }

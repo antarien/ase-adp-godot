@@ -25,8 +25,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-18
- * @modified    2026-12-02
- * @version     00.00.24.00027 [init]
+ * @modified    2026-12-04
+ * @version     00.00.24.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -137,23 +137,30 @@ inline uint32_t await_hour(GodotHostResourceManager& resources, double hour) {
 }
 
 /**
- * Frames until the organ port held its internode count kShootStillFrames frames, a bounded number; returns the frames
- * it held. Every change of the internode and leaf count lands in `steps` as frame:internodes/leaves/o<top order>
- * (B0988): a top order of 0 at every step says no bud burst, a later 1 that the buds burst in the cycles after it.
+ * Frames until the organ port held the internode count of the shoot `body` kShootStillFrames frames, a bounded number;
+ * returns the frames it held. Every change of its internode and leaf count lands in `steps` as
+ * frame:internodes/leaves/o<top order> (B0988): a top order of 0 at every step says no bud burst, a later 1 that the
+ * buds burst in the cycles after it. Only the organs of `body` count (B1769, T0587): every other shoot of the vivarium
+ * hands its organs over from its own workshop, one after another at 2 to 6 s each after the jump (build
+ * v00.125.11.06261), and a count over all bodies reset the stand at each takeover.
  */
-inline uint32_t await_still_shoot(GodotHostResourceManager& resources, std::string& steps) {
+inline uint32_t await_still_shoot(GodotHostResourceManager& resources, uint32_t body, std::string& steps) {
     std::size_t organ_size = 0u;
     std::size_t leaf_size = 0u;
     uint32_t still = 0u;
     for (uint32_t frame = 0u; frame < kShootBoundFrames && still < kShootStillFrames; ++frame) {
         advance_frames(resources, 1u);
-        const std::size_t size = resources.get_organs(GODOT_ORGAN_SEGMENT).size();
-        const std::size_t leaves = resources.get_organs(GODOT_ORGAN_LEAF).size();
+        std::size_t size = 0u;
+        double top_order = 0.0;
+        for (const VivariumOrganView& organ : resources.get_organs(GODOT_ORGAN_SEGMENT)) {
+            size += organ.body == body ? 1u : 0u;
+            top_order = organ.body == body && organ.order > top_order ? organ.order : top_order;
+        }
+        std::size_t leaves = 0u;
+        for (const VivariumOrganView& leaf : resources.get_organs(GODOT_ORGAN_LEAF)) {
+            leaves += leaf.body == body ? 1u : 0u;
+        }
         if (size != organ_size || leaves != leaf_size) {
-            double top_order = 0.0;
-            for (const VivariumOrganView& organ : resources.get_organs(GODOT_ORGAN_SEGMENT)) {
-                top_order = organ.order > top_order ? organ.order : top_order;
-            }
             steps += std::to_string(frame) + ":" + std::to_string(size) + "/" + std::to_string(leaves) + "/o" +
                      std::to_string(static_cast<uint32_t>(top_order)) + " ";
         }
@@ -168,11 +175,12 @@ inline uint32_t await_still_shoot(GodotHostResourceManager& resources, std::stri
  * Whether the organ port carries a segment of order 1 or above now: a branch beside the stem (B1012). A founder that
  * bears its branches already at the hour of MADURA needs no seek past it - place 2 stood with 1045 internodes up to
  * order 2 right after the jump, and the seek to summer of 5670 h dropped that shoot to one internode of order 0 without
- * a leaf (run 2026-11-27, data/probes/runs/tests_b1012_figure_1127c.txt).
+ * a leaf (run 2026-11-27, data/probes/runs/tests_b1012_figure_1127c.txt). Only a branch of the shoot `body` counts: the
+ * branch of another shoot of the vivarium says nothing of the founder the case cares for (T0587).
  */
-inline bool shoot_branched(GodotHostResourceManager& resources) {
+inline bool shoot_branched(GodotHostResourceManager& resources, uint32_t body) {
     for (const VivariumOrganView& organ : resources.get_organs(GODOT_ORGAN_SEGMENT)) {
-        if (organ.order >= 1.0) {
+        if (organ.body == body && organ.order >= 1.0) {
             return true;
         }
     }

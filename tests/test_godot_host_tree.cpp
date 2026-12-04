@@ -21,8 +21,8 @@
  * @usecase     usecase:101613 - lay bark tubes
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
- * @modified    2026-12-03
- * @version     00.00.30.00036 [refine]
+ * @modified    2026-12-04
+ * @version     00.00.31.00037 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -151,13 +151,19 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
     // AN UNCHANGED FOOTPRINT KEEPS ITS TILES (B1769): the occupancy rows of the grown birch are filed when its
     // footprint covers other tiles, never in every frame. Filing all 131083 tiles anew in each pass cost 2.23 to
     // 3.39 s per frame after the jump (data/probes/runs/tree_b1769_alone_1203b.txt) and ran the case past its bound.
+    // THE STAND COUNTS THE KNOTS OF THE CARED BODY ONLY (B1769): every other shoot of the vivarium hands its organs
+    // over from its own workshop, one workshop after another at 2 to 6 s each after the jump (build v00.125.11.06261,
+    // ctest_live.log 02:10:34 to 02:10:54), and a size over all bodies reset the stand at each of these takeovers.
     std::vector<std::string> before_still;
     (void)take_log_lines(before_still);
     uint32_t walked = 0u;
     for (uint32_t frame = 0u; frame < kBoundFrames && still < kStillFrames; ++frame) {
         advance_frames(resources, 1u);
         ++walked;
-        const std::size_t size = store.get_knots().size();
+        std::size_t size = 0u;
+        for (const VivariumKnotView& knot : store.get_knots()) {
+            size += knot.body == cared ? 1u : 0u;
+        }
         unswayed = 0u;
         for (const VivariumOrganView& organ : resources.get_organs(GODOT_ORGAN_SEGMENT)) {
             if (organ.body == cared && organ.order == 0.0 && organ.sway_freq == GODOT_SWAY_NONE) {
