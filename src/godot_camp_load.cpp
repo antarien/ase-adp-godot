@@ -23,8 +23,8 @@
  * @usecase     usecase:5436 - kindle fire
  * @actor       Funken (FNKN)
  * @created     2026-11-21
- * @modified    2026-11-23
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-04
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -273,11 +273,13 @@ bool take_camp_load(CampRoleLoad& load) {
 
 void end_camp_load(CampRoleLoad& load) {
     ::godot::WorkerThreadPool* pool = ::godot::WorkerThreadPool::get_singleton();
-    if (load.task < 0 || pool == nullptr) {
-        return;
+    if (load.task >= 0 && pool != nullptr) {
+        pool->wait_for_task_completion(load.task);
+        load.task = -1;
     }
-    pool->wait_for_task_completion(load.task);
-    load.task = -1;
+    // The makes of a taken load hold their meshes too: let go here, while the rendering server still stands. Held
+    // until ~VivariumView, their last unreference freed a mesh on a server Godot had already torn down (signal 11 in
+    // ~VivariumView over the map of CampRoleLoad, avt-gdunit-window of 2026-12-04 04:00, register F1582).
     load.makes.clear();
 }
 
