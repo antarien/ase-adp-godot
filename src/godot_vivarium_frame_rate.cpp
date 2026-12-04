@@ -27,7 +27,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
  * @modified    2026-12-03
- * @version     00.00.07.00008 [refine]
+ * @version     00.00.07.00009 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -102,6 +102,10 @@ void VivariumView::follow_long_frame(uint64_t interval_usec, uint64_t cpu_usec, 
     }
     const uint64_t budget_usec = static_cast<uint64_t>(GODOT_USEC_PER_SECOND / static_cast<double>(floor));
     VivariumLongFrameWatch& watch = long_frame_;
+    // THE MAIN THREAD'S WAIT FOR THE HOST THREAD'S LOCK, taken every frame so each interval holds only its own (B1754):
+    // note, submit_request and advance_handover take worker_->mutex, which the host thread holds while it hands a
+    // tick over; a long frame copies it beside sink_usec
+    resources_.take_lock_wait(watch.last_lock_usec, watch.last_lock_waits);
     watch.window_usec += interval_usec;
     ++watch.frames;
     if (interval_usec > budget_usec) {
@@ -128,6 +132,9 @@ void VivariumView::follow_long_frame(uint64_t interval_usec, uint64_t cpu_usec, 
             // what the host sink's writes cost since the _process before: the time at the stdout lock and the lines
             watch.sink_usec = watch.last_sink_usec;
             watch.sink_lines = watch.last_sink_lines;
+            // the main thread's wait for the host thread's lock in the frame this interval closed (B1754)
+            watch.lock_usec = watch.last_lock_usec;
+            watch.lock_waits = watch.last_lock_waits;
             // the parts of draw_hud in the frame this interval closed (godot_vivarium_hud_draw.cpp)
             watch.hud_parts = " hud_place_cpu_usec=" + std::to_string(watch.last_hud_place_usec) +
                               " hud_fill_cpu_usec=" + std::to_string(watch.last_hud_fill_usec) +
@@ -171,6 +178,8 @@ void VivariumView::follow_long_frame(uint64_t interval_usec, uint64_t cpu_usec, 
              " render_gpu_usec=" + ::godot::String::num_uint64(watch.render_gpu_usec) +
              " sink_usec=" + ::godot::String::num_uint64(watch.sink_usec) +
              " sink_lines=" + ::godot::String::num_uint64(watch.sink_lines) +
+             " lock_usec=" + ::godot::String::num_uint64(watch.lock_usec) +
+             " lock_waits=" + ::godot::String::num_uint64(watch.lock_waits) +
              ::godot::String::utf8(watch.hud_parts.c_str()) + ::godot::String::utf8(watch.draw_steps.c_str()));
     }
     watch = VivariumLongFrameWatch();

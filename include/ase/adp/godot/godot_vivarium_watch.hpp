@@ -22,7 +22,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-13
  * @modified    2026-12-03
- * @version     00.00.25.00026 [refine]
+ * @version     00.00.25.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -143,6 +143,10 @@ struct VivariumLongFrameWatch {
     uint32_t sink_lines = 0;      // the host lines the sink wrote then
     uint64_t last_sink_usec = 0;  // the sink's time read at the start of the _process running now, set before the interval it closes is judged
     uint32_t last_sink_lines = 0; // the host lines of that read
+    uint64_t lock_usec = 0;       // the main thread's wait for the host thread's lock (worker_->mutex), read at the start of the _process that closed that interval (B1754)
+    uint32_t lock_waits = 0;      // how often the main thread asked for that lock then
+    uint64_t last_lock_usec = 0;  // the wait read at the start of the _process running now, set before the interval it closes is judged
+    uint32_t last_lock_waits = 0; // the asks of that read
     // run 1130zb and 1130ze: hud_draw_cpu_usec 38967 to 291490 in the longest frames while the steps of VivariumHud::draw
     // named a few ms; the parts of VivariumView::draw_hud around it name where the rest went
     std::string hud_parts;              // that frame's draw_hud by part, " hud_<part>_cpu_usec=<n>" for place, fill, resolve, compose, clouds, places

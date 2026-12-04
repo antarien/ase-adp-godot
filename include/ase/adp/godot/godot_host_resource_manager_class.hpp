@@ -26,7 +26,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
  * @modified    2026-12-03
- * @version     00.00.07.00018 [refine]
+ * @version     00.00.07.00019 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -1045,6 +1045,16 @@ public:
      * lines written. The long frame watch reads it once per _process (P0762).
      */
     void take_sink_cost(uint64_t& usec, uint32_t& lines);
+    /**
+     * The main thread's wait for the host thread's lock (worker_->mutex) since the last call, and
+     * the counter back to zero: `usec` the microseconds from asking for the lock to holding it, summed
+     * over note, submit_request and advance_handover, `waits` how many times it was asked for. The
+     * host thread holds the same lock while it hands a finished tick over (append_grnd_rst_batch of a
+     * set the front has not taken), so a long frame whose HUD wall time runs past its CPU time names
+     * here whether the main thread waited on that lock (B1754). The long frame watch reads it once
+     * per _process.
+     */
+    void take_lock_wait(uint64_t& usec, uint32_t& waits);
 
     /**
      * STATE AND MEASUREMENT
@@ -1196,6 +1206,7 @@ private:
     void run_measures(GodotHostWorker& hand, std::vector<GodotHostMeasureJob>& jobs);  // the measure jobs a front queued, in order
     void stop_host_thread();                   // stop, join and drop the thread of a front
     void adopt(GodotHostHandover& handover);   // front: take what the thread handed over
+    void count_lock_wait(int64_t asked_ns);    // front: the wait for worker_->mutex since asked_ns, into the counter
     [[nodiscard]] std::unique_ptr<GodotHostHandover> hand_over(ase::kernel::HostStatus status);  // back: what a finished tick hands over
     [[nodiscard]] GodotHostAnswers read_answers() const;   // back: what the main thread may ask of the host
     template <typename Visit>
@@ -1208,6 +1219,10 @@ private:
     // logging worker writes them, the main thread takes them: atomics, no lock of their own.
     std::atomic<uint64_t>                            sink_usec_{0u};
     std::atomic<uint32_t>                            sink_lines_{0u};
+    // The main thread's wait for worker_->mutex (count_lock_wait, take_lock_wait): written and taken
+    // on the main thread, atomics like the sink's so a writer on another thread stays correct.
+    std::atomic<uint64_t>                            lock_wait_usec_{0u};
+    std::atomic<uint32_t>                            lock_waits_{0u};
 
     VivariumStartConfig                              config_;
     VivariumBundleInfo                               bundle_;

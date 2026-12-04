@@ -14,7 +14,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
  * @modified    2026-12-03
- * @version     00.00.35.00058 [refine]
+ * @version     00.00.35.00059 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -3186,7 +3186,9 @@ HostStatus GodotHostResourceManager::advance_handover(double elapsed_s) {
     GodotHostWorker& hand = *worker_;
     std::unique_ptr<GodotHostHandover> ready;
     {
+        const int64_t asked_ns = ase::utils::boot_nanos();
         const std::lock_guard<std::mutex> lock(hand.mutex);
+        count_lock_wait(asked_ns);
         hand.elapsed_s += elapsed_s;
         if (!(hand.longest_s >= elapsed_s)) {
             hand.longest_s = elapsed_s;
@@ -3298,7 +3300,9 @@ HostStatus GodotHostResourceManager::submit_request(const char* port, const char
     request.operation = operation;
     request.input = *input;
     {
+        const int64_t asked_ns = ase::utils::boot_nanos();
         const std::lock_guard<std::mutex> lock(worker_->mutex);
+        count_lock_wait(asked_ns);
         worker_->requests.push_back(std::move(request));
     }
     worker_->wake.notify_one();
@@ -7309,7 +7313,9 @@ HostStatus GodotHostResourceManager::note(const char* text) {
         request.note = true;
         request.text = text;
         {
+            const int64_t asked_ns = ase::utils::boot_nanos();
             const std::lock_guard<std::mutex> lock(worker_->mutex);
+            count_lock_wait(asked_ns);
             worker_->requests.push_back(std::move(request));
         }
         worker_->wake.notify_one();
@@ -7803,6 +7809,22 @@ void GodotHostResourceManager::take_sink_cost(uint64_t& usec, uint32_t& lines) {
     }
     usec += sink_usec_.exchange(0u, std::memory_order_relaxed);
     lines += sink_lines_.exchange(0u, std::memory_order_relaxed);
+}
+
+void GodotHostResourceManager::count_lock_wait(int64_t asked_ns) {
+    // THE MAIN THREAD'S WAIT FOR THE HOST THREAD'S LOCK (B1754): from asking for worker_->mutex to holding it. The
+    // host thread holds it while it hands a tick over and folds the raster tiles of a set the front has not taken
+    // into the new one (append_grnd_rst_batch), so a HUD whose wall time runs past its CPU time shows here whether
+    // its notes waited on that lock; the long frame watch prints the sum beside sink_usec.
+    const int64_t waited_ns = ase::utils::boot_nanos() - asked_ns;
+    lock_wait_usec_.fetch_add(static_cast<uint64_t>((waited_ns > 0 ? waited_ns : 0) / ase::utils::NANOS_PER_MICRO),
+                              std::memory_order_relaxed);
+    lock_waits_.fetch_add(1u, std::memory_order_relaxed);
+}
+
+void GodotHostResourceManager::take_lock_wait(uint64_t& usec, uint32_t& waits) {
+    usec = lock_wait_usec_.exchange(0u, std::memory_order_relaxed);
+    waits = lock_waits_.exchange(0u, std::memory_order_relaxed);
 }
 
 // STATE AND MEASUREMENT
