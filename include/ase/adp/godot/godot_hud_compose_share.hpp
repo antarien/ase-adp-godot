@@ -27,7 +27,7 @@
  * @register    P0692, P0695
  * @created     2026-11-20
  * @modified    2026-11-30
- * @version     00.00.25.00025 [init]
+ * @version     00.00.25.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -101,6 +101,12 @@ struct HudDrawStep {
     static constexpr const char* INV_TOAST = "inventory_toast";    // Toast
     static constexpr const char* INV_WINDOW = "inventory_window";  // BagWindow: the pack and the pouch
     static constexpr const char* INV_SELECT = "inventory_select";  // SelectLabel
+    // The parts of the layer arc, from SkyArc::cost() (P0788).
+    static constexpr const char* ARC_LAY = "arc_lay";          // ArcRing::lay of the three rings
+    static constexpr const char* ARC_STROKES = "arc_strokes";  // the strokes of the three rings, faded per point
+    static constexpr const char* ARC_SIGNS = "arc_signs";      // the signs of the three rings
+    static constexpr const char* ARC_NEEDLE = "arc_needle";    // ArcNeedle
+    static constexpr const char* ARC_READOUT = "arc_readout";  // ArcReadout
 };
 
 }  // namespace ase::adp::godot

@@ -22,7 +22,7 @@
  * @register    carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-03
- * @version     00.00.27.00031 [refine]
+ * @version     00.00.27.00032 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -169,7 +169,21 @@ bool VivariumHud::draw_layer(UiPen& canvas, const ::godot::Transform2D& frame, c
         // wall clock, as the skill rings do; the HUD's clock grows at most hud_frame_dt_max a frame and at a frame a
         // second stretched every hold twentyfold (run 20261202-082552)
         now.arc.elapsed = wall_;
-        return arc_.draw(canvas, head_frame(frame), now.arc, failed);
+        if (!arc_.draw(canvas, head_frame(frame), now.arc, failed)) {
+            return false;
+        }
+        // THE PARTS OF THE LAYER (P0788): the arc cost 1943 usec on average in each long frame on VM100 (run
+        // avt_window_walk_20261204-014143) with no part named; each part stands before the layer's own share.
+        const SkyArcCost& arc_cost = arc_.cost();
+        for (const std::pair<const char*, uint64_t>& part : std::initializer_list<std::pair<const char*, uint64_t>>{
+                 {HudDrawStep::ARC_LAY, arc_cost.lay_usec},
+                 {HudDrawStep::ARC_STROKES, arc_cost.strokes_usec},
+                 {HudDrawStep::ARC_SIGNS, arc_cost.signs_usec},
+                 {HudDrawStep::ARC_NEEDLE, arc_cost.needle_usec},
+                 {HudDrawStep::ARC_READOUT, arc_cost.readout_usec}}) {
+            shares_.push_back(HudDrawShare{part.first, part.second});
+        }
+        return true;
     }
     if (layer == LAYER_BAND) {
         // THE WEATHER GROUP FADES IN REAL SECONDS (T07): rise, hold and fade run on the wall clock; on the HUD's clock,

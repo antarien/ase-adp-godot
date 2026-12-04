@@ -37,7 +37,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.27.00029 [refine]
+ * @version     00.00.27.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -62,6 +62,15 @@
 #include <vector>
 
 namespace ase::adp::godot {
+
+/** The CPU time of the parts of the arc's last draw (P0788), the sums over the three rings for their parts. */
+struct SkyArcCost {
+    uint64_t lay_usec = 0;      // ArcRing::lay: strokes and signs laid anew on a new set or scale
+    uint64_t strokes_usec = 0;  // the strokes of the rings with the fade of every point
+    uint64_t signs_usec = 0;    // the signs of the rings
+    uint64_t needle_usec = 0;   // ArcNeedle::draw
+    uint64_t readout_usec = 0;  // ArcReadout::draw
+};
 
 /** The sky arc. */
 class SkyArc {
@@ -106,6 +115,9 @@ public:
     /** The flank lines of the frames drawn since the last call, in their order; the list is emptied. */
     std::vector<std::string> take_flank();
 
+    /** The CPU time of the parts of the last draw; VivariumHud writes each as its own share beside the layer's. */
+    const SkyArcCost& cost() const { return cost_; }
+
 private:
     UiArcFade fades_[GODOT_ARC_RINGS];  // one per ring: each ends by itself (EXT_2 row 2a)
     ArcSign sign_;
@@ -118,6 +130,7 @@ private:
     double hit_h_ = 0.0;   // hud_arc_hit_h
     std::vector<std::string> flank_;  // the lines written since the last take_flank
     ArcNowWindow now_;                // the frames since the last now line (B1432)
+    SkyArcCost cost_;                 // the parts of the last draw (P0788)
     void note_now(const std::vector<ArcNowLine>& lines);  // writes each now line into flank_
 };
 

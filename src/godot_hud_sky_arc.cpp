@@ -14,7 +14,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-12-01
- * @version     00.00.27.00029 [refine]
+ * @version     00.00.27.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -61,6 +61,7 @@ bool SkyArc::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArc
     std::vector<ArcNowLine> lines;
     arc_now_fold(now_, now, static_cast<uint64_t>(::godot::Time::get_singleton()->get_ticks_usec()), lines);
     note_now(lines);
+    cost_ = SkyArcCost{};
     // The highest ring first: the year, the month, the day, as the mockup stacks them.
     for (uint32_t ring = GODOT_ARC_RINGS; ring > 0u; --ring) {
         const uint32_t index = ring - 1u;
@@ -69,9 +70,16 @@ bool SkyArc::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArc
             fold_cpu(thread_cpu_usec() - cpu_begun);
             return false;
         }
+        cost_.lay_usec += rings_[index].lay_usec();
+        cost_.strokes_usec += rings_[index].strokes_usec();
+        cost_.signs_usec += rings_[index].signs_usec();
     }
+    const uint64_t cpu_rings = thread_cpu_usec();
     needle_.draw(canvas, frame);
+    const uint64_t cpu_needle = thread_cpu_usec();
+    cost_.needle_usec = cpu_needle - cpu_rings;
     const bool shown = readout_.draw(canvas, frame, now, flank_, failed);
+    cost_.readout_usec = thread_cpu_usec() - cpu_needle;
     canvas.draw_set_transform_matrix(::godot::Transform2D());
     fold_cpu(thread_cpu_usec() - cpu_begun);
     return shown;
