@@ -21,7 +21,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-23
  * @modified    2026-11-23
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -66,5 +66,8 @@ constexpr int64_t GODOT_STROKE_STEP_CORNERS = 2;      // corners a fan lays for 
 constexpr int64_t GODOT_STROKE_STEP_INDICES = 9;      // indices a fan lays for every step: one triangle from the hub and the two of its feather band
 constexpr int64_t GODOT_STROKE_SEGMENT_INDICES = 18;  // indices the body of one segment lays: two core triangles and the two feather bands of two each
 constexpr int64_t GODOT_STROKE_SPARE_STEPS = 1;       // a step added to the bound of an arc, against a turn that rounds past pi
+constexpr int64_t GODOT_STROKE_BUTT_CORNERS = 8;      // corners a butt end lays: a core and side feather pair at its edge, two feather points across it and two feather tips
+constexpr int64_t GODOT_STROKE_BUTT_INDICES = 18;     // indices a butt end lays: the two triangles of the feather across it and two at each of its corners
+constexpr float GODOT_STROKE_BUTT_FEATHER_SHARE = 0.5f; // share of the feather a butt end's core stops inside its point, as trim_run moves the end of the pen's polyline (P0768)
 
 }  // namespace ase::adp::godot

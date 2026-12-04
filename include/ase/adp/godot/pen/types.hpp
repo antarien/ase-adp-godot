@@ -23,7 +23,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-23
  * @modified    2026-12-04
- * @version     00.00.21.00023 [init]
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -66,7 +66,7 @@ constexpr uint64_t GODOT_PEN_DISC_IDLE_FRAMES = 600u; // frames a kept mesh no d
 /**
  * Measures of the kept rims (UiPenRims, godot_hud_ui_pen_rims.hpp, B1754).
  */
-constexpr uint64_t GODOT_PEN_RIM_IDLE_FRAMES = 2u;                     // HUD draws a kept rim no fill asked for stands before it goes: an outline that moves keeps at most this many
+constexpr uint64_t GODOT_PEN_RIM_IDLE_FRAMES = 2u;                     // HUD draws since its last ask at which a kept rim goes (UiPenRims::sweep): an outline that moves keeps at most this many after a draw
 constexpr float GODOT_PEN_RIM_STEPS_PX = 64.0f;                        // steps per screen pixel a corner and the inset are counted in for the key; the corners themselves decide a hit
 constexpr uint64_t GODOT_PEN_RIM_HASH_BASIS = 14695981039346656037ull; // FNV-1a 64 offset basis, the start of the key over an outline's corners
 constexpr uint64_t GODOT_PEN_RIM_HASH_PRIME = 1099511628211ull;        // FNV-1a 64 prime, multiplied in after each counted coordinate of the corners and the inset

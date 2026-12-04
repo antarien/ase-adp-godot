@@ -30,7 +30,7 @@
  * @register    T0357
  * @created     2026-11-23
  * @modified    2026-11-23
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -70,16 +70,21 @@ struct UiStrokeMesh {
 int64_t stroke_run(UiStrokePoint* run, int64_t given, bool closed);
 
 /**
- * The most corners and indices stroke_lay lays for a run of `count` points, `closed` or open, with the feather's
- * end `reach` pixels from the middle of the line.
+ * The most corners and indices stroke_lay lays for a run of `count` points, `closed` or open, its open ends `butt`
+ * or round, with the feather's end `reach` pixels from the middle of the line.
  */
-UiStrokeSize stroke_bound(int64_t count, bool closed, float reach);
+UiStrokeSize stroke_bound(int64_t count, bool closed, bool butt, float reach);
 
 /**
  * Lays the mesh of the `count` points of `run` (as stroke_run left them), `closed` or open, its core `half` pixels
  * to each side of the line and its feather to `reach`, into `mesh` from its counts on; a closed run of fewer than
- * three points is stroked open.
+ * three points is stroked open. An open run ends round (stroke-linecap round) or, when `butt`, as the browser's butt
+ * end the pen's polyline draws after trim_run (P0768): no round piece, the core stopping half the feather inside the
+ * end point (where the segment is longer than that) and the feather running on to half of it past the point, so
+ * it lies centred on the point. A run of one point is the disc of its width when round and nothing when butt, as
+ * the browser strokes a subpath of no length.
  */
-void stroke_lay(const UiStrokePoint* run, int64_t count, bool closed, float half, float reach, UiStrokeMesh& mesh);
+void stroke_lay(const UiStrokePoint* run, int64_t count, bool closed, bool butt, float half, float reach,
+                UiStrokeMesh& mesh);
 
 }  // namespace ase::adp::godot

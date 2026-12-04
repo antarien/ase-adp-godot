@@ -14,8 +14,9 @@
  *              inset, and lays them by offset_polygon only on the first ask. A hit compares the corners themselves,
  *              so two outlines that share a key never share a rim.
  *
- *              A rim no fill asked for in GODOT_PEN_RIM_IDLE_FRAMES HUD draws goes at sweep, once a draw: an outline
- *              that moves gives new corners in every draw and so keeps at most that many. The HUD state holds the
+ *              A rim last asked GODOT_PEN_RIM_IDLE_FRAMES HUD draws ago or earlier goes at sweep, once a draw before the
+ *              pens fill: an outline that moves gives new corners in every draw, and after the fill of a draw at most
+ *              GODOT_PEN_RIM_IDLE_FRAMES of its rims stand, the one of the draw before and its own. The HUD state holds the
  *              store between draws (VivariumHudState::hud_rims_), since a pen lives for one draw only; exit_tree
  *              empties it beside the kept discs, so no Godot array of it outlives the view's Godot side.
  *
@@ -27,7 +28,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-12-04
  * @modified    2026-12-04
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -62,7 +63,7 @@ public:
      */
     const UiPenRim& rim(const ::godot::PackedVector2Array& drawn, float inset);
 
-    /** One HUD draw on: every rim no fill asked for in GODOT_PEN_RIM_IDLE_FRAMES draws goes. */
+    /** One HUD draw on: every rim last asked GODOT_PEN_RIM_IDLE_FRAMES draws ago or earlier goes. */
     void sweep();
 
     /** Every rim gone: VivariumView::exit_tree calls it beside the kept discs' clear (F1582). */

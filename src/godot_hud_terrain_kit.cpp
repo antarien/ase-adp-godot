@@ -13,8 +13,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0463 (flora.patch.v1 root_m: the radius of the root zone, ase-radix RDX_SPREAD), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-20
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-04
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

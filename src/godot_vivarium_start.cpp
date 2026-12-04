@@ -35,7 +35,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-14
  * @modified    2026-12-04
- * @version     00.00.23.00025 [init]
+ * @version     00.00.23.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -298,7 +298,7 @@ void VivariumView::draw_start_screen(const ::godot::Rect2& visible) {
                                         band_offset(layout_.bands, placement_, places.position.y) +
                                             line_y * placement_.scale);
             ::godot::Vector2 anchor = start_frame_.affine_inverse().xform(line);
-            UiPen pen(*node_, hud_state_.hud_discs_);  // the start chip's circles from the HUD's kept meshes (B1754)
+            UiPen pen(*node_, hud_state_.hud_discs_, hud_state_.hud_rims_);  // the HUD's kept circles and rims (B1754)
             start_choice_.draw(pen, start_frame_, anchor, hud_state_.hud_clock_, hud_state_.hud_still_);
             // The start chip on the canvas, in the logical pixels a tap arrives in (start_input carries it back
             // under start_frame_): named once per new place, so a run that starts the world by tapping it, as the

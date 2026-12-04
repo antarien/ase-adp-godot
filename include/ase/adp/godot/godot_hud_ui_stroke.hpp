@@ -30,6 +30,16 @@
  *              stroke_lay (stroke/godot_stroke_mesh.hpp), which carries no Godot type, so a host test holds the mesh
  *              against the bound its arrays are sized to (T0357); its measures stand in stroke/types.hpp.
  *
+ *              MANY RUNS ARE ONE MESH (ui_strokes, B2005). Every triangle array is one polygon command, and the canvas
+ *              renderer creates a vertex and an index buffer on the GPU for each one in every frame. The ground
+ *              lattice handed each of its runs to Godot's polyline, one command per run, 62.1 percent of the samples
+ *              under UiPen::draw_polyline on the VM100 walk (data/probes/runs/b1754_poly_callers_06351_1204.txt).
+ *              ui_strokes lays every run of a batch with stroke_lay into one mesh, each run with its own ink and
+ *              width, and hands it as one triangle array; ui_stroke is the batch of one run. A run marked butt ends
+ *              as the browser's butt end, as the pen's own polyline ends (trim_run, P0768): stroke_lay ends an open
+ *              run in a half disc of its core, so each end moves in along its segment by half the core first, at
+ *              most a quarter of the segment, and the round end reaches no farther than the end point.
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_067
@@ -38,8 +48,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    B0678
  * @created     2026-11-21
- * @modified    2026-11-21
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-04
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -52,7 +62,25 @@
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 
+#include <vector>
+
 namespace ase::adp::godot {
+
+/** One run of a batch for ui_strokes: its points in the units of the batch's frame, its ink and its width. */
+struct UiStrokeRun {
+    ::godot::PackedVector2Array points;  // the polyline, units of the frame
+    ::godot::Color color;                // its ink
+    double width = 0.0;                  // its width in the units of the frame; a run under the core's floor lays nothing
+    bool closed = false;                 // runs back onto its first point
+    bool butt = false;                   // an open run ends as the browser's stroke-linecap butt: its round ends reach no farther than its end points (P0768)
+};
+
+/**
+ * Every run of `runs` in the units of `frame` stroked as ui_stroke strokes one, all in ONE mesh and one triangle
+ * array on the pen's canvas item. A run without points or without a core lays nothing; a batch that lays nothing hands
+ * nothing to the canvas.
+ */
+void ui_strokes(UiPen& canvas, const ::godot::Transform2D& frame, const std::vector<UiStrokeRun>& runs);
 
 /**
  * The polyline `points` in the units of `frame` stroked at `width` in `color` with stroke-linejoin round and, when it

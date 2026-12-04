@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    T0357
  * @created     2026-11-23
- * @modified    2026-11-23
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-04
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -221,6 +221,32 @@ void cap(UiStrokeMesh& mesh, const UiStrokePoint& end, const UiStrokePoint& left
         ase::math::PI, half, reach);
 }
 
+// The butt end at `end` (stroke-linecap butt), `outward` pointing away from the run, `left` its left normal: no round
+// piece. The core edge stands on the point and the feather runs on across the end to its rim a whole feather
+// (`reach - half`) past it, as Godot lays the end of a polyline; ui_strokes moved the point in by half the feather
+// before (butt_ends, as trim_run does for the pen's polyline), so the feather lies centred on the point given. A
+// square of feather fills each corner between the side feather and the feather across the end. Hands back the edge's
+// core and side feather corners as a cap does.
+void butt_end(UiStrokeMesh& mesh, const UiStrokePoint& end, const UiStrokePoint& left, const UiStrokePoint& outward,
+              float half, float reach, int32_t& end_left, int32_t& end_left_feather, int32_t& end_right,
+              int32_t& end_right_feather) {
+    const UiStrokePoint& edge = end;
+    const UiStrokePoint rim = plus(end, times(outward, reach - half));
+    end_left = lay(mesh, plus(edge, times(left, half)), GODOT_STROKE_CORE_OPACITY);
+    end_left_feather = lay(mesh, plus(edge, times(left, reach)), GODOT_STROKE_FEATHER_OPACITY);
+    end_right = lay(mesh, minus(edge, times(left, half)), GODOT_STROKE_CORE_OPACITY);
+    end_right_feather = lay(mesh, minus(edge, times(left, reach)), GODOT_STROKE_FEATHER_OPACITY);
+    const int32_t rim_left = lay(mesh, plus(rim, times(left, half)), GODOT_STROKE_FEATHER_OPACITY);
+    const int32_t rim_right = lay(mesh, minus(rim, times(left, half)), GODOT_STROKE_FEATHER_OPACITY);
+    const int32_t tip_left = lay(mesh, plus(rim, times(left, reach)), GODOT_STROKE_FEATHER_OPACITY);
+    const int32_t tip_right = lay(mesh, minus(rim, times(left, reach)), GODOT_STROKE_FEATHER_OPACITY);
+    band(mesh, end_left, end_right, rim_right, rim_left);
+    triangle(mesh, end_left, rim_left, tip_left);
+    triangle(mesh, end_left, tip_left, end_left_feather);
+    triangle(mesh, end_right, rim_right, tip_right);
+    triangle(mesh, end_right, tip_right, end_right_feather);
+}
+
 }  // namespace
 
 int64_t stroke_run(UiStrokePoint* run, int64_t given, bool closed) {
@@ -237,7 +263,7 @@ int64_t stroke_run(UiStrokePoint* run, int64_t given, bool closed) {
     return count;
 }
 
-UiStrokeSize stroke_bound(int64_t count, bool closed, float reach) {
+UiStrokeSize stroke_bound(int64_t count, bool closed, bool butt, float reach) {
     UiStrokeSize bound;
     if (count < 1) {
         return bound;
@@ -254,15 +280,21 @@ UiStrokeSize stroke_bound(int64_t count, bool closed, float reach) {
     const int64_t knees = ring ? count : count - 2;
     const int64_t caps = ring ? 0 : 2;
     const int64_t fan_corners = GODOT_STROKE_STEP_CORNERS * (arc - 1);
-    bound.corners =
-        knees * (GODOT_STROKE_KNEE_CORNERS + fan_corners) + caps * (GODOT_STROKE_CAP_CORNERS + fan_corners);
-    bound.indices = (knees + caps) * GODOT_STROKE_STEP_INDICES * arc + segments * GODOT_STROKE_SEGMENT_INDICES;
+    const int64_t end_corners = butt ? GODOT_STROKE_BUTT_CORNERS : GODOT_STROKE_CAP_CORNERS + fan_corners;
+    const int64_t end_indices = butt ? GODOT_STROKE_BUTT_INDICES : GODOT_STROKE_STEP_INDICES * arc;
+    bound.corners = knees * (GODOT_STROKE_KNEE_CORNERS + fan_corners) + caps * end_corners;
+    bound.indices = knees * GODOT_STROKE_STEP_INDICES * arc + caps * end_indices +
+                    segments * GODOT_STROKE_SEGMENT_INDICES;
     return bound;
 }
 
-void stroke_lay(const UiStrokePoint* run, int64_t count, bool closed, float half, float reach, UiStrokeMesh& mesh) {
+void stroke_lay(const UiStrokePoint* run, int64_t count, bool closed, bool butt, float half, float reach,
+                UiStrokeMesh& mesh) {
     if (count < 1) {
         return;
+    }
+    if (count == 1 && butt) {
+        return;  // a subpath of no length strokes nothing under a butt end
     }
     if (count == 1) {
         // A stroke of no length: the disc of its width, as stroke-linecap round draws it.
@@ -296,6 +328,9 @@ void stroke_lay(const UiStrokePoint* run, int64_t count, bool closed, float half
         knee(mesh, run[0], times(last_span, 1.0f / last_length), last_length, first_direction, first_length, half,
              reach, last_left, last_left_feather, last_right, last_right_feather, start_left, start_left_feather,
              start_right, start_right_feather);
+    } else if (butt) {
+        butt_end(mesh, run[0], normal_of(first_direction), times(first_direction, -1.0f), half, reach, start_left,
+                 start_left_feather, start_right, start_right_feather);
     } else {
         cap(mesh, run[0], normal_of(first_direction), half, reach, true, start_left, start_left_feather, start_right,
             start_right_feather);
@@ -326,6 +361,9 @@ void stroke_lay(const UiStrokePoint* run, int64_t count, bool closed, float half
             end_left_feather = last_left_feather;
             end_right = last_right;
             end_right_feather = last_right_feather;
+        } else if (butt) {
+            butt_end(mesh, run[count - 1], normal_of(direction), direction, half, reach, end_left, end_left_feather,
+                     end_right, end_right_feather);
         } else {
             cap(mesh, run[count - 1], normal_of(direction), half, reach, false, end_left, end_left_feather, end_right,
                 end_right_feather);

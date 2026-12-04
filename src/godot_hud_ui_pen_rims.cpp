@@ -16,7 +16,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-12-04
  * @modified    2026-12-04
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -104,13 +104,11 @@ const UiPenRim& UiPenRims::rim(const ::godot::PackedVector2Array& drawn, float i
 
 void UiPenRims::sweep() {
     ++frame_;
-    if (frame_ <= GODOT_PEN_RIM_IDLE_FRAMES) {
-        return;
-    }
-    const uint64_t oldest = frame_ - GODOT_PEN_RIM_IDLE_FRAMES;
+    // A rim last asked GODOT_PEN_RIM_IDLE_FRAMES draws ago or earlier goes: of an outline that moves in every draw
+    // the rim of the draw before stays, and with the fill of this draw at most GODOT_PEN_RIM_IDLE_FRAMES stand.
     // erase while walking: the iterator past the erased entry stays valid in an unordered_map
     for (auto entry = kept_.begin(); entry != kept_.end();) {
-        if (entry->second.asked < oldest) {
+        if (entry->second.asked + GODOT_PEN_RIM_IDLE_FRAMES <= frame_) {
             entry = kept_.erase(entry);
         } else {
             ++entry;
