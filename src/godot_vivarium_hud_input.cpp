@@ -32,7 +32,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
  * @modified    2026-11-30
- * @version     00.00.26.00026 [refine]
+ * @version     00.00.26.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -51,7 +51,7 @@
 #include <ase/adp/godot/hud/log/types.hpp>
 #include <ase/adp/godot/hud/touch/types.hpp>
 #include <ase/adp/godot/patch/types.hpp>
-#include <ase/kernel/kernel_types.hpp>
+#include <ase/kernel/kernel_types_port.hpp>
 #include <ase/math/math.hpp>
 #include <ase/utils/boot_clock.hpp>
 #include <ase/utils/clock.hpp>

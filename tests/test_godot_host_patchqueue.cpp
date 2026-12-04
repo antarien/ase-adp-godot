@@ -20,7 +20,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-30
  * @modified    2026-11-30
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -30,7 +30,7 @@
 #include "test_godot_host_support.hpp"
 
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
-#include <ase/kernel/kernel_types.hpp>
+#include <ase/kernel/kernel_types_port.hpp>
 
 #include <cstdint>
 
