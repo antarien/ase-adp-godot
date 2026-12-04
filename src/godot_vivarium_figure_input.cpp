@@ -36,8 +36,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-04
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -220,6 +220,13 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
             controls.orbit_still = true;
             taken = true;
         }
+        if (finger == controls.stick_finger) {
+            // the share of the radius the thumb stood at when it lifted: a window criterion reads it back to know the
+            // deflection its drag reached (register B2149), one line per lift
+            const double share =
+                static_cast<double>(controls.stick_at.distance_to(controls.stick_origin)) / controls.stick_radius;
+            note("figure stick up share=" + ::godot::String::num(share, 4));
+        }
         for (int64_t* held : {&controls.stick_finger, &controls.orbit_finger, &controls.turn_finger,
                               &controls.zoom_finger}) {
             if (finger == *held) {
@@ -364,6 +371,13 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
         controls.stick_finger = finger;
         controls.stick_origin = point;
         controls.stick_at = point;
+        // where the thumb came down in the view's own pixels and how many of them one mockup unit spans: a window
+        // criterion drags through the window system and corrects its push by this line (register B2149), one per press
+        note("figure stick down x=" + ::godot::String::num(at.x, 1) + " y=" + ::godot::String::num(at.y, 1) +
+             " scale=" + ::godot::String::num(hud_state_.hud_frame_.get_scale().x, 4) +
+             " radius=" + ::godot::String::num(controls.stick_radius, 2) +
+             " walk_share=" + ::godot::String::num(controls.walk_share, 3) +
+             " run_share=" + ::godot::String::num(controls.run_share, 3));
         return true;
     }
     if (controls.orbit_finger == VivariumFigureControls::NO_FINGER && controls.orbit_zone.has_point(point)) {
