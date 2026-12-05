@@ -16,8 +16,8 @@ ASE ADAPTER BUILD GROUP
 @usecase     usecase:100035 - compile used headers
 @design      DSGN_021
 @created     2026-11-21
-@modified    2026-12-03
-@version     00.00.29.00032 [refine]
+@modified    2026-12-05
+@version     00.00.29.00033 [refine]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -79,6 +79,7 @@ target_sources(ase-adp-godot PRIVATE
     include/ase/adp/godot/godot_figure_glass.hpp  # FigureSceneGlass, bind_figure_glass, flash_figure_edges (usecase:101612 keep figure in loaded area)
     include/ase/adp/godot/godot_figure_node.hpp   # holder, name prefix and metas of a figure's node, shared by figure scene and figure queries (usecase:101611 animate character motion)
     include/ase/adp/godot/godot_figure_way.hpp    # figure_way_place: the way of a figure kept on its node (usecase:101588 move player figure over ground)
+    include/ase/adp/godot/godot_figure_stand.hpp  # figure_stand_take: the stand line of the led figure with the port place (usecase:101588 move player figure over ground, T0648)
     include/ase/adp/godot/godot_figure_level.hpp  # figure_mark_levels, figure_stand_on_soles, figure_show_level, figure_level_for (usecase:101588 move player figure over ground)
     include/ase/adp/godot/godot_plant_shader.hpp
     include/ase/adp/godot/godot_config_read.hpp

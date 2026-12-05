@@ -20,8 +20,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-04
- * @version     00.00.28.00032 [init]
+ * @modified    2026-12-05
+ * @version     00.00.28.00033 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -40,5 +40,12 @@ namespace ase::adp::godot {
  */
 ::godot::Vector3 figure_way_place(::godot::Node3D* body, const ::godot::Vector3& place, double vel_x, double vel_z,
                                   double dt, bool fresh);
+
+/**
+ * The way kept on the node of `body`, as the stand line of the led figure reads it (register T0648): the level place
+ * the port gave last (`to_x`, `to_z`) and the level offset of the drawn mesh behind it (`off_x`, `off_z`). False for
+ * a body that holds no way yet; the outputs then stay as they were.
+ */
+bool figure_way_of(const ::godot::Node3D* body, double& to_x, double& to_z, double& off_x, double& off_z);
 
 }  // namespace ase::adp::godot
