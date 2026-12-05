@@ -47,6 +47,15 @@
  *                         origin and under the dead zone, forward 1 and sprint 0 at walk_share, forward 1 and
  *                         sprint 1 at run_share
  *
+ *              THE SCENARIO host_run_end is the unit under AC-AVT-CLIENT-ANDROID-0006 (the game ends only when its
+ *              person, in a test its test, ends it): it boots the embedded host on the vivarium bundle of the build,
+ *              the boot the window runs, advances it once per frame of frame_s for seconds, and records per step
+ *
+ *                abort    0 when the step of the host ended OK, 1 when it ended any other way
+ *
+ *              A step that kills the process ends this program before its verdict turns green: the verdict stays
+ *              red as written before the run, and the crash is red at this unit.
+ *
  *              Every number it reads comes from the criterion, never a value of the adapter: a parameter the
  *              criterion does not name stops the scenario with an empty trace, and the measure fails on it instead
  *              of running on a default.
@@ -58,7 +67,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-12-05
  * @modified    2026-12-05
- * @version     00.00.01.00003 [seed]
+ * @version     00.00.01.00004 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -193,6 +202,43 @@ acc::Trace host_tick_budget(const std::vector<acc::Param>& params) {
     return trace;
 }
 
+/** The names host_run_end reads, every one required of the criterion. */
+const std::vector<std::string>& run_end_params() {
+    static const std::vector<std::string> names = {"frame_s", "seconds"};
+    return names;
+}
+
+/**
+ * How each step of the embedded host ends over the boot the window runs, one sample per frame: 0 when it ended OK,
+ * 1 otherwise. The frame goes to the host as the criterion names it, so a frame the host refuses is an abort the
+ * measure sees; an empty trace when the host does not boot.
+ */
+acc::Trace host_run_end(const std::vector<acc::Param>& params) {
+    acc::Trace trace;
+    for (const std::string& name : run_end_params()) {
+        if (std::isnan(acc::param_of(params, name))) {
+            return trace;
+        }
+    }
+    const float frame_s = acc::param_of(params, "frame_s");
+    const float seconds = acc::param_of(params, "seconds");
+    if (frame_s == 0.0f || seconds <= 0.0f) {
+        return trace;
+    }
+    test::AdapterEnvironment& env = test::environment();
+    if (env.booted != ase::kernel::HostStatusOk) {
+        return trace;
+    }
+    const float step_s = std::fabs(frame_s);
+    trace.dt = step_s;
+    const auto frames = static_cast<uint32_t>(seconds / step_s);
+    for (uint32_t i = 0u; i < frames; ++i) {
+        const bool ended_ok = env.resources.advance(static_cast<double>(frame_s)) == ase::kernel::HostStatusOk;
+        acc::record(trace, "abort", ended_ok ? 0.0f : 1.0f);
+    }
+    return trace;
+}
+
 /** The names stick_steer reads, every one required of the criterion. */
 const std::vector<std::string>& stick_params() {
     static const std::vector<std::string> names = {"walk_share", "run_share", "dead_zone", "seconds"};
@@ -250,6 +296,9 @@ acc::Scenario scenario_named(const std::string& name) {
     }
     if (name == "stick_steer") {
         return stick_steer;
+    }
+    if (name == "host_run_end") {
+        return host_run_end;
     }
     return acc::Scenario{};
 }

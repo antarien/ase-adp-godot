@@ -1,0 +1,34 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0005",
+  "statement": "Jeder Schritt der eingebetteten Engine, den der Adapter im Fenster faehrt, endet ordentlich: kein Schritt bricht ab, so dass das Spiel nach dem Start nur endet, wenn der Mensch es beendet.",
+  "origin": "Betreiberansage 2026-12-02: ein Spielstart schliesst das Fenster nie durch Absturz oder Core-Dump. Betreiberansage 2026-12-05 17:04: als Ende zaehlt allein das Schliessen durch den Menschen am Fensterkreuz; jeder andere Abbruch ist der Gegenstand. Window criterion above it: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0006.json.",
+  "usecase": "usecase:101019 - start the client window",
+  "state": "draft",
+  "scenario": "host_run_end",
+  "given": "the embedded engine is booted on the vivarium bundle of the build, as the window boots it",
+  "when": "the adapter advances it once per frame of the window for the length of the run",
+  "then": "every step ends OK; a step that ends any other way, or kills the process, is an abort and red",
+  "params": {
+    "frame_s": 0.0167,
+    "seconds": 5.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "abort",
+    "quantile": 1.0,
+    "bound": 0.0,
+    "from_s": 0.0
+  },
+  "counter": {
+    "frame_s": -0.0167
+  },
+  "basis": "The window runs every engine step through the adapter: a step that does not end OK, or ends the process, is the abort the window criterion forbids, caught here in the unit that runs it. The bound is 0: no abort at all is allowed. The counter probe hands the engine a frame running backwards, which it refuses; the measure must see that refusal as an abort, or it cannot see one.",
+  "sources": {
+    "params.frame_s": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7, one frame of the window in seconds",
+    "params.seconds": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0004.json params.seconds 5.0, the run of the same boot the tick budget judges",
+    "counter.frame_s": "measured: kernel/ase-kernel/src/embedded/kernel_embedded_host.cpp advance refuses an elapsed time below 0 with HostStatusInvalidArgument; the frame of params.frame_s running backwards",
+    "measure.quantile": "every step of the run, the largest",
+    "measure.bound": "no abort at all: 0",
+    "measure.from_s": "the first step after the boot"
+  }
+}

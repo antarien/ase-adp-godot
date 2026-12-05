@@ -33,12 +33,12 @@
     "params.walk_share": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json sources.params.share_tolerance, walk_share 0.5 of the stick radius",
     "params.run_share": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json sources.params.run_reach, design_tokens.json hud_figure_keys_run_share 1",
     "params.dead_zone": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json sources.params.share_tolerance, the dead zone 0.15 of the full walk",
-    "params.seconds": "one held share per step of the run, five steps inside one second",
+    "params.seconds": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json params.window_ms 1000, one window of the held stick; the run holds one share per step, five steps inside it",
     "measure.quantile": "every held share of the run, the largest distance",
     "measure.bound": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json params.frame_tolerance_m 0.001, the rounding bound the window judges a step with",
     "measure.from_s": "the first held share of the run",
     "ranges.walk_share": "a quarter to three quarters of the radius around the walk_share 0.5 of 0017",
     "ranges.run_share": "from beyond the upper walk range up to the full radius, the run_share 1 of 0017",
-    "counter.dead_zone": "a dead zone of half the full walk: the run holds the thumb at half of dead_zone, a reach of 0.25 under this counter, where the dead zone of the adapter (0.15) already asks a walk of about 0.014 beyond the bound; a run whose stick never reads the dead zone, or a scenario that sets the stick from the same walk_share it holds, would stay green and is seen here"
+    "counter.dead_zone": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0003.json params.walk_share 0.5, a dead zone as wide as the walk share, half the full walk: the run holds the thumb at half of dead_zone, a reach of 0.25 under this counter, where the dead zone of the adapter (0.15) already asks a walk of about 0.014 beyond the bound; a run whose stick never reads the dead zone, or a scenario that sets the stick from the same walk_share it holds, would stay green and is seen here"
   }
 }
