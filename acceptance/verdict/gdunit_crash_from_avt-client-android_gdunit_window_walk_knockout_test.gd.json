@@ -1,17 +1,20 @@
 {
   "module": "ase-adp-godot",
   "seen_by": "avt-client-android",
-  "build": "20261203-043116",
-  "written_unix": 1796283076,
-  "built_unix": 1796281482,
+  "build": "20261205-182657",
+  "written_unix": 1796506017,
+  "built_unix": 1796502411,
+  "root_commit": "3bb85ad7a1982c00e24c577abff287ce014b2a82",
+  "source": "",
   "criteria": [
     {
       "id": "AC-AVT-CLIENT-ANDROID-0006",
-      "statement": "Das Fenster beendet sich nicht von selbst, wenn das Spiel gestartet wird: kein Absturz, kein Core-Dump, kein Abbruch durch ein Signal.",
+      "statement": "Nach dem Spielstart endet das Spiel nur, wenn ein Mensch es beendet, im Testlauf der Test an seiner Stelle: jedes andere Ende ist ein Abbruch und rot, ob durch Absturz, Core-Dump, Signal, einen fremden Rueckgabewert oder ein Abbrechen von aussen.",
       "state": "draft",
       "nominal_passed": true,
       "nominal_detail": "passed",
-      "red": false
+      "red": false,
+      "STATUS": "PRECHECKED"
     }
   ],
   "red": []
