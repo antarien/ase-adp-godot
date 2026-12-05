@@ -31,7 +31,7 @@
       "red": false,
       "source": "",
       "state": "draft",
-      "statement": "Der Ladebildschirm des Adapters zeigt jeden Ladeschritt mindestens 1 ms, bevor er zum naechsten geht, auch einen Schritt, dessen Teil schon stand."
+      "statement": "Der Ladebildschirm des Adapters zeigt jeden Ladeschritt mindestens 10 ms, bevor er zum naechsten geht, auch einen Schritt, dessen Teil schon stand."
     },
     {
       "counter_broke": true,
@@ -51,23 +51,39 @@
     },
     {
       "counter_broke": true,
-      "counter_detail": "quantile 428.177 beyond 0",
+      "counter_detail": "quantile 423.499 beyond 0",
       "drawn_ranges": 0,
       "fault": "",
       "file": "AC-AVT-ADP-GODOT-0004.json",
       "id": "AC-AVT-ADP-GODOT-0004",
-      "nominal_detail": "quantile 445.573 beyond 0",
-      "nominal_measured": 445.572998046875,
+      "nominal_detail": "quantile 418.34 beyond 0",
+      "nominal_measured": 418.3399963378906,
       "nominal_passed": false,
       "property_held": true,
       "red": false,
       "source": "",
       "state": "draft",
       "statement": "Ein Rechenschritt der eingebetteten Engine, den der Adapter je Bild faehrt, dauert hoechstens das Bildbudget: jeder Schritt nach der ersten Sekunde endet innerhalb von view.frame_budget_ms."
+    },
+    {
+      "counter_broke": true,
+      "counter_detail": "quantile 1 beyond 0",
+      "drawn_ranges": 0,
+      "fault": "",
+      "file": "AC-AVT-ADP-GODOT-0005.json",
+      "id": "AC-AVT-ADP-GODOT-0005",
+      "nominal_detail": "quantile 0 within 0",
+      "nominal_measured": 0.0,
+      "nominal_passed": true,
+      "property_held": true,
+      "red": false,
+      "source": "",
+      "state": "draft",
+      "statement": "Jeder Schritt der eingebetteten Engine, den der Adapter im Fenster faehrt, endet ordentlich: kein Schritt bricht ab, so dass das Spiel nach dem Start nur endet, wenn der Mensch es beendet."
     }
   ],
   "module": "ase-adp-godot",
   "red": [],
-  "root_commit": "62a3a3daaa02eab6f1b52f9dab9262ddf8b08b44",
-  "written_unix": 1796503385
+  "root_commit": "165d5ae01315934395d518bf74686c820f95daeb",
+  "written_unix": 1796511697
 }
