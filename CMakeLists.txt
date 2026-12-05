@@ -322,6 +322,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_figure_pose.hpp
     include/ase/adp/godot/godot_figure_step.hpp   # FigureStepWay, figure_step_take, figure_turn_closed without a Godot type (usecase:101588 move player figure over ground)
     include/ase/adp/godot/godot_figure_ride.hpp   # figure_step_ride, figure_way_ride: the follow camera rides the drawn offset (usecase:101588 move player figure over ground)
+    include/ase/adp/godot/godot_stick_wish.hpp    # stick_wish: the thumb's deflection as forward, strafe and sprint without a Godot type (usecase:101554 receive player input)
     include/ase/adp/godot/godot_asset_binding.hpp
     include/ase/adp/godot/godot_asset_showcase.hpp
     include/ase/adp/godot/types.hpp

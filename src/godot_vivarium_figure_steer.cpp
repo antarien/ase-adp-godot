@@ -28,7 +28,7 @@
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-12-04
  * @modified    2026-12-05
- * @version     00.00.01.00002 [init]
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -90,14 +90,23 @@ void VivariumView::steer_figure_input() {
     }
     // only a figure its player leads takes the stick; under AI/PC the AI steers it (07.11)
     const bool steering = controls.led_self && (forward != 0.0 || strafe != 0.0 || jump != 0.0);
+    // THE RELEASE IS OWED UNTIL THE HOST TOOK IT (T0522). The host keeps the last stick level of a figure until a
+    // new one comes; a frame that sent no zero, because the seat did not lead the figure in it or the port refused
+    // it, keeps the release owed, so the figure never walks on with the level of a key that is up.
     if (controls.led_self && (steering || figure_state_.figure_steered_)) {
         const ase::kernel::HostStatus steered = resources_.steer_figure(controls.led, forward, strafe, sprint, jump);
         if (steered != ase::kernel::HostStatusOk) {
             note("figure steer figure=" + ::godot::String::num_uint64(controls.led) + " status " +
                  ::godot::String::num_int64(steered));
         }
+        if (steering != figure_state_.figure_steered_ && steered == ase::kernel::HostStatusOk) {
+            // one line per flank, after the host took it: the window run pairs it with the place lines of the figure
+            note("figure steer figure=" + ::godot::String::num_uint64(controls.led) + " held " +
+                 (steering ? "1" : "0") + " forward " + ::godot::String::num(forward, 2) + " strafe " +
+                 ::godot::String::num(strafe, 2));
+        }
+        figure_state_.figure_steered_ = steering || steered != ase::kernel::HostStatusOk;
     }
-    figure_state_.figure_steered_ = steering;
 }
 
 }  // namespace ase::adp::godot

@@ -11,7 +11,7 @@
   "params": {
     "frame_ms": 16.7,
     "parts_ms": 9300.0,
-    "step_floor_ms": 1.0,
+    "step_floor_ms": 10.0,
     "jump": 0.0,
     "seconds": 189.3
   },
@@ -30,7 +30,7 @@
   "sources": {
     "params.frame_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7, one frame at 60 FPS (Betreiberansage 2026-12-01 60 FPS)",
     "params.parts_ms": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0005.json sources params.boot_ceiling_ms, a start that lifted after 9.3 s",
-    "params.step_floor_ms": "Betreiberansage 1 ms: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0007.json params.step_floor_ms",
+    "params.step_floor_ms": "Betreiberansage 2026-12-05 16:52 10 ms: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0005.json and 0007.json params.step_floor_ms",
     "params.jump": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0007.json params.jump_steps, a boot passes the jump step, no jump runs",
     "params.seconds": "params.parts_ms plus measure.bound: the run reaches past the latest moment the screen may show render",
     "measure.threshold": "godot_start_hold.hpp GODOT_HOLD_RENDER: the signal render is 1 once the screen shows that step",
