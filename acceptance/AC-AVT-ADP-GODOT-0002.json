@@ -3,7 +3,7 @@
   "statement": "Der Ladebildschirm des Adapters zeigt jeden Ladeschritt mindestens 10 ms, bevor er zum naechsten geht, auch einen Schritt, dessen Teil schon stand.",
   "origin": "Einheitskriterium unter AC-AVT-CLIENT-ANDROID-0007 (jeder Ladeschritt sichtbar, mindestens 10 ms). Betreiber 2026-12-05 14:21: die Ursache eines roten Fensterkriteriums ist ein Kriterium mit Test in der Einheit, die sie rechnet; den gezeigten Schritt rechnet start_hold_shown, aufgerufen von VivariumView::follow_initialisation.",
   "usecase": "usecase:100387 - view the plant",
-  "state": "draft",
+  "state": "active",
   "scenario": "boot_steps",
   "given": "a boot of the start screen whose parts all stand from parts_ms on, drawn at frame_ms per frame",
   "when": "each frame the adapter chooses the step the start screen shows",

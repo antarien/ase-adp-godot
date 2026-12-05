@@ -58,8 +58,8 @@
  * @usecase     usecase:6018 - derive terrain heights
  * @actor       Plant Keeper (PLNTKEEPER), Terrain Height Shaper (TERRHEISHA)
  * @created     2026-10-26
- * @modified    2026-11-19
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-05
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -130,6 +130,15 @@ bool VivariumView::load_debug(const ::godot::Dictionary& root) {
         return fail_config("debug.eclipse_hops");
     }
     debug_.eclipse_hops = static_cast<uint32_t>(eclipse_hops);
+    // THE SEARCH ON OF A STAGE JUMP (B2372): a stage the patch shows no forecast hour for is searched one game
+    // day of ase-time at a time, and after each landing the jump takes ase-plant's forecast made at the new
+    // time. stage_hops is how often it hops before it notes missed; whole, 1 or above.
+    double stage_hops = 0.0;
+    if (!read_number(debug, "stage_hops", stage_hops) || !(stage_hops >= 1.0) ||
+        ase::math::floor(static_cast<float>(stage_hops)) != static_cast<float>(stage_hops)) {
+        return fail_config("debug.stage_hops");
+    }
+    debug_.stage_hops = static_cast<uint32_t>(stage_hops);
     // THE TIME LAPSE BUTTONS: a factor of the base pace, 0 or above; 0 gives the default pace back.
     const ::godot::Variant buttons_value = debug.get("buttons", ::godot::Variant());
     if (buttons_value.get_type() != ::godot::Variant::ARRAY) {

@@ -22,8 +22,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Component System (ECS)
  * @created     2026-10-18
- * @modified    2026-12-02
- * @version     00.00.28.00033 [refine]
+ * @modified    2026-12-05
+ * @version     00.00.28.00034 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -202,6 +202,24 @@ inline void advance_frames(GodotHostResourceManager& resources, uint32_t frames)
 }
 
 inline const VivariumPatchView& patch_at(const GodotHostResourceManager& resources, uint32_t place) {
+    const VivariumPatchView* patch = resources.get_patch_at(place);
+    REQUIRE(patch != nullptr);
+    return *patch;
+}
+
+/** Frames a case runs at most until the record of a bed reaches the patch port, as the levelling of a place is
+ *  bounded in the tree case (kLevelBoundFrames there). */
+constexpr uint32_t kPatchBoundFrames = 32u;
+
+// THE RECORD OF A BED COMES WITH THE SPACE OF ITS PORT (T0596): ase-pl-flora grows the record cap of each page from
+// the space the hub hands it (FloraHostSpcCalcSystem, "record cap per page 0 → 1" at 19:59:22.254 of the red run),
+// so the patch of place 0 is not on the port after the first eight frames, and five host cases met a null patch
+// there (tree, prune, cap, lod, short). A case that can still advance the host runs frames, bounded, until the
+// record stands; the const form above judges a port that must carry it already.
+inline const VivariumPatchView& patch_at(GodotHostResourceManager& resources, uint32_t place) {
+    for (uint32_t frame = 0u; frame < kPatchBoundFrames && resources.get_patch_at(place) == nullptr; ++frame) {
+        advance_frames(resources, 1u);
+    }
     const VivariumPatchView* patch = resources.get_patch_at(place);
     REQUIRE(patch != nullptr);
     return *patch;

@@ -27,7 +27,9 @@
  *              its own clock;
  *              a STAGE is the forecast of ase-plant (PlantStgeFcstSystem, PLT_GROW_AT_H for Crescendo,
  *              PLT_MTUR_AT_H for Madura, absolute game hours); Broto comes from the keeper's pour lifting the
- *              soil to PLT_SPEC_GERM_REL and carries no forecast, so its jump is refused as unforecast;
+ *              soil to PLT_SPEC_GERM_REL and carries no forecast; a stage without a forecast is searched one
+ *              game day of ase-time (hours_per_day of the clock record) at a time, and each landing takes the
+ *              forecast made at the new time, up to debug.stage_hops times (B2372);
  *              an ECLIPSE is the prediction of ase-ephemeris (EphemerisEclNextSystem, next_solar and next_lunar
  *              of the sky port, game hours from now), sent as hours ahead;
  *              a MOONRISE is the forecast of ase-ephemeris (next_moonrise of the sky port, game hours from now;
@@ -61,8 +63,8 @@
  * @usecase     usecase:100390 - return to the garden
  * @actor       Growth Clock Controller (GROWCLOCON), Plant Keeper (PLNTKEEPER)
  * @created     2026-11-07
- * @modified    2026-12-03
- * @version     00.00.22.00025 [init]
+ * @modified    2026-12-05
+ * @version     00.00.22.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -177,14 +179,23 @@ void VivariumView::ask_jump(const VivariumDebugJump& jump, uint32_t index) {
         }
         // The forecast of the target position, by the key of the stage record it is read under (usecase:101635).
         const double due_h = resources_.stage_due_h(*patch, jump.stage);
-        if (!(due_h >= 0.0)) {
-            // No forecast: Broto carries none, an unmeasured forecast is NaN.
-            note("debug jump " + stage_word + " due_h=" + ::godot::String::num(due_h, GODOT_LOG_DECIMALS) +
-                 " result=unforecast " + measure(selected_place_));
-            return;
-        }
         next.stage = jump.stage;
         next.place = selected_place_;
+        if (!(due_h >= 0.0)) {
+            // No forecast: Broto carries none, an unmeasured forecast is NaN. THE SEARCH ON (B2372): the jump hops
+            // one game day of ase-time and takes ase-plant's forecast made at the new time on its landing, up to
+            // debug.stage_hops times (follow_debug); the view computes no growth.
+            if (!(clock.hours_per_day > 0.0)) {
+                note("debug jump " + stage_word + " due_h=" + ::godot::String::num(due_h, GODOT_LOG_DECIMALS) +
+                     " result=unforecast " + measure(selected_place_));
+                return;
+            }
+            next.hops = 1u;
+            (void)seek_jump(next, GODOT_SEEK_FORM_NONE, clock.hours_per_day, GODOT_SEEK_FORM_NONE,
+                            stage_word + ::godot::String(" due_h=") + ::godot::String::num(due_h, GODOT_LOG_DECIMALS) +
+                                " searched_on hop=1 " + measure(selected_place_));
+            return;
+        }
         (void)seek_jump(next, due_h, GODOT_SEEK_FORM_NONE, GODOT_SEEK_FORM_NONE,
                         stage_word + ::godot::String(" due_h=") + ::godot::String::num(due_h, GODOT_LOG_DECIMALS) + " " +
                             measure(selected_place_));
@@ -362,6 +373,32 @@ void VivariumView::follow_debug() {
             return;  // the patch record follows in the next snapshot
         }
         const bool reached = patch->stage != GODOT_CODE_UNKNOWN && patch->stage >= jump.stage;
+        // THE SEARCH ON OF A STAGE JUMP (B2372): a living patch that does not show the stage yet lands on
+        // ase-plant's forecast made at the new time when it carries one, else it hops one more game day of
+        // ase-time, up to debug.stage_hops times; whether the forecast lies ahead is ase-time's verdict, and every
+        // hop is one write through the seek port.
+        if (!reached && !patch->dead && jump.hops < debug_.stage_hops) {
+            const double due_h = resources_.stage_due_h(*patch, jump.stage);
+            VivariumJump next;
+            next.running = true;
+            next.button = jump.button;
+            next.asked_day = jump.asked_day;
+            next.stage = jump.stage;
+            next.place = jump.place;
+            next.hops = jump.hops + 1u;
+            const ::godot::String hop_words = "stage=" + ::godot::String::num_uint64(jump.stage) +
+                                              " due_h=" + ::godot::String::num(due_h, GODOT_LOG_DECIMALS) +
+                                              " searched_on hop=" + ::godot::String::num_uint64(next.hops) + at_words +
+                                              " " + measure(jump.place);
+            const bool sought =
+                due_h >= 0.0
+                    ? seek_jump(next, due_h, GODOT_SEEK_FORM_NONE, GODOT_SEEK_FORM_NONE, hop_words)
+                    : clock.hours_per_day > 0.0 &&
+                          seek_jump(next, GODOT_SEEK_FORM_NONE, clock.hours_per_day, GODOT_SEEK_FORM_NONE, hop_words);
+            if (sought) {
+                return;
+            }
+        }
         const ::godot::String outcome =
             reached ? "reached" : (patch->dead ? "missed reason=dead" : "missed");
         note("debug jump " + outcome + " stage=" + ::godot::String::num_uint64(jump.stage) +

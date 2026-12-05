@@ -31,8 +31,8 @@
  * @usecase     usecase:100390 - return to the garden
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-06
- * @modified    2026-11-19
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-05
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -116,7 +116,7 @@ struct VivariumJump {
     double   asked_day = 0.0;                  // the game day the jump was asked on
     uint8_t  eclipse_low = GODOT_ECLIPSE_NONE;  // lowest ECLIPSE_* kind an eclipse jump lands on, NONE: no eclipse jump
     uint8_t  eclipse_high = GODOT_ECLIPSE_NONE; // highest ECLIPSE_* kind it lands on
-    uint32_t hops = 0u;                         // searches on of an eclipse jump past a landing without its eclipse, below debug.eclipse_hops (D2256)
+    uint32_t hops = 0u;                         // searches on past a landing without its target: an eclipse jump below debug.eclipse_hops (D2256), a stage jump by one game day below debug.stage_hops (B2372)
     double   sought_run_s = GODOT_HOUR_NONE;    // stage seconds the host had ticked when the jump last set the clock (stage_seconds), below 0: not set yet
     double   target_month = GODOT_HOUR_NONE;    // LUNBREX a date jump ends at
     double   target_month_day = GODOT_HOUR_NONE;  // TUMBRAE a date jump ends at
@@ -219,6 +219,7 @@ struct VivariumDebug {
     double          icon_web_px = 0.0;          // the font size the offsets of the icon table are meant for (its web_size_px)
     double          settle_s = 0.0;             // simulated seconds that run at the new time after a jump set the clock, before it is judged (debug.settle_s)
     uint32_t        eclipse_hops = 0u;          // how often an eclipse jump searches on from the end of ase-ephemeris' horizon before it notes no_eclipse (debug.eclipse_hops, D2256)
+    uint32_t        stage_hops = 0u;            // how often a stage jump without forecast hops one game day before it notes missed (debug.stage_hops, B2372)
     std::vector<VivariumDebugButton> buttons;   // the time lapse buttons (debug.buttons)
     std::vector<VivariumDebugJump> jumps;       // the jump buttons (debug.jumps)
     std::vector<VivariumDebugRelief> reliefs;   // the relief buttons (debug.reliefs)

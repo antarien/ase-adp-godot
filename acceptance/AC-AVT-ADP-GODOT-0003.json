@@ -3,7 +3,7 @@
   "statement": "Der Ausschlag des Sticks unter dem Daumen wird zum Laufwunsch der Figur: am Gehanteil des Stickradius ist der Wunsch genau ein voller Gehschritt ohne Rennen, am Laufanteil ist das Rennen voll, unter der Totzone gibt es keinen Wunsch, und hebt sich der Daumen, ist der Wunsch null.",
   "origin": "Einheitskriterium unter AC-AVT-CLIENT-ANDROID-0017 (der Stick fuehrt die Figur wie W und Shift). Betreiber 2026-12-05 14:21: die Ursache eines roten Fensterkriteriums ist ein Kriterium mit Test in der Einheit, die sie rechnet; welchen Laufwunsch ein Stickausschlag ergibt, rechnet ase-adp-godot.",
   "usecase": "usecase:101554 - receive player input",
-  "state": "draft",
+  "state": "active",
   "scenario": "stick_steer",
   "given": "a stick of the touch screen with its radius, walk share and run share, the thumb held at a share of the radius straight up",
   "when": "the adapter turns the deflection of the thumb into the walk wish it hands to the figure",
@@ -22,8 +22,14 @@
     "from_s": 0.0
   },
   "ranges": {
-    "walk_share": [0.25, 0.75],
-    "run_share": [0.8, 1.0]
+    "walk_share": [
+      0.25,
+      0.75
+    ],
+    "run_share": [
+      0.8,
+      1.0
+    ]
   },
   "counter": {
     "dead_zone": 0.5

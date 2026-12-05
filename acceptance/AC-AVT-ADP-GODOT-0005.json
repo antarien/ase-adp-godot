@@ -3,7 +3,7 @@
   "statement": "Jeder Schritt der eingebetteten Engine, den der Adapter im Fenster faehrt, endet ordentlich: kein Schritt bricht ab, so dass das Spiel nach dem Start nur endet, wenn der Mensch es beendet.",
   "origin": "Betreiberansage 2026-12-02: ein Spielstart schliesst das Fenster nie durch Absturz oder Core-Dump. Betreiberansage 2026-12-05 17:04: als Ende zaehlt allein das Schliessen durch den Menschen am Fensterkreuz; jeder andere Abbruch ist der Gegenstand. Window criterion above it: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0006.json.",
   "usecase": "usecase:101019 - start the client window",
-  "state": "draft",
+  "state": "active",
   "scenario": "host_run_end",
   "given": "the embedded engine is booted on the vivarium bundle of the build, as the window boots it",
   "when": "the adapter advances it once per frame of the window for the length of the run",
