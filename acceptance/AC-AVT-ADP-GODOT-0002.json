@@ -6,7 +6,7 @@
   "state": "draft",
   "scenario": "boot_steps",
   "given": "a boot of the start screen whose parts all stand from parts_ms on, drawn at frame_ms per frame",
-  "when": "the adapter asks start_hold_shown each frame for the step the screen shows",
+  "when": "each frame the adapter chooses the step the start screen shows",
   "then": "no step leaves the screen before it stood step_floor_ms",
   "params": {
     "frame_ms": 16.7,
@@ -22,7 +22,7 @@
     "bound": 0.0,
     "from_s": 0.0
   },
-  "basis": "start_hold_shown shows a later step only once the shown one stood GODOT_HOLD_STEP_FLOOR_MS and then only the next one (godot_start_hold.hpp); short is the ms a leaving step stood below the floor the criterion names. A start whose parts all stand at once is the case the VM100 run of 20261202-085632 showed (brooks_ms=0): every step must still show.",
+  "basis": "The start screen shows a later step only once the shown one stood its floor, and then only the next one; short is the ms a leaving step stood below the floor the criterion names. A start whose parts all stand at once is the case the VM100 run of 20261202-085632 showed (brooks_ms=0): every step must still show.",
   "ranges": {
     "frame_ms": [16.7, 33.3],
     "parts_ms": [0.0, 9300.0]

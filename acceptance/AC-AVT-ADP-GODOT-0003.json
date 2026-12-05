@@ -1,0 +1,44 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0003",
+  "statement": "Der Ausschlag des Sticks unter dem Daumen wird zum Laufwunsch der Figur: am Gehanteil des Stickradius ist der Wunsch genau ein voller Gehschritt ohne Rennen, am Laufanteil ist das Rennen voll, unter der Totzone gibt es keinen Wunsch, und hebt sich der Daumen, ist der Wunsch null.",
+  "origin": "Einheitskriterium unter AC-AVT-CLIENT-ANDROID-0017 (der Stick fuehrt die Figur wie W und Shift). Betreiber 2026-12-05 14:21: die Ursache eines roten Fensterkriteriums ist ein Kriterium mit Test in der Einheit, die sie rechnet; welchen Laufwunsch ein Stickausschlag ergibt, rechnet ase-adp-godot.",
+  "usecase": "usecase:101554 - receive player input",
+  "state": "draft",
+  "scenario": "stick_steer",
+  "given": "a stick of the touch screen with its radius, walk share and run share, the thumb held at a share of the radius straight up",
+  "when": "the adapter turns the deflection of the thumb into the walk wish it hands to the figure",
+  "then": "at walk_share the forward wish is 1 and the sprint 0, at run_share the sprint is 1, below the dead zone and with the thumb lifted the wish is 0",
+  "params": {
+    "walk_share": 0.5,
+    "run_share": 1.0,
+    "dead_zone": 0.15,
+    "seconds": 1.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wish_off",
+    "quantile": 1.0,
+    "bound": 0.001,
+    "from_s": 0.0
+  },
+  "ranges": {
+    "walk_share": [0.25, 0.75],
+    "run_share": [0.8, 1.0]
+  },
+  "counter": {
+    "walk_share": 0.49
+  },
+  "basis": "AC-AVT-CLIENT-ANDROID-0017 sees a stick that walks too slow, runs too early or never stops only as a figure off its pace in the window, through physics, camera and the drawn frame together. Which wish a deflection asks is computed in the adapter alone. wish_off is, over the held shares of the run (0, under the dead zone, walk_share, run_share, lifted), the distance between the wish the adapter hands on and the wish of that share: 0 for every share within the rounding bound.",
+  "sources": {
+    "params.walk_share": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json sources.params.share_tolerance, walk_share 0.5 of the stick radius",
+    "params.run_share": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json sources.params.run_reach, design_tokens.json hud_figure_keys_run_share 1",
+    "params.dead_zone": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json sources.params.share_tolerance, the dead zone 0.15 of the full walk",
+    "params.seconds": "one held share per step of the run, five steps inside one second",
+    "measure.quantile": "every held share of the run, the largest distance",
+    "measure.bound": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json params.frame_tolerance_m 0.001, the rounding bound the window judges a step with",
+    "measure.from_s": "the first held share of the run",
+    "ranges.walk_share": "a quarter to three quarters of the radius around the walk_share 0.5 of 0017",
+    "ranges.run_share": "from beyond the upper walk range up to the full radius, the run_share 1 of 0017",
+    "counter.walk_share": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json counter.missed_share: a share off by 0.01 asks 0.19 m/s off the walk; a wish taken at 0.49 against a walk_share of 0.5 lies far beyond the bound and must turn the criterion red"
+  }
+}

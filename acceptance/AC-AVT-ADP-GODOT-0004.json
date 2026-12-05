@@ -1,0 +1,36 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0004",
+  "statement": "Ein Rechenschritt der eingebetteten Engine, den der Adapter je Bild faehrt, dauert hoechstens das Bildbudget: jeder Schritt nach der ersten Sekunde endet innerhalb von view.frame_budget_ms.",
+  "origin": "Einheitskriterium unter AC-AVT-CLIENT-ANDROID-0002 (mindestens 60 Bilder je Sekunde unter der Spielerkamera). Betreiber 2026-12-05 14:21: die Ursache eines roten Fensterkriteriums ist ein Kriterium mit Test in der Einheit, die sie rechnet. Den Rechenschritt jedes Bildes faehrt der Adapter auf dem Bildfaden (GodotHostResourceManager::advance); gemessen dauerte er in einem Fensterlauf bis zu 382 ms.",
+  "usecase": "usecase:100364 - host the engine embedded",
+  "state": "draft",
+  "scenario": "host_tick_budget",
+  "given": "the embedded host booted on the vivarium bundle of the build, as the window boots it",
+  "when": "the adapter advances the host once per frame of frame_s for seconds",
+  "then": "every step after from_s ends within budget_ms: its time over the budget is 0",
+  "params": {
+    "frame_s": 0.0167,
+    "budget_ms": 16.7,
+    "seconds": 5.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "over_ms",
+    "quantile": 1.0,
+    "bound": 0.0,
+    "from_s": 1.0
+  },
+  "counter": {
+    "budget_ms": 0.0
+  },
+  "basis": "AC-AVT-CLIENT-ANDROID-0002 counts the frames of the window, drawn by the GPU, the HUD and the engine together, and its red binds no unit. The engine step is one part of every frame and the adapter runs it: when one step alone takes longer than the whole frame, no frame of that second can be in time, whatever the GPU does. over_ms is per step last_tick_usec / 1000 minus budget_ms, at least 0. The window run avt_window_walk_20261205-111954 measured long frames whose tick_usec was 34334, 140605, 254497 and 382230 us against budget_usec 16666, so this criterion is red where the window is. COUNTER PROBE: a budget of 0 ms no step meets, so a measure that never reads the step time is seen.",
+  "sources": {
+    "params.frame_s": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7, one frame of the window in seconds",
+    "params.budget_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7 (Betreiberansage 2026-12-01 60 FPS)",
+    "params.seconds": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0002.json params.windows 10 of window_ms 1000; half of them, so the run stays a fast test inside the TIMEOUT 600 of its ctest entry at the measured worst step of 382 ms",
+    "measure.quantile": "every step after from_s, the longest",
+    "measure.bound": "a step over the whole frame budget leaves no frame of its second in time: 0 ms over",
+    "measure.from_s": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0002.json measure.from_s 2.0 skips the boot of the window; here the host is booted before the first step, one second skips the first chunk builds",
+    "counter.budget_ms": "a budget of 0 ms, which every step of nonzero length exceeds"
+  }
+}

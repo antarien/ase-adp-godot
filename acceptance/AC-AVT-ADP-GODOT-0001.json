@@ -6,7 +6,7 @@
   "state": "draft",
   "scenario": "boot_steps",
   "given": "a boot of the start screen whose parts all stand from parts_ms on, drawn at frame_ms per frame",
-  "when": "the adapter asks start_hold_shown each frame for the step the screen shows",
+  "when": "each frame the adapter chooses the step the start screen shows",
   "then": "the screen shows the render step at most boot_ceiling seconds after the parts stand",
   "params": {
     "frame_ms": 16.7,
@@ -22,7 +22,7 @@
     "bound": 180.0,
     "from_s": 9.3
   },
-  "basis": "start_hold_shown passes every boot step in the order of the bar, each for its floor, and shows GODOT_HOLD_RENDER once every part stands; its quiet frames lift the screen (godot_start_hold.hpp, follow_initialisation). A step that holds the screen while every part stands is a hanging step; the window criterion AC-AVT-CLIENT-ANDROID-0005 reads the same walk as the line start_screen lifted.",
+  "basis": "The start screen passes every boot step in the order of its bar, each for its floor, and shows the render step once every part stands; the quiet frames of that step lift the screen. A step that holds the screen while every part stands is a hanging step; the window criterion AC-AVT-CLIENT-ANDROID-0005 reads the same walk as the line start_screen lifted.",
   "ranges": {
     "frame_ms": [16.7, 33.3],
     "parts_ms": [0.0, 9300.0]

@@ -492,3 +492,6 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
     add_test(NAME ${_adp_godot_pure_target} COMMAND ${_adp_godot_pure_target})
     set_target_properties(${_adp_godot_pure_target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 endforeach()
+
+# The acceptance test: every criterion of ../acceptance/ judged as data (its own group, it links one more target).
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/adp_godot_acceptance.cmake)

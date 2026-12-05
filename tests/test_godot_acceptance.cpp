@@ -29,6 +29,14 @@
  *                order    1 in a frame whose new step is not the next boot step of the bar after the one it left
  *                         (the jump step is passed on a boot), else 0
  *
+ *              THE SCENARIO host_tick_budget is the unit under AC-AVT-CLIENT-ANDROID-0002 (60 frames each second): it
+ *              boots the embedded host on the vivarium bundle of the build, the boot the window runs
+ *              (test_godot_host_support.hpp), advances it once per frame of frame_s for seconds, and records per step
+ *
+ *                tick_ms  last_tick_usec of the step, in milliseconds
+ *                over_ms  tick_ms minus budget_ms, at least 0: a step longer than the whole frame budget leaves no
+ *                         frame of its second in time, whatever the GPU and the HUD do
+ *
  *              Every number it reads comes from the criterion, never a value of the adapter: a parameter the
  *              criterion does not name stops the scenario with an empty trace, and the measure fails on it instead
  *              of running on a default.
@@ -40,7 +48,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-12-05
  * @modified    2026-12-05
- * @version     00.00.01.00001 [seed]
+ * @version     00.00.01.00002 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -48,6 +56,8 @@
  */
 
 #include <doctest/doctest.h>
+
+#include "test_godot_host_support.hpp"
 
 #include <ase/adp/godot/godot_start_hold.hpp>
 
@@ -134,10 +144,51 @@ acc::Trace boot_steps(const std::vector<acc::Param>& params) {
     return trace;
 }
 
+/** The names host_tick_budget reads, every one required of the criterion. */
+const std::vector<std::string>& tick_params() {
+    static const std::vector<std::string> names = {"frame_s", "budget_ms", "seconds"};
+    return names;
+}
+
+/** Steps of the embedded host, one per frame, over the boot the window runs; an empty trace when it does not boot. */
+acc::Trace host_tick_budget(const std::vector<acc::Param>& params) {
+    acc::Trace trace;
+    for (const std::string& name : tick_params()) {
+        if (std::isnan(acc::param_of(params, name))) {
+            return trace;
+        }
+    }
+    const float frame_s = acc::param_of(params, "frame_s");
+    const float budget_ms = acc::param_of(params, "budget_ms");
+    const float seconds = acc::param_of(params, "seconds");
+    if (frame_s <= 0.0f || seconds <= 0.0f) {
+        return trace;
+    }
+    test::AdapterEnvironment& env = test::environment();
+    if (env.booted != ase::kernel::HostStatusOk) {
+        return trace;
+    }
+    trace.dt = frame_s;
+    const auto frames = static_cast<uint32_t>(seconds / frame_s);
+    for (uint32_t i = 0u; i < frames; ++i) {
+        if (env.resources.advance(static_cast<double>(frame_s)) != ase::kernel::HostStatusOk) {
+            return acc::Trace{};
+        }
+        const float tick_ms = static_cast<float>(env.resources.last_tick_usec()) / 1000.0f;
+        const float over_ms = tick_ms > budget_ms ? tick_ms - budget_ms : 0.0f;
+        acc::record(trace, "tick_ms", tick_ms);
+        acc::record(trace, "over_ms", over_ms);
+    }
+    return trace;
+}
+
 /** The scenario a criterion names, or an empty one when this adapter has none of that name. */
 acc::Scenario scenario_named(const std::string& name) {
     if (name == "boot_steps") {
         return boot_steps;
+    }
+    if (name == "host_tick_budget") {
+        return host_tick_budget;
     }
     return acc::Scenario{};
 }

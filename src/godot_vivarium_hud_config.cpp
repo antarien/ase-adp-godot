@@ -23,8 +23,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-12
- * @modified    2026-12-02
- * @version     00.00.22.00026 [init]
+ * @modified    2026-12-05
+ * @version     00.00.22.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -33,6 +33,7 @@
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_config_read.hpp>
+#include <ase/adp/godot/ground/godot_grnd_flat_view.hpp>
 #include <ase/adp/godot/hud/hand/types.hpp>
 
 #include <godot_cpp/classes/display_server.hpp>
@@ -106,6 +107,11 @@ bool VivariumView::load_hud(const ::godot::Dictionary& root) {
     }
     if (!load_figure_hud(hud_state_.hud_.theme())) {
         return false;  // the failing hud_figure_* token of SHA stands on the error panel already (07.9)
+    }
+    // The colours of the levelling raster (T.25 point 4): from the colour SSOT, never the shader's own defaults.
+    std::string flat_failed;
+    if (!bind_ground_flat_colours(hud_state_.hud_.theme(), scene_state_.ground_flat_, flat_failed)) {
+        return fail_config(("ground flat colour " + flat_failed).c_str());
     }
     read_hud_still();
     std::string carry_failed;

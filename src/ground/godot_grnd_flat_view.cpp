@@ -19,7 +19,7 @@
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-12-01
  * @modified    2026-12-05
- * @version     00.00.01.00004 [init]
+ * @version     00.00.01.00005 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -28,6 +28,7 @@
 
 #include <ase/adp/godot/ground/godot_grnd_flat_view.hpp>
 
+#include <ase/adp/godot/godot_hud_ui_theme.hpp>
 #include <ase/adp/godot/godot_plant_shader.hpp>
 #include <ase/adp/godot/ground_micro/types.hpp>
 #include <ase/adp/godot/host/types.hpp>
@@ -95,6 +96,15 @@ void make_classes(GodotGrndRstResourceManager& flats, uint32_t side, uint32_t wi
                                                   " does not load - the levelling squares show no height");
         } else {
             state.material->set_shader_parameter(GODOT_GROUND_FLAT_DIGITS, digits);
+        }
+        // the colours of the SSOT; without them the shader would draw its own defaults
+        if (!state.coloured) {
+            ::godot::UtilityFunctions::push_error(::godot::String("[") + GODOT_LOG_SOURCE +
+                                                  "] levelling raster without the colours of the SSOT - "
+                                                  "bind_ground_flat_colours was not called");
+        }
+        for (uint32_t c = 0u; state.coloured && c < GODOT_GROUND_FLAT_COLOURS; ++c) {
+            state.material->set_shader_parameter(GODOT_GROUND_FLAT_COLOUR_UNIFORMS[c], state.colours[c]);
         }
     }
     state.material->set_shader_parameter(GODOT_GROUND_FLAT_CLASS, state.classes);
@@ -169,9 +179,30 @@ uint32_t draw_ground_flat(GodotGrndRstResourceManager& flats, int32_t centre_x, 
     return written;
 }
 
+bool bind_ground_flat_colours(const UiTheme& theme, GodotGrndFlatState& state, std::string& failed) {
+    for (uint32_t c = 0u; c < GODOT_GROUND_FLAT_COLOURS; ++c) {
+        if (!theme.color(GODOT_GROUND_FLAT_COLOUR_TOKENS[c], state.colours[c])) {
+            failed = GODOT_GROUND_FLAT_COLOUR_TOKENS[c];
+            return false;
+        }
+    }
+    state.coloured = true;
+    // a material made before the colours came takes them now
+    for (uint32_t c = 0u; state.material.is_valid() && c < GODOT_GROUND_FLAT_COLOURS; ++c) {
+        state.material->set_shader_parameter(GODOT_GROUND_FLAT_COLOUR_UNIFORMS[c], state.colours[c]);
+    }
+    return true;
+}
+
 void clear_ground_flat(GodotGrndClipState& clip, GodotGrndFlatState& state) {
     hide(clip, state);
-    state = GodotGrndFlatState{};
+    // the colours belong to the theme, not to the host: a new host lays the classes anew in the same colours
+    GodotGrndFlatState fresh{};
+    for (uint32_t c = 0u; c < GODOT_GROUND_FLAT_COLOURS; ++c) {
+        fresh.colours[c] = state.colours[c];
+    }
+    fresh.coloured = state.coloured;
+    state = fresh;
 }
 
 }  // namespace ase::adp::godot
