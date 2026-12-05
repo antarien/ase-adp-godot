@@ -20,8 +20,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
- * @modified    2026-12-03
- * @version     00.00.21.00029 [refine]
+ * @modified    2026-12-05
+ * @version     00.00.21.00030 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -260,6 +260,10 @@ TEST_CASE("03.11: the ground reaches the view - unit normals on every sample, ce
     const double chunk_m = static_cast<double>(skin.get_chunk_m());
     REQUIRE(chunk_m > 0.0);
     CHECK(skin.get_side(0u) > 0u);
+    // RED-WHEN: the beds are counted before ase-pl-flora's patch port files its records - FloraHostSpcCalcSystem grows
+    // the record cap per page from 0 over the first frames, so the count reads 0 and REQUIRE(patches > 0u) falls
+    // although every bed stands. The waiting patch_at of the support header advances until the bed of place 0 is filed.
+    (void)patch_at(resources, 0u);
     const uint32_t patches = test::laid_patch_count(resources);
     REQUIRE(patches > 0u);
     for (uint32_t place = 0u; place < patches; ++place) {
