@@ -1,15 +1,15 @@
 {
   "module": "ase-adp-godot",
   "seen_by": "avt-client-android",
-  "build": "20261205-135029",
-  "written_unix": 1796489429,
-  "built_unix": 1796488610,
+  "build": "20261205-140244",
+  "written_unix": 1796490164,
+  "built_unix": 1796489808,
   "root_commit": "cfbb62cffe8fc840d0e9bfd8101acfd659f02d46",
   "source": "",
   "criteria": [
     {
       "id": "AC-AVT-CLIENT-ANDROID-0006",
-      "statement": "Das Fenster beendet sich nicht von selbst, wenn das Spiel gestartet wird: kein Absturz, kein Core-Dump, kein Abbruch durch ein Signal.",
+      "statement": "Nach dem Spielstart bleibt das Fenster offen, bis der Test es schliesst: der Prozess endet weder durch Absturz noch durch Core-Dump noch durch ein Signal.",
       "state": "draft",
       "nominal_passed": true,
       "nominal_detail": "passed",
