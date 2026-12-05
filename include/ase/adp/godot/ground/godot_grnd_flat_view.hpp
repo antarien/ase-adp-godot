@@ -23,8 +23,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-12-01
- * @modified    2026-12-02
- * @version     00.00.01.00003 [init]
+ * @modified    2026-12-05
+ * @version     00.00.01.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -47,6 +47,8 @@ namespace ase::adp::godot {
 // and its uniform; an edit of the shader compiles no unit.
 constexpr const char* GODOT_GROUND_FLAT_SHADER_FILE = "res://shaders/sha/ground_flat_tiles.gdshader";  // the next pass over the finest level
 constexpr const char* GODOT_GROUND_FLAT_CLASS = "flat_class";      // uniform: the class array of the window
+constexpr const char* GODOT_GROUND_FLAT_DIGITS = "flat_digits";    // uniform: the glyph strip of the height number of a square
+constexpr const char* GODOT_GROUND_FLAT_DIGITS_FILE = "res://shaders/sha/ground_flat_digits.svg";  // the glyph strip, staged beside the shader
 constexpr uint32_t GODOT_GROUND_FLAT_CHANNELS = 2u;                // channels of an RG8 layer: the class and whether it came
 constexpr uint8_t GODOT_GROUND_FLAT_KNOWN = 255u;                  // g of a node whose chunk carried its classes
 constexpr uint8_t GODOT_GROUND_FLAT_UNKNOWN = 0u;                  // g of a node of a layer without classes; the shader leaves it undrawn

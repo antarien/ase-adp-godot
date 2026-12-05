@@ -1,0 +1,46 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0001",
+  "statement": "Steht jeder Teil der Startkonfiguration, laeuft der Ladebildschirm des Adapters bis zum Schritt render durch, dessen ruhige Bilder ihn heben: kein Schritt bleibt haengen, spaetestens nach der Obergrenze des Starts im Fenster.",
+  "origin": "Einheitskriterium unter AC-AVT-CLIENT-ANDROID-0005 (der Ladebildschirm hebt sich, kein Ladeschritt haengt). Betreiber 2026-12-05 14:21: die Ursache eines roten Fensterkriteriums ist ein Kriterium mit Test in der Einheit, die sie rechnet; den gezeigten Schritt rechnet start_hold_shown, aufgerufen von VivariumView::follow_initialisation.",
+  "usecase": "usecase:100387 - view the plant",
+  "state": "draft",
+  "scenario": "boot_steps",
+  "given": "a boot of the start screen whose parts all stand from parts_ms on, drawn at frame_ms per frame",
+  "when": "the adapter asks start_hold_shown each frame for the step the screen shows",
+  "then": "the screen shows the render step at most boot_ceiling seconds after the parts stand",
+  "params": {
+    "frame_ms": 16.7,
+    "parts_ms": 9300.0,
+    "step_floor_ms": 1.0,
+    "jump": 0.0,
+    "seconds": 189.3
+  },
+  "measure": {
+    "kind": "latency",
+    "signal": "render",
+    "threshold": 1.0,
+    "bound": 180.0,
+    "from_s": 9.3
+  },
+  "basis": "start_hold_shown passes every boot step in the order of the bar, each for its floor, and shows GODOT_HOLD_RENDER once every part stands; its quiet frames lift the screen (godot_start_hold.hpp, follow_initialisation). A step that holds the screen while every part stands is a hanging step; the window criterion AC-AVT-CLIENT-ANDROID-0005 reads the same walk as the line start_screen lifted.",
+  "ranges": {
+    "frame_ms": [16.7, 33.3],
+    "parts_ms": [0.0, 9300.0]
+  },
+  "sources": {
+    "params.frame_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7, one frame at 60 FPS (Betreiberansage 2026-12-01 60 FPS)",
+    "params.parts_ms": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0005.json sources params.boot_ceiling_ms, a start that lifted after 9.3 s",
+    "params.step_floor_ms": "Betreiberansage 1 ms: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0007.json params.step_floor_ms",
+    "params.jump": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0007.json params.jump_steps, a boot passes the jump step, no jump runs",
+    "params.seconds": "params.parts_ms plus measure.bound: the run reaches past the latest moment the screen may show render",
+    "measure.threshold": "godot_start_hold.hpp GODOT_HOLD_RENDER: the signal render is 1 once the screen shows that step",
+    "measure.bound": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0005.json params.boot_ceiling_ms 180000, the ceiling of the start in the window",
+    "measure.from_s": "params.parts_ms, the moment every part stands",
+    "ranges.frame_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7 at 60 FPS, and 33.3, the budget of 30 FPS it held before 2026-12-01",
+    "ranges.parts_ms": "measured: a part that stands at once (0) up to the start of 9.3 s of AC-AVT-CLIENT-ANDROID-0005 sources",
+    "counter.jump": "a jump that runs the whole boot holds the screen on GODOT_HOLD_JUMP and never shows render, which the criterion must see as red"
+  },
+  "counter": {
+    "jump": 1.0
+  }
+}

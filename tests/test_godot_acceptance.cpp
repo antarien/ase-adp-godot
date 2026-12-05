@@ -1,0 +1,197 @@
+/**
+ * ASE ADAPTER ACCEPTANCE TEST - THE START SCREEN OF THE ADAPTER, JUDGED BY ITS CRITERIA AS DATA
+ *
+ * @file        test_godot_acceptance.cpp
+ * @design      DSGN_066
+ * @brief       Runs every acceptance criterion of ase-adp-godot over the start screen's step walk, its counter probe and its draws
+ * @description The acceptance criteria of the adapter live as data in adapter/ase-adp-godot/acceptance/, one file
+ *              each (shared/ase-tests/include/ase/tests/acceptance_criterion.hpp names the form). This program holds
+ *              no criterion of its own; it holds the scenarios a criterion can name and runs them through the
+ *              acceptance kernel: the criterion as written must hold, its counter probe must break it, and every
+ *              parameter set RapidCheck draws from its ranges must hold as well.
+ *
+ *              THE UNIT UNDER THE WINDOW (operator 2026-12-05 14:21): the window criteria
+ *              AC-AVT-CLIENT-ANDROID-0005 (the loading screen lifts) and 0007 (every loading step shows) judge in the
+ *              window what the adapter computes: the step that holds the start screen and the step it shows,
+ *              start_hold_step and start_hold_shown of godot_start_hold.hpp, called by
+ *              VivariumView::follow_initialisation (godot_vivarium_clock.cpp). Their unit criteria stand here, with a
+ *              fast test that needs no Godot.
+ *
+ *              THE SCENARIO boot_steps walks one boot frame by frame: every part of the start configuration stands
+ *              from parts_ms on (patches, brooks, ground, scene, sky and clock, figure, physics), a jump holds the
+ *              whole run while jump is 1, and each frame of frame_ms asks start_hold_shown for the step the screen
+ *              shows, with the milliseconds the previous step stood. It records per frame:
+ *
+ *                shown    the GODOT_HOLD_* step the screen shows in this frame
+ *                render   1 once the screen shows GODOT_HOLD_RENDER, the step whose quiet frames lift it, else 0
+ *                short    ms the step left in this frame stood below step_floor_ms; 0 in a frame without a change
+ *                         and for a step that stood its floor
+ *                order    1 in a frame whose new step is not the next boot step of the bar after the one it left
+ *                         (the jump step is passed on a boot), else 0
+ *
+ *              Every number it reads comes from the criterion, never a value of the adapter: a parameter the
+ *              criterion does not name stops the scenario with an empty trace, and the measure fails on it instead
+ *              of running on a default.
+ *
+ * @module      ase-adp-godot
+ * @layer       5 (Adapter)
+ * @category    process/validation/check
+ * @usecase     usecase:100387 - view the plant
+ * @actor       Plant Keeper (PLNTKEEPER)
+ * @created     2026-12-05
+ * @modified    2026-12-05
+ * @version     00.00.01.00001 [seed]
+ *
+ * Copyright (c) Jan Ohlmann. All rights reserved.
+ * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
+ * SPDX-License-Identifier: LicenseRef-ASE-LIC
+ */
+
+#include <doctest/doctest.h>
+
+#include <ase/adp/godot/godot_start_hold.hpp>
+
+#include <ase/tests/acceptance_criterion.hpp>
+#include <ase/tests/acceptance_measure.hpp>
+#include <ase/tests/acceptance_property.hpp>
+#include <ase/tests/acceptance_verdict.hpp>
+
+#include <cmath>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+using namespace ase::adp::godot;
+namespace acc = ase::tests::acceptance;
+
+namespace {
+
+/** This program, the fault place of a criterion it cannot judge because it carries no scenario of that name. */
+const char* const PROGRAM_SOURCE = "adapter/ase-adp-godot/tests/test_godot_acceptance.cpp";
+
+/** The names boot_steps reads, every one required of the criterion. */
+const std::vector<std::string>& boot_params() {
+    static const std::vector<std::string> names = {"frame_ms", "parts_ms", "step_floor_ms", "jump", "seconds"};
+    return names;
+}
+
+/** The boot step the bar shows after `step` on a boot without a jump: the jump step is passed. */
+uint8_t next_boot_step(uint8_t step) {
+    const auto next = static_cast<uint8_t>(step + 1u);
+    return next == GODOT_HOLD_JUMP ? GODOT_HOLD_RENDER : next;
+}
+
+/** One boot of the start screen, frame by frame, over start_hold_shown of the adapter. */
+acc::Trace boot_steps(const std::vector<acc::Param>& params) {
+    acc::Trace trace;
+    for (const std::string& name : boot_params()) {
+        if (std::isnan(acc::param_of(params, name))) {
+            return trace;
+        }
+    }
+    const float frame_ms = acc::param_of(params, "frame_ms");
+    const float parts_ms = acc::param_of(params, "parts_ms");
+    const float floor_ms = acc::param_of(params, "step_floor_ms");
+    const bool jump = acc::param_of(params, "jump") >= 0.5f;
+    const float seconds = acc::param_of(params, "seconds");
+    if (frame_ms <= 0.0f || seconds <= 0.0f) {
+        return trace;
+    }
+    trace.dt = frame_ms / 1000.0f;
+    const auto frames = static_cast<uint32_t>(seconds * 1000.0f / frame_ms);
+    uint8_t shown = GODOT_HOLD_STEPS;
+    float since_ms = 0.0f;
+    for (uint32_t i = 0u; i < frames; ++i) {
+        const float now_ms = static_cast<float>(i) * frame_ms;
+        const bool standing = now_ms >= parts_ms;
+        StartHoldReading reading;
+        reading.patches_announced = standing;
+        reading.brooks_carried = standing;
+        reading.ground_laid = standing;
+        reading.scene_built = standing;
+        reading.sky_and_clock = standing;
+        reading.figure_loading = !standing;
+        reading.figures_standing = standing;
+        reading.jumping = jump;
+        const auto stood_ms = static_cast<uint64_t>(std::floor(now_ms - since_ms));
+        const uint8_t next = start_hold_shown(shown, shown == GODOT_HOLD_STEPS ? 0u : stood_ms, reading);
+        float short_ms = 0.0f;
+        float order = 0.0f;
+        if (next != shown) {
+            if (shown != GODOT_HOLD_STEPS) {
+                const float stood = now_ms - since_ms;
+                short_ms = stood < floor_ms ? floor_ms - stood : 0.0f;
+                order = (standing && !jump && next != next_boot_step(shown)) ? 1.0f : 0.0f;
+            }
+            shown = next;
+            since_ms = now_ms;
+        }
+        acc::record(trace, "shown", static_cast<float>(shown));
+        acc::record(trace, "render", shown == GODOT_HOLD_RENDER ? 1.0f : 0.0f);
+        acc::record(trace, "short", short_ms);
+        acc::record(trace, "order", order);
+    }
+    return trace;
+}
+
+/** The scenario a criterion names, or an empty one when this adapter has none of that name. */
+acc::Scenario scenario_named(const std::string& name) {
+    if (name == "boot_steps") {
+        return boot_steps;
+    }
+    return acc::Scenario{};
+}
+
+}  // namespace
+
+TEST_CASE("usecase:100387: every acceptance criterion of ase-adp-godot holds, breaks under its counter probe and holds for every draw") {
+    const std::vector<acc::Criterion> criteria = acc::load_criteria(ASE_ADP_GODOT_ACCEPTANCE_DIR);
+    REQUIRE(!criteria.empty());
+    // Every criterion gets its outcome, a fault included, so the verdict below names every one of them.
+    std::vector<acc::Outcome> outcomes(criteria.size());
+    // RED UNTIL THE RUN ENDS: the verdict is written red before the first scenario runs, so a run the ctest timeout
+    // or a crash ends never leaves the green verdict of an older build standing. The write at the end replaces it.
+    std::vector<acc::Outcome> unfinished(criteria.size());
+    for (acc::Outcome& outcome : unfinished) {
+        outcome.fault = "the run did not finish: ended by the ctest timeout or a crash before its verdict";
+    }
+    const std::string pending =
+        acc::write_verdict(ASE_ADP_GODOT_ACCEPTANCE_DIR, "ase-adp-godot", ASE_ACCEPTANCE_BUILD, criteria, unfinished);
+    CHECK_MESSAGE(pending.empty(), "the red verdict before the run did not land: " << pending);
+    for (uint32_t i = 0u; i < criteria.size(); ++i) {
+        const acc::Criterion& criterion = criteria[i];
+        CAPTURE(criterion.file);
+        CAPTURE(criterion.statement);
+        CHECK_MESSAGE(criterion.fault.empty(), criterion.fault);
+        if (!criterion.fault.empty()) {
+            continue;
+        }
+        const acc::Scenario scenario = scenario_named(criterion.scenario);
+        CHECK_MESSAGE(static_cast<bool>(scenario), "no scenario " << criterion.scenario << " in ase-adp-godot");
+        if (!scenario) {
+            outcomes[i].fault = "no scenario " + criterion.scenario + " in ase-adp-godot";
+            outcomes[i].fault_source = PROGRAM_SOURCE;
+            continue;
+        }
+        outcomes[i] = acc::assess(criterion, scenario);
+        const acc::Outcome& outcome = outcomes[i];
+        MESSAGE(criterion.id << " [" << criterion.state << "] " << criterion.statement << " · nominal: "
+                             << outcome.nominal.detail << " · counter: " << outcome.counter.detail << " · draws over "
+                             << outcome.drawn_ranges << " ranges " << (outcome.property_held ? "held" : "FAILED"));
+        // A fault is red in every state: a draft with missing data fails the run like an active criterion.
+        CHECK_MESSAGE(outcome.fault.empty(), criterion.id << " cannot be judged: " << outcome.fault);
+        // A DRAFT IS JUDGED, NEVER ENFORCED (skill ase-aut): it turns active only after a test build judged its
+        // nominal run and its counter probe; until then its outcome stands in the verdict alone.
+        if (criterion.state != "active") {
+            continue;
+        }
+        CHECK_MESSAGE(outcome.nominal.passed, criterion.id << " does not hold: " << outcome.nominal.detail);
+        CHECK_MESSAGE(outcome.counter_broke,
+                      criterion.id << " cannot see its fault: the counter probe passed, " << outcome.counter.detail);
+        CHECK_MESSAGE(outcome.property_held, criterion.id << " fails for a drawn parameter set, see RapidCheck above");
+    }
+    // The verdict for every session after this one: adapter/ase-adp-godot/acceptance/verdict/verdict.json.
+    const std::string written =
+        acc::write_verdict(ASE_ADP_GODOT_ACCEPTANCE_DIR, "ase-adp-godot", ASE_ACCEPTANCE_BUILD, criteria, outcomes);
+    CHECK_MESSAGE(written.empty(), "the verdict did not land: " << written);
+}

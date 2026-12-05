@@ -18,8 +18,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-12-01
- * @modified    2026-12-02
- * @version     00.00.01.00003 [init]
+ * @modified    2026-12-05
+ * @version     00.00.01.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -30,11 +30,15 @@
 
 #include <ase/adp/godot/godot_plant_shader.hpp>
 #include <ase/adp/godot/ground_micro/types.hpp>
+#include <ase/adp/godot/host/types.hpp>
 #include <ase/math/math.hpp>
 
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/material.hpp>
+#include <godot_cpp/classes/resource_loader.hpp>
+#include <godot_cpp/classes/texture2d.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/utility_functions.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 
 #include <cstdint>
@@ -82,6 +86,16 @@ void make_classes(GodotGrndRstResourceManager& flats, uint32_t side, uint32_t wi
     if (!state.material.is_valid()) {
         state.material.instantiate();
         state.material->set_shader(load_plant_shader(GODOT_GROUND_FLAT_SHADER_FILE));
+        // the glyph strip of the height number: without it the uniform stays transparent and no square shows its height
+        const ::godot::Ref<::godot::Texture2D> digits =
+            ::godot::ResourceLoader::get_singleton()->load(GODOT_GROUND_FLAT_DIGITS_FILE);
+        if (digits.is_null()) {
+            ::godot::UtilityFunctions::push_error(::godot::String("[") + GODOT_LOG_SOURCE + "] glyph strip " +
+                                                  GODOT_GROUND_FLAT_DIGITS_FILE +
+                                                  " does not load - the levelling squares show no height");
+        } else {
+            state.material->set_shader_parameter(GODOT_GROUND_FLAT_DIGITS, digits);
+        }
     }
     state.material->set_shader_parameter(GODOT_GROUND_FLAT_CLASS, state.classes);
     state.side = side;
