@@ -1,7 +1,7 @@
 {
   "id": "AC-AVT-ADP-GODOT-0002",
-  "statement": "Der Ladebildschirm des Adapters zeigt jeden Ladeschritt mindestens 1 ms, bevor er zum naechsten geht, auch einen Schritt, dessen Teil schon stand.",
-  "origin": "Einheitskriterium unter AC-AVT-CLIENT-ANDROID-0007 (jeder Ladeschritt sichtbar, mindestens 1 ms). Betreiber 2026-12-05 14:21: die Ursache eines roten Fensterkriteriums ist ein Kriterium mit Test in der Einheit, die sie rechnet; den gezeigten Schritt rechnet start_hold_shown, aufgerufen von VivariumView::follow_initialisation.",
+  "statement": "Der Ladebildschirm des Adapters zeigt jeden Ladeschritt mindestens 10 ms, bevor er zum naechsten geht, auch einen Schritt, dessen Teil schon stand.",
+  "origin": "Einheitskriterium unter AC-AVT-CLIENT-ANDROID-0007 (jeder Ladeschritt sichtbar, mindestens 10 ms). Betreiber 2026-12-05 14:21: die Ursache eines roten Fensterkriteriums ist ein Kriterium mit Test in der Einheit, die sie rechnet; den gezeigten Schritt rechnet start_hold_shown, aufgerufen von VivariumView::follow_initialisation.",
   "usecase": "usecase:100387 - view the plant",
   "state": "draft",
   "scenario": "boot_steps",
@@ -11,9 +11,9 @@
   "params": {
     "frame_ms": 16.7,
     "parts_ms": 0.0,
-    "step_floor_ms": 1.0,
+    "step_floor_ms": 10.0,
     "jump": 0.0,
-    "seconds": 1.0
+    "seconds": 180.0
   },
   "measure": {
     "kind": "percentile",
@@ -29,12 +29,12 @@
   },
   "sources": {
     "params.frame_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7, one frame at 60 FPS (Betreiberansage 2026-12-01 60 FPS)",
-    "params.parts_ms": "measured: VM100 avt_window_walk 20261202-085632 (godot_start_hold.hpp start_hold_shown): brooks stood while patches held, every part stands at once",
-    "params.step_floor_ms": "Betreiberansage 1 ms: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0007.json params.step_floor_ms",
+    "params.parts_ms": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance.cpp boot_steps, parts_ms 0 is a boot whose parts all stand from the first frame, so only the floor of each step holds the screen",
+    "params.step_floor_ms": "Betreiberansage 10 ms",
     "params.jump": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0007.json params.jump_steps, a boot passes the jump step, no jump runs",
-    "params.seconds": "the eight boot steps of AC-AVT-CLIENT-ANDROID-0007 params.boot_steps at one frame each and more: 8 times 33.3 ms of ranges.frame_ms is 0.27 s",
+    "params.seconds": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0007.json params.boot_ceiling_ms 180000, the whole start ceiling: every boot step of the window has left the screen within it",
     "measure.quantile": "every change of step, the largest shortfall",
-    "measure.bound": "Betreiberansage 1 ms: no step leaves below its floor, a shortfall of 0 ms",
+    "measure.bound": "Betreiberansage 0 ms: no step leaves below its floor of 10 ms, a shortfall of 0 ms",
     "measure.from_s": "the first frame of the boot",
     "ranges.frame_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7 at 60 FPS, and 33.3, the budget of 30 FPS it held before 2026-12-01",
     "ranges.parts_ms": "measured: a part that stands at once (0) up to the start of 9.3 s of AC-AVT-CLIENT-ANDROID-0005 sources",

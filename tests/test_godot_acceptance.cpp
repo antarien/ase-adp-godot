@@ -63,11 +63,11 @@
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @category    process/validation/check
- * @usecase     usecase:100387 - view the plant
- * @actor       Plant Keeper (PLNTKEEPER)
+ * @usecase     usecase:100364 - host the engine embedded
+ * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-05
  * @modified    2026-12-05
- * @version     00.00.01.00004 [seed]
+ * @version     00.00.01.00005 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -305,7 +305,7 @@ acc::Scenario scenario_named(const std::string& name) {
 
 }  // namespace
 
-TEST_CASE("usecase:100387: every acceptance criterion of ase-adp-godot holds, breaks under its counter probe and holds for every draw") {
+TEST_CASE("usecase:100364: every acceptance criterion of ase-adp-godot holds, breaks under its counter probe and holds for every draw") {
     const std::vector<acc::Criterion> criteria = acc::load_criteria(ASE_ADP_GODOT_ACCEPTANCE_DIR);
     REQUIRE(!criteria.empty());
     // Every criterion gets its outcome, a fault included, so the verdict below names every one of them.

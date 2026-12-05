@@ -30,15 +30,15 @@
   "sources": {
     "params.frame_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7, one frame at 60 FPS (Betreiberansage 2026-12-01 60 FPS)",
     "params.parts_ms": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0005.json sources params.boot_ceiling_ms, a start that lifted after 9.3 s",
-    "params.step_floor_ms": "Betreiberansage 2026-12-05 16:52 10 ms: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0005.json and 0007.json params.step_floor_ms",
+    "params.step_floor_ms": "Betreiberansage 10 ms",
     "params.jump": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0007.json params.jump_steps, a boot passes the jump step, no jump runs",
-    "params.seconds": "params.parts_ms plus measure.bound: the run reaches past the latest moment the screen may show render",
+    "params.seconds": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0005.json sources params.boot_ceiling_ms, the start of 9.3 s plus the ceiling of 180 s: the run reaches the latest moment the screen may show render",
     "measure.threshold": "godot_start_hold.hpp GODOT_HOLD_RENDER: the signal render is 1 once the screen shows that step",
     "measure.bound": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0005.json params.boot_ceiling_ms 180000, the ceiling of the start in the window",
     "measure.from_s": "params.parts_ms, the moment every part stands",
     "ranges.frame_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7 at 60 FPS, and 33.3, the budget of 30 FPS it held before 2026-12-01",
     "ranges.parts_ms": "measured: a part that stands at once (0) up to the start of 9.3 s of AC-AVT-CLIENT-ANDROID-0005 sources",
-    "counter.jump": "a jump that runs the whole boot holds the screen on GODOT_HOLD_JUMP and never shows render, which the criterion must see as red"
+    "counter.jump": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance.cpp boot_steps, jump 1 is the jump that holds the whole run; a jump that runs the whole boot holds the screen on GODOT_HOLD_JUMP and never shows render, which the criterion must see as red"
   },
   "counter": {
     "jump": 1.0
