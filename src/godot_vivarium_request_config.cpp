@@ -19,7 +19,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-25
  * @modified    2026-12-02
- * @version     00.00.01.00003 [refine]
+ * @version     00.00.01.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -138,8 +138,7 @@ const char* read_request_config(const ::godot::Dictionary& root, VivariumStartCo
     // the view names the kind only.
     if (!read_name(operations, "seek_event", start.op_seek_event)) {
         return "operations.seek_event";
-    }
-    if (!read_name(operations, "real", start.op_real)) {
+    }    if (!read_name(operations, "real", start.op_real)) {
         return "operations.real";
     }
     if (!read_name(operations, "shape", start.op_shape)) {
