@@ -208,7 +208,8 @@ SPDX-License-Identifier: LicenseRef-ASE-LIC
 ]]
 
 foreach(_adp_godot_test_input ASE_ADP_GODOT_TEST_BUNDLE_DIR ASE_ADP_GODOT_TEST_BUNDLE_TARGET
-                              ASE_ADP_GODOT_TEST_SELFTEST_TABLE ASE_ADP_GODOT_TEST_FIGURE_CASES)
+                              ASE_ADP_GODOT_TEST_SELFTEST_TABLE ASE_ADP_GODOT_TEST_FIGURE_CASES
+                              ASE_ADP_GODOT_TEST_SCENE_CASES)
     if(NOT DEFINED ${_adp_godot_test_input})
         message(FATAL_ERROR "ase-adp-godot tests: ${_adp_godot_test_input} missing - the embedding CMake (clients/avt-client-android) sets it before add_subdirectory")
     endif()
@@ -259,6 +260,13 @@ foreach(_adp_godot_bundle_test host clock refusal scene tree figure vessel prune
     if(_adp_godot_bundle_test STREQUAL "figure")
         list(JOIN ASE_ADP_GODOT_TEST_FIGURE_CASES "," _adp_godot_figure_filter)
         add_test(NAME ${_adp_godot_bundle_target} COMMAND ${_adp_godot_bundle_target} --duration=true "-tce=${_adp_godot_figure_filter}")
+    elseif(_adp_godot_bundle_test STREQUAL "scene")
+        # The scene entry ran its five cases on one host in 30.0 s and passed TEST_TIMEOUT_S with all 7252 checks
+        # green (register B1586, ctest of 2026-12-05 12:15): the sky, wind and ground cases took 8.0, 8.3 and
+        # 10.2 s. The embedding CMake names them in ASE_ADP_GODOT_TEST_SCENE_CASES and gives each its own entry;
+        # the scene entry excludes exactly them, the house pattern of the figure cases above.
+        list(JOIN ASE_ADP_GODOT_TEST_SCENE_CASES "," _adp_godot_scene_filter)
+        add_test(NAME ${_adp_godot_bundle_target} COMMAND ${_adp_godot_bundle_target} --duration=true "-tce=${_adp_godot_scene_filter}")
     else()
         add_test(NAME ${_adp_godot_bundle_target} COMMAND ${_adp_godot_bundle_target})
     endif()
