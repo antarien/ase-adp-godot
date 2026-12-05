@@ -1,15 +1,15 @@
 {
   "module": "ase-adp-godot",
   "seen_by": "avt-client-android",
-  "build": "20261205-153113",
-  "written_unix": 1796495473,
-  "built_unix": 1796495114,
-  "root_commit": "3d784f2125276eef5cb9b6c375208a382c036e01",
+  "build": "20261205-173017",
+  "written_unix": 1796502617,
+  "built_unix": 1796502411,
+  "root_commit": "62a3a3daaa02eab6f1b52f9dab9262ddf8b08b44",
   "source": "",
   "criteria": [
     {
       "id": "AC-AVT-CLIENT-ANDROID-0006",
-      "statement": "Nach dem Spielstart bleibt das Fenster offen, bis der Test es schliesst: der Prozess endet weder durch Absturz noch durch Core-Dump noch durch ein Signal.",
+      "statement": "Nach dem Spielstart endet das Spiel nur, wenn ein Mensch es beendet, im Testlauf der Test an seiner Stelle: jedes andere Ende ist ein Abbruch und rot, ob durch Absturz, Core-Dump, Signal, einen fremden Rueckgabewert oder ein Abbrechen von aussen.",
       "state": "draft",
       "nominal_passed": true,
       "nominal_detail": "passed",
