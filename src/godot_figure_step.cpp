@@ -13,8 +13,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-04
- * @version     00.00.29.00037 [init]
+ * @modified    2026-12-05
+ * @version     00.00.29.00038 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -62,11 +62,12 @@ void figure_step_take(FigureStepWay& way, double x, double y, double z, double v
     }
     // the port set the body anew: the offset takes up only the correction, never the walk. The body walked
     // vel times dt in this frame; taken into the offset as well, the mesh showed the walk of the frame before, and
-    // under frames of changing length the drawn figure ran at half and at twice its pace in turn. A record the
-    // port did not renew moved nothing, so it adds no walk either.
-    const bool moved = x != way.to_x || y != way.to_y || z != way.to_z;
-    const double walked_x = moved && std::isfinite(vel_x) ? vel_x * dt : 0.0;
-    const double walked_z = moved && std::isfinite(vel_z) ? vel_z * dt : 0.0;
+    // under frames of changing length the drawn figure ran at half and at twice its pace in turn. A frame whose
+    // record the port did not renew walks as well: the host ticks at 30 Hz under frames of 60 Hz, and a walk added
+    // only in frames with a renewed place drew the figure at 0.5826 and 1.4174 of its pace in turn (probe
+    // data/probes/figure_step_gap_1205.py, worst share off 0.4174). The clamp below keeps that walk behind the body.
+    const double walked_x = std::isfinite(vel_x) ? vel_x * dt : 0.0;
+    const double walked_z = std::isfinite(vel_z) ? vel_z * dt : 0.0;
     way.off_x += way.to_x - x;
     way.off_y += way.to_y - y;
     way.off_z += way.to_z - z;
