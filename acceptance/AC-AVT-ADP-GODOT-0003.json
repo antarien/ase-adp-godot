@@ -26,7 +26,7 @@
     "run_share": [0.8, 1.0]
   },
   "counter": {
-    "walk_share": 0.49
+    "dead_zone": 0.5
   },
   "basis": "AC-AVT-CLIENT-ANDROID-0017 sees a stick that walks too slow, runs too early or never stops only as a figure off its pace in the window, through physics, camera and the drawn frame together. Which wish a deflection asks is computed in the adapter alone. wish_off is, over the held shares of the run (0, under the dead zone, walk_share, run_share, lifted), the distance between the wish the adapter hands on and the wish of that share: 0 for every share within the rounding bound.",
   "sources": {
@@ -39,6 +39,6 @@
     "measure.from_s": "the first held share of the run",
     "ranges.walk_share": "a quarter to three quarters of the radius around the walk_share 0.5 of 0017",
     "ranges.run_share": "from beyond the upper walk range up to the full radius, the run_share 1 of 0017",
-    "counter.walk_share": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json counter.missed_share: a share off by 0.01 asks 0.19 m/s off the walk; a wish taken at 0.49 against a walk_share of 0.5 lies far beyond the bound and must turn the criterion red"
+    "counter.dead_zone": "a dead zone of half the full walk: the run holds the thumb at half of dead_zone, a reach of 0.25 under this counter, where the dead zone of the adapter (0.15) already asks a walk of about 0.014 beyond the bound; a run whose stick never reads the dead zone, or a scenario that sets the stick from the same walk_share it holds, would stay green and is seen here"
   }
 }

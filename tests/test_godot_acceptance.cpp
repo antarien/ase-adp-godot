@@ -37,6 +37,16 @@
  *                over_ms  tick_ms minus budget_ms, at least 0: a step longer than the whole frame budget leaves no
  *                         frame of its second in time, whatever the GPU and the HUD do
  *
+ *              THE SCENARIO stick_steer is the unit under AC-AVT-CLIENT-ANDROID-0017 (the stick leads the figure like
+ *              W and Shift): it holds the thumb straight up on a stick of one unit radius at five shares, one per
+ *              fifth of seconds - at the origin, at half of dead_zone of the full walk, at walk_share, at run_share
+ *              and back at the origin once lifted - and asks stick_wish of godot_stick_wish.hpp, the rule
+ *              VivariumView::steer_figure_input runs, for the wish. It records per held share
+ *
+ *                wish_off the largest distance of forward, strafe and sprint from the wish of that share: 0 at the
+ *                         origin and under the dead zone, forward 1 and sprint 0 at walk_share, forward 1 and
+ *                         sprint 1 at run_share
+ *
  *              Every number it reads comes from the criterion, never a value of the adapter: a parameter the
  *              criterion does not name stops the scenario with an empty trace, and the measure fails on it instead
  *              of running on a default.
@@ -48,7 +58,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-12-05
  * @modified    2026-12-05
- * @version     00.00.01.00002 [seed]
+ * @version     00.00.01.00003 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -60,6 +70,7 @@
 #include "test_godot_host_support.hpp"
 
 #include <ase/adp/godot/godot_start_hold.hpp>
+#include <ase/adp/godot/godot_stick_wish.hpp>
 
 #include <ase/tests/acceptance_criterion.hpp>
 #include <ase/tests/acceptance_measure.hpp>
@@ -182,6 +193,53 @@ acc::Trace host_tick_budget(const std::vector<acc::Param>& params) {
     return trace;
 }
 
+/** The names stick_steer reads, every one required of the criterion. */
+const std::vector<std::string>& stick_params() {
+    static const std::vector<std::string> names = {"walk_share", "run_share", "dead_zone", "seconds"};
+    return names;
+}
+
+/** One held share of the thumb and the wish it asks: forward and sprint, strafe always 0 straight up. */
+struct HeldShare {
+    double share = 0.0;    // deflection of the thumb, share of the stick radius
+    double forward = 0.0;  // the forward wish of that share
+    double sprint = 0.0;   // the sprint of that share
+};
+
+/** The thumb held straight up at the shares of the stick run, the wish of each read from stick_wish of the adapter. */
+acc::Trace stick_steer(const std::vector<acc::Param>& params) {
+    acc::Trace trace;
+    for (const std::string& name : stick_params()) {
+        if (std::isnan(acc::param_of(params, name))) {
+            return trace;
+        }
+    }
+    const double walk_share = static_cast<double>(acc::param_of(params, "walk_share"));
+    const double run_share = static_cast<double>(acc::param_of(params, "run_share"));
+    const double dead_zone = static_cast<double>(acc::param_of(params, "dead_zone"));
+    const float seconds = acc::param_of(params, "seconds");
+    if (walk_share <= 0.0 || run_share <= walk_share || seconds <= 0.0f) {
+        return trace;
+    }
+    // one unit of radius: a share of the radius is the offset of the thumb itself, up on the screen negative
+    const double radius = GODOT_STICK_FULL;
+    const std::vector<HeldShare> held = {
+        {0.0, 0.0, 0.0},                                         // the thumb rests on the origin
+        {0.5 * dead_zone * walk_share, 0.0, 0.0},                // half of the dead zone: no walk
+        {walk_share, GODOT_STICK_FULL, 0.0},                     // the full walk, no run
+        {run_share, GODOT_STICK_FULL, GODOT_STICK_FULL},         // the full run
+        {0.0, 0.0, 0.0},                                         // lifted: the stick back on its origin
+    };
+    trace.dt = seconds / static_cast<float>(held.size());
+    for (const HeldShare& step : held) {
+        const StickWish wish = stick_wish(0.0, -step.share * radius, radius, walk_share, run_share);
+        const double off = std::fmax(std::fabs(wish.forward - step.forward),
+                                     std::fmax(std::fabs(wish.strafe), std::fabs(wish.sprint - step.sprint)));
+        acc::record(trace, "wish_off", static_cast<float>(off));
+    }
+    return trace;
+}
+
 /** The scenario a criterion names, or an empty one when this adapter has none of that name. */
 acc::Scenario scenario_named(const std::string& name) {
     if (name == "boot_steps") {
@@ -189,6 +247,9 @@ acc::Scenario scenario_named(const std::string& name) {
     }
     if (name == "host_tick_budget") {
         return host_tick_budget;
+    }
+    if (name == "stick_steer") {
+        return stick_steer;
     }
     return acc::Scenario{};
 }

@@ -16,8 +16,9 @@
  *              controls name (VivariumFigureControls::led, led_self), set by follow_figure from the body port of the
  *              frame before; a figure its player does not lead takes no stick, the AI steers it (07.11).
  *
- *              The pow of the response curve works in float, as ase::math::pow does: the live reach lies in 0..1 and
- *              float keeps far more than the walk speed a step of the thumb can tell; the shaped reach comes back as double.
+ *              The thumb's dead zone, response curve and sprint come from stick_wish of godot_stick_wish.hpp, the one
+ *              stick rule, which the scenario stick_steer of tests/test_godot_acceptance.cpp judges without a Godot
+ *              process (AC-AVT-ADP-GODOT-0003, under the window criterion AC-AVT-CLIENT-ANDROID-0017).
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -26,8 +27,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-12-04
- * @modified    2026-12-04
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-05
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -35,10 +36,10 @@
  */
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
+#include <ase/adp/godot/godot_stick_wish.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/kernel/kernel_embedded_host.hpp>
-#include <ase/math/math.hpp>
 
 #include <godot_cpp/classes/global_constants.hpp>
 #include <godot_cpp/classes/input.hpp>
@@ -48,13 +49,11 @@ namespace ase::adp::godot {
 namespace {
 
 /**
- * THE STICK OF THE DESKTOP AND THE PHONE. A pressed key moves its axis to the end of the range; the thumb's reach
- * counts in units of the full walk, shaped by the dead zone and the response curve (B0943).
+ * THE STICK OF THE DESKTOP. A pressed key moves its axis to the end of the range; the thumb of the phone is shaped
+ * by stick_wish (godot_stick_wish.hpp).
  */
 constexpr double kSteerAxisFull = 1.0;          // a pressed key moves its stick axis to the end of its range
 constexpr double kFigureLevelOn = 1.0;           // sprint and jump: the level of a pressed key
-constexpr double kFigureStickDeadZone = 0.15;    // reach of the thumb (share of the full walk) below which it asks no walk
-constexpr double kFigureStickCurve = 2.0;        // exponent of the response curve over the live reach of the thumb
 
 /** The level of one stick key: kSteerAxisFull while it is held, else 0. */
 double axis_key(const ::godot::Input* input, ::godot::Key key) {
@@ -79,25 +78,15 @@ void VivariumView::steer_figure_input() {
     double sprint = input->is_key_pressed(::godot::KEY_SHIFT) ? kFigureLevelOn : 0.0;
     const double jump = input->is_key_pressed(::godot::KEY_SPACE) ? kFigureLevelOn : 0.0;
     if (controls.stick_finger != VivariumFigureControls::NO_FINGER) {
-        // the thumb leads over the keys (07.9); up on the screen is forward. Its reach counts in units of the
-        // full walk (walk_share of the radius). Below kFigureStickDeadZone it asks no walk; above it the live
-        // rest is stretched back to 0..1 and raised to kFigureStickCurve, so a small deflection asks a slow
-        // walk and the direction of the thumb stands (B0943). Past walk_share the sprint rises without a step
-        // to the full run at run_share: every pace between walk and run (PlayerCtrlMovSystem STEP 5)
+        // the thumb leads over the keys (07.9); up on the screen is forward. Dead zone, response curve and the
+        // sprint past walk_share are the one stick rule stick_wish (B0943, AC-AVT-ADP-GODOT-0003)
         const ::godot::Vector2 off = controls.stick_at - controls.stick_origin;
-        const double length = static_cast<double>(off.length());
-        const double share = length / controls.stick_radius;
-        const double reach = ase::math::min(kSteerAxisFull, share / controls.walk_share);
-        const double live = ase::math::max(0.0, (reach - kFigureStickDeadZone) / (kSteerAxisFull - kFigureStickDeadZone));
-        const double shaped = static_cast<double>(
-            ase::math::pow(static_cast<float>(live), static_cast<float>(kFigureStickCurve)));
-        const double gain = length > 0.0 ? shaped / length : 0.0;
-        forward = -static_cast<double>(off.y) * gain;
-        strafe = static_cast<double>(off.x) * gain;
-        const double run_span = controls.run_share - controls.walk_share;
-        sprint = run_span > 0.0
-                     ? ase::math::clamp((share - controls.walk_share) / run_span, 0.0, kFigureLevelOn)
-                     : (share >= controls.run_share ? kFigureLevelOn : 0.0);
+        const StickWish wish = stick_wish(static_cast<double>(off.x), static_cast<double>(off.y),
+                                          static_cast<double>(controls.stick_radius), controls.walk_share,
+                                          controls.run_share);
+        forward = wish.forward;
+        strafe = wish.strafe;
+        sprint = wish.sprint;
     }
     // only a figure its player leads takes the stick; under AI/PC the AI steers it (07.11)
     const bool steering = controls.led_self && (forward != 0.0 || strafe != 0.0 || jump != 0.0);
