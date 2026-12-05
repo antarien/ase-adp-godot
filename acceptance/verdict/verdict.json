@@ -1,0 +1,73 @@
+{
+  "build": "/mnt/code/SRC/GITHUB/ase/clients/avt-client-android/build",
+  "criteria": [
+    {
+      "counter_broke": true,
+      "counter_detail": "the signal never reached its threshold",
+      "drawn_ranges": 2,
+      "fault": "",
+      "file": "AC-AVT-ADP-GODOT-0001.json",
+      "id": "AC-AVT-ADP-GODOT-0001",
+      "nominal_detail": "seconds until the threshold 0.1002 within 180",
+      "nominal_measured": 0.10020001232624054,
+      "nominal_passed": true,
+      "property_held": true,
+      "red": false,
+      "source": "",
+      "state": "draft",
+      "statement": "Steht jeder Teil der Startkonfiguration, laeuft der Ladebildschirm des Adapters bis zum Schritt render durch, dessen ruhige Bilder ihn heben: kein Schritt bleibt haengen, spaetestens nach der Obergrenze des Starts im Fenster."
+    },
+    {
+      "counter_broke": true,
+      "counter_detail": "quantile 179984 beyond 0",
+      "drawn_ranges": 2,
+      "fault": "",
+      "file": "AC-AVT-ADP-GODOT-0002.json",
+      "id": "AC-AVT-ADP-GODOT-0002",
+      "nominal_detail": "quantile 0 within 0",
+      "nominal_measured": 0.0,
+      "nominal_passed": true,
+      "property_held": true,
+      "red": false,
+      "source": "",
+      "state": "draft",
+      "statement": "Der Ladebildschirm des Adapters zeigt jeden Ladeschritt mindestens 1 ms, bevor er zum naechsten geht, auch einen Schritt, dessen Teil schon stand."
+    },
+    {
+      "counter_broke": true,
+      "counter_detail": "quantile 0.0138408 beyond 0.001",
+      "drawn_ranges": 2,
+      "fault": "",
+      "file": "AC-AVT-ADP-GODOT-0003.json",
+      "id": "AC-AVT-ADP-GODOT-0003",
+      "nominal_detail": "quantile 0 within 0.001",
+      "nominal_measured": 0.0,
+      "nominal_passed": true,
+      "property_held": true,
+      "red": false,
+      "source": "",
+      "state": "draft",
+      "statement": "Der Ausschlag des Sticks unter dem Daumen wird zum Laufwunsch der Figur: am Gehanteil des Stickradius ist der Wunsch genau ein voller Gehschritt ohne Rennen, am Laufanteil ist das Rennen voll, unter der Totzone gibt es keinen Wunsch, und hebt sich der Daumen, ist der Wunsch null."
+    },
+    {
+      "counter_broke": true,
+      "counter_detail": "quantile 428.177 beyond 0",
+      "drawn_ranges": 0,
+      "fault": "",
+      "file": "AC-AVT-ADP-GODOT-0004.json",
+      "id": "AC-AVT-ADP-GODOT-0004",
+      "nominal_detail": "quantile 445.573 beyond 0",
+      "nominal_measured": 445.572998046875,
+      "nominal_passed": false,
+      "property_held": true,
+      "red": false,
+      "source": "",
+      "state": "draft",
+      "statement": "Ein Rechenschritt der eingebetteten Engine, den der Adapter je Bild faehrt, dauert hoechstens das Bildbudget: jeder Schritt nach der ersten Sekunde endet innerhalb von view.frame_budget_ms."
+    }
+  ],
+  "module": "ase-adp-godot",
+  "red": [],
+  "root_commit": "62a3a3daaa02eab6f1b52f9dab9262ddf8b08b44",
+  "written_unix": 1796503385
+}
