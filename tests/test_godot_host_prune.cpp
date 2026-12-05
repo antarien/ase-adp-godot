@@ -23,8 +23,8 @@
  * @usecase     usecase:100365 - prune a branch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-29
- * @modified    2026-12-04
- * @version     00.00.04.00009 [refine]
+ * @modified    2026-12-05
+ * @version     00.00.04.00010 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -38,6 +38,7 @@
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/kernel/kernel_embedded_host.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -67,7 +68,20 @@ TEST_CASE("usecase:100365 prune a branch: the led figure cuts a branch through t
     constexpr uint32_t kBranchingPlace = 0u;
     // Its seed grows before the camera, as the tree case lets it (test_godot_host_tree.cpp, B0295 point 4)
     advance_frames(resources, 8u);
+    // THE CAMERA WAITS FOR THE PLACE OF THE PATCH, as the tree case does (test_godot_host_tree.cpp). The patch record
+    // carries y only once ase-terrain levelled its disc; a value not measured yet reads NaN (read_snapshot), and the
+    // port registry refuses a request with a value that is no finite number (KernelHostPortRegistry::submit,
+    // values_fit): the build of 2026-12-04 13:47 asked the view with that NaN and got HostStatusInvalidArgument (2).
+    // Frames advance until the place stands whole, bounded as the tree case bounds it.
+    constexpr uint32_t kLevelBoundFrames = 32u;
+    for (uint32_t frame = 0u;
+         frame < kLevelBoundFrames && !std::isfinite(test::patch_at(resources, kBranchingPlace).y); ++frame) {
+        advance_frames(resources, 1u);
+    }
     const VivariumPatchView& seen = test::patch_at(resources, kBranchingPlace);
+    REQUIRE(std::isfinite(seen.x));
+    REQUIRE(std::isfinite(seen.y));
+    REQUIRE(std::isfinite(seen.z));
     const uint32_t cared = seen.object_id;
     REQUIRE(resources.view(seen.x, seen.y + 3.0, seen.z + 6.0, seen.x, seen.y, seen.z) == ase::kernel::HostStatusOk);
     constexpr uint32_t kSoilBoundFrames = 32u;
