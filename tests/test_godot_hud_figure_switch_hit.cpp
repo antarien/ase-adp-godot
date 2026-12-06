@@ -25,8 +25,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-28
- * @modified    2026-12-03
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-06
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -49,7 +49,7 @@ namespace {
 
 // SHA's theme in the tree, from the adapter's folder: the file the stage reads the tokens of
 std::string theme_text() {
-    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const std::string adapter = std::string(ASE_ADP_GODOT_DIR);
     return ase::fileio::read_text(
         ase::fileio::path_join(adapter, "../../clients/sha-client-web/sha-web-styles/src/theme.css"));
 }

@@ -24,8 +24,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-21
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-06
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,7 +44,7 @@ namespace {
 
 // SHA's theme in the tree, from the adapter's folder: the file the stage reads the tokens of
 std::string theme_text() {
-    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const std::string adapter = std::string(ASE_ADP_GODOT_DIR);
     return ase::fileio::read_text(
         ase::fileio::path_join(adapter, "../../clients/sha-client-web/sha-web-styles/src/theme.css"));
 }
@@ -260,7 +260,7 @@ TEST_CASE("EXT_2 rows 10, 10c, 10d: the line of SINAIS is a pearl chain, the sta
 }
 
 TEST_CASE("EXT_2 row 11f: ENERGIA reads \"99 %\" like every other share row, in every language") {
-    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const std::string adapter = std::string(ASE_ADP_GODOT_DIR);
     for (const char* language : {"de", "en", "pt-br"}) {
         const std::string words = ase::fileio::read_text(ase::fileio::path_join(
             adapter, std::string("../../clients/sha-client-web/sha-web-translations/hud/") + language + ".yaml"));
@@ -369,7 +369,7 @@ TEST_CASE("EXT_2 row 127: the weather signs stand at what they name in the world
 }
 
 TEST_CASE("EXT_2 row 15: the resting words fade after 3 s, a cross rests on the orbit half, the fire flag keeps 16 lg") {
-    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const std::string adapter = std::string(ASE_ADP_GODOT_DIR);
     const auto text = [&adapter](const char* relative) {
         return ase::fileio::read_text(ase::fileio::path_join(adapter, relative));
     };
@@ -428,7 +428,7 @@ TEST_CASE("EXT_2 row 15: the resting words fade after 3 s, a cross rests on the 
 TEST_CASE("EXT_2 row 130 (item f): the glyph of a body state on SINAIS stands inside the zone rail of 56 lg") {
     const std::string theme = theme_text();
     REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
-    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const std::string adapter = std::string(ASE_ADP_GODOT_DIR);
     const std::string start = ase::fileio::read_text(
         ase::fileio::path_join(adapter, "../../clients/avt-client-android/config/vivarium_start.json"));
     REQUIRE_MESSAGE(!start.empty(), "clients/avt-client-android/config/vivarium_start.json");

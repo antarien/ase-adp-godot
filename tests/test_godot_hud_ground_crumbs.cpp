@@ -18,8 +18,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-30
- * @modified    2026-11-30
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-06
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -38,7 +38,7 @@ namespace {
 
 // the adapter's folder, from this tests/ folder
 std::string adapter_dir() {
-    return ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    return std::string(ASE_ADP_GODOT_DIR);
 }
 
 // a file of the tree, from the root of the repository (two folders above the adapter)

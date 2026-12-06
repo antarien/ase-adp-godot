@@ -31,8 +31,8 @@ ASE ADAPTER TEST GROUP
 @usecase     usecase:100387 - view the plant
 @design      DSGN_016
 @created     2026-12-05
-@modified    2026-12-05
-@version     00.00.01.00004 [seed]
+@modified    2026-12-06
+@version     00.00.01.00005 [seed]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -66,8 +66,11 @@ target_link_libraries(ase-adp-godot-acceptance-test
 # The plugins are loaded from the bundle, not linked: without this edge the run would boot a bundle not written yet.
 add_dependencies(ase-adp-godot-acceptance-test ${ASE_ADP_GODOT_TEST_BUNDLE_TARGET})
 set_target_properties(ase-adp-godot-acceptance-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-add_test(NAME ase-adp-godot-acceptance-test COMMAND ase-adp-godot-acceptance-test)
-set_tests_properties(ase-adp-godot-acceptance-test PROPERTIES TIMEOUT 600)
+# THE UNIT HOOK RUNS THIS PROGRAM, NEVER CTEST (operator 2026-12-06: acceptance criteria run through the hooks
+# at the write and are no step of the app build). tools/ase-forge/ase-harness/lib/unit_acceptance.py builds this
+# target alone after a write into its unit or its closure, runs it within ASE_ACCEPTANCE_DEADLINE_S and keeps the
+# run record of its verdict (ARCH_ASE_AUT, section Der Hook-Lauf).
+set_target_properties(ase-adp-godot-acceptance-test PROPERTIES EXCLUDE_FROM_ALL ON ASE_ACCEPTANCE_DEADLINE_S 600)
 
 add_executable(ase-adp-godot-stick-acceptance-test test_godot_acceptance_stick.cpp)
 target_compile_features(ase-adp-godot-stick-acceptance-test PRIVATE cxx_std_20)
@@ -86,5 +89,8 @@ target_link_libraries(ase-adp-godot-stick-acceptance-test
         doctest::doctest
 )
 set_target_properties(ase-adp-godot-stick-acceptance-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-add_test(NAME ase-adp-godot-stick-acceptance-test COMMAND ase-adp-godot-stick-acceptance-test)
-set_tests_properties(ase-adp-godot-stick-acceptance-test PROPERTIES TIMEOUT 600)
+# THE UNIT HOOK RUNS THIS PROGRAM, NEVER CTEST (operator 2026-12-06: acceptance criteria run through the hooks
+# at the write and are no step of the app build). tools/ase-forge/ase-harness/lib/unit_acceptance.py builds this
+# target alone after a write into its unit or its closure, runs it within ASE_ACCEPTANCE_DEADLINE_S and keeps the
+# run record of its verdict (ARCH_ASE_AUT, section Der Hook-Lauf).
+set_target_properties(ase-adp-godot-stick-acceptance-test PROPERTIES EXCLUDE_FROM_ALL ON ASE_ACCEPTANCE_DEADLINE_S 600)

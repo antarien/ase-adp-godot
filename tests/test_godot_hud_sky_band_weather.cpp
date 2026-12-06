@@ -19,8 +19,8 @@
  * @usecase     usecase:5606 - observe the sky
  * @actor       Sky Watch Guide (SKYWATGUI)
  * @created     2026-11-28
- * @modified    2026-11-30
- * @version     00.00.03.00003 [refine]
+ * @modified    2026-12-06
+ * @version     00.00.03.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,7 +39,7 @@ namespace {
 
 // SHA's theme in the tree, from the adapter's folder: the file the stage reads the tokens of
 std::string theme_text() {
-    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const std::string adapter = std::string(ASE_ADP_GODOT_DIR);
     return ase::fileio::read_text(
         ase::fileio::path_join(adapter, "../../clients/sha-client-web/sha-web-styles/src/theme.css"));
 }
@@ -88,7 +88,7 @@ TEST_CASE("EXT_2 rows 5a to 5c: the weather group is lit, held and faded by its 
 TEST_CASE("operator 2026-11-30: the weather group stands left of the needle, right aligned, in the time's sizes") {
     const std::string theme = theme_text();
     REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
-    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const std::string adapter = std::string(ASE_ADP_GODOT_DIR);
     const std::string band = ase::fileio::read_text(ase::fileio::path_join(adapter, "src/godot_hud_sky_band.cpp"));
     REQUIRE_MESSAGE(!band.empty(), "src/godot_hud_sky_band.cpp");
 
@@ -130,7 +130,7 @@ TEST_CASE("operator 2026-11-30: the weather group stands left of the needle, rig
 }
 
 TEST_CASE("operator 2026-11-30: a change of the wind never takes the cover of a shown weather group back") {
-    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const std::string adapter = std::string(ASE_ADP_GODOT_DIR);
     const std::string band = ase::fileio::read_text(ase::fileio::path_join(adapter, "src/godot_hud_sky_band.cpp"));
     REQUIRE_MESSAGE(!band.empty(), "src/godot_hud_sky_band.cpp");
     // the light starts where the cover stands: a shown group holds again and updates its values, it never blinks

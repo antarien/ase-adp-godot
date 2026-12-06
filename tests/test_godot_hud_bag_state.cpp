@@ -32,8 +32,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-12-03
- * @version     00.00.01.00005 [init]
+ * @modified    2026-12-06
+ * @version     00.00.01.00006 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -55,7 +55,7 @@ namespace {
 
 // a file of the tree, from the adapter's folder
 std::string tree_text(const char* relative) {
-    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const std::string adapter = std::string(ASE_ADP_GODOT_DIR);
     return ase::fileio::read_text(ase::fileio::path_join(adapter, relative));
 }
 

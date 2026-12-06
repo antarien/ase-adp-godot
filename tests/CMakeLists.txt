@@ -488,6 +488,8 @@ foreach(_adp_godot_pure_test layout plant instances bark bend tubes ring stroke 
         # only these targets take ase-fileio, so no other unit's command line changes (usecase:101339 show the
         # ground around plant, usecase:101554 receive player input)
         target_link_libraries(${_adp_godot_pure_target} PRIVATE ase::fileio)
+        # their files are found from the adapter folder, never from __FILE__ (a ccache base_dir makes it relative)
+        target_compile_definitions(${_adp_godot_pure_target} PRIVATE ASE_ADP_GODOT_DIR="${PROJECT_SOURCE_DIR}")
     endif()
     add_test(NAME ${_adp_godot_pure_target} COMMAND ${_adp_godot_pure_target})
     set_target_properties(${_adp_godot_pure_target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")

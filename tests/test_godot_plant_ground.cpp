@@ -22,8 +22,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-10-25
- * @modified    2026-12-03
- * @version     00.00.23.00025 [refine]
+ * @modified    2026-12-06
+ * @version     00.00.23.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -406,7 +406,7 @@ TEST_CASE("P0690: a dig patches only the vertices that moved and the marks that 
 TEST_CASE("03.8: the ground shader takes slope, marks and grid from its uniforms, never a number of its own") {
     // every uniform the look binds is declared in the paint the shader includes, so a renamed key fails here, not in
     // the window. The shader as the stage copies it: shaders/ beside this tests/ folder, the name the look loads it by.
-    const std::string adapter = ase::fileio::parent_of(ase::fileio::parent_of(__FILE__));
+    const std::string adapter = std::string(ASE_ADP_GODOT_DIR);
     const std::string file = std::string(GODOT_GROUND_SHADER_FILE).substr(std::string("res://").size());
     const std::string shader = ase::fileio::read_text(ase::fileio::path_join(adapter, file));
     REQUIRE_MESSAGE(!shader.empty(), file);
