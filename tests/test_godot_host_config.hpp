@@ -35,8 +35,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-02
- * @modified    2026-12-03
- * @version     00.00.02.00006 [refine]
+ * @modified    2026-12-05
+ * @version     00.00.02.00007 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,12 +44,14 @@
  */
 
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
+#include <ase/adp/godot/godot_host_start_ops.hpp>
 #include <ase/adp/godot/patch/types.hpp>
 #include <ase/adp/godot/port/organ/class/types.hpp>
 #include <ase/fileio/path.hpp>
 #include <ase/fileio/text_reader.hpp>
 
 #include <cstdint>
+#include <memory>
 #include <string>
 
 namespace ase::adp::godot::test {
@@ -94,6 +96,9 @@ inline constexpr double kFigureSpawnZ = 13.6;
  * -tree).
  */
 inline void add_figure_ports(VivariumStartConfig& config) {
+    if (!config.ops) {
+        config.ops = std::make_shared<VivariumStartOps>();
+    }
     config.figure_body_port = "avatar.body.v1";
     config.figure_camera_port = "avatar.camera.v1";
     config.figure_spawn_port = "avatar.spawn.v1";
@@ -122,19 +127,19 @@ inline void add_figure_ports(VivariumStartConfig& config) {
     config.skill_level_port = "flora.skill.v1";          // the perception stage of each figure, key level (Z1, CAUSA_ASE_SKILL L6c)
     config.skill_lvl_port = "avatar.skill.lvl.v1";       // level and real bonuses of each learning entry (EXT.4 item 3, usecase:101305)
     config.skill_sess_port = "avatar.skill.sess.v1";     // the booked sessions of each activity, the curve on hold (EXT.5, usecase:101305)
-    config.op_spawn = "spawn";
-    config.op_steer = "steer";
-    config.op_turn = "turn";
-    config.op_switch = "switch";
-    config.op_release = "release";
-    config.op_seize = "seize";
-    config.op_hold = "hold";
-    config.op_drop = "drop";
-    config.op_don = "don";
-    config.op_fill = "fill";
-    config.op_drain = "drain";
-    config.op_measure = "measure";
-    config.op_bind = "bind";
+    config.ops->op_spawn = "spawn";
+    config.ops->op_steer = "steer";
+    config.ops->op_turn = "turn";
+    config.ops->op_switch = "switch";
+    config.ops->op_release = "release";
+    config.ops->op_seize = "seize";
+    config.ops->op_hold = "hold";
+    config.ops->op_drop = "drop";
+    config.ops->op_don = "don";
+    config.ops->op_fill = "fill";
+    config.ops->op_drain = "drain";
+    config.ops->op_measure = "measure";
+    config.ops->op_bind = "bind";
     // The day and the four seasons as the start configuration names them (N0460): hours_to_summer reads the day of the
     // year from the day record and the first LUNBREX of IGNIX from the season set (T0415).
     config.day_port = "flora.day.v1";
@@ -148,6 +153,7 @@ inline void add_figure_ports(VivariumStartConfig& config) {
 // libraries are opened by path there and the data root lies below it, as on the desktop.
 inline VivariumStartConfig vivarium_config(std::string& bundle) {
     VivariumStartConfig config;
+    config.ops = std::make_shared<VivariumStartOps>();  // the operation names of the start file, below
     config.read_stage = &read_bundle_file;
     config.read_stage_user = &bundle;
     config.library_dir = bundle;
@@ -187,15 +193,15 @@ inline VivariumStartConfig vivarium_config(std::string& bundle) {
     // The real position of the host (01.3 point 4): every frame files the real seconds there, and a
     // return from the background is over once the clock record's real_laid_s reaches them.
     config.real_port = "flora.real.v1";
-    config.op_real = "real";
+    config.ops->op_real = "real";
     // The two cases of time of the debug mode (usecase:101120): the time lapse asks a pace on the pace
     // port, a jump moves the clock once through the seek port or, as a SURA date, through the date port.
     // An empty port name is refused by the kernel's port registry before the request reaches ase-pl-flora.
     config.pace_port = "flora.pace.v1";
     config.seek_port = "flora.seek.v1";
-    config.op_pace = "pace";
-    config.op_seek = "seek";
-    config.op_seek_date = "seek_date";
+    config.ops->op_pace = "pace";
+    config.ops->op_seek = "seek";
+    config.ops->op_seek_date = "seek_date";
     config.scene_port = "flora.scene.v1";
     // The ground of the scene (03.8) and the sky of the scene (03.11 step 3): boot() asks the set for
     // these ports like for the others, so the tests name them as the client's start configuration does.
@@ -277,14 +283,14 @@ inline VivariumStartConfig vivarium_config(std::string& bundle) {
     config.instance_ports[GODOT_ORGAN_MALE] = "flora.instance.male.v1";
     config.instance_ports[GODOT_ORGAN_FEMALE] = "flora.instance.female.v1";
     config.instance_ports[GODOT_ORGAN_FRUIT] = "flora.instance.fruit.v1";
-    config.op_irrigate = "irrigate";
-    config.op_prune = "prune";
-    config.op_level = "level";
-    config.op_vertex = "vertex";
-    config.op_loosen = "loosen";
-    config.op_shape = "shape";
-    config.op_view = "view";
-    config.op_lay = "lay";
+    config.ops->op_irrigate = "irrigate";
+    config.ops->op_prune = "prune";
+    config.ops->op_level = "level";
+    config.ops->op_vertex = "vertex";
+    config.ops->op_loosen = "loosen";
+    config.ops->op_shape = "shape";
+    config.ops->op_view = "view";
+    config.ops->op_lay = "lay";
     config.irrigate_amount_mm = 25.0;
     // The measured square of the client's start configuration (config/vivarium_start.json, "ground"):
     // boot() lays it on the ground port, so a square of zero edge would ask ase-terrain for nothing.

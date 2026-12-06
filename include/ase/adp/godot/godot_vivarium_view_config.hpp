@@ -30,15 +30,15 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    carrier N0448
  * @created     2026-11-12
- * @modified    2026-12-02
- * @version     00.00.22.00023 [init]
+ * @modified    2026-12-05
+ * @version     00.00.22.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
-#include <ase/adp/godot/godot_host_start_config.hpp>
+#include <ase/adp/godot/godot_host_start_patch.hpp>
 #include <ase/adp/godot/godot_view_layout.hpp>
 
 #include <godot_cpp/variant/rect2.hpp>

@@ -13,8 +13,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
- * @modified    2026-12-04
- * @version     00.00.35.00061 [refine]
+ * @modified    2026-12-05
+ * @version     00.00.35.00062 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -105,6 +105,7 @@
 
 // Own header FIRST
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
+#include <ase/adp/godot/godot_host_start_ops.hpp>
 #include <ase/adp/godot/godot_groundwater_line.hpp>
 #include <ase/adp/godot/godot_host_record.hpp>
 #include <ase/adp/godot/godot_hud_debug_rsm.hpp>
@@ -1697,7 +1698,10 @@ bool stars_view_of(const std::vector<KernelHostRecord>& records, uint32_t writte
  * configuration check could have refused before a host existed.
  */
 bool ports_named(const VivariumStartConfig& config) {
-    bool named = !config.patch_port.empty() && !config.forecast_port.empty() && !config.soil_port.empty() &&
+    // The operation names stand behind the pointer ops (godot_host_start_ops.hpp): a record without them names no
+    // operation, and the chain below reads them only once the pointer stands.
+    bool named = config.ops != nullptr &&
+                 !config.patch_port.empty() && !config.forecast_port.empty() && !config.soil_port.empty() &&
                  !config.cond_port.empty() &&
                  !config.stage_port.empty() &&
                  !config.stem_port.empty() &&
@@ -1718,13 +1722,13 @@ bool ports_named(const VivariumStartConfig& config) {
                  !config.stream_port.empty() &&
                  !config.level_port.empty() &&
                  !config.flatten_port.empty() &&
-                 !config.elevation_port.empty() && !config.op_shape.empty() &&
+                 !config.elevation_port.empty() && !config.ops->op_shape.empty() &&
                  !config.template_corner_port.empty() && !config.template_triangle_port.empty() &&
                  !config.template_tangent_port.empty() &&
-                 !config.op_irrigate.empty() &&
-                 !config.op_prune.empty() && !config.op_level.empty() &&
-                 !config.op_vertex.empty() &&
-                 !config.op_lay.empty() && !config.real_port.empty() && !config.op_real.empty();
+                 !config.ops->op_irrigate.empty() &&
+                 !config.ops->op_prune.empty() && !config.ops->op_level.empty() &&
+                 !config.ops->op_vertex.empty() &&
+                 !config.ops->op_lay.empty() && !config.real_port.empty() && !config.ops->op_real.empty();
     for (uint32_t c = 0u; c < GODOT_ORGAN_COUNT; ++c) {
         named = named && !config.organ_ports[c].empty();
     }
@@ -2037,7 +2041,7 @@ HostStatus pour(KernelEmbeddedHost& host, const VivariumStartConfig& config, uin
     if (!put_value(input, GODOT_KEY_AMOUNT_MM, amount_mm)) {
         return ase::kernel::HostStatusCapacity;
     }
-    return host.submit(config.patch_port.c_str(), config.op_irrigate.c_str(), &input);
+    return host.submit(config.patch_port.c_str(), config.ops->op_irrigate.c_str(), &input);
 }
 
 /**
@@ -2071,7 +2075,7 @@ HostStatus file_real(KernelEmbeddedHost& host, const VivariumStartConfig& config
         !put_value(input, GODOT_KEY_REAL_S, real_s - days * real_day_s)) {
         return ase::kernel::HostStatusInvalidArgument;
     }
-    return host.submit(config.real_port.c_str(), config.op_real.c_str(), &input);
+    return host.submit(config.real_port.c_str(), config.ops->op_real.c_str(), &input);
 }
 
 /**
@@ -2225,7 +2229,7 @@ bool run_camp_action(KernelEmbeddedHost& host, const toml::table& action, const 
         (void)put_value(input, kCampKeyEast, east);
         (void)put_value(input, kCampKeyNorth, north);
         const std::string actual = GodotHostResourceManager::status_name(
-            host.submit(config.camp_place_port.c_str(), config.op_lay.c_str(), &input));
+            host.submit(config.camp_place_port.c_str(), config.ops->op_lay.c_str(), &input));
         report_check(check, "place=" + std::to_string(place) + " action=camp", actual, expected, actual == expected,
                      result, report);
         return true;
@@ -2260,7 +2264,7 @@ bool run_camp_action(KernelEmbeddedHost& host, const toml::table& action, const 
                 (void)put_value(input, axes[axis], value);
             }
             const std::string actual = GodotHostResourceManager::status_name(
-                host.submit(config.camp_hull_port.c_str(), config.op_lay.c_str(), &input));
+                host.submit(config.camp_hull_port.c_str(), config.ops->op_lay.c_str(), &input));
             report_check(check, "corner=" + std::to_string(corner) + " action=hull make=" + make, actual, expected,
                          actual == expected, result, report);
         }
@@ -2307,7 +2311,7 @@ bool run_camp_action(KernelEmbeddedHost& host, const toml::table& action, const 
             (void)put_value(input, kCampKeyFuel, kCampFuelMark);
         }
         const std::string actual = GodotHostResourceManager::status_name(
-            host.submit(config.camp_part_port.c_str(), config.op_lay.c_str(), &input));
+            host.submit(config.camp_part_port.c_str(), config.ops->op_lay.c_str(), &input));
         report_check(check, "place=" + std::to_string(place) + " action=part make=" + make, actual, expected,
                      actual == expected, result, report);
         return true;
@@ -2683,7 +2687,7 @@ bool run_action(KernelEmbeddedHost& host, const toml::table& action, const Vivar
         patch.seed = static_cast<uint32_t>(seed);
         const KernelHostInput input = lay_input(patch);
         const std::string actual = GodotHostResourceManager::status_name(
-            host.submit(config.scene_port.c_str(), config.op_lay.c_str(), &input));
+            host.submit(config.scene_port.c_str(), config.ops->op_lay.c_str(), &input));
         report_check(check, "place=" + std::to_string(place) + " action=lay species=" + patch.species, actual,
                      expected, actual == expected, result, report);
         return true;
@@ -2713,7 +2717,7 @@ bool run_action(KernelEmbeddedHost& host, const toml::table& action, const Vivar
         (void)put_value(input, GODOT_KEY_AIM_Y, aim_y);
         (void)put_value(input, GODOT_KEY_AIM_Z, aim_z);
         const std::string actual = GodotHostResourceManager::status_name(
-            host.submit(config.view_port.c_str(), config.op_view.c_str(), &input));
+            host.submit(config.view_port.c_str(), config.ops->op_view.c_str(), &input));
         report_check(check,
                      "action=view x=" + decimal(at_x) + " y=" + decimal(at_y) + " z=" + decimal(at_z) +
                          " aim_x=" + decimal(aim_x) + " aim_y=" + decimal(aim_y) + " aim_z=" + decimal(aim_z),
@@ -2728,7 +2732,7 @@ bool run_action(KernelEmbeddedHost& host, const toml::table& action, const Vivar
         // the test host generates no chunk, ase-gis loads no raster and no patch gets its ground.
         const std::string expected = (*ground)[GODOT_SELFTEST_KEY_STATUS].value_or(std::string());
         if (expected.empty() || config.elevation_port.empty() || config.ground_port.empty() ||
-            config.op_shape.empty() || !(config.ground.half_m > 0.0) || !(config.ground.step_m > 0.0)) {
+            config.ops->op_shape.empty() || !(config.ground.half_m > 0.0) || !(config.ground.step_m > 0.0)) {
             report_broken(label, GODOT_SELFTEST_KEY_GROUND,
                           "needs status, the elevation and ground ports, op_shape and a ground square in the start "
                           "configuration",
@@ -2742,12 +2746,12 @@ bool run_action(KernelEmbeddedHost& host, const toml::table& action, const Vivar
         (void)put_value(relief, GODOT_KEY_GRASS_MAX, config.ground.grass_max_m);
         (void)put_value(relief, GODOT_KEY_DIRT_MAX, config.ground.dirt_max_m);
         const std::string shaped = GodotHostResourceManager::status_name(
-            host.submit(config.elevation_port.c_str(), config.op_shape.c_str(), &relief));
+            host.submit(config.elevation_port.c_str(), config.ops->op_shape.c_str(), &relief));
         report_check(check, "action=ground shape height_scale_m=" + decimal(config.ground.height_scale_m), shaped,
                      expected, shaped == expected, result, report);
         const KernelHostInput square = ground_input(config.ground);
         const std::string laid = GodotHostResourceManager::status_name(
-            host.submit(config.ground_port.c_str(), config.op_lay.c_str(), &square));
+            host.submit(config.ground_port.c_str(), config.ops->op_lay.c_str(), &square));
         report_check(check,
                      "action=ground square x=" + decimal(config.ground.x) + " z=" + decimal(config.ground.z) +
                          " half_m=" + decimal(config.ground.half_m),
@@ -2760,7 +2764,7 @@ bool run_action(KernelEmbeddedHost& host, const toml::table& action, const Vivar
         // place (TerrainStrmObsSyncSystem, T.4), and the figure is the one this view leads. Seat, place and character
         // come from the start configuration, the plugin's second horizontal axis is north (spawn_figure).
         const std::string expected = (*figure)[GODOT_SELFTEST_KEY_STATUS].value_or(std::string());
-        if (expected.empty() || config.figure_spawn_port.empty() || config.op_spawn.empty() ||
+        if (expected.empty() || config.figure_spawn_port.empty() || config.ops->op_spawn.empty() ||
             !std::isfinite(config.figure_x) || !std::isfinite(config.figure_z)) {
             report_broken(label, GODOT_SELFTEST_KEY_FIGURE,
                           "needs status, the figure spawn port, op_spawn and a finite figure place in the start "
@@ -2775,7 +2779,7 @@ bool run_action(KernelEmbeddedHost& host, const toml::table& action, const Vivar
         (void)put_value(input, kFigureKeyCharacter,
                         static_cast<double>(KernelEmbeddedHost::name_id(config.figure_character.c_str())));
         const std::string actual = GodotHostResourceManager::status_name(
-            host.submit(config.figure_spawn_port.c_str(), config.op_spawn.c_str(), &input));
+            host.submit(config.figure_spawn_port.c_str(), config.ops->op_spawn.c_str(), &input));
         report_check(check,
                      "action=figure seat=" + std::to_string(config.figure_seat) + " x=" + decimal(config.figure_x) +
                          " z=" + decimal(config.figure_z),
@@ -3065,7 +3069,7 @@ bool GodotHostResourceManager::serve_hand(GodotHostWorker& hand) {
     requests.swap(hand.held);
     hand.held.clear();
     std::vector<GodotHostRequest> waiting;  // the newest steer of each figure, for the next pass that ticks (B1860)
-    keep_newest_steer(requests, waiting, config_.figure_stick_port, config_.op_steer, frames > 0u && running());
+    keep_newest_steer(requests, waiting, config_.figure_stick_port, config_.ops->op_steer, frames > 0u && running());
     deliver_requests(requests);
     hand.held.swap(requests);
     hand.held.insert(hand.held.end(), std::make_move_iterator(waiting.begin()),
@@ -3543,13 +3547,13 @@ HostStatus GodotHostResourceManager::boot_host() {
 
 HostStatus GodotHostResourceManager::lay_ground() {
     const KernelHostInput input = ground_input(config_.ground);
-    return submit_request(config_.ground_port.c_str(), config_.op_lay.c_str(), &input);
+    return submit_request(config_.ground_port.c_str(), config_.ops->op_lay.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::lay_brooks() {
     for (const VivariumBrookSpec& brook : config_.brooks) {
         const KernelHostInput input = brook_input(brook);
-        const HostStatus status = host_->submit(config_.brook_port.c_str(), config_.op_lay.c_str(), &input);
+        const HostStatus status = host_->submit(config_.brook_port.c_str(), config_.ops->op_lay.c_str(), &input);
         if (status != ase::kernel::HostStatusOk) {
             return status;
         }
@@ -3560,7 +3564,7 @@ HostStatus GodotHostResourceManager::lay_brooks() {
 HostStatus GodotHostResourceManager::lay_animals() {
     for (const VivariumAnimalSpec& animal : config_.animals) {
         const KernelHostInput input = animal_input(animal);
-        const HostStatus status = host_->submit(config_.animal_spawn_port.c_str(), config_.op_spawn.c_str(), &input);
+        const HostStatus status = host_->submit(config_.animal_spawn_port.c_str(), config_.ops->op_spawn.c_str(), &input);
         if (status != ase::kernel::HostStatusOk) {
             return status;
         }
@@ -3574,7 +3578,7 @@ HostStatus GodotHostResourceManager::lay_patches() {
     // keeps the rest pending for the next tick, nothing is dropped and nothing already laid is touched (B1298).
     while (patches_laid_ < config_.patches.size()) {
         const KernelHostInput input = lay_input(config_.patches[patches_laid_]);
-        const HostStatus status = host_->submit(config_.scene_port.c_str(), config_.op_lay.c_str(), &input);
+        const HostStatus status = host_->submit(config_.scene_port.c_str(), config_.ops->op_lay.c_str(), &input);
         if (status == ase::kernel::HostStatusCapacity) {
             return ase::kernel::HostStatusOk;
         }
@@ -6853,7 +6857,7 @@ HostStatus GodotHostResourceManager::spawn_figure(uint32_t seat, double x, doubl
     // the spawn row and ase-creation gives the figure the genome and the start values of that character.
     (void)put_value(input, kFigureKeyCharacter,
                     static_cast<double>(KernelEmbeddedHost::name_id(config_.figure_character.c_str())));
-    return submit_request(config_.figure_spawn_port.c_str(), config_.op_spawn.c_str(), &input);
+    return submit_request(config_.figure_spawn_port.c_str(), config_.ops->op_spawn.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::steer_figure(uint32_t figure, double forward, double strafe, double sprint,
@@ -6870,7 +6874,7 @@ HostStatus GodotHostResourceManager::steer_figure(uint32_t figure, double forwar
     (void)put_value(input, kFigureKeyStrafe, strafe);
     (void)put_value(input, kFigureKeySprint, sprint);
     (void)put_value(input, kFigureKeyJump, jump);
-    return submit_request(config_.figure_stick_port.c_str(), config_.op_steer.c_str(), &input);
+    return submit_request(config_.figure_stick_port.c_str(), config_.ops->op_steer.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::turn_figure_camera(uint32_t figure, double yaw_delta, double pitch_delta) {
@@ -6886,7 +6890,7 @@ HostStatus GodotHostResourceManager::turn_figure_camera(uint32_t figure, double 
     (void)put_value(input, kFigureKeyYawDelta, yaw_delta);
     (void)put_value(input, kFigureKeyPitchDelta, pitch_delta);
     (void)put_value(input, kFigureKeyZoomDelta, 0.0);
-    return submit_request(config_.figure_orbit_port.c_str(), config_.op_turn.c_str(), &input);
+    return submit_request(config_.figure_orbit_port.c_str(), config_.ops->op_turn.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::zoom_figure_camera(uint32_t figure, double zoom_delta) {
@@ -6902,7 +6906,7 @@ HostStatus GodotHostResourceManager::zoom_figure_camera(uint32_t figure, double 
     (void)put_value(input, kFigureKeyYawDelta, 0.0);
     (void)put_value(input, kFigureKeyPitchDelta, 0.0);
     (void)put_value(input, kFigureKeyZoomDelta, zoom_delta);
-    return submit_request(config_.figure_orbit_port.c_str(), config_.op_turn.c_str(), &input);
+    return submit_request(config_.figure_orbit_port.c_str(), config_.ops->op_turn.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::switch_figure_camera(uint32_t figure) {
@@ -6915,7 +6919,7 @@ HostStatus GodotHostResourceManager::switch_figure_camera(uint32_t figure) {
     }
     KernelHostInput input{};
     input.object_id = figure;
-    return submit_request(config_.figure_switch_port.c_str(), config_.op_switch.c_str(), &input);
+    return submit_request(config_.figure_switch_port.c_str(), config_.ops->op_switch.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::release_figure(uint32_t figure) {
@@ -6928,7 +6932,7 @@ HostStatus GodotHostResourceManager::release_figure(uint32_t figure) {
     }
     KernelHostInput input{};
     input.object_id = figure;
-    return submit_request(config_.figure_release_port.c_str(), config_.op_release.c_str(), &input);
+    return submit_request(config_.figure_release_port.c_str(), config_.ops->op_release.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::seize_figure(uint32_t figure) {
@@ -6941,7 +6945,7 @@ HostStatus GodotHostResourceManager::seize_figure(uint32_t figure) {
     }
     KernelHostInput input{};
     input.object_id = figure;
-    return submit_request(config_.figure_seize_port.c_str(), config_.op_seize.c_str(), &input);
+    return submit_request(config_.figure_seize_port.c_str(), config_.ops->op_seize.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::hold_figure(uint32_t figure, uint32_t item) {
@@ -6956,7 +6960,7 @@ HostStatus GodotHostResourceManager::hold_figure(uint32_t figure, uint32_t item)
     KernelHostInput input{};
     input.object_id = figure;
     (void)put_value(input, kFigureKeyItem, static_cast<double>(item));
-    return submit_request(config_.figure_hold_port.c_str(), config_.op_hold.c_str(), &input);
+    return submit_request(config_.figure_hold_port.c_str(), config_.ops->op_hold.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::don_figure(uint32_t figure, uint32_t item) {
@@ -6972,7 +6976,7 @@ HostStatus GodotHostResourceManager::don_figure(uint32_t figure, uint32_t item) 
     KernelHostInput input{};
     input.object_id = figure;
     (void)put_value(input, kFigureKeyItem, static_cast<double>(item));
-    return submit_request(config_.figure_don_port.c_str(), config_.op_don.c_str(), &input);
+    return submit_request(config_.figure_don_port.c_str(), config_.ops->op_don.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::stock_figure(uint32_t figure, uint32_t item, double kg, uint32_t piece) {
@@ -6992,7 +6996,7 @@ HostStatus GodotHostResourceManager::stock_figure(uint32_t figure, uint32_t item
     (void)put_value(input, kSurvivalKeyKind, static_cast<double>(item));
     (void)put_value(input, kSurvivalKeyKg, kg);
     (void)put_value(input, kSurvivalKeyPiece, static_cast<double>(piece));
-    return submit_request(config_.survival_stock_port.c_str(), config_.op_stock.c_str(), &input);
+    return submit_request(config_.survival_stock_port.c_str(), config_.ops->op_stock.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::lay_camp(uint32_t place, double east, double north) {
@@ -7008,7 +7012,7 @@ HostStatus GodotHostResourceManager::lay_camp(uint32_t place, double east, doubl
     input.object_id = place;
     (void)put_value(input, kCampKeyEast, east);
     (void)put_value(input, kCampKeyNorth, north);
-    return submit_request(config_.camp_place_port.c_str(), config_.op_lay.c_str(), &input);
+    return submit_request(config_.camp_place_port.c_str(), config_.ops->op_lay.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::file_hull(uint32_t corner, uint32_t make, double hx, double hy, double hz) {
@@ -7026,7 +7030,7 @@ HostStatus GodotHostResourceManager::file_hull(uint32_t corner, uint32_t make, d
     (void)put_value(input, kCampKeyHullX, hx);
     (void)put_value(input, kCampKeyHullY, hy);
     (void)put_value(input, kCampKeyHullZ, hz);
-    return submit_request(config_.camp_hull_port.c_str(), config_.op_lay.c_str(), &input);
+    return submit_request(config_.camp_hull_port.c_str(), config_.ops->op_lay.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::file_part(uint32_t patch, double east, double north, double drop, double fall,
@@ -7056,7 +7060,7 @@ HostStatus GodotHostResourceManager::file_part(uint32_t patch, double east, doub
     if (fuel) {
         (void)put_value(input, kCampKeyFuel, kCampFuelMark);
     }
-    return submit_request(config_.camp_part_port.c_str(), config_.op_lay.c_str(), &input);
+    return submit_request(config_.camp_part_port.c_str(), config_.ops->op_lay.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::drop_figure(uint32_t figure) {
@@ -7069,7 +7073,7 @@ HostStatus GodotHostResourceManager::drop_figure(uint32_t figure) {
     }
     KernelHostInput input{};
     input.object_id = figure;
-    return submit_request(config_.figure_drop_port.c_str(), config_.op_drop.c_str(), &input);
+    return submit_request(config_.figure_drop_port.c_str(), config_.ops->op_drop.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::fill_figure(uint32_t figure) {
@@ -7082,7 +7086,7 @@ HostStatus GodotHostResourceManager::fill_figure(uint32_t figure) {
     }
     KernelHostInput input{};
     input.object_id = figure;
-    return submit_request(config_.figure_fill_port.c_str(), config_.op_fill.c_str(), &input);
+    return submit_request(config_.figure_fill_port.c_str(), config_.ops->op_fill.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::drain_figure(uint32_t figure, double litres, uint32_t patch) {
@@ -7098,7 +7102,7 @@ HostStatus GodotHostResourceManager::drain_figure(uint32_t figure, double litres
     input.object_id = figure;
     (void)put_value(input, kFigureKeyLitres, litres);
     (void)put_value(input, kFigureKeyPatch, static_cast<double>(patch));
-    return submit_request(config_.figure_drain_port.c_str(), config_.op_drain.c_str(), &input);
+    return submit_request(config_.figure_drain_port.c_str(), config_.ops->op_drain.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::measure_figure(uint32_t figure, double eye_height, double height, double radius) {
@@ -7116,7 +7120,7 @@ HostStatus GodotHostResourceManager::measure_figure(uint32_t figure, double eye_
     (void)put_value(input, kFigureKeyEyeHeight, eye_height);
     (void)put_value(input, kFigureKeyHeight, height);
     (void)put_value(input, kFigureKeyRadius, radius);
-    return submit_request(config_.figure_rig_port.c_str(), config_.op_measure.c_str(), &input);
+    return submit_request(config_.figure_rig_port.c_str(), config_.ops->op_measure.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::turn_figure(uint32_t figure, double yaw_delta) {
@@ -7130,7 +7134,7 @@ HostStatus GodotHostResourceManager::turn_figure(uint32_t figure, double yaw_del
     KernelHostInput input{};
     input.object_id = figure;
     (void)put_value(input, kFigureKeyYawDelta, yaw_delta);
-    return submit_request(config_.figure_turn_port.c_str(), config_.op_turn.c_str(), &input);
+    return submit_request(config_.figure_turn_port.c_str(), config_.ops->op_turn.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::bind_figure_area(uint32_t figure, uint32_t plate) {
@@ -7145,7 +7149,7 @@ HostStatus GodotHostResourceManager::bind_figure_area(uint32_t figure, uint32_t 
     KernelHostInput input{};
     input.object_id = figure;
     (void)put_value(input, kFigureKeyPlate, static_cast<double>(plate));
-    return submit_request(config_.figure_area_port.c_str(), config_.op_bind.c_str(), &input);
+    return submit_request(config_.figure_area_port.c_str(), config_.ops->op_bind.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::irrigate(uint32_t object_id, double amount_mm) {
@@ -7157,7 +7161,7 @@ HostStatus GodotHostResourceManager::irrigate(uint32_t object_id, double amount_
     if (!put_value(input, GODOT_KEY_AMOUNT_MM, amount_mm)) {
         return ase::kernel::HostStatusCapacity;
     }
-    return submit_request(config_.patch_port.c_str(), config_.op_irrigate.c_str(), &input);
+    return submit_request(config_.patch_port.c_str(), config_.ops->op_irrigate.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::prune(uint32_t object_id, uint32_t figure) {
@@ -7172,7 +7176,7 @@ HostStatus GodotHostResourceManager::prune(uint32_t object_id, uint32_t figure) 
     if (!put_value(input, kFigureKeyBearer, static_cast<double>(figure))) {
         return ase::kernel::HostStatusCapacity;
     }
-    return submit_request(config_.organ_ports[GODOT_ORGAN_SEGMENT].c_str(), config_.op_prune.c_str(), &input);
+    return submit_request(config_.organ_ports[GODOT_ORGAN_SEGMENT].c_str(), config_.ops->op_prune.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::level(uint32_t object_id, uint32_t figure) {
@@ -7186,7 +7190,7 @@ HostStatus GodotHostResourceManager::level(uint32_t object_id, uint32_t figure) 
     if (!put_value(input, kFigureKeyBearer, static_cast<double>(figure))) {
         return ase::kernel::HostStatusCapacity;
     }
-    return submit_request(config_.level_port.c_str(), config_.op_level.c_str(), &input);
+    return submit_request(config_.level_port.c_str(), config_.ops->op_level.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::lay_brook(const VivariumBrookSpec& brook) {
@@ -7195,7 +7199,7 @@ HostStatus GodotHostResourceManager::lay_brook(const VivariumBrookSpec& brook) {
         return ase::kernel::HostStatusInvalidState;
     }
     const KernelHostInput input = brook_input(brook);
-    return submit_request(config_.brook_port.c_str(), config_.op_lay.c_str(), &input);
+    return submit_request(config_.brook_port.c_str(), config_.ops->op_lay.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::stroke_vertex(double x, double z, bool raises, uint32_t figure) {
@@ -7212,7 +7216,7 @@ HostStatus GodotHostResourceManager::stroke_vertex(double x, double z, bool rais
     if (!put_value(input, kFigureKeyBearer, static_cast<double>(figure))) {
         return ase::kernel::HostStatusCapacity;
     }
-    return submit_request(config_.flatten_port.c_str(), config_.op_vertex.c_str(), &input);
+    return submit_request(config_.flatten_port.c_str(), config_.ops->op_vertex.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::lay_rack(uint32_t patch, double x, double z) {
@@ -7228,7 +7232,7 @@ HostStatus GodotHostResourceManager::lay_rack(uint32_t patch, double x, double z
     input.object_id = patch;
     (void)put_value(input, GODOT_KEY_X, x);
     (void)put_value(input, GODOT_KEY_Z, z);
-    return submit_request(config_.toolrack_scene_port.c_str(), config_.op_lay.c_str(), &input);
+    return submit_request(config_.toolrack_scene_port.c_str(), config_.ops->op_lay.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::loosen(double x, double z, double half_m, double depth_m, uint32_t figure) {
@@ -7250,7 +7254,7 @@ HostStatus GodotHostResourceManager::loosen(double x, double z, double half_m, d
     if (!put_value(input, kFigureKeyBearer, static_cast<double>(figure))) {
         return ase::kernel::HostStatusCapacity;
     }
-    return submit_request(config_.loosen_port.c_str(), config_.op_loosen.c_str(), &input);
+    return submit_request(config_.loosen_port.c_str(), config_.ops->op_loosen.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::pace(double factor) {
@@ -7262,7 +7266,7 @@ HostStatus GodotHostResourceManager::pace(double factor) {
     }
     KernelHostInput input{};
     (void)put_value(input, GODOT_KEY_FACTOR, factor);
-    return submit_request(config_.pace_port.c_str(), config_.op_pace.c_str(), &input);
+    return submit_request(config_.pace_port.c_str(), config_.ops->op_pace.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::seek(double seq, double game_hour, double ahead_h, double day_hour) {
@@ -7277,7 +7281,7 @@ HostStatus GodotHostResourceManager::seek(double seq, double game_hour, double a
     (void)put_value(input, GODOT_KEY_AHEAD_H, ahead_h);
     (void)put_value(input, GODOT_KEY_DAY_HOUR, day_hour);
     (void)put_value(input, GODOT_KEY_SEQ, seq);
-    return submit_request(config_.seek_port.c_str(), config_.op_seek.c_str(), &input);
+    return submit_request(config_.seek_port.c_str(), config_.ops->op_seek.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::seek_date(double seq, double year, double month, double month_day, double hour) {
@@ -7293,7 +7297,7 @@ HostStatus GodotHostResourceManager::seek_date(double seq, double year, double m
     (void)put_value(input, GODOT_KEY_MONTH, month);
     (void)put_value(input, GODOT_KEY_MONTH_DAY, month_day);
     (void)put_value(input, GODOT_KEY_HOUR, hour);
-    return submit_request(config_.date_port.c_str(), config_.op_seek_date.c_str(), &input);
+    return submit_request(config_.date_port.c_str(), config_.ops->op_seek_date.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::seek_event(double seq, double kind) {
@@ -7306,7 +7310,7 @@ HostStatus GodotHostResourceManager::seek_event(double seq, double kind) {
     KernelHostInput input{};
     (void)put_value(input, GODOT_KEY_SEQ, seq);
     (void)put_value(input, GODOT_KEY_KIND, kind);
-    return submit_request(config_.event_port.c_str(), config_.op_seek_event.c_str(), &input);
+    return submit_request(config_.event_port.c_str(), config_.ops->op_seek_event.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::shape(double height_scale_m, double base_height_m) {
@@ -7323,7 +7327,7 @@ HostStatus GodotHostResourceManager::shape(double height_scale_m, double base_he
     (void)put_value(input, GODOT_KEY_SAND_MAX, config_.ground.sand_max_m);
     (void)put_value(input, GODOT_KEY_GRASS_MAX, config_.ground.grass_max_m);
     (void)put_value(input, GODOT_KEY_DIRT_MAX, config_.ground.dirt_max_m);
-    return submit_request(config_.elevation_port.c_str(), config_.op_shape.c_str(), &input);
+    return submit_request(config_.elevation_port.c_str(), config_.ops->op_shape.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::view(double x, double y, double z, double aim_x, double aim_y,
@@ -7339,7 +7343,7 @@ HostStatus GodotHostResourceManager::view(double x, double y, double z, double a
     (void)put_value(input, GODOT_KEY_AIM_X, aim_x);
     (void)put_value(input, GODOT_KEY_AIM_Y, aim_y);
     (void)put_value(input, GODOT_KEY_AIM_Z, aim_z);
-    return submit_request(config_.view_port.c_str(), config_.op_view.c_str(), &input);
+    return submit_request(config_.view_port.c_str(), config_.ops->op_view.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::note(const char* text) {

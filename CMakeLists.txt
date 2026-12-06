@@ -25,7 +25,7 @@ ASE GODOT ADAPTER BUILD CONFIGURATION
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-10-05
-@modified    2026-12-04
+@modified    2026-12-05
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -191,7 +191,6 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_host_seed_view.hpp      # the seed view
     include/ase/adp/godot/godot_host_self_test.hpp      # the self-test view
     include/ase/adp/godot/godot_host_sky_view.hpp       # the sky and star view
-    include/ase/adp/godot/godot_host_start_config.hpp   # the start configuration of a boot
     include/ase/adp/godot/godot_host_stream_view.hpp    # the stream view
     include/ase/adp/godot/godot_host_current_view.hpp   # the river current view
     include/ase/adp/godot/godot_host_pit_view.hpp       # the pit water view
@@ -328,6 +327,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/types.hpp
 )
 add_library(ase::adp::godot-host ALIAS ase-adp-godot-host)
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/adp_godot_host_start.cmake)  # the start configuration headers (header ratchet)
 
 target_include_directories(ase-adp-godot-host
     PUBLIC

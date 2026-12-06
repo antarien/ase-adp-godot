@@ -25,8 +25,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
- * @modified    2026-12-04
- * @version     00.00.07.00021 [refine]
+ * @modified    2026-12-05
+ * @version     00.00.07.00022 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -90,7 +90,7 @@
 #include <ase/adp/godot/godot_host_seed_view.hpp>
 #include <ase/adp/godot/godot_host_self_test.hpp>
 #include <ase/adp/godot/godot_host_sky_view.hpp>
-#include <ase/adp/godot/godot_host_start_config.hpp>
+#include <ase/adp/godot/godot_host_start_record.hpp>
 #include <ase/adp/godot/godot_host_stream_view.hpp>
 #include <ase/adp/godot/godot_host_current_view.hpp>
 #include <ase/adp/godot/godot_host_pit_view.hpp>

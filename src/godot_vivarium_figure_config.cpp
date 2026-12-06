@@ -21,8 +21,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-17
- * @modified    2026-12-01
- * @version     00.00.23.00026 [init]
+ * @modified    2026-12-05
+ * @version     00.00.23.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -31,12 +31,14 @@
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_config_read.hpp>
+#include <ase/adp/godot/godot_host_start_ops.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/types.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <memory>
 
 namespace ase::adp::godot {
 
@@ -239,62 +241,68 @@ bool VivariumView::load_figure_config(const ::godot::Dictionary& root) {
     if (!read_section(root, "operations", operations)) {
         return fail_config("operations");
     }
+    // The operation names go into VivariumStartOps behind the pointer ops of the record (godot_host_start_ops.hpp);
+    // the reader lays it when no reader before it did.
+    if (!start_.ops) {
+        start_.ops = std::make_shared<VivariumStartOps>();
+    }
+    VivariumStartOps& ops = *start_.ops;
     if (!read_text(operations, "spawn", text)) {
         return fail_config("operations.spawn");
     }
-    start_.op_spawn = utf8_of(text);
+    ops.op_spawn = utf8_of(text);
     if (!read_text(operations, "steer", text)) {
         return fail_config("operations.steer");
     }
-    start_.op_steer = utf8_of(text);
+    ops.op_steer = utf8_of(text);
     if (!read_text(operations, "turn", text)) {
         return fail_config("operations.turn");
     }
-    start_.op_turn = utf8_of(text);
+    ops.op_turn = utf8_of(text);
     if (!read_text(operations, "switch", text)) {
         return fail_config("operations.switch");
     }
-    start_.op_switch = utf8_of(text);
+    ops.op_switch = utf8_of(text);
     if (!read_text(operations, "release", text)) {
         return fail_config("operations.release");
     }
-    start_.op_release = utf8_of(text);
+    ops.op_release = utf8_of(text);
     if (!read_text(operations, "seize", text)) {
         return fail_config("operations.seize");
     }
-    start_.op_seize = utf8_of(text);
+    ops.op_seize = utf8_of(text);
     if (!read_text(operations, "hold", text)) {
         return fail_config("operations.hold");
     }
-    start_.op_hold = utf8_of(text);
+    ops.op_hold = utf8_of(text);
     if (!read_text(operations, "drop", text)) {
         return fail_config("operations.drop");
     }
-    start_.op_drop = utf8_of(text);
+    ops.op_drop = utf8_of(text);
     if (!read_text(operations, "don", text)) {
         return fail_config("operations.don");
     }
-    start_.op_don = utf8_of(text);
+    ops.op_don = utf8_of(text);
     if (!read_text(operations, "fill", text)) {
         return fail_config("operations.fill");
     }
-    start_.op_fill = utf8_of(text);
+    ops.op_fill = utf8_of(text);
     if (!read_text(operations, "drain", text)) {
         return fail_config("operations.drain");
     }
-    start_.op_drain = utf8_of(text);
+    ops.op_drain = utf8_of(text);
     if (!read_text(operations, "stock", text)) {
         return fail_config("operations.stock");
     }
-    start_.op_stock = utf8_of(text);
+    ops.op_stock = utf8_of(text);
     if (!read_text(operations, "measure", text)) {
         return fail_config("operations.measure");
     }
-    start_.op_measure = utf8_of(text);
+    ops.op_measure = utf8_of(text);
     if (!read_text(operations, "bind", text)) {
         return fail_config("operations.bind");
     }
-    start_.op_bind = utf8_of(text);
+    ops.op_bind = utf8_of(text);
 
     ::godot::Dictionary figure;
     if (!read_section(root, "figure", figure)) {

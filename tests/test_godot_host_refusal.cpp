@@ -23,8 +23,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-18
- * @modified    2026-12-03
- * @version     00.00.22.00027 [refine]
+ * @modified    2026-12-05
+ * @version     00.00.22.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -34,6 +34,7 @@
 #include "test_godot_host_support.hpp"
 
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
+#include <ase/adp/godot/godot_host_start_ops.hpp>
 #include <ase/adp/godot/godot_salt_records.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/patch/types.hpp>
@@ -47,6 +48,7 @@
 
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -184,7 +186,12 @@ TEST_CASE("a missing bundle and an incomplete configuration are named by their s
     // the stage port (usecase:101635, D2455), the bend port, the tint port, the atlas port (TREEGEN T.6), the
     // soil port (usecase:101340), the template tangent port (TREEGEN T.6) and the operation of the stab at a corner
     // (usecase:5939, PLAN_ASE_VIVARIUM_PHASE_11_TERR T.29).
+    // Every record of the set points at the same operation names (VivariumStartConfig::ops); the three that clear an
+    // operation get names of their own first, so the cleared name stays missing in that record alone.
     std::vector<VivariumStartConfig> unnamed(28u, vivarium_config(bundle));
+    for (const uint32_t own : {9u, 14u, 27u}) {
+        unnamed[own].ops = std::make_shared<VivariumStartOps>(*unnamed[own].ops);
+    }
     unnamed[0].organ_ports[GODOT_ORGAN_ROOT].clear();
     unnamed[1].terrain_port.clear();
     unnamed[2].ground_cell_port.clear();
@@ -194,12 +201,12 @@ TEST_CASE("a missing bundle and an incomplete configuration are named by their s
     unnamed[6].template_corner_port.clear();
     unnamed[7].template_triangle_port.clear();
     unnamed[8].level_port.clear();
-    unnamed[9].op_level.clear();
+    unnamed[9].ops->op_level.clear();
     unnamed[10].flatten_port.clear();
     unnamed[11].sway_port.clear();
     unnamed[12].stream_port.clear();
     unnamed[13].elevation_port.clear();
-    unnamed[14].op_shape.clear();
+    unnamed[14].ops->op_shape.clear();
     unnamed[15].date_port.clear();
     unnamed[16].stars_port.clear();
     unnamed[17].forecast_port.clear();
@@ -212,7 +219,7 @@ TEST_CASE("a missing bundle and an incomplete configuration are named by their s
     unnamed[24].atlas_port.clear();
     unnamed[25].soil_port.clear();
     unnamed[26].template_tangent_port.clear();
-    unnamed[27].op_vertex.clear();
+    unnamed[27].ops->op_vertex.clear();
     for (const VivariumStartConfig& config : unnamed) {
         CHECK(resources.boot(config) == ase::kernel::HostStatusInvalidArgument);
         CHECK(std::string(resources.failure_step()) == GODOT_STEP_CONFIG);

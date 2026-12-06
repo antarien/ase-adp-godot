@@ -31,8 +31,8 @@
  * @usecase     usecase:101362 - scale the organ templates
  * @actor       Organ Transform Shaper (ORGATRASHA)
  * @created     2026-11-24
- * @modified    2026-11-24
- * @version     00.00.02.00002 [feat]
+ * @modified    2026-12-05
+ * @version     00.00.02.00003 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -40,7 +40,7 @@
  */
 
 #include <ase/adp/godot/cap/godot_cap_scale.hpp>
-#include <ase/adp/godot/godot_host_start_config.hpp>
+#include <ase/adp/godot/godot_host_start_patch.hpp>
 #include <ase/adp/godot/godot_plant_geometry.hpp>
 #include <ase/adp/godot/godot_plant_look.hpp>
 

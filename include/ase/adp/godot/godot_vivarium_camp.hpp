@@ -22,8 +22,8 @@
  * @usecase     usecase:5436 - kindle fire
  * @actor       Funken (FNKN)
  * @created     2026-11-21
- * @modified    2026-12-02
- * @version     00.00.21.00023 [init]
+ * @modified    2026-12-05
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -32,7 +32,7 @@
 
 #include <ase/adp/godot/godot_camp_load.hpp>
 #include <ase/adp/godot/godot_host_fire_view.hpp>
-#include <ase/adp/godot/godot_host_start_config.hpp>
+#include <ase/adp/godot/godot_host_start_record.hpp>
 
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>

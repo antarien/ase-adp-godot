@@ -36,8 +36,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-12-04
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-06
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -319,10 +319,15 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
     controls.tap_finger = finger;
     controls.tap_at = point;
     controls.tap_since = hud_state_.hud_clock_;
+    // A BLOCK THE HUD DRAWS ABOVE THE WORLD KEEPS ITS PRESS BEFORE THE RAIL (B2421), as it does before the stick
+    // (EXT_2 row 15): the rail cam.zoom stands at the right edge, and the chip Regar of the debug drawer's tab TEMPO
+    // reached over it; run 20261205-235604 tapped the chip, the rail took the press and zoomed (view eye 23:56:33.054),
+    // and hud_input never saw it. Only where the HUD hits the world itself or nothing does the rail take the finger.
+    const bool over_hud = hud_live() && !worldly(hud_state_.hud_.hit(point, hud_state_.hud_now_));
     if (!figure_state_.figure_view_shown_) {
         // THE RAIL ALSO STANDS IN THE FIXED VIEW (EXT_2 row 17, Jan 27.11. 18:04): a finger on it sets the near
         // view's distance at once and follows it; the fixed view keeps every other touch for the HUD, the tap goes on
-        if (controls.zoom_finger == VivariumFigureControls::NO_FINGER && controls.camera_drawn &&
+        if (controls.zoom_finger == VivariumFigureControls::NO_FINGER && controls.camera_drawn && !over_hud &&
             controls.zoom.hit(point)) {
             controls.tap_finger = VivariumFigureControls::NO_FINGER;
             controls.zoom_finger = finger;
@@ -332,7 +337,7 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
         }
         return false;
     }
-    if (controls.zoom_finger == VivariumFigureControls::NO_FINGER && controls.zoom.hit(point)) {
+    if (controls.zoom_finger == VivariumFigureControls::NO_FINGER && !over_hud && controls.zoom.hit(point)) {
         // the rail: the camera's distance jumps to the finger's height, then follows it
         controls.tap_finger = VivariumFigureControls::NO_FINGER;
         controls.zoom_finger = finger;

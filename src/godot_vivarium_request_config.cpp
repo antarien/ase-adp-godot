@@ -10,7 +10,9 @@
  *              load_host_config). The record ports the view reads stay in godot_vivarium_host_config.cpp.
  *
  *              It reads into the start configuration only, so it is no method of the view: its reason to change
- *              is a new request class, while the record ports change with what an owner offers.
+ *              is a new request class, while the record ports change with what an owner offers. The operation names
+ *              go into VivariumStartOps (godot_host_start_ops.hpp), which the record holds behind its pointer ops;
+ *              the reader lays it when no reader before it did.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -18,8 +20,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-25
- * @modified    2026-12-02
- * @version     00.00.01.00004 [refine]
+ * @modified    2026-12-05
+ * @version     00.00.01.00005 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -28,10 +30,12 @@
 
 #include <ase/adp/godot/godot_vivarium_request_config.hpp>
 #include <ase/adp/godot/godot_config_read.hpp>
+#include <ase/adp/godot/godot_host_start_ops.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 
 #include <godot_cpp/variant/string.hpp>
 
+#include <memory>
 #include <string>
 
 namespace ase::adp::godot {
@@ -110,44 +114,54 @@ const char* read_request_config(const ::godot::Dictionary& root, VivariumStartCo
     if (!read_section(root, "operations", operations)) {
         return "operations";
     }
-    if (!read_name(operations, "irrigate", start.op_irrigate)) {
+    if (!start.ops) {
+        start.ops = std::make_shared<VivariumStartOps>();
+    }
+    VivariumStartOps& ops = *start.ops;
+    if (!read_name(operations, "irrigate", ops.op_irrigate)) {
         return "operations.irrigate";
     }
-    if (!read_name(operations, "prune", start.op_prune)) {
+    if (!read_name(operations, "prune", ops.op_prune)) {
         return "operations.prune";
     }
-    if (!read_name(operations, "level", start.op_level)) {
+    if (!read_name(operations, "level", ops.op_level)) {
         return "operations.level";
     }
-    if (!read_name(operations, "vertex", start.op_vertex)) {
+    if (!read_name(operations, "vertex", ops.op_vertex)) {
         return "operations.vertex";
     }
-    if (!read_name(operations, "loosen", start.op_loosen)) {
+    if (!read_name(operations, "loosen", ops.op_loosen)) {
         return "operations.loosen";
     }
-    if (!read_name(operations, "pace", start.op_pace)) {
+    if (!read_name(operations, "pace", ops.op_pace)) {
         return "operations.pace";
     }
-    if (!read_name(operations, "seek", start.op_seek)) {
+    if (!read_name(operations, "seek", ops.op_seek)) {
         return "operations.seek";
     }
-    if (!read_name(operations, "seek_date", start.op_seek_date)) {
+    if (!read_name(operations, "seek_date", ops.op_seek_date)) {
         return "operations.seek_date";
     }
     // The event jump of the debug mode: the next occurrence of a kind, ase-calendar computes its date and lead;
     // the view names the kind only.
-    if (!read_name(operations, "seek_event", start.op_seek_event)) {
+    if (!read_name(operations, "seek_event", ops.op_seek_event)) {
         return "operations.seek_event";
-    }    if (!read_name(operations, "real", start.op_real)) {
+    }
+    // The weather case of the debug mode (B2155): ase-atmosphere holds the air of a named case on the weather port;
+    // the view names the case only.
+    if (!read_name(operations, "seek_weather", ops.op_seek_weather)) {
+        return "operations.seek_weather";
+    }
+    if (!read_name(operations, "real", ops.op_real)) {
         return "operations.real";
     }
-    if (!read_name(operations, "shape", start.op_shape)) {
+    if (!read_name(operations, "shape", ops.op_shape)) {
         return "operations.shape";
     }
-    if (!read_name(operations, "view", start.op_view)) {
+    if (!read_name(operations, "view", ops.op_view)) {
         return "operations.view";
     }
-    if (!read_name(operations, "lay", start.op_lay)) {
+    if (!read_name(operations, "lay", ops.op_lay)) {
         return "operations.lay";
     }
     return nullptr;
