@@ -25,8 +25,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
- * @modified    2026-12-03
- * @version     00.00.27.00028 [init]
+ * @modified    2026-12-06
+ * @version     00.00.27.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -54,6 +54,9 @@ struct VivariumFigureState {
     uint32_t                 figure_switch_asked_ = 0;     // presses of the key of cam.mode since the last frame, from their events (B1536)
     bool                     figure_steered_ = false;      // the stick was off its rest last frame: a released stick is sent once at rest
     bool                     figure_zoomed_ = false;       // a zoom key was held last frame: the eye the rail settled at is noted once on release (07.6)
+    bool                     figure_turned_ = false;       // an arrow key asked a camera yaw last frame: the press and the release are noted once each (07.5, B2429)
+    double                   figure_turn_asked_ = 0.0;     // radians of camera yaw the arrow keys asked since they went down
+    double                   figure_turn_from_ = 0.0;      // yaw of the player camera, eye about aim, when the arrow keys went down
     bool                     figure_hand_sent_ = false;    // a hold or drop for the figure's hand went out since its figure was led (07.10)
     uint32_t                 figure_hand_figure_ = 0;      // the figure the last hold or drop named
     uint32_t                 figure_hand_item_ = 0;        // the item the last hold named, 0 after a drop: one request per change of the hand

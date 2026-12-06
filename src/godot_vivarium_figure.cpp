@@ -35,8 +35,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
- * @modified    2026-12-05
- * @version     00.00.27.00038 [refine]
+ * @modified    2026-12-06
+ * @version     00.00.27.00039 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -433,6 +433,24 @@ void VivariumView::follow_figure(double elapsed_s) {
                  ::godot::String::num_int64(turned));
         }
     }
+    // B2429: the press and the release of the arrow keys are noted once each, with the yaw they asked and the yaw
+    // the player camera (eye about aim) turned meanwhile; a run that held them and finds no press line saw the key
+    // never held, a release line with yaw asked and the camera standing names the host chain behind the request
+    const double camera_yaw = static_cast<double>(ase::math::atan2(static_cast<float>(camera.eye_x - camera.aim_x),
+                                                                   static_cast<float>(camera.eye_z - camera.aim_z)));
+    if (yaw_delta != 0.0 && !figure_state_.figure_turned_) {
+        figure_state_.figure_turn_asked_ = 0.0;
+        figure_state_.figure_turn_from_ = camera_yaw;
+        note("figure turn press figure=" + ::godot::String::num_uint64(led->object_id) + " camera yaw " +
+             ::godot::String::num(camera_yaw, 3));
+    }
+    figure_state_.figure_turn_asked_ += yaw_delta;
+    if (yaw_delta == 0.0 && figure_state_.figure_turned_) {
+        note("figure turn release figure=" + ::godot::String::num_uint64(led->object_id) + " yaw asked " +
+             ::godot::String::num(figure_state_.figure_turn_asked_, 3) + " camera yaw from " +
+             ::godot::String::num(figure_state_.figure_turn_from_, 3) + " to " + ::godot::String::num(camera_yaw, 3));
+    }
+    figure_state_.figure_turned_ = yaw_delta != 0.0;
 
     // cam.zoom (07.4, 07.6): Z draws the player camera towards the figure, down to its face, X back out; the
     // rail and its ends are ase-camera's, the touch rail of the HUD is ase-ui's (godot_hud_figure_zoom)
