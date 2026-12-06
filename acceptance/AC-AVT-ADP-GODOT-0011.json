@@ -1,0 +1,56 @@
+{
+    "id": "AC-AVT-ADP-GODOT-0011",
+    "statement": "Die Teile draw_arc_readout, draw_band und draw_skill des HUD-Aufbaus (godot_hud_compose_*.cpp) bauen in einem Bild nur neu, was sich seit dem letzten Aufbau geaendert hat. Gebunden an Darstellung, Interpolation und Rechenbudget, nicht an die Physik: geloest wird diese Anforderung nie durch Aenderungen an Takt, Schrittlaenge oder Physik; die Physik rechnet fest in Schritten von 1/30 s (AC-AVT-PHYSICS-0016, AC-AVT-PHYSICS-0017).",
+    "origin": "Betreiberansage 2026-12-06: der HUD-Aufbau wird unbedingt behoben (PLAN_ASE_TICK T.7 Punkt 5); Ruckeln oder Einbruch ist ein Budgetfehler der ganzen Kette, das zu langsame Teil wird schneller ohne zu tricksen oder abgewiesen, nie Takt, Schrittweite oder Physik veraendern.",
+    "usecase": "usecase:101588 - move player figure over ground",
+    "state": "active",
+    "scenario": "hud_rebuild",
+    "given": "die Teile Bogenanzeige, Himmelsband und Faehigkeitsleiste des HUD mit den Daten, die sie zeichnen, ueber die Godot-freie Naht des Testpakets (Entscheidung je Bild, ob ein Teil neu aufgebaut wird); die Aufbauzeiten wie im Fenster gemessen; ohne Godot",
+    "when": "seconds Sekunden Bilder der Laenge frame_s laufen",
+    "then": "kein Bild baut einen Teil neu, dessen Daten unveraendert sind",
+    "params": {
+        "frame_s": 0.016666668,
+        "seconds": 120.0,
+        "arc_s": 60.0,
+        "band_s": 1.0,
+        "skill_s": 5.0,
+        "frame_budget_ms": 16.7,
+        "arc_build_ms": 186.321,
+        "band_build_ms": 67.188,
+        "skill_build_ms": 35.833,
+        "every_frame": 0.0
+    },
+    "ranges": {
+        "frame_s": [
+            0.008333334,
+            0.125
+        ]
+    },
+    "counter": {
+        "every_frame": 1.0
+    },
+    "measure": {
+        "kind": "percentile",
+        "signal": "needless_builds",
+        "bound": 0.0,
+        "from_s": 0.0,
+        "quantile": 1.0
+    },
+    "basis": "needless_builds ist 1 fuer ein Bild, das einen Teil neu aufbaut, dessen Daten sich nicht geaendert haben; die Grenze 0. Der Gegentest baut jeden Teil in jedem Bild neu auf und muss rot werden.",
+    "sources": {
+        "params.frame_s": "60-Hz-Bild",
+        "params.seconds": "zwei Minuten Spiel, zwei Wechsel der Bogenanzeige",
+        "params.arc_s": "Die Bogenanzeige zeigt Datum und naechstes Ereignis der SURA-Zeit: Wechsel je Spielminute (godot_hud_arc_readout.hpp)",
+        "params.band_s": "Das Himmelsband folgt der Sonne: Wechsel je Sekunde",
+        "params.skill_s": "Die Faehigkeitsleiste wechselt mit ihren Zeitscheiben, alle 5 s",
+        "params.frame_budget_ms": "view.frame_budget_ms 16.7 der Startkonfiguration (godot_vivarium_hud_config.cpp)",
+        "params.arc_build_ms": "measured: Fensterlauf 1130ze (PHASE_12_PERF), draw_arc 186321 usec (godot_vivarium_hud.cpp hud_shown)",
+        "params.band_build_ms": "measured: Fensterlauf 1130ze, draw_band 67188 usec",
+        "params.skill_build_ms": "measured: Fensterlauf 1130ze, draw_skill 35833 usec",
+        "counter.every_frame": "Gegentest: jeder Teil wird in jedem Bild neu aufgebaut",
+        "ranges.frame_s": "Bilder von 1/120 s bis 0,125 s"
+    },
+    "phase": "red_first",
+    "plan": "PLAN_ASE_TICK T.1",
+    "source": "adapter/ase-adp-godot/src/godot_hud_compose_draw.cpp"
+}

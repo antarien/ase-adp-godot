@@ -1,0 +1,48 @@
+{
+    "id": "AC-AVT-ADP-GODOT-0009",
+    "statement": "Fuer jedes Bild liegt der Zustand nach der Zeichenzeit fertig in der Uebergabe, so dass zwischen zwei festen Zustaenden gezeichnet wird; kein Bild haelt an einem Zustand fest. Gebunden an Darstellung, Interpolation und Rechenbudget; Takt, Schrittlaenge und Physik werden dafuer nie veraendert.",
+    "origin": "Betreiberansage 2026-12-06 05:29: Fluessigkeit, Sprungfreiheit und Bildrate loesen Darstellung, Interpolation und Rechenbudget, nie Takt, Schrittlaenge oder Physik. Design: ARCH_ASE_KERNEL_EMBEDDED, Abschnitt Bridge to the Drawing; ARCH_ASE_SCHEDULE 6.1.",
+    "usecase": "usecase:101588 - move player figure over ground",
+    "state": "active",
+    "phase": "red_first",
+    "plan": "PLAN_ASE_TICK T.1",
+    "scenario": "draw_clock",
+    "given": "ein Host-Stub beendet alle pass_s Wandzeit einen Durchgang und uebergibt den Zustand; der Haupt-Thread zieht je Bild aus der Uebergabe, was sie haelt; ohne Godot",
+    "when": "seconds Sekunden Bilder laufen",
+    "then": "kein Bild ohne fertigen Folgezustand",
+    "params": {
+        "frame_s": 0.016666668,
+        "pass_s": 0.03,
+        "seconds": 10.0,
+        "frame_skip": 0.0
+    },
+    "ranges": {
+        "frame_s": [
+            0.008333334,
+            0.125
+        ],
+        "pass_s": [
+            0.0,
+            0.0333
+        ]
+    },
+    "counter": {
+        "frame_skip": 1.0
+    },
+    "measure": {
+        "kind": "percentile",
+        "signal": "holds",
+        "bound": 0.0,
+        "from_s": 0.0,
+        "quantile": 1.0
+    },
+    "basis": "holds ist 1 fuer ein Bild, fuer das kein fertiger Zustand nach seiner Zeichenzeit vorliegt, sonst 0; die Grenze 0. Der Gegentest laesst die Zeichenzeit den Zustaenden vorauslaufen und muss rot werden.",
+    "sources": {
+        "params.frame_s": "60-Hz-Bild; die Bilder wechseln mit halber Laenge ab",
+        "params.pass_s": "ein Durchgang knapp unter einem Schritt",
+        "ranges.frame_s": "Bilder von 1/120 s bis 0,125 s",
+        "ranges.pass_s": "Rechenzeiten der Durchgaenge in [0, 1/30)",
+        "counter.frame_skip": "Gegentest: die Zeichenzeit rueckt je Bild um das Doppelte vor",
+        "measure.bound": "PLAN_ASE_TICK: holds 0"
+    }
+}

@@ -1,0 +1,36 @@
+{
+    "id": "AC-AVT-ADP-GODOT-0010",
+    "statement": "Der Haupt-Thread wartet in keinem Bild auf den Host-Thread: der Bildaufruf des Host-Managers tauscht nur die Uebergabe, ueber den Boot, den das Fenster faehrt, ohne Fenster. Gebunden an Darstellung, Interpolation und Rechenbudget; Takt, Schrittlaenge und Physik werden dafuer nie veraendert.",
+    "origin": "Betreiberansage 2026-12-06 05:29: Fluessigkeit, Sprungfreiheit und Bildrate loesen Darstellung, Interpolation und Rechenbudget, nie Takt, Schrittlaenge oder Physik. Design: ARCH_ASE_KERNEL_EMBEDDED, Abschnitt Bridge to the Drawing; ARCH_ASE_SCHEDULE 6.1.",
+    "usecase": "usecase:101588 - move player figure over ground",
+    "state": "active",
+    "phase": "red_first",
+    "plan": "PLAN_ASE_TICK T.1",
+    "scenario": "main_wait",
+    "given": "der Host-Manager des Adapters mit dem Bundle und der Startkonfiguration des Clients, ohne Godot, auf hephaistos",
+    "when": "seconds Sekunden je Bild der Laenge frame_s der Bildaufruf laeuft",
+    "then": "der Bildaufruf wartet 0 Mikrosekunden",
+    "params": {
+        "frame_s": 0.016666668,
+        "seconds": 10.0,
+        "stall_us": 0.0
+    },
+    "ranges": {},
+    "counter": {
+        "stall_us": 1000.0
+    },
+    "measure": {
+        "kind": "percentile",
+        "signal": "main_wait_usec",
+        "bound": 0.0,
+        "from_s": 0.0,
+        "quantile": 1.0
+    },
+    "basis": "main_wait_usec ist die Wandzeit des Bildaufrufs advance() auf dem Haupt-Thread in ganzen Mikrosekunden; die Grenze 0 heisst: er tauscht nur die Uebergabe und wartet nie auf einen Durchgang. Der Gegentest haelt jeden Aufruf 1 ms an und muss rot werden.",
+    "sources": {
+        "params.frame_s": "60-Hz-Bild",
+        "params.seconds": "10 s Bilder nach dem Boot",
+        "measure.bound": "PLAN_ASE_TICK: main_wait_usec 0",
+        "counter.stall_us": "Gegentest: 1 ms Warten je Bild"
+    }
+}

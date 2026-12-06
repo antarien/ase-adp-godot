@@ -71,6 +71,7 @@
 
 #include <doctest/doctest.h>
 
+#include "test_godot_acceptance_draw.hpp"
 #include "test_godot_host_support.hpp"
 
 #include <ase/adp/godot/godot_start_hold.hpp>
@@ -80,9 +81,11 @@
 #include <ase/tests/acceptance_property.hpp>
 #include <ase/tests/acceptance_verdict.hpp>
 
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <string>
+#include <thread>
 #include <vector>
 
 using namespace ase::adp::godot;
@@ -233,6 +236,52 @@ acc::Trace host_run_end(const std::vector<acc::Param>& params) {
     return trace;
 }
 
+/** The names main_wait reads, every one required of the criterion. */
+const std::vector<std::string>& wait_params() {
+    static const std::vector<std::string> names = {"frame_s", "seconds", "stall_us"};
+    return names;
+}
+
+/**
+ * AC-AVT-ADP-GODOT-0010 (PLAN_ASE_TICK): the wall time the main thread spends in the frame call
+ * of the host manager over the boot the window runs, in microseconds, one sample per frame. The main thread waits
+ * for nothing but the swap of the handover in the design (ARCH_ASE_KERNEL_EMBEDDED, Bridge to the Drawing); today
+ * advance() runs the pass on the calling thread. stall_us (the counter probe) adds that much wall time inside every
+ * measured call. An empty trace when the host does not boot.
+ */
+acc::Trace main_wait(const std::vector<acc::Param>& params) {
+    acc::Trace trace;
+    for (const std::string& name : wait_params()) {
+        if (std::isnan(acc::param_of(params, name))) {
+            return trace;
+        }
+    }
+    const float frame_s = acc::param_of(params, "frame_s");
+    const float seconds = acc::param_of(params, "seconds");
+    const float stall_us = acc::param_of(params, "stall_us");
+    if (frame_s <= 0.0f || seconds <= 0.0f) {
+        return trace;
+    }
+    test::AdapterEnvironment& env = test::environment();
+    if (env.booted != ase::kernel::HostStatusOk) {
+        return trace;
+    }
+    trace.dt = frame_s;
+    const auto frames = static_cast<uint32_t>(seconds / frame_s);
+    for (uint32_t i = 0u; i < frames; ++i) {
+        const auto begin = std::chrono::steady_clock::now();
+        if (env.resources.advance(static_cast<double>(frame_s)) != ase::kernel::HostStatusOk) {
+            return acc::Trace{};
+        }
+        if (stall_us > 0.0f) {
+            std::this_thread::sleep_for(std::chrono::microseconds(static_cast<int64_t>(stall_us)));
+        }
+        const auto waited = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin);
+        acc::record(trace, "main_wait_usec", static_cast<float>(waited.count()));
+    }
+    return trace;
+}
+
 /** The scenario test_godot_acceptance_stick.cpp judges into verdict/stick.json; this program passes it by. */
 const char* const STICK_SCENARIO = "stick_steer";
 
@@ -246,6 +295,18 @@ acc::Scenario scenario_named(const std::string& name) {
     }
     if (name == "host_run_end") {
         return host_run_end;
+    }
+    if (name == "figure_drawn_pace") {
+        return test::figure_drawn_pace;
+    }
+    if (name == "draw_clock") {
+        return test::draw_clock;
+    }
+    if (name == "hud_rebuild") {
+        return test::hud_rebuild;
+    }
+    if (name == "main_wait") {
+        return main_wait;
     }
     return acc::Scenario{};
 }

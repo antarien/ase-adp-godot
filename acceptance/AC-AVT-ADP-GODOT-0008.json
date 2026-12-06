@@ -1,0 +1,50 @@
+{
+    "id": "AC-AVT-ADP-GODOT-0008",
+    "statement": "Keine gezeichnete Lage einer gehenden Figur weicht von der Interpolation zwischen den zwei festen Zustaenden ab, zwischen denen ihre Zeichenzeit liegt, bei Bildern von 1/120 s bis 0,125 s und Durchgaengen jeder Laenge unter einem Schritt. Gebunden an Darstellung, Interpolation und Rechenbudget; Takt, Schrittlaenge und Physik werden dafuer nie veraendert.",
+    "origin": "Betreiberansage 2026-12-06 05:29: Fluessigkeit, Sprungfreiheit und Bildrate loesen Darstellung, Interpolation und Rechenbudget, nie Takt, Schrittlaenge oder Physik. Design: ARCH_ASE_KERNEL_EMBEDDED, Abschnitt Bridge to the Drawing; ARCH_ASE_SCHEDULE 6.1.",
+    "usecase": "usecase:101588 - move player figure over ground",
+    "state": "active",
+    "phase": "red_first",
+    "plan": "PLAN_ASE_TICK T.1",
+    "scenario": "figure_drawn_pace",
+    "given": "eine Figur geht mit pace in festen Schritten von 1/30 s; ein Host-Stub beendet alle pass_s Wandzeit einen Durchgang und uebergibt seine Lage; die Bilder ziehen figure_step_take und figure_step_drawn des Adapters, ohne Godot",
+    "when": "seconds Sekunden Bilder laufen",
+    "then": "jede gezeichnete Lage liegt auf der Interpolation zur Zeichenzeit",
+    "params": {
+        "frame_s": 0.016666668,
+        "pass_s": 0.03,
+        "pace": 1.4,
+        "seconds": 10.0,
+        "set_last": 0.0
+    },
+    "ranges": {
+        "frame_s": [
+            0.008333334,
+            0.125
+        ],
+        "pass_s": [
+            0.001,
+            0.0333
+        ]
+    },
+    "counter": {
+        "set_last": 1.0
+    },
+    "measure": {
+        "kind": "percentile",
+        "signal": "jump_m",
+        "bound": 1e-06,
+        "from_s": 0.0,
+        "quantile": 1.0
+    },
+    "basis": "jump_m ist der Abstand der gezeichneten Lage von der Interpolation zwischen den festen Zustaenden um die Zeichenzeit (Wanduhr minus zwei Schritte); die Grenze ist 0 bis auf die Rundung von float, 1e-6 m. Der Gegentest zeichnet die uebergebene Lage selbst und muss rot werden.",
+    "sources": {
+        "params.frame_s": "60-Hz-Bild, das Ziel der Bildrate; die Bilder wechseln mit halber Laenge ab",
+        "params.pass_s": "ein Durchgang knapp unter einem Schritt (Ziel AC-AVT-KERNEL-0002)",
+        "params.pace": "Gehtempo einer Figur 1,4 m/s (tests/test_godot_figure_step.cpp kWalkPace)",
+        "ranges.frame_s": "Bilder von 1/120 s bis 0,125 s (VM100 2026-12-05)",
+        "ranges.pass_s": "Durchgaenge jeder Laenge unter einem Schritt",
+        "counter.set_last": "Gegentest: die Lage des letzten Durchgangs gesetzt, ohne Versatz",
+        "measure.bound": "0 bis auf die Rundung von float (PLAN_ASE_TICK)"
+    }
+}
