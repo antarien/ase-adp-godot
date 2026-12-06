@@ -96,8 +96,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
- * @modified    2026-12-04
- * @version     00.00.30.00035 [refine]
+ * @modified    2026-12-06
+ * @version     00.00.30.00036 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -231,6 +231,8 @@ private:
     [[nodiscard]] bool debug_tap(const ::godot::Vector2& at);  // a tap on a debug button, answered; false: none was hit
     void ask_pace(const VivariumDebugButton& button);  // the time lapse of the button: the factor of the base pace
     void ask_jump(const VivariumDebugJump& jump, uint32_t index);  // the jump of the button to a stage or an hour
+    void ask_weather_hold(const VivariumDebugJump& jump);  // the weather jump: the hold case of its word through seek_weather (B2155, godot_vivarium_weather_hold.cpp)
+    void note_weather_held(const VivariumWeatherView& weather);  // the line "weather held case=" once ase-atmosphere answers the hold last sent
     [[nodiscard]] bool date_tap(const ::godot::Vector2& at);  // a tap on the free date entry, answered; false: none of it was hit
     void step_date(const VivariumDebugDateStep& step);  // the free date entry: one part moved by the step
     void pick_date(uint8_t part);         // the typed entry: a tap on a field picks its part for the keys

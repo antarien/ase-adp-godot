@@ -31,8 +31,8 @@
  * @usecase     usecase:100390 - return to the garden
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-06
- * @modified    2026-12-05
- * @version     00.00.21.00023 [init]
+ * @modified    2026-12-06
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -86,6 +86,7 @@ struct VivariumDebugJump {
     uint8_t         eclipse_high = GODOT_ECLIPSE_NONE;  // highest ECLIPSE_* kind it lands on (solar 1..2, lunar 3..4)
     bool            moonrise = false;           // the jump goes to the next rise of a moon into the camera's frame; false: another target
     ::godot::String event;                      // the name of the ase-calendar event kind the jump goes to (fullmoon, eclipse, ...), its code read as the key event_<name> on the code records (flora.event_code.v1); empty: another target
+    ::godot::String weather;                    // the name of the weather case ase-atmosphere is to hold (clear, overcast, blizzard, ...), its code the value of the record of that name on the hold port (sky.weather.hold.v1, B2155); empty: another target
 };
 
 /**

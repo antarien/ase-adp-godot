@@ -19,8 +19,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-04
- * @version     00.00.28.00039 [init]
+ * @modified    2026-12-06
+ * @version     00.00.28.00040 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -53,6 +53,10 @@ constexpr double kHitchFrame = 0.5;        // s - a frame of a hitching window r
 constexpr double kHalfHitchFrame = 0.25;   // s - the frame after it, half as long
 constexpr int kHitchFrames = 8;            // frames of a hitching walk, long and half long in turn
 constexpr double kPortShare = 0.5;         // share of the frame's walk a lagging port advances in a renewed frame
+constexpr double kSlope = 0.3;             // rise per metre of the plane the figure climbs, the slope near x 16.9 z 16.4 of the start
+constexpr double kWalkPace = 1.4;          // m/s - the pace of a walking figure
+constexpr int kFramesPerStep = 4;          // frames of 120 Hz per fixed step of 30 Hz: the port is renewed in every fourth
+constexpr double kPlaneTolerance = 1.0e-9; // m - the drawn place may stand this far off the plane, double rounding
 
 }  // namespace
 
@@ -266,6 +270,30 @@ TEST_CASE("usecase:101588: under frames longer than the offset constant the draw
         ++judged;
     }
     CHECK(judged == kHitchFrames);
+}
+
+TEST_CASE("usecase:101588: a figure walking up a plane is drawn on the plane in every frame, never under it") {
+    // RED-WHEN: the walk of a frame closes the trail of the mesh on the ground plane only (off_x, off_z) and leaves
+    // its height (off_y): uphill the mesh then stands over its body at the lower height of the place behind it, under
+    // the drawn ground by slope times trail (T0631, window run 20261205-231327: -0.0244 m walking, standing in band)
+    FigureStepWay way;
+    double port = 0.0;
+    figure_step_take(way, port, kSlope * port, 0.0, kWalkPace, 0.0, kFrame, true);
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+    int judged = 0;
+    for (int frame = 1; frame <= kSettleFrames; ++frame) {
+        if (frame % kFramesPerStep == 0) {
+            port += kWalkPace * kStep;
+        }
+        figure_step_take(way, port, kSlope * port, 0.0, kWalkPace, 0.0, kFrame, false);
+        figure_step_drawn(way, x, y, z);
+        CHECK(std::abs(y - kSlope * x) < kPlaneTolerance);
+        ++judged;
+    }
+    CHECK(x < port);  // the counter probe of the trail: the mesh walks behind its body, so the plane is judged off the port
+    CHECK(judged == kSettleFrames);
 }
 
 TEST_CASE("usecase:101588: a port that advances less than the frame's walk never draws the figure backward") {

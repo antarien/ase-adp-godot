@@ -32,8 +32,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0449 (sky.weather.v1, sky.weather.code.v1), carrier N0448
  * @created     2026-11-20
- * @modified    2026-12-03
- * @version     00.00.21.00024 [init]
+ * @modified    2026-12-06
+ * @version     00.00.21.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -188,6 +188,9 @@ void VivariumView::bridge_weather(SkyBandFrame& band, ForecastStripFrame& foreca
                                 start_.weather_code_port + "(clear,pcloud,cloudy,drizzle,rain,snow,fog)";
     const char* act = request.c_str();
     const VivariumWeatherView& weather = resources_.get_weather();
+    // THE HOLD OF THE DEBUG MODE IS ANSWERED BY ase-atmosphere (B2155): the record carries the request number it took
+    // last; the view notes the case once that number is the one it sent (godot_vivarium_weather_hold.cpp).
+    note_weather_held(weather);
     const char* current = weather.known ? coded_key(weather, weather.kind) : nullptr;
     std::vector<ForecastPhase> coming;
     const bool coming_known = weather.forecast_known && port_forecast(weather, coming);

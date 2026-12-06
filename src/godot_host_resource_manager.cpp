@@ -13,8 +13,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
- * @modified    2026-12-05
- * @version     00.00.35.00062 [refine]
+ * @modified    2026-12-06
+ * @version     00.00.35.00063 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -408,6 +408,8 @@ constexpr const char* kLeftKeySmoking = "smoking";      // left record: mark HUB
 constexpr const char* kWeatherKeyKind = "kind";                // weather record: ATM_WEATHER_KIND (SKY_HOST_KEY_KIND of ase-pl-sky)
 constexpr const char* kWeatherKeyTemperature = "temperature";  // weather record: degrees Celsius (SKY_HOST_KEY_TEMPERATURE of ase-pl-sky)
 constexpr const char* kWeatherKeyWind = "wind";                // current record: ATM_WIND_MEAN_SPEED, the 10 min mean wind, m/s from 0 (SKY_HOST_KEY_WIND of ase-pl-sky)
+constexpr const char* kWeatherKeyHeldSeq = "held_seq";         // current record: ATM_WTH_HOLD_HELD_SEQ, the hold request ase-atmosphere took last (SKY_HOST_KEY_HELD_SEQ, B2155)
+constexpr const char* kWeatherKeyHeldKind = "held_kind";       // current record: ATM_WTH_HOLD_HELD_KIND, its ATM_CONST_WTH_HOLD_* code (SKY_HOST_KEY_HELD_KIND)
 constexpr const char* kWeatherKeyNight = "night";              // forecast record: 1 when the middle of the period lies under the horizon
 constexpr const char* kWeatherKeyRainMm = "rain_mm";           // forecast record: the millimetres that fall in the period, from 0
 constexpr const char* kWeatherCodeClear = "clear";             // code record: ATM_CONST_WEATHER_KIND_CLEAR
@@ -6330,6 +6332,28 @@ HostStatus GodotHostResourceManager::read_weather() {
             codes = true;
         }
     }
+    // THE HOLD CASES OF THE DEBUG MODE (B2155): one record per case, its one key the name of the case and its value
+    // the code ATM_CONST_WTH_HOLD_* the hold request carries. The view keeps no list of cases: what the port
+    // offers is what a weather jump can name. A record without exactly one whole code is refused.
+    if (!config_.weather_hold_port.empty() && port_offered(config_.weather_hold_port.c_str())) {
+        uint32_t held = 0u;
+        const HostStatus status = snapshot_all(*host_, config_.weather_hold_port, organ_records_, held);
+        if (status != ase::kernel::HostStatusOk) {
+            return status;
+        }
+        for (uint32_t at = 0u; at < held; ++at) {
+            const KernelHostRecord& record = organ_records_[at];
+            if (record.value_count != 1u || !whole(record.values[0].value)) {
+                return refuse_record(*host_, config_.weather_hold_port, record.object_id,
+                                     "weather hold case: one key, its whole code");
+            }
+            VivariumWeatherHoldView hold;
+            hold.name.assign(record.values[0].key,
+                             ase::utils::str_len(record.values[0].key, ase::kernel::HostKeyBytes));
+            hold.code = record.values[0].value;
+            weather_.holds.push_back(hold);
+        }
+    }
     if (config_.weather_port.empty() || !port_offered(config_.weather_port.c_str())) {
         return ase::kernel::HostStatusOk;
     }
@@ -6357,6 +6381,9 @@ HostStatus GodotHostResourceManager::read_weather() {
             weather_.kind = kind;
             weather_.temperature = temperature;
             weather_.wind = wind;
+            // the hold ase-atmosphere answered last (B2155): its request number and case code, NaN until one stands
+            weather_.held_seq = record_value(record, kWeatherKeyHeldSeq);
+            weather_.held_kind = record_value(record, kWeatherKeyHeldKind);
             current = true;
             continue;
         }
@@ -7311,6 +7338,19 @@ HostStatus GodotHostResourceManager::seek_event(double seq, double kind) {
     (void)put_value(input, GODOT_KEY_SEQ, seq);
     (void)put_value(input, GODOT_KEY_KIND, kind);
     return submit_request(config_.event_port.c_str(), config_.ops->op_seek_event.c_str(), &input);
+}
+
+HostStatus GodotHostResourceManager::seek_weather(double seq, double kind) {
+    // The request names the case only: which air mass holds it and what weather that air gives is
+    // ase-atmosphere's to compute; SkyHostWthrSeekSystem checks `seq` against ase-time's bounds and the
+    // code against the kind codes before it files the hold (B2155).
+    if (!running()) {
+        return ase::kernel::HostStatusInvalidState;
+    }
+    KernelHostInput input{};
+    (void)put_value(input, GODOT_KEY_SEQ, seq);
+    (void)put_value(input, GODOT_KEY_KIND, kind);
+    return submit_request(config_.weather_port.c_str(), config_.ops->op_seek_weather.c_str(), &input);
 }
 
 HostStatus GodotHostResourceManager::shape(double height_scale_m, double base_height_m) {

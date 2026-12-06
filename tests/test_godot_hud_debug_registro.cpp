@@ -17,8 +17,8 @@
  * @usecase     usecase:101120 - clock the growth cycle
  * @actor       Growth Clock Controller (GROWCLOCON)
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-06
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -106,6 +106,67 @@ TEST_CASE("debug registro: every event jump of the start config lies in the draw
     CHECK(token(theme, "hud-debug-pad") + (per_row - 1.0) * token(theme, "hud-debug-jump-step") +
               token(theme, "hud-debug-jump-w") <=
           frame_w);
+}
+
+namespace {
+
+// the pace buttons of debug.buttons: one "factor" key each
+uint32_t pace_buttons(const std::string& config) {
+    uint32_t count = 0u;
+    std::size_t at = config.find("\"factor\": ");
+    while (at != std::string::npos) {
+        ++count;
+        at = config.find("\"factor\": ", at + 1u);
+    }
+    return count;
+}
+
+// the rows DebugLayer::lay_tempo lays `paces` chips in: a pace that would end past `right` starts a new row
+uint32_t pace_rows(uint32_t paces, double pad, double step, double width, double right) {
+    uint32_t rows = paces > 0u ? 1u : 0u;
+    uint32_t column = 0u;
+    for (uint32_t i = 0u; i < paces; ++i) {
+        if (column > 0u && pad + column * step + width > right) {
+            ++rows;
+            column = 0u;
+        }
+        CHECK(pad + column * step + width <= right);
+        ++column;
+    }
+    return rows;
+}
+
+}  // namespace
+
+TEST_CASE("debug tempo: every pace of the start config and the Regar chip lie in the drawer, a pace past the edge wraps") {
+    const std::string theme = tree_text("../../clients/sha-client-web/sha-web-styles/src/theme.css");
+    const std::string config = tree_text("../../clients/avt-client-android/godot/config/vivarium_start.json");
+    REQUIRE_FALSE(theme.empty());
+    REQUIRE_FALSE(config.empty());
+    const double frame_w = 360.0;  // the mockup frame, 360 x 640 units
+    const double right = token(theme, "hud-debug-fold-hit-x") + token(theme, "hud-debug-fold-hit-w");
+    const double pad = token(theme, "hud-debug-pad");
+    const double step = token(theme, "hud-debug-pace-step");
+    const double width = token(theme, "hud-debug-pace-w");
+    const double row = token(theme, "hud-debug-row-step");
+    const double chip_h = token(theme, "hud-debug-chip-h");
+    const double body_y = token(theme, "hud-debug-drawer-y") + token(theme, "hud-debug-body-dy");
+    const double drawer_end = token(theme, "hud-debug-drawer-y") + token(theme, "hud-debug-drawer-h");
+    CHECK(right <= frame_w);
+
+    // the paces of the start config: one row, the Regar row under it and the note under that inside the drawer
+    const uint32_t paces = pace_buttons(config);
+    CAPTURE(paces);
+    CHECK(paces == 5u);  // 1x, 2x, 4x, 10x, 100x
+    const uint32_t rows = pace_rows(paces, pad, step, width, right);
+    CHECK(rows == 1u);
+    const double water_y = body_y + static_cast<double>(rows) * row;
+    CHECK(water_y + chip_h <= drawer_end);
+    CHECK(body_y + static_cast<double>(rows + 1u) * row + token(theme, "hud-debug-note-dy") <= drawer_end);
+
+    // counter probe (B2437): a sixth pace no longer fits behind the fifth and starts a row of its own
+    CHECK(pad + 5.0 * step + width > right);
+    CHECK(pace_rows(paces + 1u, pad, step, width, right) == 2u);
 }
 
 }  // namespace ase::adp::godot

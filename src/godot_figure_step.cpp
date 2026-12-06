@@ -13,8 +13,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-05
- * @version     00.00.29.00039 [init]
+ * @modified    2026-12-06
+ * @version     00.00.29.00040 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -101,6 +101,14 @@ void figure_step_take(FigureStepWay& way, double x, double y, double z, double v
         const double share = behind <= 0.0 ? 0.0 : (behind < kFigureStepWhole ? behind : kFigureStepWhole);
         way.off_x += share * walked_x;
         way.off_z += share * walked_z;
+        // THE WALK CLOSES THE HEIGHT OF THE TRAIL WITH ITS LENGTH (T0631). The trail is the way back to where the
+        // body stood, and its height is the climb of that way; closed only on the ground plane, the mesh stood over
+        // its body uphill with the lower height of the place behind it, under the drawn ground by slope times trail
+        // (window run 20261205-231327: walking -0.0244 m at x 16.93 z 16.36, standing in band). The share of the
+        // trail the walk closed is share / behind; the same share of the height goes, so the mesh stays on the way.
+        if (share > 0.0) {
+            way.off_y -= way.off_y * (share / behind);
+        }
     }
     way.to_x = x;
     way.to_y = y;

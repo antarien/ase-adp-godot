@@ -63,8 +63,8 @@
  * @usecase     usecase:100390 - return to the garden
  * @actor       Growth Clock Controller (GROWCLOCON), Plant Keeper (PLNTKEEPER)
  * @created     2026-11-07
- * @modified    2026-12-05
- * @version     00.00.22.00026 [init]
+ * @modified    2026-12-06
+ * @version     00.00.22.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -157,6 +157,12 @@ void VivariumView::ask_jump(const VivariumDebugJump& jump, uint32_t index) {
             return;
         }
         raise_jump_screen();
+        return;
+    }
+    if (!jump.weather.is_empty()) {
+        // A WEATHER JUMP (B2155) names a hold case by its word and moves no clock: no jump runs and no jump screen
+        // rises. The request and the note of ase-atmosphere's answer stand in godot_vivarium_weather_hold.cpp.
+        ask_weather_hold(jump);
         return;
     }
     if (!clock.known) {

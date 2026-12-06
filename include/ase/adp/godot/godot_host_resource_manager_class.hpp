@@ -25,8 +25,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
- * @modified    2026-12-05
- * @version     00.00.07.00022 [refine]
+ * @modified    2026-12-06
+ * @version     00.00.07.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -609,6 +609,13 @@ public:
      * computes no target and compares no hour.
      */
     ase::kernel::HostStatus seek_event(double seq, double kind);
+    /**
+     * Have ase-atmosphere hold the air of a weather case: a hold request on the weather port numbered `seq`
+     * with the code `kind` (one code of the code record sky.weather.code.v1, ATM_CONST_WEATHER_KIND_*).
+     * SkyHostWthrSeekSystem of ase-pl-sky files it as ATM_REQ_WTH_HOLD_KIND and ATM_REQ_WTH_HOLD_SEQ, and
+     * ase-atmosphere computes the weather of that case (B2155). The view sets no humidity, cover or rain.
+     */
+    ase::kernel::HostStatus seek_weather(double seq, double kind);
     /**
      * Shape the relief of the whole ground - a shape request on the elevation port with the height
      * amplitude `height_scale_m` and the ground level `base_height_m`, metres. ase-pl-ptg writes them

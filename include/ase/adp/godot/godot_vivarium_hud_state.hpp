@@ -26,8 +26,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
- * @modified    2026-12-04
- * @version     00.00.29.00037 [refine]
+ * @modified    2026-12-06
+ * @version     00.00.29.00038 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -127,6 +127,7 @@ struct VivariumHudState {
     uint32_t                 hud_bridge_level_ = 0;           // hud.perception.start, or the level modes.perception names on the launch (N0453)
     double                   hud_bridge_temperature_ = 0.0;   // hud_bridge_weather_temperature
     double                   hud_bridge_wind_ = 0.0;          // hud_bridge_weather_wind
+    double                   hud_weather_hold_seq_ = 0.0;     // request number of the weather hold last sent (seek_weather, B2155), 0 once its answer was noted
     std::vector<ForecastPhase> hud_bridge_forecast_;          // hud_bridge_forecast_<n>_*: the coming phases in their order
     double                   hud_bridge_growth_ = 0.0;        // hud_bridge_patch_growth_share: the mockup's way to the next stage (N0454)
     double                   hud_bridge_grow_per_hour_ = 0.0; // hud_bridge_patch_grow_per_hour: the mockup's growth an hour, a share

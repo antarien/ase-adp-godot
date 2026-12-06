@@ -55,11 +55,10 @@
  * @design      DSGN_066, DSGN_017
  * @category    ecs/module
  * @usecase     usecase:100390 - return to the garden
- * @usecase     usecase:6018 - derive terrain heights
- * @actor       Plant Keeper (PLNTKEEPER), Terrain Height Shaper (TERRHEISHA)
+ * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-26
- * @modified    2026-12-05
- * @version     00.00.21.00024 [init]
+ * @modified    2026-12-06
+ * @version     00.00.21.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -187,12 +186,21 @@ bool VivariumView::load_debug(const ::godot::Dictionary& root) {
         const bool names_eclipse = entry.has("eclipse");
         const bool names_moonrise = entry.has("moonrise");
         const bool names_event = entry.has("event");
+        const bool names_weather = entry.has("weather");
         const uint32_t named = (names_stage ? 1u : 0u) + (names_hour ? 1u : 0u) + (names_years ? 1u : 0u) +
-                               (names_eclipse ? 1u : 0u) + (names_moonrise ? 1u : 0u) + (names_event ? 1u : 0u);
+                               (names_eclipse ? 1u : 0u) + (names_moonrise ? 1u : 0u) + (names_event ? 1u : 0u) +
+                               (names_weather ? 1u : 0u);
         if (named != 1u) {
-            return fail_config("debug.jumps[]: stage, hour, years, eclipse, moonrise or event");
+            return fail_config("debug.jumps[]: stage, hour, years, eclipse, moonrise, event or weather");
         }
-        if (names_event) {
+        if (names_weather) {
+            // A WEATHER JUMP names a hold case by its word (clear, overcast, blizzard, ...), never its code: the
+            // code stands on ase-pl-sky's record of that case (sky.weather.hold.v1), and ase-atmosphere holds the
+            // air of the case (seek_weather on sky.weather.v1, B2155). The clock is not moved.
+            if (!read_text(entry, "weather", jump.weather) || jump.weather.is_empty()) {
+                return fail_config("debug.jumps[].weather");
+            }
+        } else if (names_event) {
             // AN EVENT JUMP names an ase-calendar event kind by its word (fullmoon, eclipse, ...), never its code:
             // the code stands on ase-calendar's code record of that kind (flora.event_code.v1, key event_<word>),
             // and ase-calendar finds the next occurrence and moves the clock (seek_event on flora.event.v1).

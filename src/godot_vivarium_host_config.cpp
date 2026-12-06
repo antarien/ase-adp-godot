@@ -17,8 +17,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-18
- * @modified    2026-12-03
- * @version     00.00.23.00027 [refine]
+ * @modified    2026-12-06
+ * @version     00.00.23.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -357,6 +357,12 @@ bool VivariumView::load_host_config(const ::godot::Dictionary& root) {
         return fail_config("ports.weather_code");
     }
     start_.weather_code_port = utf8_of(text);
+    // The hold cases of the debug mode (B2155): one record per case, its name the key and its code the value; a
+    // weather jump names a case and sends its code (seek_weather on the weather port).
+    if (!read_text(ports, "weather_hold", text)) {
+        return fail_config("ports.weather_hold");
+    }
+    start_.weather_hold_port = utf8_of(text);
     // The tap in the birch and its bark vessel (N0457): one record with running, held_l and cap_l; the HUD reads it
     // once ase-pl-flora offers the port.
     if (!read_text(ports, "sap", text)) {

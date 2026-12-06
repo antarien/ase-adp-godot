@@ -25,7 +25,7 @@ ASE GODOT ADAPTER BUILD CONFIGURATION
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-10-05
-@modified    2026-12-05
+@modified    2026-12-06
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -378,6 +378,7 @@ add_library(ase-adp-godot SHARED
     src/godot_vivarium_debug.cpp        # VivariumView: debug buttons, the time lapse of this host's clock (usecase:101120 clock the growth cycle)
     src/godot_vivarium_clock.cpp        # VivariumView: the opening of every boot and the debug seek to an hour of the game day (usecase:101120)
     src/godot_vivarium_jump.cpp         # VivariumView: the debug jump to a stage, an hour or a SURA date (usecase:101120 clock the growth cycle)
+    src/godot_vivarium_weather_hold.cpp # VivariumView: the weather hold of the debug mode and the note of its answer, B2155 (usecase:5606 observe the sky)
     src/godot_vivarium_date.cpp         # VivariumView: the free date entry of the debug mode, any SURA date ahead or back (usecase:101120)
     src/godot_vivarium_date_type.cpp    # VivariumView: the typed date entry, a field picked and its value typed key by key (usecase:101120)
     src/godot_vivarium_moonrise.cpp     # VivariumView: the debug jump to the next rise of a moon into the fixed view (usecase:100390)

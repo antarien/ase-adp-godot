@@ -23,8 +23,8 @@
  * @usecase     usecase:101120 - clock the growth cycle
  * @actor       Growth Clock Controller (GROWCLOCON)
  * @created     2026-11-10
- * @modified    2026-12-05
- * @version     00.00.21.00023 [init]
+ * @modified    2026-12-06
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -81,10 +81,21 @@ bool DebugLayer::lay(const VivariumDebug& debug, const DebugLayerFrame& now, Deb
 }
 
 bool DebugLayer::lay_tempo(const VivariumDebug& debug, const DebugLayerFrame& now, double y, DebugLayerBody& out) const {
+    // A PACE THAT WOULD END PAST THE DRAWER'S RIGHT EDGE STARTS A NEW ROW (B2437): the edge is where the fold chip
+    // closes the title row; the paces stood at pad + i x pace_step with no test against it, so a sixth entry of
+    // debug.buttons left the window as the Regar chip did. The first pace of a row always stands.
+    const double right = static_cast<double>(fold_hit_.position.x + fold_hit_.size.x);
+    double row_y = y;
+    uint32_t column = 0;
     for (uint32_t i = 0; i < debug.buttons.size(); ++i) {
         const VivariumDebugButton& button = debug.buttons[i];
+        if (column > 0 && pad_ + column * pace_step_ + pace_w_ > right) {
+            row_y += row_step_;
+            column = 0;
+        }
         DebugLayerChip chip;
-        chip.rect = box(pad_ + i * pace_step_, y, pace_w_, chip_h_);
+        chip.rect = box(pad_ + column * pace_step_, row_y, pace_w_, chip_h_);
+        ++column;
         chip.label = text_of(button.label);
         chip.on = now.factor == button.factor;
         chip.act.button = i;
@@ -96,11 +107,11 @@ bool DebugLayer::lay_tempo(const VivariumDebug& debug, const DebugLayerFrame& no
     // pad + 5 x pace_step stood at x=688 to 808 in a view 720 wide (run 20261205-234133), so the tap of the stage
     // run fell outside the window and no `hud tap` line came.
     DebugLayerChip water;
-    water.rect = box(pad_, y + row_step_, pace_w_, chip_h_);
+    water.rect = box(pad_, row_y + row_step_, pace_w_, chip_h_);
     water.label = text_of(debug.water_label);
     water.act.water = true;
     out.chips.push_back(water);
-    out.note_y = y + 2.0 * row_step_ + note_dy_;
+    out.note_y = row_y + 2.0 * row_step_ + note_dy_;
     return true;
 }
 
@@ -132,7 +143,8 @@ bool DebugLayer::lay_salto(const VivariumDebug& debug, const DebugLayerFrame& no
             chip.rect = box(pad_ + (hours % per_row) * hour_step_, hour_y + static_cast<double>(hour_line) * hour_row_,
                             hour_w_, chip_h_);
             ++hours;
-        } else if (!jump.event.is_empty()) {
+        } else if (!jump.event.is_empty() || !jump.weather.is_empty()) {
+            // a weather jump (B2155) stands in REGISTRO after the event jumps, as the config lists it
             const uint32_t event_line = events / per_registro;  // the whole row of REGISTRO the event jump falls in
             chip.rect = box(pad_ + (events % per_registro) * jump_step_,
                             registro_y + static_cast<double>(event_line) * registro_row_, jump_w_, chip_h_);

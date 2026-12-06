@@ -35,8 +35,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-03
- * @version     00.00.42.00053 [init]
+ * @modified    2026-12-06
+ * @version     00.00.42.00054 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -332,6 +332,15 @@ void VivariumView::note_hud_places() {
     for (const DebugLayerChip& chip : chips) {
         uint32_t index = UINT32_MAX;
         const char* part = place_part(chip.act, index);
+        // a weather jump (B2155) is named by its case, `weather_<case>`, so a probe finds the control of a case
+        // without counting the jumps before it (weather_visible_test.gd)
+        if (chip.act.jump != GODOT_HUD_DEBUG_NONE && chip.act.jump < debug_.jumps.size() &&
+            !debug_.jumps[chip.act.jump].weather.is_empty()) {
+            const ::godot::CharString word = debug_.jumps[chip.act.jump].weather.utf8();
+            const std::string weather_part = std::string("weather_") + word.get_data();
+            lines.push_back(place_line(weather_part.c_str(), UINT32_MAX, none, hud_state_.hud_frame_, chip.rect));
+            continue;
+        }
         lines.push_back(place_line(part, index, none, hud_state_.hud_frame_, chip.rect));
     }
     // In the mode all (EXT_2 U.0, T02) every layer's drawn rectangle and each of its texts and icons, already in the

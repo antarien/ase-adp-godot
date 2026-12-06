@@ -21,17 +21,28 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @register    N0449 (sky.weather.v1, sky.weather.code.v1), carrier N0448
  * @created     2026-11-22
- * @modified    2026-11-22
- * @version     00.00.04.00024 [seed]
+ * @modified    2026-12-06
+ * @version     00.00.04.00025 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <string>
 #include <vector>
 
 namespace ase::adp::godot {
+
+/**
+ * One hold case of sky.weather.hold.v1 - a copy (B2155): the name of a weather case the debug mode can have
+ * ase-atmosphere hold (clear, overcast, blizzard, ...) and its code ATM_CONST_WTH_HOLD_*. ase-pl-sky files one
+ * record per case, the case's name as its one key and the code as its value; the view keeps neither list.
+ */
+struct VivariumWeatherHoldView {
+    std::string name;   // the key of the record: the lower case name of the case
+    double code = 0.0;  // its value: the code the hold request carries (seek_weather)
+};
 
 /**
  * One forecast record of sky.weather.v1 - a copy: the coming day period (TIM_DAY_PERIOD code), the kind of
@@ -59,6 +70,8 @@ struct VivariumWeatherView {
     double kind = 0.0;              // ATM_WEATHER_KIND of the current record
     double temperature = 0.0;       // degrees Celsius of the current record
     double wind = 0.0;              // ATM_WIND_SPEED of the current record, m/s from 0
+    double held_seq = 0.0;          // held_seq of the current record: the hold request ase-atmosphere took last, NaN while none (B2155)
+    double held_kind = 0.0;         // held_kind of the current record: the ATM_CONST_WTH_HOLD_* code of that hold, NaN while none
     double code_clear = 0.0;        // ATM_CONST_WEATHER_KIND_CLEAR, key clear of the code record
     double code_pcloud = 0.0;       // ATM_CONST_WEATHER_KIND_PCLOUD, key pcloud
     double code_cloudy = 0.0;       // ATM_CONST_WEATHER_KIND_CLOUDY, key cloudy
@@ -67,6 +80,7 @@ struct VivariumWeatherView {
     double code_snow = 0.0;         // ATM_CONST_WEATHER_KIND_SNOW, key snow
     double code_fog = 0.0;          // ATM_CONST_WEATHER_KIND_FOG, key fog
     std::vector<VivariumWeatherPhaseView> forecast;  // one record per coming period in period order, entity per item
+    std::vector<VivariumWeatherHoldView> holds;      // one record per hold case of the hold port, entity per item
 };
 
 }  // namespace ase::adp::godot

@@ -17,8 +17,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-05
- * @modified    2026-12-05
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-06
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -150,6 +150,7 @@ struct VivariumStartConfig {
     std::string event_code_port;     // host port of the codes of the calendar's kinds and rings, two records (ase-pl-flora: flora.event_code.v1, N0448)
     std::string weather_port;        // host port of the current weather and the forecast of each coming period (ase-pl-sky: sky.weather.v1, N0449)
     std::string weather_code_port;   // host port of the one record of ase-atmosphere's weather kind codes (ase-pl-sky: sky.weather.code.v1, N0449)
+    std::string weather_hold_port;   // host port of the hold cases of the debug mode, one record per case (ase-pl-sky: sky.weather.hold.v1, B2155)
     std::string sap_port;            // host port of the one record of the birch's tap and bark vessel (ase-pl-flora: flora.sap.v1, N0457)
     std::string loose_port;          // host port of the soil's looseness raster, one record per cell of its ase-gis layer (ase-terrain, the owner of the compaction: terrain.loose.v1, N0456)
     std::string elevation_port;      // host port the relief of the ground is shaped through (ase-pl-ptg: ptg.elevation.v1)
