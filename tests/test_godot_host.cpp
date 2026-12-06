@@ -24,8 +24,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Component System (ECS)
  * @created     2026-10-05
- * @modified    2026-12-03
- * @version     00.00.29.00032 [refine]
+ * @modified    2026-12-05
+ * @version     00.00.29.00033 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -82,9 +82,9 @@ TEST_CASE("L1: the game host starts once - the whole set from the bundle, four p
     CHECK(resources.tick_count() == 0u);
 
     // The boot runs no tick: the ports carry what the modules published so far, and the views
-    // fill with the first runs of the modules - eight frames, two Dissemination runs.
-    advance_frames(resources, 8u);
-    CHECK(test::laid_patch_count(resources) == 4u);
+    // fill with the first runs of the modules - as many frames as the record cap of the patch port takes to grow
+    // from 0 to the four beds (B0932), bounded by test::kPatchBoundFrames.
+    CHECK(test::await_laid_patches(resources, test::kPatchBoundFrames));
     // THE SOIL WATER COMES THROUGH THE CELL OF ase-gis (usecase:100364): ase-hydro files HYD_SOIL_WATER_REL,
     // GisHydSoilSynSystem lays it into GIS_CAT_HYDRO_SOIL, the enrichment files GIS_SOIL_WATER for the patch,
     // and only then FloraHubSoilSyncSystem lays the soil row the soil port carries - one Dissemination run

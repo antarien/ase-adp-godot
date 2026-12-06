@@ -23,7 +23,7 @@
  * @actor       Entity Component System (ECS)
  * @created     2026-10-18
  * @modified    2026-12-05
- * @version     00.00.28.00034 [refine]
+ * @version     00.00.28.00035 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -239,6 +239,16 @@ inline uint32_t laid_patch_count(const GodotHostResourceManager& resources) {
         }
     }
     return laid;
+}
+
+// THE FOUR BEDS COME WITH THE SPACE OF THEIR PORT (B0932): FloraHostSpcCalcSystem grows the record cap of a page by
+// ask from 0 (STEP 3b, B1945), so a count after a fixed number of frames reads a port still too small for the four
+// bed records. Advances one frame at a time up to `bound_frames`; true once places 0 to 3 resolve to their beds.
+inline bool await_laid_patches(GodotHostResourceManager& resources, uint32_t bound_frames) {
+    for (uint32_t frame = 0u; frame < bound_frames && laid_patch_count(resources) < 4u; ++frame) {
+        advance_frames(resources, 1u);
+    }
+    return laid_patch_count(resources) == 4u;
 }
 
 // THE CAPACITY OF THE SOIL CLASS COMES SOME FRAMES AFTER THE PATCH (usecase:100364): the soil record of a patch
