@@ -24,7 +24,7 @@
  * @actor       Growth Clock Controller (GROWCLOCON)
  * @created     2026-11-10
  * @modified    2026-12-05
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -91,13 +91,16 @@ bool DebugLayer::lay_tempo(const VivariumDebug& debug, const DebugLayerFrame& no
         out.chips.push_back(chip);
     }
     // THE POUR WITHOUT THE FIGURE (B2411): the live HUD draws no Regar button (B0151), so a stage run that waters
-    // the chosen place asks it here, one step after the last pace, through the same entry the old button used.
+    // the chosen place asks it here, in the row under the paces, through the same entry the old button used.
+    // IT STANDS IN A ROW OF ITS OWN, NEVER AFTER THE LAST PACE: five paces fill the drawer, and a sixth chip at
+    // pad + 5 x pace_step stood at x=688 to 808 in a view 720 wide (run 20261205-234133), so the tap of the stage
+    // run fell outside the window and no `hud tap` line came.
     DebugLayerChip water;
-    water.rect = box(pad_ + static_cast<double>(debug.buttons.size()) * pace_step_, y, pace_w_, chip_h_);
+    water.rect = box(pad_, y + row_step_, pace_w_, chip_h_);
     water.label = text_of(debug.water_label);
     water.act.water = true;
     out.chips.push_back(water);
-    out.note_y = y + row_step_ + note_dy_;
+    out.note_y = y + 2.0 * row_step_ + note_dy_;
     return true;
 }
 

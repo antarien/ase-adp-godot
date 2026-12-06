@@ -35,29 +35,13 @@
     },
     {
       "counter_broke": true,
-      "counter_detail": "quantile 0.0138408 beyond 0.001",
-      "drawn_ranges": 2,
-      "fault": "",
-      "file": "AC-AVT-ADP-GODOT-0003.json",
-      "id": "AC-AVT-ADP-GODOT-0003",
-      "nominal_detail": "quantile 0 within 0.001",
-      "nominal_measured": 0.0,
-      "nominal_passed": true,
-      "property_held": true,
-      "red": false,
-      "source": "",
-      "state": "active",
-      "statement": "Der Ausschlag des Sticks unter dem Daumen wird zum Laufwunsch der Figur: am Gehanteil des Stickradius ist der Wunsch genau ein voller Gehschritt ohne Rennen, am Laufanteil ist das Rennen voll, unter der Totzone gibt es keinen Wunsch, und hebt sich der Daumen, ist der Wunsch null."
-    },
-    {
-      "counter_broke": true,
-      "counter_detail": "quantile 465.728 beyond 0",
+      "counter_detail": "quantile 456.314 beyond 0",
       "drawn_ranges": 0,
       "fault": "",
       "file": "AC-AVT-ADP-GODOT-0004.json",
       "id": "AC-AVT-ADP-GODOT-0004",
-      "nominal_detail": "quantile 403.403 beyond 0",
-      "nominal_measured": 403.4029846191406,
+      "nominal_detail": "quantile 670.982 beyond 0",
+      "nominal_measured": 670.9819946289063,
       "nominal_passed": false,
       "property_held": true,
       "red": false,
@@ -84,6 +68,6 @@
   ],
   "module": "ase-adp-godot",
   "red": [],
-  "root_commit": "074983bbf5fb417f1a13bec6bc1d0cf63676a6f0",
-  "written_unix": 1796521598
+  "root_commit": "49a0064d2a90f88b9cb05a56c6342c3083083c52",
+  "written_unix": 1796524624
 }
