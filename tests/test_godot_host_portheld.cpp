@@ -13,9 +13,9 @@
  *              its count with the last refused request at the take that ends it. The case files three queues and five more corners on ingle.hull.v1
  *              before any frame, then ticks: the full-queue warning stands at least once and at most once per tick,
  *              no refusal line of the adapter stands, the thread still ticks, and every corner reaches the plugin
- *              exactly once and in its filing order, read from the two lines IngleHostHullSystem writes per make and
- *              pass (register B1471: the count of the corners kept in the pass with their bounds, then the last one
- *              whole; ingle.hull.v1 publishes no record per corner). The corners lie on one line of distinct steps,
+ *              exactly once and in its filing order, read from the one line IngleHostHullSystem writes per make and
+ *              pass (register B1471, F1914: the count of the corners kept in the pass with their bounds and the last
+ *              one whole; ingle.hull.v1 publishes no record per corner). The corners lie on one line of distinct steps,
  *              so the passes in filing order are blocks that join without a gap or an overlap, each ending on its
  *              last corner, and their counts add up to the corners filed. The number of corners, their
  *              spacing and the frames are numbers of the test, on purpose: more than one queue of the port, a line
@@ -37,7 +37,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-01
  * @modified    2026-12-05
- * @version     00.00.01.00005 [init]
+ * @version     00.00.01.00006 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -103,12 +103,12 @@ struct PassCorners {
     double last_east = 0.0;
 };
 
-// The passes in the order of their lines "make M keeps K corner(s) in this pass: east A to B, ..." and "make M last
-// corner kept at east E ...", compared in the form the lines arrive in.
+// The passes in the order of their lines "make M keeps K corner(s) in this pass: east A to B, ...; last corner kept
+// at east, up, north E, U, N", one line per make and pass (F1914), compared in the form the lines arrive in.
 std::vector<PassCorners> corners_laid(const std::vector<std::string>& lines) {
     const std::string head = "[IngleHostHullSystem] " + displayed("make") + " ";
     const std::string keeps = " " + displayed("keeps") + " ";
-    const std::string last = displayed("last corner kept at") + " ";
+    const std::string last = displayed("last corner kept at east, up, north") + " ";
     const std::string east = displayed("east") + " ";
     const std::string to = " " + displayed("to") + " ";
     std::vector<PassCorners> passes;
@@ -119,23 +119,20 @@ std::vector<PassCorners> corners_laid(const std::vector<std::string>& lines) {
             continue;
         }
         const std::string::size_type count_at = plain.find(keeps, at);
-        if (count_at != std::string::npos) {
-            const std::string::size_type lo_at = plain.find(east, count_at);
-            const std::string::size_type hi_at = lo_at == std::string::npos ? lo_at : plain.find(to, lo_at);
-            REQUIRE(hi_at != std::string::npos);
-            PassCorners pass;
-            pass.kept = static_cast<uint32_t>(std::stoul(plain.substr(count_at + keeps.size())));
-            pass.east_lo = std::stod(plain.substr(lo_at + east.size()));
-            pass.east_hi = std::stod(plain.substr(hi_at + to.size()));
-            passes.push_back(pass);
+        if (count_at == std::string::npos) {
             continue;
         }
-        const std::string::size_type last_at = plain.find(last, at);
-        if (last_at != std::string::npos && !passes.empty()) {
-            const std::string::size_type e_at = plain.find(east, last_at);
-            REQUIRE(e_at != std::string::npos);
-            passes.back().last_east = std::stod(plain.substr(e_at + east.size()));
-        }
+        const std::string::size_type lo_at = plain.find(east, count_at);
+        const std::string::size_type hi_at = lo_at == std::string::npos ? lo_at : plain.find(to, lo_at);
+        const std::string::size_type last_at = plain.find(last, count_at);
+        REQUIRE(hi_at != std::string::npos);
+        REQUIRE(last_at != std::string::npos);
+        PassCorners pass;
+        pass.kept = static_cast<uint32_t>(std::stoul(plain.substr(count_at + keeps.size())));
+        pass.east_lo = std::stod(plain.substr(lo_at + east.size()));
+        pass.east_hi = std::stod(plain.substr(hi_at + to.size()));
+        pass.last_east = std::stod(plain.substr(last_at + last.size()));
+        passes.push_back(pass);
     }
     return passes;
 }
