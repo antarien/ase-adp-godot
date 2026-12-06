@@ -14,7 +14,7 @@
       "property_held": true,
       "red": false,
       "source": "",
-      "state": "draft",
+      "state": "active",
       "statement": "Steht jeder Teil der Startkonfiguration, laeuft der Ladebildschirm des Adapters bis zum Schritt render durch, dessen ruhige Bilder ihn heben: kein Schritt bleibt haengen, spaetestens nach der Obergrenze des Starts im Fenster."
     },
     {
@@ -30,7 +30,7 @@
       "property_held": true,
       "red": false,
       "source": "",
-      "state": "draft",
+      "state": "active",
       "statement": "Der Ladebildschirm des Adapters zeigt jeden Ladeschritt mindestens 10 ms, bevor er zum naechsten geht, auch einen Schritt, dessen Teil schon stand."
     },
     {
@@ -46,18 +46,18 @@
       "property_held": true,
       "red": false,
       "source": "",
-      "state": "draft",
+      "state": "active",
       "statement": "Der Ausschlag des Sticks unter dem Daumen wird zum Laufwunsch der Figur: am Gehanteil des Stickradius ist der Wunsch genau ein voller Gehschritt ohne Rennen, am Laufanteil ist das Rennen voll, unter der Totzone gibt es keinen Wunsch, und hebt sich der Daumen, ist der Wunsch null."
     },
     {
       "counter_broke": true,
-      "counter_detail": "quantile 561.876 beyond 0",
+      "counter_detail": "quantile 407.805 beyond 0",
       "drawn_ranges": 0,
       "fault": "",
       "file": "AC-AVT-ADP-GODOT-0004.json",
       "id": "AC-AVT-ADP-GODOT-0004",
-      "nominal_detail": "quantile 449.385 beyond 0",
-      "nominal_measured": 449.3849792480469,
+      "nominal_detail": "quantile 517.232 beyond 0",
+      "nominal_measured": 517.2319946289063,
       "nominal_passed": false,
       "property_held": true,
       "red": false,
@@ -78,12 +78,12 @@
       "property_held": true,
       "red": false,
       "source": "",
-      "state": "draft",
+      "state": "active",
       "statement": "Jeder Schritt der eingebetteten Engine, den der Adapter im Fenster faehrt, endet ordentlich: kein Schritt bricht ab, so dass das Spiel nach dem Start nur endet, wenn der Mensch es beendet."
     }
   ],
   "module": "ase-adp-godot",
   "red": [],
-  "root_commit": "165d5ae01315934395d518bf74686c820f95daeb",
-  "written_unix": 1796511721
+  "root_commit": "04e60e81cbd0732f14686d065f553efae3396e7c",
+  "written_unix": 1796516433
 }

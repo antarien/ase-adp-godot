@@ -25,7 +25,7 @@
  * @actor       Entity Component System (ECS)
  * @created     2026-10-05
  * @modified    2026-12-05
- * @version     00.00.29.00033 [refine]
+ * @version     00.00.29.00034 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -84,7 +84,20 @@ TEST_CASE("L1: the game host starts once - the whole set from the bundle, four p
     // The boot runs no tick: the ports carry what the modules published so far, and the views
     // fill with the first runs of the modules - as many frames as the record cap of the patch port takes to grow
     // from 0 to the four beds (B0932), bounded by test::kPatchBoundFrames.
-    CHECK(test::await_laid_patches(resources, test::kPatchBoundFrames));
+    // The wait names on a red what it ran: the ticks and the runs of Dissemination, the schedule FloraHostSpcCalcSystem
+    // folds the record cap in (Cyclic, once a second of stage time), so a red says whether the bound was too short in
+    // folds or the cap stood still over enough of them (B0932: 0 of 4 beds after kPatchBoundFrames, red run 21:16).
+    uint64_t folds_before = 0u;
+    const bool folds_known =
+        resources.schedule_runs("Dissemination", &folds_before) == ase::kernel::HostStatusOk;
+    const uint64_t ticks_before = resources.tick_count();
+    const bool beds_laid = test::await_laid_patches(resources, test::kPatchBoundFrames);
+    uint64_t folds_after = 0u;
+    (void)resources.schedule_runs("Dissemination", &folds_after);
+    INFO("ticks run: " << (resources.tick_count() - ticks_before) << ", Dissemination runs: "
+                       << (folds_known ? folds_after - folds_before : 0u) << " (known " << folds_known
+                       << "), beds laid: " << test::laid_patch_count(resources));
+    CHECK(beds_laid);
     // THE SOIL WATER COMES THROUGH THE CELL OF ase-gis (usecase:100364): ase-hydro files HYD_SOIL_WATER_REL,
     // GisHydSoilSynSystem lays it into GIS_CAT_HYDRO_SOIL, the enrichment files GIS_SOIL_WATER for the patch,
     // and only then FloraHubSoilSyncSystem lays the soil row the soil port carries - one Dissemination run
