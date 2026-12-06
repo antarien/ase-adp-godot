@@ -17,8 +17,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-30
- * @modified    2026-12-01
- * @version     00.00.02.00005 [init]
+ * @modified    2026-12-05
+ * @version     00.00.02.00006 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -94,6 +94,9 @@ const char* place_part(const DebugLayerHit& act, uint32_t& index) {
     if (act.relief != GODOT_HUD_DEBUG_NONE) {
         index = act.relief;
         return "relief";
+    }
+    if (act.water) {
+        return "water";
     }
     return "none";
 }

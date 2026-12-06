@@ -59,7 +59,7 @@
  * @actor       Plant Keeper (PLNTKEEPER), Terrain Height Shaper (TERRHEISHA)
  * @created     2026-10-26
  * @modified    2026-12-05
- * @version     00.00.21.00023 [init]
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -284,6 +284,10 @@ bool VivariumView::load_debug(const ::godot::Dictionary& root) {
             return fail_config("layout.bands: debug.reliefs[].rect");
         }
         debug_.reliefs.push_back(relief);
+    }
+    // THE POUR OF TEMPO (B2411): the label of the chip that waters the chosen place without the figure.
+    if (!read_text(debug, "water_label", debug_.water_label) || debug_.water_label.is_empty()) {
+        return fail_config("debug.water_label");
     }
     // THE FREE DATE ENTRY (debug.date) is read, answered and drawn by godot_vivarium_date.cpp.
     if (!load_debug_date(debug)) {

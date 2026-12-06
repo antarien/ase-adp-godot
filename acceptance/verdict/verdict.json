@@ -51,13 +51,13 @@
     },
     {
       "counter_broke": true,
-      "counter_detail": "quantile 431.945 beyond 0",
+      "counter_detail": "quantile 465.728 beyond 0",
       "drawn_ranges": 0,
       "fault": "",
       "file": "AC-AVT-ADP-GODOT-0004.json",
       "id": "AC-AVT-ADP-GODOT-0004",
-      "nominal_detail": "quantile 479.418 beyond 0",
-      "nominal_measured": 479.4179992675781,
+      "nominal_detail": "quantile 403.403 beyond 0",
+      "nominal_measured": 403.4029846191406,
       "nominal_passed": false,
       "property_held": true,
       "red": false,
@@ -84,6 +84,6 @@
   ],
   "module": "ase-adp-godot",
   "red": [],
-  "root_commit": "f3185faf9c8043917caeaea269ca9ee45d16a934",
-  "written_unix": 1796518889
+  "root_commit": "074983bbf5fb417f1a13bec6bc1d0cf63676a6f0",
+  "written_unix": 1796521598
 }

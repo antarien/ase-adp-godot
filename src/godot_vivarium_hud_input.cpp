@@ -31,8 +31,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
- * @modified    2026-11-30
- * @version     00.00.26.00027 [refine]
+ * @modified    2026-12-05
+ * @version     00.00.26.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -429,6 +429,8 @@ void VivariumView::send_hud_debug(const DebugLayerHit& part) {
             return;
         }
         ask_shape(debug_.reliefs[part.relief]);
+    } else if (part.water) {
+        (void)water(start_.irrigate_amount_mm, false);  // the entry of the Regar button: its fixed amount, no can (B2411)
     }
 }
 

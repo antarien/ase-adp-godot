@@ -34,7 +34,9 @@
  *              TEMPO. debug.buttons in a row, hud_debug_pace_step apart, hud_debug_pace_w by hud_debug_chip_h,
  *              chosen where its factor is DebugLayerFrame::factor, the one the clock runs at as the hourglass
  *              shows it (mockup 889: S.factor === f); the note texts.hud.debug_notes.tempo
- *              hud_debug_row_step below at hud_debug_note_dy.
+ *              hud_debug_row_step below at hud_debug_note_dy. After the last pace one more chip, the same size and
+ *              step, labelled debug.water_label: it pours start.irrigate_amount_mm on the chosen place without the
+ *              figure, the entry the Regar button of the old layout used, which the live HUD no longer draws (B2411).
  *              SALTO. debug.jumps in three rows by what they name: the stage jumps hud_debug_stage_step apart,
  *              chosen where the chosen patch stands at that stage; hud_debug_stage_row below the hour jumps,
  *              hud_debug_hour_per_row to a row, hud_debug_hour_step by hud_debug_hour_row apart; hud_debug_hour_block
@@ -75,8 +77,8 @@
  * @usecase     usecase:101120 - clock the growth cycle
  * @actor       Growth Clock Controller (GROWCLOCON)
  * @created     2026-11-10
- * @modified    2026-11-29
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-05
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -142,6 +144,7 @@ struct DebugLayerHit {
     uint32_t tab = GODOT_HUD_DEBUG_NONE;        // the tab chosen
     uint32_t view = GODOT_HUD_DEBUG_NONE;       // the tab layer of the drawer chosen (GODOT_HUD_DEBUG_VIEW_*)
     uint32_t button = GODOT_HUD_DEBUG_NONE;     // index in debug.buttons: ask that pace
+    bool water = false;                         // debug.water_label: pour start.irrigate_amount_mm on the chosen place
     uint32_t jump = GODOT_HUD_DEBUG_NONE;       // index in debug.jumps: ask that jump
     uint32_t step = GODOT_HUD_DEBUG_NONE;       // index in debug.date.steps: move that part
     bool go = false;                            // debug.date.go: jump to the entry

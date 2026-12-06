@@ -32,7 +32,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-06
  * @modified    2026-12-05
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -223,6 +223,7 @@ struct VivariumDebug {
     std::vector<VivariumDebugButton> buttons;   // the time lapse buttons (debug.buttons)
     std::vector<VivariumDebugJump> jumps;       // the jump buttons (debug.jumps)
     std::vector<VivariumDebugRelief> reliefs;   // the relief buttons (debug.reliefs)
+    ::godot::String water_label;                // the chip of TEMPO that pours on the chosen place without the figure (debug.water_label, B2411)
     VivariumDebugDate date;                     // the free date entry (debug.date)
     double          height_scale_m = 0.0;       // the height amplitude that stands: the boot's ground.height_scale_m, then the one last granted by the elevation port
     double          factor = GODOT_PACE_NONE;   // the factor asked of the running host, GODOT_PACE_NONE = its default pace

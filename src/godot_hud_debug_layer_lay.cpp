@@ -23,8 +23,8 @@
  * @usecase     usecase:101120 - clock the growth cycle
  * @actor       Growth Clock Controller (GROWCLOCON)
  * @created     2026-11-10
- * @modified    2026-11-12
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-05
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -90,6 +90,13 @@ bool DebugLayer::lay_tempo(const VivariumDebug& debug, const DebugLayerFrame& no
         chip.act.button = i;
         out.chips.push_back(chip);
     }
+    // THE POUR WITHOUT THE FIGURE (B2411): the live HUD draws no Regar button (B0151), so a stage run that waters
+    // the chosen place asks it here, one step after the last pace, through the same entry the old button used.
+    DebugLayerChip water;
+    water.rect = box(pad_ + static_cast<double>(debug.buttons.size()) * pace_step_, y, pace_w_, chip_h_);
+    water.label = text_of(debug.water_label);
+    water.act.water = true;
+    out.chips.push_back(water);
     out.note_y = y + row_step_ + note_dy_;
     return true;
 }

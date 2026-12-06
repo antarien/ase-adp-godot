@@ -25,7 +25,7 @@
  * @actor       Entity Component System (ECS)
  * @created     2026-10-05
  * @modified    2026-12-05
- * @version     00.00.29.00034 [refine]
+ * @version     00.00.29.00035 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -87,6 +87,8 @@ TEST_CASE("L1: the game host starts once - the whole set from the bundle, four p
     // The wait names on a red what it ran: the ticks and the runs of Dissemination, the schedule FloraHostSpcCalcSystem
     // folds the record cap in (Cyclic, once a second of stage time), so a red says whether the bound was too short in
     // folds or the cap stood still over enough of them (B0932: 0 of 4 beds after kPatchBoundFrames, red run 21:16).
+    // Red run 21:57 (3 of 4 beds at 32 ticks): GisQryFlatCalcSystem answered tiles still being mapped as locked; it
+    // answers them no more (B0932), and "[GisQryFlatSumSystem] locked tiles by cause" names any lock left.
     uint64_t folds_before = 0u;
     const bool folds_known =
         resources.schedule_runs("Dissemination", &folds_before) == ase::kernel::HostStatusOk;

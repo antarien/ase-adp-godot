@@ -20,6 +20,11 @@ ASE ADAPTER TEST GROUP
              the TIMEOUT of the other acceptance runs of this build (ase-physics-acceptance-test): the 30 s of a
              unit test is never the bound of a run over drawn parameter sets.
 
+             ase-adp-godot-stick-acceptance-test judges the criteria naming the scenario of the touch stick
+             (test_godot_acceptance_stick.cpp) into verdict/stick.json; the host program judges the rest into
+             verdict.json (register B2337). It needs no bundle: stick_wish is a Godot-free rule of the adapter, so
+             it links the host library and the kernel without booting a host.
+
 @module      ase-adp-godot
 @layer       adapter (3rd-party isolation, consumed by L5 clients)
 @actor       Plant Keeper (PLNTKEEPER)
@@ -27,7 +32,7 @@ ASE ADAPTER TEST GROUP
 @design      DSGN_016
 @created     2026-12-05
 @modified    2026-12-05
-@version     00.00.01.00003 [seed]
+@version     00.00.01.00004 [seed]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -63,3 +68,23 @@ add_dependencies(ase-adp-godot-acceptance-test ${ASE_ADP_GODOT_TEST_BUNDLE_TARGE
 set_target_properties(ase-adp-godot-acceptance-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 add_test(NAME ase-adp-godot-acceptance-test COMMAND ase-adp-godot-acceptance-test)
 set_tests_properties(ase-adp-godot-acceptance-test PROPERTIES TIMEOUT 600)
+
+add_executable(ase-adp-godot-stick-acceptance-test test_godot_acceptance_stick.cpp)
+target_compile_features(ase-adp-godot-stick-acceptance-test PRIVATE cxx_std_20)
+target_compile_definitions(ase-adp-godot-stick-acceptance-test
+    PRIVATE
+        DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+        ASE_ADP_GODOT_ACCEPTANCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../acceptance"
+        ASE_ACCEPTANCE_BUILD="${CMAKE_BINARY_DIR}"
+)
+target_link_libraries(ase-adp-godot-stick-acceptance-test
+    PRIVATE
+        ase::adp::godot-host
+        ase::fileio
+        ase::utils
+        ase::tests-acceptance
+        doctest::doctest
+)
+set_target_properties(ase-adp-godot-stick-acceptance-test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+add_test(NAME ase-adp-godot-stick-acceptance-test COMMAND ase-adp-godot-stick-acceptance-test)
+set_tests_properties(ase-adp-godot-stick-acceptance-test PROPERTIES TIMEOUT 600)
