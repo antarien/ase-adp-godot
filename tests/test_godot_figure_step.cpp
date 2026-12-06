@@ -20,7 +20,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-04
- * @version     00.00.28.00038 [init]
+ * @version     00.00.28.00039 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -357,4 +357,55 @@ TEST_CASE("usecase:101588: the share of the turn is free of the frame rate") {
     CHECK(whole < 1.0);
     CHECK(figure_turn_closed(0.0, kTurnRate) == doctest::Approx(0.0));
     CHECK(figure_turn_closed(10.0, kTurnRate) == doctest::Approx(1.0).epsilon(1.0e-5));
+}
+
+TEST_CASE("usecase:101588: a standing figure keeps its drawn float once the decay is below a float step (F1912)") {
+    // RED-WHEN figure_step_take lets the offset decay without end: near x 17 the drawn float to + off then walks the
+    // decay tail as a staircase, frames that step one float between frames that step none, and the stand line flipped
+    // between moves and stands at each stair (gdunit_20261205-210507: 13 of 23 moves lines on a step below 1e-5 m).
+    constexpr double kStandX = 17.27;      // m - where the figure stood in that run
+    constexpr double kStandZ = -31.39;
+    constexpr double kSmallOffset = 2.0e-5;  // m - a correction about ten float steps wide at that place
+    constexpr uint32_t kStandFrames = 240u;  // two seconds of 120 Hz
+    FigureStepWay way;
+    figure_step_take(way, kStandX, 0.0, kStandZ, 0.0, 0.0, kFrame, true);
+    way.off_x = kSmallOffset;
+    way.off_z = -kSmallOffset;
+    uint32_t changes = 0u;
+    uint32_t still_after_change = 0u;
+    float before_x = 0.0f;
+    float before_z = 0.0f;
+    bool moved_before = false;
+    for (uint32_t frame = 0u; frame < kStandFrames; ++frame) {
+        figure_step_take(way, kStandX, 0.0, kStandZ, 0.0, 0.0, kFrame, false);
+        double x = 0.0;
+        double y = 0.0;
+        double z = 0.0;
+        figure_step_drawn(way, x, y, z);
+        const auto drawn_x = static_cast<float>(x);
+        const auto drawn_z = static_cast<float>(z);
+        const bool moved = frame > 0u && (drawn_x != before_x || drawn_z != before_z);
+        changes += moved ? 1u : 0u;
+        // a frame that stands between two frames that move is the flip the stand line counted
+        still_after_change += (frame > 1u && moved && !moved_before && changes > 1u) ? 1u : 0u;
+        moved_before = moved;
+        before_x = drawn_x;
+        before_z = drawn_z;
+    }
+    CHECK(still_after_change == 0u);
+    CHECK(way.off_x == doctest::Approx(0.0));
+    CHECK(way.off_z == doctest::Approx(0.0));
+}
+
+TEST_CASE("usecase:101588: a frame of no length keeps a correction of any size (F1912)") {
+    // RED-WHEN the float-step close of figure_step_take runs at dt 0: the decay share is then 0, every offset reads as
+    // below a float step, and a correction of a metre vanished in one frame that decayed nothing
+    constexpr double kCorrection = 1.0;  // m - an offset the port laid a moment before
+    FigureStepWay way;
+    figure_step_take(way, 5.0, 0.0, 7.0, 0.0, 0.0, kFrame, true);
+    way.off_x = kCorrection;
+    way.off_z = -kCorrection;
+    figure_step_take(way, 5.0, 0.0, 7.0, 0.0, 0.0, 0.0, false);
+    CHECK(way.off_x == doctest::Approx(kCorrection));
+    CHECK(way.off_z == doctest::Approx(-kCorrection));
 }

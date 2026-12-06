@@ -36,8 +36,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-01
- * @modified    2026-12-02
- * @version     00.00.01.00004 [init]
+ * @modified    2026-12-05
+ * @version     00.00.01.00005 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

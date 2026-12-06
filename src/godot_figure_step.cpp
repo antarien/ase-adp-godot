@@ -14,7 +14,7 @@
  * @actor       SS/PC
  * @created     2026-11-25
  * @modified    2026-12-05
- * @version     00.00.29.00038 [init]
+ * @version     00.00.29.00039 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -34,6 +34,12 @@ namespace {
 
 constexpr double kFigureStepWhole = 1.0;       // the whole course: a share of 1 closes it
 constexpr double kFigureStepOffsetTau = 0.05;  // s - time constant of the mesh offset: after it 1/e of a correction is left, one frame of 20 Hz
+constexpr double kFigureFloatEpsilon = 1.1920928955078125e-7;  // 2^-23: one float step relative to the value it stands at
+
+/** One float step at the drawn value, within a factor of two: the node is drawn in float (F1912). */
+double figure_float_step(double value) {
+    return ase::math::max(ase::math::abs(value), kFigureStepWhole) * kFigureFloatEpsilon;
+}
 
 }  // namespace
 
@@ -53,6 +59,18 @@ void figure_step_take(FigureStepWay& way, double x, double y, double z, double v
     way.off_x *= kept;
     way.off_y *= kept;
     way.off_z *= kept;
+    // AN OFFSET WHOSE DECAY OF THIS FRAME IS BELOW ONE FLOAT STEP IS CLOSED (F1912). The node is drawn in float: once
+    // the decay of a frame is smaller than one float step at the drawn place, the drawn float walks the tail of the
+    // decay as a staircase, frames that step one float between frames that step none, and the stand line flipped
+    // between moves and stands at each stair (gdunit_20261205-210507: 13 of 23 moves lines on a step below 1e-5 m,
+    // 12 of them 0.0000019 m). The offset closed here is below one float step over the decay share of the frame, a
+    // few float steps at 60 to 120 Hz. A frame of no length decays nothing and closes nothing.
+    const double decay_share = kFigureStepWhole - kept;
+    if (decay_share > 0.0) {
+        way.off_x = ase::math::abs(way.off_x * decay_share) < figure_float_step(way.to_x) ? 0.0 : way.off_x;
+        way.off_y = ase::math::abs(way.off_y * decay_share) < figure_float_step(way.to_y) ? 0.0 : way.off_y;
+        way.off_z = ase::math::abs(way.off_z * decay_share) < figure_float_step(way.to_z) ? 0.0 : way.off_z;
+    }
     // A PLACE THE PORT HAS NOT MEASURED NEVER ENTERS THE WAY. Taken in, one NaN made the offset NaN for good: it is
     // kept on the body from frame to frame and NaN times the decay stays NaN, so the figure was drawn at NaN in every
     // frame after it, and Godot refused each of its visual instances (window walk 2026-12-02 11:55: 1180882 lines of

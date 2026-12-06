@@ -29,8 +29,8 @@
  * @usecase     usecase:5436 - kindle fire
  * @actor       Funken (FNKN)
  * @created     2026-11-21
- * @modified    2026-12-04
- * @version     00.00.22.00030 [init]
+ * @modified    2026-12-05
+ * @version     00.00.22.00031 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -287,6 +287,9 @@ void VivariumView::follow_camp() {
     uint32_t waiting_patch = 0u;
     double waiting_frame_y = 0.0;        // the height its patch carries: NaN until ase-terrain levelled the disc
     double waiting_body_y = 0.0;
+    uint32_t drawn_now = 0u;             // bodies this frame drew as a new node (F1909: one line over them)
+    uint64_t drawn_last = 0u;            // the last of them, named whole in that line
+    uint64_t drawn_last_make = 0u;
     for (const VivariumCampBodyView& body : resources_.get_camp_bodies()) {
         const VivariumPatchView* frame = resources_.get_patch(body.patch);
         const auto mesh = camp_.meshes.find(body.make);
@@ -317,7 +320,9 @@ void VivariumView::follow_camp() {
             node->set_name(::godot::String(kCampBodyName) + ::godot::String::num_uint64(body.object_id));
             node->set_mesh(mesh->second);
             camp_.root->add_child(node);
-            note("camp body " + ::godot::String::num_uint64(body.object_id) + " drawn");
+            drawn_now += 1u;
+            drawn_last = body.object_id;
+            drawn_last_make = body.make;
         }
         const ::godot::Vector3 origin(static_cast<float>(frame->x + body.x), static_cast<float>(frame->y + body.y),
                                       static_cast<float>(frame->z + body.z));
@@ -332,6 +337,13 @@ void VivariumView::follow_camp() {
                  " make " + ::godot::String::num_uint64(body.make) + " east=" + ::godot::String::num(body.x, 3) +
                  " up=" + ::godot::String::num(body.y, 3) + " north=" + ::godot::String::num(body.z, 3));
         }
+    }
+    // THE NEW NODES AS ONE LINE OVER THEM (F1909, INST_ASE_LOG 6.2): a frame that drew bodies for the first time names
+    // how many of how many and the last of them whole; a frame that drew none writes nothing.
+    if (drawn_now > 0u) {
+        note("camp bodies drawn: " + ::godot::String::num_uint64(drawn_now) + " new of " +
+             ::godot::String::num_uint64(resources_.get_camp_bodies().size()) + "; last body " +
+             ::godot::String::num_uint64(drawn_last) + " make " + ::godot::String::num_uint64(drawn_last_make));
     }
     // THE WAIT AS A LINE AT ITS EDGES (register B1633): one line when bodies begin to wait for a measured place,
     // one when their number changes, one when the last of them is placed; the frames between are counted in
