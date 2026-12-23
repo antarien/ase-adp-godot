@@ -46,7 +46,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-09
  * @modified    2026-12-18
- * @version     00.00.01.00009 [feat]
+ * @version     00.00.01.00010 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -291,9 +291,16 @@ inline host_acc::Trace host_tick_budget(const std::vector<host_acc::Param>& para
             lines.push_back(line);
         }
     }
+    // the time the hypervisor took inside the late steps, a reading beside the verdict, never taken off
+    const host_acc::Series* taken = host_acc::series_of(trace, "stolen_ms");
+    double taken_late_ms = 0.0;
+    for (const uint32_t step : late) {
+        taken_late_ms += taken != nullptr && step < taken->samples.size() ? static_cast<double>(taken->samples[step]) : 0.0;
+    }
     tick_diag()[run_key] = late_units(lines, late_over) + "; machine: swap free " + std::to_string(swap_free_start) +
                            " kB at the window start, " + std::to_string(faults_window) +
-                           " major page faults of the process in the window";
+                           " major page faults of the process in the window, " + std::to_string(taken_late_ms) +
+                           " ms stolen by the hypervisor inside the " + std::to_string(late.size()) + " late steps";
     late_causes(lines, late, trace);
     return trace;
 }

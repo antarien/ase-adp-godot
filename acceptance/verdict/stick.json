@@ -59,7 +59,7 @@
   }
  ],
  "guard": {
-  "at_unix": 1798031621,
+  "at_unix": 1798034219,
   "by": "unit_acceptance_guard",
   "checks_only": [],
   "foreign": [],
@@ -68,38 +68,22 @@
  },
  "module": "ase-adp-godot",
  "red": [],
- "root_commit": "a46d33e7bb22f4dbff93425fd8cf7b4f1db9604a",
+ "root_commit": "4a705e52cc4bcf8b01e31e5c4273efd7ea63aef5",
  "source": {
-  "head": "a46d33e7bb22f4dbff93425fd8cf7b4f1db9604a",
+  "head": "4a705e52cc4bcf8b01e31e5c4273efd7ea63aef5",
   "paths": {
-   "adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0004.json": "a9b6a823767cea5ab9cfc1b1e0972c7b819e18ae4115bb990da939537173f0ea",
-   "adapter/ase-adp-godot/tests/test_godot_host_steal.hpp": "6965d11392d87ad8f321de5ce28a4757517104d8f3b80b62ec6f37f4fd4bbc9d",
-   "core/ase-ecs/data/system_cadence.json": "f2661b7c5941fd36d439d041cfcc4bcc4b2c659a3d1dae919ff19972cc964f9d",
-   "core/ase-ecs/include/ase/ecs/journal_bulk.hpp": "f5ef74cfc89dab907db41dea2814e5903ec77187098be7bf6318e81dbf9b8b2e",
-   "core/ase-ecs/src/app.cpp": "0d255775dddc5833f84e6b50a16c7af9b938df3e1070fbf7ebbfbeddf4065f2d",
-   "kernel/ase-kernel/acceptance/AC-AVT-ECS-0007.json": "a79f2f3b41b0d5370fff60b247a12b8963287b0f8c48b8edbfbb0a2e2dd45448",
-   "kernel/ase-kernel/acceptance/AC-AVT-KERNEL-0002.json": "c2da3978885ba4ca8e093fc60a5094a5ed14c222e1f0396ee42571512c77fcdb",
-   "modules/ase-gis/include/ase/gis/components/tag/request/gis_lyr_wrt_done_pnd_tag.hpp": "af7663c133f090cb09a1311be8206f03c5069038a183952611fc7129858939e3",
-   "modules/ase-gis/src/layer/gis_lyr_wrt_sys.cpp": "427737f48844bbcd3703879ffa660c2c2680c0a8ee156bd982c7986dd74d482d",
-   "modules/ase-gis/src/sync/gis_trr_mcro_hnd_syn_sys.cpp": "48edc1a0362099efc592b2a73932cd8db8a49482109376c2c47288cbc8389f64",
-   "modules/ase-gis/src/sync/gis_trr_mic_syn_sys.cpp": "a044172e63d8d6985d1c3e690042e3f7b55d6ac2aee246131e33ccb65ecf30b2",
-   "modules/ase-hub/include/ase/hub/row_bulk.hpp": "212752e3f2d2ef729a1e2adf613fddf9025ad7828c70ef686fd04af418243f32",
-   "modules/ase-hub/include/ase/hub/row_fill.hpp": "00afd1625dcf7a8f1499ff1a49c8845703f7cf30f285baea7bdac4bc664c499b",
-   "modules/ase-hub/include/ase/hub/row_read.hpp": "a463ee367f895c38e43c2f8c7cffcdebe9ae7cbde285aa0c04b0982f0dc3c7ae",
-   "modules/ase-hub/src/hub/api.cpp": "c8481032f3aca71e3d984d186f8540de3cb30e8e09752c7a1f554eadfa0dc381",
-   "modules/ase-pathfinding/src/hub/pathfinding_hub_pub_pth_sys.cpp": "903e6eb35a1a1e6a3db0d18042aecd0572d29b6e607f3eb19ffe8d060f36ffe0",
-   "modules/ase-physics/cmake/physics_headers_state.cmake": "d8e7bb5a1e445a9d5a7249417110c3c69c9d904ccdae200693c305cf7ae25cce",
-   "modules/ase-physics/include/ase/physics/components/state/physics_sta_prbe_curr_gen_comp.hpp": "c956e82257f1f3ea056892a6163e5f3f53349336e92bc1c32053bb8ed197e4fe",
-   "modules/ase-physics/src/sync/physics_hub_curr_sync_sys.cpp": "edd2629461c1ea9f98900d62291b2160adf5a7074007c027e62f706629338205",
-   "modules/ase-terrain/include/ase/terrain/types/micro/types.hpp": "7df50b6f8723847205071d594057070e302708681b4a3e4fc74fff613b51cf68",
-   "modules/ase-terrain/src/hub/terrain_hub_mic_blk_pub_sys.cpp": "9660e2ec8eae2a9b4619d845590cdbf427682bf1fd70e765f3f678905f69a82e"
+   "adapter/ase-adp-godot/tests/test_godot_acceptance_host.hpp": "e3cbd32a54d31f4a26bc00b45e615e685fdc55eb2f95b1e59388029c4e731d28",
+   "kernel/ase-kernel/tests/test_kernel_acceptance.cpp": "57a31efc2db89496817b1449f1b795b8462e7fd17e38afb8788b86aa4c1e80f9"
   },
   "settled": true,
-  "taken_unix": 1798031559.16909,
+  "taken_unix": 1798034112.63237,
   "unit": "adapter/ase-adp-godot",
-  "unit_digest": "434180e2948a9da0e7ec4bd86cf4fad7fbf30c5cdcf14ac1c5fe6c65e9f9edba",
-  "unit_dirty": {},
-  "unit_head": "39dfb4aee38b32c87490f5abbe4c1fbd663f560a"
+  "unit_built": [
+   "f20d26007be64c46f929dae8decbd8638a75909464d2f4f4ef8b96af90fc74a8",
+   "f20d26007be64c46f929dae8decbd8638a75909464d2f4f4ef8b96af90fc74a8"
+  ],
+  "unit_digest": "57f0c68ce659902f833c7f92e452d3dfc0fdc22837abb70f24733ebc48b0d3f7",
+  "unit_head": "ee26248271aad92f3a7f047295bdec5399e9f4c8"
  },
- "written_unix": 1798031618
+ "written_unix": 1798034217
 }
