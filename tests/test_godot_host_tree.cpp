@@ -21,8 +21,8 @@
  * @usecase     usecase:101613 - lay bark tubes
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-13
- * @modified    2026-12-04
- * @version     00.00.31.00041 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.31.00043 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -51,6 +51,7 @@ using test::AdapterEnvironment;
 using test::advance_frames;
 using test::environment;
 using test::patch_at;
+using test::patch_stage;
 using test::take_log_lines;
 using test::vivarium_config;
 
@@ -125,8 +126,15 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
     for (double poured_mm = amount_mm;
          poured_mm < capacity_mm + amount_mm && resources.get_organs(GODOT_ORGAN_SEGMENT).empty();
          poured_mm += amount_mm) {
+        // A POUR IS WAITED FOR UNTIL THE SOIL ROSE, NEVER FOR THE SHOOT (T0587): one pour of 25 mm held 0.48 of
+        // 52 mm and the seed lay still, while the whole bound for a shoot spent 18 s of the 30 s TEST_TIMEOUT_S (run
+        // of 2026-12-06 14:50, data/probes/runs/t0587_tree_timeout_1209.txt). The bound for the shoot runs once,
+        // after the last pour, below the loop.
+        const double before_mm = patch_at(resources, 0u).soil_mm;
         REQUIRE(resources.irrigate(cared, amount_mm) == ase::kernel::HostStatusOk);
-        for (uint32_t frame = 0u; frame < kBoundFrames && resources.get_organs(GODOT_ORGAN_SEGMENT).empty(); ++frame) {
+        for (uint32_t frame = 0u; frame < kBoundFrames && resources.get_organs(GODOT_ORGAN_SEGMENT).empty() &&
+                                  !(patch_at(resources, 0u).soil_mm > before_mm);
+             ++frame) {
             advance_frames(resources, 1u);
         }
         // THE SOIL THE SEED SEES IS PRINTED AFTER EVERY POUR: the seed germinates on the share of the raster cell
@@ -135,7 +143,10 @@ TEST_CASE("B0295 point 4: the stem of a birch at MADURA is one tube, its rings m
         // raster writer filed only the first patches of its walk in every tick. A red case names that gap here.
         const VivariumPatchView& poured = patch_at(resources, 0u);
         MESSAGE("phase poured_mm=" << poured_mm << " soil_mm=" << poured.soil_mm << " soil_rel=" << poured.soil_rel
-                                   << " capacity_mm=" << poured.capacity_mm << " seed=" << poured.seed);
+                                   << " capacity_mm=" << poured.capacity_mm << " " << patch_stage(poured));
+    }
+    for (uint32_t frame = 0u; frame < kBoundFrames && resources.get_organs(GODOT_ORGAN_SEGMENT).empty(); ++frame) {
+        advance_frames(resources, 1u);
     }
     REQUIRE(!resources.get_organs(GODOT_ORGAN_SEGMENT).empty());
     for (uint32_t frame = 0u; frame < kBoundFrames && !(patch_at(resources, 0u).mtur_at_h > 0.0); ++frame) {

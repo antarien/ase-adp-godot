@@ -1,0 +1,33 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0040",
+  "statement": "Das Eingangsmenue und seine Bausteine tragen keine Farbe, keine Schriftdatei und keine Laenge in sich: jede Farbe der Layoutdatei ist eine Farbe von SHA, und jedes Abzeichen eines Reifegrads hat dieselbe Farbe wie der Status in SHA und im Katalog.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 13.10: die Kette nach unten.",
+  "usecase": "usecase:101440 - grow the interface with skills",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "entry_chain",
+  "given": "the sources of the entry menu and of its blocks, the colour table and the layout file of SHA and the status list of the catalog",
+  "when": "every source, every colour name of the layout file and every state of the status chain is read",
+  "then": "no source carries a colour, a face or a length of its own, every colour name stands in SHA, and the nine states have one colour in all three places",
+  "params": {
+    "planted": 0.0
+  },
+  "ranges": {},
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "planted": 1.0
+  },
+  "basis": "wrong counts the colours, faces and lengths in a source, its comments left out, and is 1 for a colour name SHA lacks and for a state whose colour differs. The counter writes a colour, a face and a length into every source.",
+  "sources": {
+    "params.planted": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp entry_chain, 0, the sources as they stand",
+    "counter.planted": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp entry_chain, 1, three foreign values in each",
+    "measure.bound": "measured: a count, exact at 0, adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp",
+    "measure.from_s": "measured: the first source, adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp"
+  }
+}

@@ -18,8 +18,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-25
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -46,8 +46,7 @@ constexpr const char* GODOT_HUD_ACT_POUCH_CLOSE = "pclose";           // the pou
 constexpr const char* GODOT_HUD_ACT_ITEM = "item";                    // a thing; its key goes with it
 constexpr const char* GODOT_HUD_CONTAINER_PACK = "ranzen";            // the leather pack as a place things lie in
 constexpr const char* GODOT_HUD_CONTAINER_POUCH = "bolsa";            // the linen pouch as a place things lie in
-constexpr const char* GODOT_HUD_CONTAINER_BELT_FIRST = "belt0";       // the left holster on the belt
-constexpr const char* GODOT_HUD_CONTAINER_BELT_SECOND = "belt1";      // the right holster on the belt
+constexpr const char* GODOT_HUD_CONTAINER_BELT = "belt";              // a belt slot: this word and its number (BeltHolster::place_name)
 constexpr const char* GODOT_HUD_ACT_NOOP = "noop";                    // an empty holster: takes the touch, does nothing
 constexpr const char* GODOT_HUD_ACT_REST = "rest";                    // the scrim of the tool rack's list: back to the mode rest
 constexpr const char* GODOT_HUD_ACT_REST_CARD = "restCard";           // the rest pictogram over the figure: the view opens its flag (EXT_2)

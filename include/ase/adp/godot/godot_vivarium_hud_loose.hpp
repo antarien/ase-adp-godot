@@ -16,8 +16,10 @@
  *              mockup's own reading of a share as metres), every point at the start share
  *              hud_bridge_patch_loose_share.
  *
- *              A TAP OF A LOOSEN VERB (applyTerr, m.html 980). Every point within the verb's brush gains
- *              hud_bridge_loose_gain * (1 - (d / brush)^2), at most 1. Over living roots it costs the growth
+ *              A TAP OF A LOOSEN VERB (applyTerr, m.html 980; PLAN_ASE_VIVARIUM_PHASE_11_TERR T.29 point 1). Every
+ *              point of the square block whose gap to the tap is at most the verb's half side along both axes
+ *              gains hud_bridge_loose_gain, at most 1 - the block TerrainMutCultSystem loosens on its tiles for the
+ *              same stroke on ptg.loosen.v1; no round area, no fall-off. Over living roots it costs the growth
  *              hud_bridge_loose_root_cost (the caller takes it, S.grow - 4 of 100).
  *
  *              RAIN SETTLES IT (the mockup's tick, m.html 1030). Each game hour of rain multiplies every share by
@@ -46,8 +48,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0456 (flora.patch.v1 loose), carrier N0448
  * @created     2026-11-12
- * @modified    2026-12-05
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -70,8 +72,8 @@ public:
     /** Reads the hud_bridge_loose_* rules and lays the grid on `square`; false with the missing name in `failed`. */
     bool load(const UiTheme& theme, const VivariumGroundSpec& square, double start_share, std::string& failed);
 
-    /** A tap of a loosen verb at `x`, `z` (world metres) under a brush of `brush_m`. */
-    void loosen(double x, double z, double brush_m);
+    /** A tap of a loosen verb at `x`, `z` (world metres) over the square block of half side `half_m`. */
+    void loosen(double x, double z, double half_m);
 
     /** The rain of `weather` (a GODOT_HUD_WEATHER_* key, nullptr unknown) over the hours since the last call. */
     void settle(double game_hour, const char* weather);

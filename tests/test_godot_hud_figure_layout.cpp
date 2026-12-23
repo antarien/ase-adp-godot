@@ -168,7 +168,11 @@ TEST_CASE("EXT_2 rows 11a, 11b, 11i: CORPO stands as SINAIS on the right edge, i
     REQUIRE_MESSAGE(!theme.empty(), "clients/sha-client-web/sha-web-styles/src/theme.css");
 
     bool found = false;
-    const double width = 360.0;  // the HUD frame: 720 lg, one unit is two lg
+    // the HUD surface theme.css carries its places for: the Pixel 8 in landscape, 2400 x 1080 pixels, one unit the
+    // short side / hud-frame-width (1080 / 360 = 3 pixels), so 800 units wide (PLAN_ASE_VIVARIUM_LANDSCAPE decision 7)
+    const double frame_short = token(theme, "hud-frame-width", found);
+    REQUIRE(found);
+    const double width = 2400.0 / (1080.0 / frame_short);
     const double left_x = token(theme, "hud-rail-x", found);
     REQUIRE(found);
     const double left_label_x = token(theme, "hud-rail-label-x", found);
@@ -202,8 +206,12 @@ TEST_CASE("EXT_2 rows 11a, 11b, 11i: CORPO stands as SINAIS on the right edge, i
     const double gap = token(theme, "hud-survival-rail-pearl-gap", found);
     REQUIRE(found);
     CHECK(gap >= 1.0);
-    // the first glyph leaves room for a piece of line under the word's start of the line
-    CHECK(row_y - glyph - glyph * gap > top);
+    // K1 (PLAN_ASE_VIVARIUM_LANDSCAPE.md, Lagekorrektur): the first glyph stands on the first pearl of SINAIS, the rows evenly in steps of
+    // (hud-rail-system-y - row_y) / 6 down to the pulse; the glyph lies inside the line below its top, the piece above
+    // it falls away where it finds no room with both gaps (K2, UiEdgeRail::draw piece_to)
+    CHECK(row_y == doctest::Approx(token(theme, "hud-rail-dot-y", found)));
+    CHECK(step == doctest::Approx((token(theme, "hud-rail-system-y", found) - row_y) / 6.0).epsilon(1e-4));
+    CHECK(row_y - glyph > top);
     // two glyphs one step apart leave a piece of line between their gaps (the plan rule at 10)
     CHECK(step - 2.0 * (glyph + glyph * gap) > 0.0);
     // the pulse closes the chain one step under the last row, its gap clear of the last glyph's gap
@@ -244,10 +252,12 @@ TEST_CASE("EXT_2 rows 10, 10c, 10d: the line of SINAIS is a pearl chain, the sta
         const double clear = above_y + above_r * (1.0 + gap) + piece + radius * (1.0 + gap);
         return clear > above_y + radius * reach ? clear : above_y + radius * reach;
     };
-    // the signs keep the rule where they stand, even two opened or alerting signs in a row (row 10: nothing moves)
+    // K2 (PLAN_ASE_VIVARIUM_LANDSCAPE.md, Lagekorrektur): SINAIS stays as it is, place and density of its signs carry meaning and each
+    // step keeps its share of the surface height; where no piece fits with both gaps it falls away (UiEdgeRail::draw
+    // piece_to draws only past the cursor), so the rule is that no two signs touch, even opened or alerting ones
     const double largest = on > ring ? on : ring;
-    CHECK(dot_y + step >= next(dot_y, largest, largest));
-    CHECK(dot_y + step >= next(dot_y, dot, dot));
+    CHECK(step > largest + largest);
+    CHECK(step > dot + dot);
     // the finding of row 10c: three signs reach the first state; the chain moves it below the third sign
     const double third = dot_y + 2.0 * step;
     CHECK(state_y - third < reach * state_r);         // counter-check: its fixed place broke the rule of row 10

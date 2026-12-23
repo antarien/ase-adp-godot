@@ -29,8 +29,8 @@
  * @usecase     usecase:5436 - kindle fire
  * @actor       Funken (FNKN)
  * @created     2026-11-21
- * @modified    2026-12-05
- * @version     00.00.22.00031 [init]
+ * @modified    2026-12-08
+ * @version     00.00.22.00032 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,6 +39,7 @@
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_camp_load.hpp>
+#include <ase/adp/godot/godot_figure_step.hpp>  // figure_ring_drawn: a camp body drawn between its two fixed states (PLAN_ASE_TICK T.5)
 #include <ase/adp/godot/godot_vivarium_camp.hpp>
 #include <ase/adp/godot/godot_vivarium_camp_hull.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
@@ -324,8 +325,17 @@ void VivariumView::follow_camp() {
             drawn_last = body.object_id;
             drawn_last_make = body.make;
         }
-        const ::godot::Vector3 origin(static_cast<float>(frame->x + body.x), static_cast<float>(frame->y + body.y),
-                                      static_cast<float>(frame->z + body.z));
+        // THE BODY IS DRAWN BETWEEN ITS TWO FIXED STATES (PLAN_ASE_TICK T.5 point 2): the place at the draw time of this
+        // frame, the linear interpolation of the two states of its ring the draw time lies between; a body the host
+        // never handed with a Kinetic time stands at the place of the port.
+        double drawn_x = body.x;
+        double drawn_y = body.y;
+        double drawn_z = body.z;
+        if (const FigureStepRing* ring = resources_.get_figure_ring(body.object_id)) {
+            figure_ring_drawn(*ring, resources_.get_draw_time_s(), drawn_x, drawn_y, drawn_z);
+        }
+        const ::godot::Vector3 origin(static_cast<float>(frame->x + drawn_x), static_cast<float>(frame->y + drawn_y),
+                                      static_cast<float>(frame->z + drawn_z));
         node->set_transform(::godot::Transform3D(turn_of(body), origin));
         const bool inside = eye != nullptr && eye->is_position_in_frustum(origin);
         const auto noted = camp_.framed.find(body.object_id);

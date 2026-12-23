@@ -27,8 +27,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-12-04
- * @version     00.00.02.00004 [refine]
+ * @modified    2026-12-07
+ * @version     00.00.02.00005 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

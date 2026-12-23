@@ -7,7 +7,7 @@
  * @brief       The ground mesh from the terrain and ground cell ports, the marks its shader paints by, and its patch
  * @description PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.8 and 03.11: build_ground takes the terrain samples and the
  *              ground cells as ase-terrain and ase-render-data laid them; mark_ground gives every vertex the
- *              colour the ground shader reads as its cover - levelled ground of a patch's disc or the player's,
+ *              colour the ground shader reads as its cover - levelled ground of a patch's block or the player's,
  *              the bed of a brook (GODOT_GROUND_SHADER_FILE). Nothing is computed about the terrain: no grid,
  *              no normal, no winding.
  *
@@ -27,8 +27,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-10-26
- * @modified    2026-12-01
- * @version     00.00.24.00024 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.24.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,14 +44,14 @@
 namespace ase::adp::godot {
 
 /**
- * A disc of levelled ground (03.8): ase-terrain levels the disc under the plant of a patch, and the player
- * levels one where he taps. Its centre and radius, its height the one the ground stands at once levelled.
- * Ground that stands at this height inside the disc is levelled ground - bare soil, no grass.
+ * A block of levelled ground (03.8, T.29): whole levelling tiles of one patch or of the player's strokes, laid
+ * by push_tile_blocks as an axis-aligned square. Its centre and half side, its height the one the ground stands
+ * at once levelled. Ground that stands at this height inside the block is levelled ground - bare soil, no grass.
  */
-struct PlantGroundDisc {
+struct PlantGroundBlock {
     float x = 0.0f;       // centre, world metres east
     float z = 0.0f;       // centre, world metres north
-    float radius = 0.0f;  // metres
+    float half = 0.0f;    // half side, metres
     float height = 0.0f;  // levelled height, metres
 };
 
@@ -118,7 +118,7 @@ struct PlantGroundSurface {
     PlantGroundSpan                     attributes;     // attribute stream: the colours and coordinates it wrote
     bool                                grown = false;  // the last patch moved a vertex past low_m or high_m
     uint64_t                            revision = 0;   // counts every write that moved a vertex's place (P0692)
-    std::vector<PlantGroundDisc>        discs;          // the levelled discs the marks were last laid over
+    std::vector<PlantGroundBlock>        discs;          // the levelled blocks the marks were last laid over
     std::vector<PlantGroundBed>         beds;           // the brook beds the marks were last laid over
     uint64_t                            coded_format = 0;  // the surface format whose streams code_ground_streams made byte for byte as Godot did
     bool                                coded = false;     // that proof stands: a full build of the same format codes its streams itself (B1157)
@@ -180,13 +180,13 @@ bool encode_ground_mix(PlantGroundSurface& surface, uint32_t vertex);
 /**
  * Gives every vertex of a ground `out` built by build_ground its colour, which the ground shader reads as
  * the cover of the ground (GODOT_GROUND_SHADER_FILE): red 1 where the vertex is levelled ground - inside a
- * disc of `discs` and within GODOT_GROUND_LEVEL_TOLERANCE_M of its height, so the disc is soil only once
+ * block of `discs` and within GODOT_GROUND_LEVEL_TOLERANCE_M of its height, so the block is soil only once
  * ase-terrain levelled it -, green 1 where it lies in the bed of a brook of `beds` (no farther from the
  * line between its ends than half its width), blue 0, alpha 1. Replaces the colours `out` carried.
  *
  * @return the vertices marked levelled or bed
  */
-uint32_t mark_ground(const std::vector<PlantGroundDisc>& discs, const std::vector<PlantGroundBed>& beds,
+uint32_t mark_ground(const std::vector<PlantGroundBlock>& discs, const std::vector<PlantGroundBed>& beds,
                      PlantMeshArrays& out);
 
 /**
@@ -226,7 +226,7 @@ bool code_ground_streams(PlantGroundSurface& surface, uint32_t vertices);
  * are not the ones it was built from in the same order; the ground is then built anew.
  */
 bool patch_ground(const std::vector<VivariumTerrainView>& samples, const std::vector<VivariumGroundCellView>& cells,
-                  const std::vector<PlantGroundDisc>& discs, const std::vector<PlantGroundBed>& beds,
+                  const std::vector<PlantGroundBlock>& discs, const std::vector<PlantGroundBed>& beds,
                   PlantGroundSurface& surface);
 
 }  // namespace ase::adp::godot

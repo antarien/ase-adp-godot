@@ -54,8 +54,8 @@
  * @usecase     usecase:100389 - level the ground
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-12-05
- * @version     00.00.23.00024 [refine]
+ * @modified    2026-12-07
+ * @version     00.00.23.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -119,6 +119,7 @@ private:
     std::vector<double> heights_;  // per lattice point (row * side + column) the height read, metres
     std::vector<uint8_t> held_;    // per lattice point 1 where the store gave a height, 0 where it held none
     uint64_t revision_ = 0;        // the revision of the store read last
+    const void* store_ = nullptr;  // that store itself: the host thread's two buffers alternate, each counting its own revision (B2598)
     GroundTops tops_;              // the highest height of every tile, laid with the heights
     double origin_x_ = 0.0;        // the west edge of the square, world metres east
     double origin_z_ = 0.0;        // the south edge of the square, world metres north

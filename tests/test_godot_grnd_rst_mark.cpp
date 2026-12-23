@@ -21,8 +21,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-12-02
- * @version     00.00.01.00003 [init]
+ * @modified    2026-12-09
+ * @version     00.00.01.00005 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -35,8 +35,9 @@
 
 #include <ase/adp/godot/godot_plant_ground.hpp>
 #include <ase/adp/godot/ground/godot_grnd_rst_mark.hpp>
-#include <ase/adp/godot/ground/godot_grnd_rst_reader.hpp>
+#include <ase/adp/godot/ground/godot_grnd_rst_batch.hpp>
 #include <ase/adp/godot/ground/godot_grnd_rst_resource_manager.hpp>
+#include <ase/adp/godot/ground_mark/types.hpp>
 #include <ase/adp/godot/ground_raster/types.hpp>
 
 #include <vector>
@@ -71,14 +72,14 @@ void lay_flat(GodotGrndRstResourceManager& skin) {
 TEST_CASE("a disc whose centre stands at its levelled height is marked, one not levelled or without ground is not") {
     GodotGrndRstResourceManager skin;
     lay_flat(skin);
-    const std::vector<PlantGroundDisc> discs = {
-        PlantGroundDisc{1.0f, 1.5f, 0.5f, kFlatM},     // levelled: the ground stands at its height
-        PlantGroundDisc{2.0f, 2.0f, 0.5f, kUnlevelM},  // not levelled yet
-        PlantGroundDisc{9.0f, 9.0f, 0.5f, kFlatM},     // over chunk 2,2, which the store does not hold
+    const std::vector<PlantGroundBlock> discs = {
+        PlantGroundBlock{1.0f, 1.5f, 0.5f, kFlatM},     // levelled: the ground stands at its height
+        PlantGroundBlock{2.0f, 2.0f, 0.5f, kUnlevelM},  // not levelled yet
+        PlantGroundBlock{9.0f, 9.0f, 0.5f, kFlatM},     // over chunk 2,2, which the store does not hold
     };
     GodotGrndRstMarks marks;
     CHECK(mark_raster(skin, discs, {}, marks) == 1u);
-    REQUIRE(marks.discs.size() == GODOT_GRND_MARK_DISC_FLOATS);
+    REQUIRE(marks.discs.size() == GODOT_GRND_MARK_BLOCK_FLOATS);
     CHECK(marks.discs[0] == 1.0f);
     CHECK(marks.discs[1] == 1.5f);
     CHECK(marks.discs[2] == 0.5f);
@@ -108,11 +109,11 @@ TEST_CASE("every bed is marked with both ends and its half width, wherever it is
 TEST_CASE("discs and beds past the arrays of the shader are counted in beyond, the ones within stay marked") {
     GodotGrndRstResourceManager skin;
     lay_flat(skin);
-    const std::vector<PlantGroundDisc> discs(GODOT_GRND_MARK_DISCS_MAX + 2u, PlantGroundDisc{1.0f, 1.0f, 0.5f, kFlatM});
+    const std::vector<PlantGroundBlock> discs(GODOT_GRND_MARK_BLOCKS_MAX + 2u, PlantGroundBlock{1.0f, 1.0f, 0.5f, kFlatM});
     const std::vector<PlantGroundBed> beds(GODOT_GRND_MARK_BEDS_MAX + 3u, PlantGroundBed{0.5f, 0.5f, 1.5f, 0.5f, 0.25f});
     GodotGrndRstMarks marks;
-    CHECK(mark_raster(skin, discs, beds, marks) == GODOT_GRND_MARK_DISCS_MAX);
-    CHECK(marks.discs.size() == GODOT_GRND_MARK_DISCS_MAX * GODOT_GRND_MARK_DISC_FLOATS);
+    CHECK(mark_raster(skin, discs, beds, marks) == GODOT_GRND_MARK_BLOCKS_MAX);
+    CHECK(marks.discs.size() == GODOT_GRND_MARK_BLOCKS_MAX * GODOT_GRND_MARK_BLOCK_FLOATS);
     CHECK(marks.halves.size() == GODOT_GRND_MARK_BEDS_MAX);
     CHECK(marks.beyond == 5u);
 }
@@ -120,7 +121,7 @@ TEST_CASE("discs and beds past the arrays of the shader are counted in beyond, t
 TEST_CASE("same_marks tells an equal set from one whose disc turned levelled, and a new pass replaces the old") {
     GodotGrndRstResourceManager skin;
     lay_flat(skin);
-    std::vector<PlantGroundDisc> discs = {PlantGroundDisc{1.0f, 1.0f, 0.5f, kUnlevelM}};
+    std::vector<PlantGroundBlock> discs = {PlantGroundBlock{1.0f, 1.0f, 0.5f, kUnlevelM}};
     GodotGrndRstMarks before;
     GodotGrndRstMarks again;
     CHECK(mark_raster(skin, discs, {}, before) == 0u);

@@ -32,7 +32,7 @@ ASE ADAPTER TEST GROUP
 @design      DSGN_016
 @created     2026-12-05
 @modified    2026-12-06
-@version     00.00.01.00005 [seed]
+@version     00.00.01.00006 [seed]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -70,13 +70,17 @@ set_target_properties(ase-adp-godot-acceptance-test PROPERTIES RUNTIME_OUTPUT_DI
 # at the write and are no step of the app build). tools/ase-forge/ase-harness/lib/unit_acceptance.py builds this
 # target alone after a write into its unit or its closure, runs it within ASE_ACCEPTANCE_DEADLINE_S and keeps the
 # run record of its verdict (ARCH_ASE_AUT, section Der Hook-Lauf).
-set_target_properties(ase-adp-godot-acceptance-test PROPERTIES EXCLUDE_FROM_ALL ON ASE_ACCEPTANCE_DEADLINE_S 600)
+set_target_properties(ase-adp-godot-acceptance-test PROPERTIES EXCLUDE_FROM_ALL ON ASE_ACCEPTANCE_DEADLINE_S 300)
 
-add_executable(ase-adp-godot-stick-acceptance-test test_godot_acceptance_stick.cpp)
+# The cases of the step that holds the start screen (test_godot_start_hold.cpp, PLAN_ASE_VIVARIUM_PREP_LOADER AP 3.4)
+# run with the stick program: both judge Godot-free rules of the adapter without a bundle. The test main stands in
+# one source alone, so the definition hangs on that file and not on the target.
+add_executable(ase-adp-godot-stick-acceptance-test test_godot_acceptance_stick.cpp test_godot_start_hold.cpp)
+set_source_files_properties(test_godot_acceptance_stick.cpp PROPERTIES
+    COMPILE_DEFINITIONS DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN)
 target_compile_features(ase-adp-godot-stick-acceptance-test PRIVATE cxx_std_20)
 target_compile_definitions(ase-adp-godot-stick-acceptance-test
     PRIVATE
-        DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
         ASE_ADP_GODOT_ACCEPTANCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../acceptance"
         ASE_ACCEPTANCE_BUILD="${CMAKE_BINARY_DIR}"
 )
@@ -93,4 +97,4 @@ set_target_properties(ase-adp-godot-stick-acceptance-test PROPERTIES RUNTIME_OUT
 # at the write and are no step of the app build). tools/ase-forge/ase-harness/lib/unit_acceptance.py builds this
 # target alone after a write into its unit or its closure, runs it within ASE_ACCEPTANCE_DEADLINE_S and keeps the
 # run record of its verdict (ARCH_ASE_AUT, section Der Hook-Lauf).
-set_target_properties(ase-adp-godot-stick-acceptance-test PROPERTIES EXCLUDE_FROM_ALL ON ASE_ACCEPTANCE_DEADLINE_S 600)
+set_target_properties(ase-adp-godot-stick-acceptance-test PROPERTIES EXCLUDE_FROM_ALL ON ASE_ACCEPTANCE_DEADLINE_S 300)

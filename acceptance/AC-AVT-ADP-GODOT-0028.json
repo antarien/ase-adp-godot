@@ -1,0 +1,62 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0028",
+  "statement": "Der Balken des Ladebildschirms faellt nie zurueck, steigt je Bild hoechstens um seine Rate, steht nie vor der letzten Bedingung der Hebung auf 100 Prozent und laeuft danach voll. Gebunden an Darstellung, Interpolation und Rechenbudget: geloest wird diese Anforderung nie durch Aenderungen an Takt, Schrittlaenge oder Physik.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, Anforderung V6 und AP 9.6: ein echter, stetiger Hauptbalken auch bei parallelem Laden.",
+  "usecase": "usecase:100387 - view the plant",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "start_bar_monotone",
+  "given": "runs loads of load_s seconds, in each of which tiles units reach their four phases and steps client steps stand at drawn moments, many beside one another",
+  "when": "the start screen steps its tiles and its bar once per frame of frame_ms, the last condition of the lift standing quiet frames behind the last unit and step",
+  "then": "the bar falls in no frame, rises by no more than per_second over the frame and no more than leap, is full in no frame before the last condition and in one behind it",
+  "params": {
+    "runs": 20.0,
+    "tiles": 58.0,
+    "steps": 8.0,
+    "frame_ms": 16.7,
+    "load_s": 10.0,
+    "quiet": 10.0,
+    "per_second": 1.5,
+    "leap": 0.04,
+    "seed": 42.0,
+    "raw": 0.0
+  },
+  "ranges": {
+    "seed": [
+      1.0,
+      1000000.0
+    ],
+    "frame_ms": [
+      7.0,
+      50.0
+    ]
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "raw": 1.0
+  },
+  "basis": "One sample per frame of every run. wrong is 1 in a frame in which the bar stands below the frame before, rises above its pace, is full or reads 100 percent before the last condition of the lift, reads 100 percent without being full, or in the last frame of a run whose bar never filled. The counter draws the goal itself: it is full with the last unit, before the quiet frames of the lift stand.",
+  "sources": {
+    "params.runs": "design: PLAN_ASE_VIVARIUM_PREP_LOADER AP 9.6, at least 20 runs in a drawn order",
+    "params.tiles": "measured: build/unit-acceptance/tree/bundle/avt_bundle.index, 57 units, and ase-adp-godot beside them",
+    "params.steps": "measured: adapter/ase-adp-godot/src/godot_vivarium_clock.cpp, the client's steps of the bar beside the units, 8",
+    "params.frame_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7",
+    "params.load_s": "measured: AC-AVT-ADP-GODOT-0013 in the run of 2026-12-11 07:43, the start world stood after 11.8 s, the units over the first ten",
+    "params.quiet": "measured: adapter/ase-adp-godot/include/ase/adp/godot/host/types.hpp GODOT_INIT_RENDER_FRAMES 10",
+    "params.per_second": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_bar.hpp GODOT_BAR_PER_SECOND 1.5",
+    "params.leap": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_bar.hpp GODOT_BAR_FRAME_MAX 0.04",
+    "params.seed": "measured: clients/avt-client-android/config/vivarium_start.json patches 0 seed 42",
+    "params.raw": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_tiles.hpp tile_bar, 0, the bar as the screen steps it",
+    "ranges.seed": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_tiles.hpp tile_drawn, any start of the row of numbers",
+    "ranges.frame_ms": "measured: from a screen of 144 pictures a second, 7 ms, to a loading frame of 50 ms",
+    "counter.raw": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_tiles.hpp tile_bar, 1, the goal drawn without the bar",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER V6",
+    "measure.from_s": "measured: the first frame"
+  }
+}

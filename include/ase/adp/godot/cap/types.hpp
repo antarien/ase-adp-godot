@@ -26,8 +26,8 @@
  * @usecase     usecase:101362 - scale the organ templates
  * @actor       Organ Transform Shaper (ORGATRASHA)
  * @created     2026-11-24
- * @modified    2026-11-24
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-18
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,8 +44,6 @@
  * [ ] NO structs (structs belong in Components)
  */
 
-#include <cstdint>
-
 namespace ase::adp::godot {
 
 /**
@@ -56,6 +54,5 @@ constexpr const char* GODOT_KEY_CAP_RADIUS = "cap_radius";     // cap record: th
 constexpr const char* GODOT_ROLE_CAP = "fungus.";              // template role of the fruit body a cap patch shows: the prefix before the catalog id of its species (fungus.amanita_phalloides), stand-in the unit fruit body GODOT_TMPL_FNGS
 constexpr const char* GODOT_PLANT_CAPS = "PlantCaps";          // the fruit bodies of all cap patches beside the seeds: one child per species the stage names a cap role for, each body at the stem base of its patch
 constexpr const char* GODOT_PLANT_CAP_KIND = "Cap_";           // name of the child of GODOT_PLANT_CAPS for one species, before its catalog id (Cap_amanita_phalloides): its MultiMesh holds the template of that species' cap role
-constexpr uint32_t GODOT_COLOR_STAND_IN_CAP = 0x8F9A5CFFu;      // stand-in of GODOT_ROLE_CAP: the olive green cap of the death cap
 
 }  // namespace ase::adp::godot

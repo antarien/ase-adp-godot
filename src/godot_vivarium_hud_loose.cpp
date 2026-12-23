@@ -13,8 +13,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0456 (flora.patch.v1 loose), carrier N0448
  * @created     2026-11-12
- * @modified    2026-11-12
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -67,20 +67,25 @@ bool VivariumLooseBridge::load(const UiTheme& theme, const VivariumGroundSpec& s
     return true;
 }
 
-void VivariumLooseBridge::loosen(double x, double z, double brush_m) {
-    if (!(brush_m > 0.0)) {
+void VivariumLooseBridge::loosen(double x, double z, double half_m) {
+    if (!(half_m > 0.0)) {
         return;
     }
+    // THE BLOCK ON THE RASTER (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.29 point 1): a point is loosened when its gap to
+    // the centre is at most the half side along both axes, the square block TerrainMutCultSystem loosens on its
+    // tiles for the same stroke on ptg.loosen.v1; every point of the block gains alike, no round fall-off.
     for (int64_t row = 0; row < rows_; ++row) {
         const double dz = south_z_ + static_cast<double>(row) * cell_z_ - z;
+        if (ase::math::abs(dz) > half_m) {
+            continue;
+        }
         for (int64_t column = 0; column < columns_; ++column) {
             const double dx = west_x_ + static_cast<double>(column) * cell_x_ - x;
-            const double reach = ::godot::Math::sqrt(dx * dx + dz * dz) / brush_m;
-            if (reach > 1.0) {
+            if (ase::math::abs(dx) > half_m) {
                 continue;
             }
             double& point = loose_[static_cast<size_t>(row * columns_ + column)];
-            point = ase::math::min(1.0, point + gain_ * (1.0 - reach * reach));
+            point = ase::math::min(1.0, point + gain_);
         }
     }
 }

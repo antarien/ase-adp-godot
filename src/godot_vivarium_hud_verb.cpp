@@ -23,8 +23,8 @@
  * @usecase     usecase:100388 - sow a new seed
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-13
- * @modified    2026-12-02
- * @version     00.00.21.00024 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -42,13 +42,44 @@
 
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/viewport.hpp>
+#include <godot_cpp/core/math.hpp>
 #include <godot_cpp/variant/string.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
 namespace ase::adp::godot {
+
+namespace {
+
+/**
+ * The block a loosen verb turns, laid on whole levelling tiles of edge `tile_m` (PLAN_ASE_VIVARIUM_PHASE_11_TERR
+ * T.29 point 1, W-78): its side is twice the verb's breadth `half_m`, rounded up to whole tiles; an odd count of
+ * tiles centres the block on the tile under the finger at `x`, `z`, an even count on the tile corner nearest it, so
+ * every edge of the block runs on the raster and no tile is loosened in part. Before the ground skin record brought
+ * the tile edge (tile_m 0) the block stays as the verb gave it. Writes the centre and the half side.
+ */
+void tile_block(double x, double z, double half_m, double tile_m, double& centre_x, double& centre_z, double& half) {
+    centre_x = x;
+    centre_z = z;
+    half = half_m;
+    if (!(tile_m > 0.0) || !(half_m > 0.0)) {
+        return;
+    }
+    const auto tiles = static_cast<int64_t>(::godot::Math::ceil(2.0 * half_m / tile_m));
+    half = static_cast<double>(tiles) * tile_m / 2.0;
+    if (tiles % 2 == 1) {
+        centre_x = (::godot::Math::floor(x / tile_m) * 2.0 + 1.0) * tile_m / 2.0;
+        centre_z = (::godot::Math::floor(z / tile_m) * 2.0 + 1.0) * tile_m / 2.0;
+    } else {
+        centre_x = ::godot::Math::round(x / tile_m) * tile_m;
+        centre_z = ::godot::Math::round(z / tile_m) * tile_m;
+    }
+}
+
+}  // namespace
 
 void VivariumView::send_hud_verb(const VivariumHudRequest& request) {
     const auto found = hud_state_.hud_verbs_.find(request.key);
@@ -141,10 +172,15 @@ void VivariumView::send_hud_verb(const VivariumHudRequest& request) {
         // it as a cultivation order to ase-terrain. The bridge still loosens the points under the brush while
         // flora.patch.v1 carries no loose soil back (N0456); the crumbs and the patch's share read it from there.
         open_gap(GODOT_HUD_GAP_LOOSE, request.kind);
+        // The block goes on whole levelling tiles (T.29 point 1): the owner and the bridge loosen the same tiles.
         if (reticle.brush_on) {
-            (void)loosen(static_cast<float>(reticle.brush_x), static_cast<float>(reticle.brush_z),
-                         static_cast<float>(verb.brush_m), static_cast<float>(verb.depth_m));
-            hud_state_.hud_loose_.loosen(reticle.brush_x, reticle.brush_z, verb.brush_m);
+            double centre_x = 0.0;
+            double centre_z = 0.0;
+            double half = 0.0;
+            tile_block(reticle.brush_x, reticle.brush_z, verb.brush_m, reticle.tile_m, centre_x, centre_z, half);
+            (void)loosen(static_cast<float>(centre_x), static_cast<float>(centre_z), static_cast<float>(half),
+                         static_cast<float>(verb.depth_m));
+            hud_state_.hud_loose_.loosen(centre_x, centre_z, half);
         }
         acted = true;
     } else if (op == VivariumHud::OP_MEASURE) {

@@ -1,0 +1,15 @@
+{
+  "judge": "lib/criteria_consistency.py",
+  "written": "2026-12-23T09:55:34",
+  "criteria": [
+    {
+      "id": "AC-AVT-ADP-GODOT-0000",
+      "red": false,
+      "judged": true,
+      "judge": "harness",
+      "criteria": 54,
+      "findings": [],
+      "nominal_detail": "all 54 criteria of the series can turn green together"
+    }
+  ]
+}

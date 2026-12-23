@@ -1,0 +1,37 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0041",
+  "statement": "Abzeichen, Sechseckschalter, Verbindungslinie und Versionszeilen sind Bausteine des ganzen Spiels: jeder hat mindestens zwei Verwender, mindestens einen davon ausserhalb des Eingangsmenues, und keiner nennt das Eingangsmenue.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 13.11: die Wiederverwendung.",
+  "usecase": "usecase:101440 - grow the interface with skills",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "entry_reuse",
+  "given": "the sources of the adapter",
+  "when": "the files that name each of the four blocks are counted, the block's own two left out",
+  "then": "each block has users_min users or more, outside_min of them or more no part of the entry menu, and names nothing of the entry menu itself",
+  "params": {
+    "users_min": 2.0,
+    "outside_min": 1.0,
+    "alone": 0.0
+  },
+  "ranges": {},
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "alone": 1.0
+  },
+  "basis": "wrong counts a user too few, a user outside the entry menu too few and every word of the entry menu in a block. The counter counts the users in the entry menu alone: no block has one outside it.",
+  "sources": {
+    "params.users_min": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.11, two users of each block",
+    "params.outside_min": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.11, one outside the entry menu",
+    "params.alone": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp entry_reuse, 0, every file of the adapter",
+    "counter.alone": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp entry_reuse, 1, the entry menu alone",
+    "measure.bound": "measured: a count, exact at 0, adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp",
+    "measure.from_s": "measured: the first block, adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp"
+  }
+}

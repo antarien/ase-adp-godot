@@ -1,0 +1,64 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0051",
+  "statement": "Die Kacheln des Ladebildschirms leuchten in der Reihenfolge auf, in der ihre Einheiten zu laden beginnen: die erste steht eine Sekunde allein, danach folgen die naechsten versetzt, hoechstens vier blenden zugleich ein, nie zwei im selben Augenblick und keine vor ihrer Einheit; keine wird ohne Grund zurueckgehalten, und der Balken zeigt nie mehr als den Anteil der leuchtenden Kacheln.",
+  "origin": "Betreiberentscheid 2026-12-21 07:10 an loader: eine neue Kachel geht erst an, wenn eine andere mindestens eine Sekunde an war, danach gehen drei oder vier versetzt an, damit der Spieler die Reihenfolge lesen kann. Plan PLAN_ASE_VIVARIUM_PREP_LOADER, Anforderungen V5, V6 und V10, Zeilen 3.10 und 3.11. Von AC-AVT-ADP-GODOT-0028 getrennt, das allein ueber den Lauf des Balkens urteilt.",
+  "usecase": "usecase:100387 - view the plant",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "start_tiles_staggered",
+  "given": "runs loads of load_s seconds, in each of which every one of tiles units begins to load and is ready at drawn moments, every unit behind the first three needing one before it",
+  "when": "the start screen steps its tiles and its bar once per frame of frame_ms until every tile is done",
+  "then": "in every frame at most one tile lights, stagger_ms behind the one before and once any has stood beat_ms, at most together tiles fade in, no tile lights ahead of its unit, of a tile it needs or of a unit that began earlier, none that may light is held back, none is done before beat_ms, the bar shows no more than the share of lit tiles, and every run ends with all tiles done",
+  "params": {
+    "runs": 20.0,
+    "tiles": 58.0,
+    "load_s": 10.0,
+    "frame_ms": 16.7,
+    "beat_ms": 1000.0,
+    "stagger_ms": 250.0,
+    "together": 4.0,
+    "seed": 42.0,
+    "at_once": 0.0
+  },
+  "ranges": {
+    "seed": [
+      1.0,
+      1000000.0
+    ],
+    "frame_ms": [
+      7.0,
+      50.0
+    ],
+    "load_s": [
+      0.1,
+      10.0
+    ]
+  },
+  "counter": {
+    "at_once": 1.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "basis": "One sample per frame of every run, 1 in a frame that breaks one of the rules of the statement, else 0; units first seen loading in the same frame have no order among them. Every part is a comparison of whole milliseconds or counts, so 0 is reached exactly. beat_ms, stagger_ms and together stand here on their own and are not read from the header, so a changed constant of the tiles turns the criterion red. COUNTER: at_once 1 lights every tile in the frame its unit allows it, the picture in which nobody can read the order.",
+  "sources": {
+    "params.runs": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0028.json params.runs, 20 drawn loads",
+    "params.tiles": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0028.json params.tiles, 58 units of the bundle",
+    "params.load_s": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0028.json params.load_s, a load of 10 s",
+    "params.frame_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7",
+    "params.beat_ms": "Betreiberansage 1 s",
+    "params.stagger_ms": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.md, section on the staggered order: four tiles share one second of fading, so 250 ms lie between two",
+    "params.together": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.md V5, three or four tiles fade in at the same time, so 4 at most",
+    "params.seed": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0028.json params.seed, the start of the drawn moments",
+    "params.at_once": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp tile_staggered, 0, the tiles as the window steps them",
+    "ranges.seed": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0028.json ranges.seed",
+    "ranges.frame_ms": "measured: data/probes/b4327_tiles_0702.py, 7 to 50 ms a frame, a window of 144 to 20 pictures a second",
+    "ranges.load_s": "measured: data/probes/b4327_tiles_0702.py, from units loaded at once to a load of 10 s",
+    "measure.bound": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.md V5, V6 and V10, no frame breaks the order",
+    "counter.at_once": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp tile_staggered, 1, every tile lights in the frame its unit allows it"
+  }
+}

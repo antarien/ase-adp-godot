@@ -23,8 +23,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
- * @modified    2026-12-03
- * @version     00.00.23.00025 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.23.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -125,23 +125,23 @@ double share(double value) {
 }
 
 /** The cover colour of a patch: its condition first (a dead or wilted stand), then its stage. */
-::godot::Color cover_color(const VivariumPatchView& patch) {
+::godot::Color cover_color(const VivariumPatchView& patch, const VivariumColours& colours) {
     if (patch.dead) {
-        return ::godot::Color::hex(GODOT_COLOR_DEAD);
+        return ::godot::Color::hex(colours.dead);
     }
     if (patch.wilted) {
-        return ::godot::Color::hex(GODOT_COLOR_WILTED);
+        return ::godot::Color::hex(colours.wilted);
     }
     if (!patch.cond_known || patch.stage == GODOT_CODE_UNKNOWN) {
-        return ::godot::Color::hex(GODOT_COLOR_UNKNOWN);
+        return ::godot::Color::hex(colours.unknown);
     }
     if (patch.mature) {
-        return ::godot::Color::hex(GODOT_COLOR_MATURE);
+        return ::godot::Color::hex(colours.mature);
     }
     if (patch.grow) {
-        return ::godot::Color::hex(GODOT_COLOR_GROW);
+        return ::godot::Color::hex(colours.grow);
     }
-    return ::godot::Color::hex(GODOT_COLOR_SPROUT);
+    return ::godot::Color::hex(colours.sprout);
 }
 
 }  // namespace
@@ -215,9 +215,10 @@ void VivariumView::draw() {
     // emptied here every frame, laid again only by the HUD of this frame.
     hud_state_.bar_shade_.clear();
     hud_state_.ring_shade_.clear();
+    entry_.clear_effects();  // the same for the fire and the sun of the start screen
     // The canvas draws over the 3D scene (03.1 point 2): while the scene stands, no background covers it.
     if (scene_state_.scene_ == nullptr) {
-        node_->draw_rect(visible, ::godot::Color::hex(GODOT_COLOR_BACKGROUND));
+        node_->draw_rect(visible, ::godot::Color::hex(colours_.background));
     }
     if (!configured_) {
         // Without a configuration there is no layout to place: the error panel takes the surface.
@@ -266,11 +267,11 @@ void VivariumView::draw() {
     // cut-out too - and ends where the placed header band ends.
     node_->draw_rect(::godot::Rect2(0.0f, 0.0f, visible.size.x,
                                     placement_.top_y + layout_.header_height * placement_.scale),
-                     ::godot::Color::hex(GODOT_COLOR_HEADER));
+                     ::godot::Color::hex(colours_.header));
     const ::godot::Ref<::godot::Font> font = view_font();
     use_band(layout_.title_at.y);
     node_->draw_string(font, layout_.title_at, texts_.title, ::godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f,
-                       GODOT_FONT_TITLE, ::godot::Color::hex(GODOT_COLOR_TEXT));
+                       GODOT_FONT_TITLE, ::godot::Color::hex(colours_.text));
     // The SURA date stands on the title line, right-aligned in the width the title leaves free.
     const ::godot::String date_line = sura_line(resources_.get_clock());
     if (!date_line.is_empty()) {
@@ -282,12 +283,12 @@ void VivariumView::draw() {
             node_->draw_string(font, ::godot::Vector2(date_from, layout_.title_at.y), date_line,
                                ::godot::HORIZONTAL_ALIGNMENT_RIGHT, date_width,
                                fitting_size(date_line, date_width, GODOT_FONT_BODY),
-                               ::godot::Color::hex(GODOT_COLOR_TEXT));
+                               ::godot::Color::hex(colours_.text));
         }
     }
     use_band(layout_.build_at.y);
     node_->draw_string(font, layout_.build_at, build_line_, ::godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f,
-                       build_font_size_, ::godot::Color::hex(GODOT_COLOR_TEXT_DIM));
+                       build_font_size_, ::godot::Color::hex(colours_.text_dim));
 
     if (failure_text_.is_empty()) {
         for (std::size_t place = 0; place < layout_.place_rects.size(); ++place) {
@@ -357,11 +358,11 @@ uint32_t VivariumView::ground_color(const VivariumPatchView* patch) const {
     // record carries, and while that role's asset is missing it is drawn in the error material. A
     // place without a record, or with a soil code the view does not know, has no role to bind.
     if (patch == nullptr || patch->soil >= GODOT_SOIL_COUNT) {
-        return GODOT_COLOR_SOIL;
+        return colours_.soil;
     }
     const auto role = scene_state_.asset_roles_.find(patch->soil == GODOT_SOIL_FOREST ? GODOT_ROLE_GROUND_FOREST
                                                                          : GODOT_ROLE_GROUND_MEADOW);
-    return asset_color(scene_state_.assets_, role == scene_state_.asset_roles_.end() ? std::string() : role->second, GODOT_COLOR_SOIL);
+    return asset_color(scene_state_.assets_, role == scene_state_.asset_roles_.end() ? std::string() : role->second, colours_.soil);
 }
 
 void VivariumView::draw_patch(const ::godot::Rect2& rect, uint32_t place) {
@@ -379,14 +380,14 @@ void VivariumView::draw_patch(const ::godot::Rect2& rect, uint32_t place) {
         if (cover > 0.0) {
             const ::godot::Vector2 cover_size = inner.size * ase::math::sqrt(static_cast<float>(cover));
             const ::godot::Rect2 cover_rect(inner.get_center() - cover_size * GODOT_HALF, cover_size);
-            node_->draw_rect(cover_rect, cover_color(*patch));
+            node_->draw_rect(cover_rect, cover_color(*patch, colours_));
             if (patch->dead) {
                 const ::godot::Vector2 end = cover_rect.get_end();
-                node_->draw_line(cover_rect.position, end, ::godot::Color::hex(GODOT_COLOR_SOIL),
+                node_->draw_line(cover_rect.position, end, ::godot::Color::hex(colours_.soil),
                                  GODOT_BORDER_WIDTH);
                 node_->draw_line(::godot::Vector2(cover_rect.position.x, end.y),
                                  ::godot::Vector2(end.x, cover_rect.position.y),
-                                 ::godot::Color::hex(GODOT_COLOR_SOIL), GODOT_BORDER_WIDTH);
+                                 ::godot::Color::hex(colours_.soil), GODOT_BORDER_WIDTH);
             }
         }
         if (flat && patch->seed) {
@@ -397,40 +398,40 @@ void VivariumView::draw_patch(const ::godot::Rect2& rect, uint32_t place) {
                 for (int32_t column = 1; column <= GODOT_SEED_DOTS; ++column) {
                     node_->draw_circle(::godot::Vector2(inner.position.x + step_x * static_cast<float>(column),
                                                         inner.position.y + step_y * static_cast<float>(row)),
-                                       GODOT_SEED_DOT_RADIUS, ::godot::Color::hex(GODOT_COLOR_SEED));
+                                       GODOT_SEED_DOT_RADIUS, ::godot::Color::hex(colours_.seed));
                 }
             }
         }
         // The soil water as a bar along the bottom edge: its share of the field capacity.
         const ::godot::Rect2 track(inner.position.x, inner.get_end().y - GODOT_BAR_HEIGHT, inner.size.x,
                                    GODOT_BAR_HEIGHT);
-        node_->draw_rect(track, ::godot::Color::hex(GODOT_COLOR_WATER_TRACK));
+        node_->draw_rect(track, ::godot::Color::hex(colours_.water_track));
         const double wet = share(patch->soil_rel);
         if (wet > 0.0) {
             node_->draw_rect(::godot::Rect2(track.position,
                                             ::godot::Vector2(track.size.x * static_cast<float>(wet), track.size.y)),
-                             ::godot::Color::hex(GODOT_COLOR_WATER));
+                             ::godot::Color::hex(colours_.water));
         }
         node_->draw_string(view_font(), rect.position + ::godot::Vector2(GODOT_PATCH_INSET, GODOT_LABEL_OFFSET),
                            patch_text(*patch), ::godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f, GODOT_FONT_SMALL,
-                           ::godot::Color::hex(GODOT_COLOR_TEXT));
+                           ::godot::Color::hex(colours_.text));
     }
-    node_->draw_rect(rect, ::godot::Color::hex(GODOT_COLOR_TEXT_DIM), false, GODOT_BORDER_WIDTH);
+    node_->draw_rect(rect, ::godot::Color::hex(colours_.text_dim), false, GODOT_BORDER_WIDTH);
     if (place == selected_place_) {
-        node_->draw_rect(rect.grow(GODOT_FRAME_WIDTH * GODOT_HALF), ::godot::Color::hex(GODOT_COLOR_SELECTION),
+        node_->draw_rect(rect.grow(GODOT_FRAME_WIDTH * GODOT_HALF), ::godot::Color::hex(colours_.selection),
                          false, GODOT_FRAME_WIDTH);
     }
 }
 
 void VivariumView::draw_button(const ::godot::Rect2& rect, const ::godot::String& label, bool enabled) {
     const ::godot::Ref<::godot::Font> font = view_font();
-    node_->draw_rect(rect, ::godot::Color::hex(enabled ? GODOT_COLOR_BUTTON : GODOT_COLOR_BUTTON_OFF));
-    node_->draw_rect(rect, ::godot::Color::hex(GODOT_COLOR_TEXT_DIM), false, GODOT_BORDER_WIDTH);
+    node_->draw_rect(rect, ::godot::Color::hex(enabled ? colours_.button : colours_.button_off));
+    node_->draw_rect(rect, ::godot::Color::hex(colours_.text_dim), false, GODOT_BORDER_WIDTH);
     const float baseline = rect.get_center().y +
                            (font->get_ascent(GODOT_FONT_BODY) - font->get_descent(GODOT_FONT_BODY)) * GODOT_HALF;
     node_->draw_string(font, ::godot::Vector2(rect.position.x, baseline), label,
                        ::godot::HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, GODOT_FONT_BODY,
-                       ::godot::Color::hex(enabled ? GODOT_COLOR_TEXT : GODOT_COLOR_TEXT_DIM));
+                       ::godot::Color::hex(enabled ? colours_.text : colours_.text_dim));
 }
 
 void VivariumView::draw_info() {
@@ -449,7 +450,7 @@ void VivariumView::draw_info() {
     const ::godot::String selection_line =
         texts_.selection + ": " + (patch == nullptr ? texts_.selection_none : patch_text(*patch));
     node_->draw_string(font, at, selection_line, ::godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f,
-                       fitting_size(selection_line, width, GODOT_FONT_BODY), ::godot::Color::hex(GODOT_COLOR_TEXT));
+                       fitting_size(selection_line, width, GODOT_FONT_BODY), ::godot::Color::hex(colours_.text));
     at.y += layout_.info_line;
     if (patch != nullptr) {
         use_band(at.y);
@@ -458,7 +459,7 @@ void VivariumView::draw_info() {
             " %" + texts_.separator + texts_.soil + " " + ::godot::String::num(patch->soil_mm, GODOT_TEXT_DECIMALS) +
             " mm (" + ::godot::String::num(patch->soil_rel * GODOT_PERCENT, GODOT_TEXT_DECIMALS) + " %)";
         node_->draw_string(font, at, patch_line, ::godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f,
-                           fitting_size(patch_line, width, GODOT_FONT_BODY), ::godot::Color::hex(GODOT_COLOR_TEXT));
+                           fitting_size(patch_line, width, GODOT_FONT_BODY), ::godot::Color::hex(colours_.text));
     }
     at.y += layout_.info_line;
     const VivariumClockView& clock = resources_.get_clock();
@@ -472,22 +473,25 @@ void VivariumView::draw_info() {
     }
     use_band(at.y);
     node_->draw_string(font, at, time_line, ::godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f,
-                       fitting_size(time_line, width, GODOT_FONT_BODY), ::godot::Color::hex(GODOT_COLOR_TEXT_DIM));
+                       fitting_size(time_line, width, GODOT_FONT_BODY), ::godot::Color::hex(colours_.text_dim));
     use_band(layout_.note_at.y);
     node_->draw_string(font, layout_.note_at, texts_.restart_note, ::godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0f,
                        fitting_size(texts_.restart_note, layout_.size.x - 2.0f * layout_.note_at.x, GODOT_FONT_SMALL),
-                       ::godot::Color::hex(GODOT_COLOR_TEXT_DIM));
+                       ::godot::Color::hex(colours_.text_dim));
 }
 
 void VivariumView::draw_failure(const ::godot::Rect2& panel) {
     // The error picture instead of an empty surface: where it broke and with which status. The
     // caller hands the panel in the coordinates of the transform it set.
-    node_->draw_rect(panel, ::godot::Color::hex(GODOT_COLOR_ERROR));
-    node_->draw_multiline_string(view_font(),
-                                 panel.position + ::godot::Vector2(GODOT_PATCH_INSET, GODOT_LABEL_OFFSET),
+    // A configuration that broke before the palette stood leaves every colour at 0: the engine's own ground and its
+    // opposite carry the words then, so the reason is read either way.
+    const bool palette = colours_.text != 0u;
+    const ::godot::Color words = palette ? ::godot::Color::hex(colours_.text) : ::godot::Color().inverted();
+    node_->draw_rect(panel, palette ? ::godot::Color::hex(colours_.error) : ::godot::Color());
+    node_->draw_multiline_string(view_font(), panel.position + ::godot::Vector2(GODOT_PATCH_INSET, GODOT_LABEL_OFFSET),
                                  failure_text_, ::godot::HORIZONTAL_ALIGNMENT_LEFT,
                                  panel.size.x - GODOT_PATCH_INSET - GODOT_PATCH_INSET, GODOT_FONT_BODY,
-                                 GODOT_ERROR_LINES, ::godot::Color::hex(GODOT_COLOR_TEXT));
+                                 GODOT_ERROR_LINES, words);
 }
 
 }  // namespace ase::adp::godot

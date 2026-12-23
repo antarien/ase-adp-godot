@@ -31,8 +31,8 @@
  * @usecase     usecase:6592 - time growth by age
  * @actor       VPS Basic Growth Time (VPSGROWTHTIME)
  * @created     2026-11-27
- * @modified    2026-12-03
- * @version     00.03.23.00182 [refine]
+ * @modified    2026-12-09
+ * @version     00.03.23.00183 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -139,16 +139,30 @@ TEST_CASE("D2676, B1210: the forecast port gives the birch of seed 42 the hour o
     // The seed sprouts once its soil holds the share its species needs; the case pours as a player would, bounded by
     // the pours that fill the capacity of the cell once (the same walk as test_godot_host_tree.cpp).
     REQUIRE(test::await_soil_class(resources, kSoilBoundFrames));
+    // A POUR WAITS FOR ITS SETTLE, NEVER FOR THE BOUND (register B1587): a pour that leaves the soil below the
+    // germination share of the seed gives no shoot in any number of frames, and waiting the bound of frames for it
+    // cost the whole bound (data/probes/runs/b1587_short_days_1209.txt: the first pour of 25 mm at 07:24:46, the
+    // second at 07:25:41 after 256 frames, its shoot before 07:25:44; 83.47 s for the case against the 30 s of
+    // ctest). The pour settles as the app's own landing does, debug.settle_s of simulated time, in which the 1 Hz
+    // passes of ase-hydro, ase-pl-flora and ase-plant ran over the new soil water; no shoot by then, the next pour.
     const double amount_mm = vivarium_config(env.bundle).irrigate_amount_mm;
     const double capacity_mm = patch_at(resources, kBirchPlace).capacity_mm;
+    uint32_t pours = 0u;
     for (double poured_mm = amount_mm;
          poured_mm < capacity_mm + amount_mm && resources.get_organs(GODOT_ORGAN_SEGMENT).empty();
          poured_mm += amount_mm) {
         REQUIRE(resources.irrigate(cared, amount_mm) == ase::kernel::HostStatusOk);
-        for (uint32_t frame = 0u; frame < kBoundFrames && resources.get_organs(GODOT_ORGAN_SEGMENT).empty(); ++frame) {
+        ++pours;
+        const double poured_s = resources.stage_seconds();
+        uint32_t frame = 0u;
+        for (; frame < kBoundFrames && resources.get_organs(GODOT_ORGAN_SEGMENT).empty() &&
+               resources.stage_seconds() - poured_s < kSettleS;
+             ++frame) {
             advance_frames(resources, 1u);
         }
+        CHECK(frame < kBoundFrames);
     }
+    MESSAGE("shoot after " << pours << " pour(s) of " << amount_mm << " mm on a capacity of " << capacity_mm << " mm");
     REQUIRE(!resources.get_organs(GODOT_ORGAN_SEGMENT).empty());
 
     // The lack is measured from the apex of the shoot, and ase-phytomer lays its sun factor and its level only in the

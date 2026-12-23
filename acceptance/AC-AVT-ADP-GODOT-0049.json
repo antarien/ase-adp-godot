@@ -1,0 +1,39 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0049",
+  "statement": "Jede Kachel des Ladebildschirms leuchtet auf und wird fertig, nachdem ihre Einheit geladen ist, keine leuchtet vor ihrer Einheit, und die Kacheln nebeneinander ladender Einheiten blenden zeitlich ueberlappend ein; eine Einheit, die nicht laedt, laesst ihre Kachel grau, und das ist ein Fehler.",
+  "origin": "Betreiberentscheid 2026-12-21 06:55 und 07:10 an loader: eine Kachel, die nicht leuchtet, weil ihre Einheit nicht laedt, ist ein Fehler; eine neue Kachel geht erst an, wenn eine andere mindestens eine Sekunde an war, danach gehen drei oder vier versetzt an, damit die Reihenfolge lesbar ist. Plan PLAN_ASE_VIVARIUM_PREP_LOADER, Anforderungen V5, V10 und V11, Zeilen 3.10 bis 3.12.",
+  "usecase": "usecase:100364 - host the engine embedded",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "start_tiles_loaded",
+  "given": "the embedded engine booted on the start world of the vivarium bundle, as the window boots it, and one tile per unit of the bundle",
+  "when": "the adapter advances the engine once per frame of frame_s wall time and lights the tiles from the phases the units report, with the clock of the loading screen",
+  "then": "within the bound every tile has lit and is done, none lit ahead of its unit, and side_by_side tiles or more faded in at the same time",
+  "params": {
+    "frame_s": 0.0167,
+    "seconds": 50.0,
+    "side_by_side": 2.0,
+    "withheld": 0.0
+  },
+  "measure": {
+    "kind": "latency",
+    "signal": "tiles_loaded",
+    "threshold": 1.0,
+    "bound": 47.0,
+    "from_s": 0.0
+  },
+  "counter": {
+    "withheld": 1.0
+  },
+  "basis": "tiles_loaded is 1 in a frame in which every tile has lit and is done, no tile lit while its unit had not begun to load, and at least side_by_side tiles faded in at the same time. A unit that does not load keeps its tile grey, and every tile that needs it, so the signal stays 0; the run names each such unit. THE BOUND: every unit has to be ready within the hold of 30 s, which AC-AVT-ADP-GODOT-0023 judges on its own. The show of 58 tiles by the rule of the operator, the first alone for 1 s, the others 250 ms apart, a tile that needs others 1 s behind them and each standing 1 s, takes 18.8 s with all units loaded from the first frame, 2.5 s of it the grey opening, so 16.3 s behind the opening. The opening runs beside the load. Units that load only at the end of the hold are therefore shown by 30 + 16.3 = 46.3 s, rounded up to 47. A real load of well under a second is shown in about 19 s; a late load is the matter of 0023, not of this bound. COUNTER: withheld 1 keeps the first unit of the load order from loading; its tile stays grey and the signal never reaches 1.",
+  "sources": {
+    "params.frame_s": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7, one frame of the window in seconds",
+    "params.seconds": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0049.json measure.bound, 47 s and a rest of 3 s that shows a load that comes too late as late and not as missing",
+    "params.side_by_side": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.md row 9.3, units of one level overlap in time, at least 2 at once; V5: three or four tiles fade in at the same time",
+    "params.withheld": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_units.hpp start_tiles_loaded, 0, every unit as the host reports it",
+    "counter.withheld": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_units.hpp start_tiles_loaded, 1, the first unit of the load order stays pending",
+    "measure.threshold": "adapter/ase-adp-godot/tests/test_godot_acceptance_units.hpp start_tiles_loaded, 1 once every tile is done",
+    "measure.bound": "30 s hold of AC-AVT-ADP-GODOT-0023 plus 16.3 s of the show: PLAN_ASE_VIVARIUM_PREP_LOADER, section on the staggered order, 18.8 s for 58 tiles, less the grey opening of 2.5 s (GODOT_TILE_GREY_MS); GODOT_TILE_BEAT_MS and GODOT_TILE_STAGGER_MS in godot_start_tiles.hpp, operator 2026-12-21 07:10",
+    "measure.from_s": "the first frame after the boot"
+  }
+}

@@ -18,8 +18,8 @@ ASE ADAPTER BUILD GROUP
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-11-28
-@modified    2026-12-04
-@version     00.00.02.00007 [refine]
+@modified    2026-12-09
+@version     00.00.02.00010 [refine]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -29,6 +29,7 @@ SPDX-License-Identifier: LicenseRef-ASE-LIC
 target_sources(ase-adp-godot PRIVATE
     src/godot_hud_theme.cpp             # the section hud: colours, strokes, sizes and chips of the HUD (usecase:101440, 06.1)
     src/godot_hud_ui_theme.cpp          # UiTheme: SHA's colours, tokens, words and fonts, the zones and the items with their widget class (usecase:101440, 06.1)
+    src/godot_hud_place_table.cpp       # place_hud_tokens: every HUD token placed on the surface by its formula and the touch shift (usecase:101440, landscape step 4)
     src/godot_hud_ui_theme_spec.cpp     # UiTheme::read_spec: the brain rules of the section hud, modes, layer rules, tools, fan, signs, perception (usecase:101440, 06.1)
     src/godot_hud_item_widget.cpp       # ItemWidget: the item of a widget class, its drawing, tone, words, reading, count and gap mark (usecase:101440, 06.7)
     src/godot_hud_dibber_tool.cpp       # DibberTool: the plantador, the tool of the mode sow (usecase:100388 sow a new seed, 06.7)
@@ -75,6 +76,11 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_ui_flag.cpp           # UiFlag: the bounds and run of a flag's bar, content wider than the greatest bar in lines below each other (usecase:101440, EXT_2 R2.2, R2.6)
     src/godot_hud_ui_spine.cpp          # UiSpine: the focus column of rows with dot, tick, label, value, bar, pips (usecase:101440, 06.3)
     src/godot_hud_ui_hex_chip.cpp       # UiHexChip: the hexagon chip HX with a glyph and HXI around a thing, with tap target (usecase:101440, 06.3)
+    src/godot_hud_ui_badge.cpp          # UiBadge: one status word in its frame on a quarter of its colour (usecase:101440 grow the interface with skills)
+    src/godot_hud_ui_version_lines.cpp  # UiVersionLines: names and versions at the lower right, each with its badge (usecase:101440 grow the interface with skills)
+    src/godot_hud_ui_link.cpp           # UiLink: a line through points, as a stroke or a band (usecase:101440 grow the interface with skills)
+    src/godot_hud_ui_hex_button.cpp     # UiHexButton: a hexagon to tap, with glyph and word, in the colours of its state (usecase:101440 grow the interface with skills)
+    src/godot_hud_ui_faces.cpp          # UiFaces: the weights of one variable font (usecase:101440 grow the interface with skills)
     src/godot_hud_ui_edge_rail.cpp      # UiEdgeRail: the rail of signs at the left edge with alert bar, pulse and system glyph (usecase:101440, 06.3)
     src/godot_hud_survival_body_rail.cpp # SurvivalBodyRail: the body rail CORPO at the right edge, one row per body quantity (usecase:101440, U01)
     src/godot_hud_survival_body_rail_draw.cpp # SurvivalBodyRail: draws CORPO and keeps the places of its line, word and pulse (usecase:101440, U01)
@@ -97,6 +103,7 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_ui_svg_paint.cpp      # svg_fill, svg_stroke, svg_stroke_dashed: the one painter of a flattened outline and the one dash rule (usecase:101440, 06.3)
     src/godot_hud_bag_contents.cpp      # BagContents: the things in one open container, unturned where let go, shadow, selection frame, stack count, hit (usecase:101440, 06.7)
     src/godot_hud_bag_window_look.cpp   # read_bag_window_look: the measures, frame limits and colours of the pack and pouch windows from SHA (usecase:101440, 06.7)
+    src/godot_hud_bag_window_open.cpp   # BagWindow toggle_pack, toggle_pouch, close_pouch: which window is open and where a further one opens (usecase:101440, landscape K9)
     src/godot_hud_bag_window.cpp        # BagWindow: the leather pack and the linen pouch opened, drag, hit, drop zones, load and mouth, bridge gap N0451 (usecase:101440, 06.7)
     src/godot_hud_bag_window_warm.cpp   # BagWindow::ready, bind_warm: the windows' faces readied a budget a frame before a window opens (usecase:101440, P0777)
     src/godot_hud_belt_holster.cpp      # BeltHolster: the belt strap and its two holsters, one tool each, hit and drop, bridge gap N0451 (usecase:101440, 06.7)
@@ -153,6 +160,7 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_system_ring.cpp       # SystemRing: the mode sys, dim, hold ring with its arc toward the reset, words, close (usecase:101019 start the client window, 06.4)
     src/godot_hud_debug_layer.cpp       # DebugLayer: three status lines, the handle, the drawer with title, fold, tabs, chips and note (usecase:101120 clock the growth cycle, 06.4)
     src/godot_hud_debug_rsm_draw.cpp    # DebugRsmTable: the prototype's timer grid, a column per learning entry (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B4)
+    src/godot_hud_activity_bars_bind.cpp  # ActivityBars::bind: hud.bars, the tokens hud_bars_* and hud_band_bars_*, the band row's places from the surface width (usecase:101305 show skill progress, PLAN_ASE_VIVARIUM_LANDSCAPE E29)
     src/godot_hud_activity_bars_draw.cpp  # ActivityBars: the bars of the led figure's time slices right of the hand, hud.bars (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5)
     src/godot_hud_skill_rings_draw.cpp  # SkillRings: the two wheels DCD and ACD of the prototype on the top band of the game HUD (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5)
     src/godot_hud_rsm_notice_draw.cpp   # RsmNoticeLane: the learning notices in the upper third, one at a time (usecase:101440, PLAN_ASE_VIVARIUM_RSM_HUD_EXT EXT.3 step 6)

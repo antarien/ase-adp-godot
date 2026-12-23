@@ -18,8 +18,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-12-01
- * @modified    2026-12-05
- * @version     00.00.01.00005 [init]
+ * @modified    2026-12-09
+ * @version     00.00.01.00007 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -141,6 +141,20 @@ void hide(GodotGrndClipState& clip, GodotGrndFlatState& state) {
     state.shown = false;
 }
 
+/**
+ * A frame that does not draw the classes takes their marks all the same and lays the window whole when it draws again
+ * (AC-AVT-ADP-GODOT-0010): the host thread swaps the store for a buffer it laid up to the front's (lay_back_store in
+ * godot_host_resource_manager.cpp), so a mark left waiting here would not come back with it.
+ */
+void forget_marks(GodotGrndRstResourceManager& flats, GodotGrndFlatState& state) {
+    uint32_t taken[GODOT_GROUND_CLIP_TAKE_CAPACITY];
+    for (uint32_t level = 0u; level < ase::kernel::HostRasterLevelsMax; ++level) {
+        while (flats.take_changed(level, taken, GODOT_GROUND_CLIP_TAKE_CAPACITY) > 0u) {
+        }
+    }
+    state.side = 0u;  // the next drawn frame runs make_classes over the whole window
+}
+
 }  // namespace
 
 uint32_t draw_ground_flat(GodotGrndRstResourceManager& flats, int32_t centre_x, int32_t centre_z, bool shown,
@@ -149,9 +163,11 @@ uint32_t draw_ground_flat(GodotGrndRstResourceManager& flats, int32_t centre_x, 
     (void)flats.set_centre(centre_x, centre_z);
     if (!shown) {
         hide(clip, state);
+        forget_marks(flats, state);
         return 0u;
     }
     if (clip.levels.size() <= GODOT_GRND_MIC_LEVEL) {
+        forget_marks(flats, state);
         return 0u;
     }
     const GodotGrndClipLevel& skin = clip.levels[GODOT_GRND_MIC_LEVEL];
@@ -160,6 +176,7 @@ uint32_t draw_ground_flat(GodotGrndRstResourceManager& flats, int32_t centre_x, 
     // the classes lie on the nodes of the skin: a side or a window of another layout would name other nodes
     if (!skin.material.is_valid() || side == 0u || side != skin.side || window != skin.window) {
         hide(clip, state);
+        forget_marks(flats, state);
         return 0u;
     }
     uint32_t written = 0u;
@@ -168,6 +185,13 @@ uint32_t draw_ground_flat(GodotGrndRstResourceManager& flats, int32_t centre_x, 
         written = window * window;
     } else {
         written = write_classes(flats, state);
+    }
+    // the shader of SHA did not come with the package (T.25a point 5): the ground stays without the levelling
+    // raster, never a stand-in shader of the adapter; load_plant_shader logged the file, the view raises its panel
+    if (state.material->get_shader().is_null()) {
+        hide(clip, state);
+        forget_marks(flats, state);
+        return 0u;
     }
     for (const char* uniform : kClipUniforms) {
         state.material->set_shader_parameter(uniform, skin.material->get_shader_parameter(uniform));

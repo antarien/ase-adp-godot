@@ -6,9 +6,10 @@
  * @file        types.hpp
  * @brief       Single Source of Truth for the asset binding of the care view and its asset showcase
  * @description All compile-time constants of the asset sub-type; NO runtime values - those belong in the views.
- *              The keys of the asset list and its manifest, the ground roles, the glTF image names, the stand-in
- *              colours of an asset that is missing, and the layout of the asset showcase
- *              (PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.2, PLAN_ASE_VIVARIUM_PHASE_04_PIPELINE 04.7).
+ *              The keys of the asset list and its manifest, the ground roles, the glTF image names and the layout of
+ *              the asset showcase (PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.2, PLAN_ASE_VIVARIUM_PHASE_04_PIPELINE 04.7).
+ *              The stand-in colour of a role whose file is missing comes from the palette colors.json by token
+ *              (godot_view_colours.cpp:bind_view_colours, godot_vivarium_assets.cpp:stand_ins_of, plan row 12.2).
  *
  *              WHY A TYPES HEADER OF ITS OWN: the adapter types.hpp is included by more than a hundred own units of
  *              the avt build and takes no new line (header ratchet, operator decision 2026-11-21); it is dedicated
@@ -21,8 +22,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-22
- * @modified    2026-11-22
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-18
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -66,21 +67,9 @@ constexpr const char* GODOT_ASSETS_KEY_SHA256 = "sha256";                   // m
 constexpr const char* GODOT_ASSETS_COMMENT = "_";                           // a key of the list starting with it is a comment, never a role
 constexpr const char* GODOT_ROLE_GROUND_MEADOW = "ground_meadow";           // material role of meadow soil (GODOT_SOIL_MEADOW)
 constexpr const char* GODOT_ROLE_GROUND_FOREST = "ground_forest";           // material role of forest floor (GODOT_SOIL_FOREST)
-constexpr uint32_t GODOT_COLOR_ASSET_MISSING = 0xFF00FFFFu;                 // signal colour of a name the asset list gives no stand-in colour
 constexpr const char* GODOT_GLTF_KEY_IMAGES = "images";                     // glTF document: its image list, in the order GLTFState::get_images holds them
 constexpr const char* GODOT_GLTF_KEY_IMAGE = "name";                        // glTF image: which map of ase-assgen it is (assgen_kit.save_map)
 constexpr const char* GODOT_IMAGE_TRANSLUCENCY = "_translucency";           // glTF image ending of the light a thin organ lets through (leaf.py, fruit.py, grass.py), bound as backlight
-
-constexpr uint32_t GODOT_COLOR_STAND_IN_BARK = 0xE6E1D3FFu;               // stand-in of GODOT_ROLE_BARK: the white bark of the birch
-constexpr uint32_t GODOT_COLOR_STAND_IN_BARK_BASE = 0x3E3630FFu;          // stand-in of GODOT_ROLE_BARK_BASE: the dark cracked bark of the stem base
-constexpr uint32_t GODOT_COLOR_STAND_IN_WOOD = 0xD9BD94FFu;               // stand-in of GODOT_ROLE_WOOD: the light birch wood of a cut face, cut_light 0.85/0.74/0.58 of the ase-assgen recipe camp_log
-constexpr uint32_t GODOT_COLOR_STAND_IN_MEADOW = 0x587A34FFu;             // stand-in of GODOT_ROLE_GROUND_MEADOW: grass over earth
-constexpr uint32_t GODOT_COLOR_STAND_IN_FOREST = 0x5B4632FFu;             // stand-in of GODOT_ROLE_GROUND_FOREST: leaf litter over earth
-constexpr uint32_t GODOT_COLOR_STAND_IN_LEAF = 0x5E8F32FFu;               // stand-in of GODOT_ROLE_LEAF: a fresh birch leaf
-constexpr uint32_t GODOT_COLOR_STAND_IN_MALE = 0xA38A4CFFu;               // stand-in of GODOT_ROLE_MALE: a male catkin
-constexpr uint32_t GODOT_COLOR_STAND_IN_FEMALE = 0x7D8C3FFFu;             // stand-in of GODOT_ROLE_FEMALE: a female catkin
-constexpr uint32_t GODOT_COLOR_STAND_IN_FRUIT = 0x8A6A3EFFu;              // stand-in of GODOT_ROLE_FRUIT: a ripe fruit stand
-constexpr uint32_t GODOT_COLOR_STAND_IN_NUTLET = 0x9C7A44FFu;             // stand-in of GODOT_ROLE_NUTLET: a winged nutlet
 
 /**
  * Asset showcase (godot_asset_showcase.hpp, PLAN_ASE_VIVARIUM_PHASE_04_PIPELINE 04.7).

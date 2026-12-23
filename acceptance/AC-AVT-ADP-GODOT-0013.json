@@ -1,0 +1,38 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0013",
+  "statement": "In der Startwelt hebt sich der Startbildschirm, sobald die Fokusfigur steht: die vier Beete sind angekuendigt, Baeche, Boden, Szene mit der fokussierten Birke, Himmel und Uhr stehen, die Figuren stehen auf dem Boden, den ase-physics beantwortet hat, und keine Stufe des Startbalkens haelt ihn ueber die Haltefrist hinaus.",
+  "origin": "operator, 2026-12-07 at 16:47 (relayed by Vigilus): in data/probes/runs/stages_0123_1541.txt hob sich der Startbildschirm in drei Laeufen nicht innerhalb von 30 s; er hing in der Stufe scene, die Fokusfigur (focus) fehlte. Kein aktives Kriterium fing das vor dem Bau.",
+  "usecase": "usecase:100387 - view the plant",
+  "state": "active",
+  "phase": "red_first",
+  "plan": "PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN T.3",
+  "scenario": "start_world_hold",
+  "given": "the embedded engine booted on the start world of the vivarium bundle, as the window boots it",
+  "when": "the adapter advances it once per frame of frame_s wall time for seconds and reads, each frame, the parts the start screen waits for from the host",
+  "then": "start_hold_step names the render step within the hold of the run; a part that never stands holds the screen and is red",
+  "params": {
+    "frame_s": 0.0167,
+    "seconds": 30.0,
+    "figure_hidden": 0.0
+  },
+  "measure": {
+    "kind": "latency",
+    "signal": "lifted",
+    "threshold": 1.0,
+    "bound": 30.0,
+    "from_s": 0.0
+  },
+  "counter": {
+    "figure_hidden": 1.0
+  },
+  "basis": "lifted is 1 once the adapter's own step of the start hold names GODOT_HOLD_RENDER for the reading the host serves: the beds announced with stage and condition (VivariumView::announce_patches), the brooks of the start configuration, the finest ground level, the scene parts the host serves with the focused birch on the first bed (VivariumView::scene_parts_built), sky and clock, and the figures standing (HUB_PHYS_STAND_GRND). The figure file and the pipelines belong to the window and stand here. The counter reads the figures as not standing, the hold the window met: the screen never lifts and the measure turns red.",
+  "sources": {
+    "params.frame_s": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7, one frame of the window in seconds",
+    "params.seconds": "measured: data/probes/runs/stages_0123_1541.txt, the app held for at most 30 s per run",
+    "params.figure_hidden": "measured: 0, the figures as the host serves them",
+    "counter.figure_hidden": "measured: 1, the figures read as not standing, the hold of data/probes/runs/stages_0123_1541.txt",
+    "measure.threshold": "measured: lifted is 1 on the render step",
+    "measure.bound": "measured: data/probes/runs/stages_0123_1541.txt, the hold of 30 s within which the screen never lifted",
+    "measure.from_s": "measured: the first frame after the boot"
+  }
+}

@@ -27,8 +27,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-18
- * @modified    2026-11-30
- * @version     00.00.26.00027 [refine]
+ * @modified    2026-12-13
+ * @version     00.00.26.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -67,13 +67,13 @@ constexpr double kFigureDragYaw = 0.1;
 constexpr uint32_t kFigureRimPlace = 1u;
 /**
  * Slack of a held place, metres: a figure held on a rim stands within the margin ase-player keeps from a chunk
- * border (PLR_AREA_EDGE_M, 0.35 m) plus one frame of rounding, and half a cell farther in where no raster lies
+ * border (the ase-player catalog row area_and_water.area_edge_m, 0.35 m) plus one frame of rounding, and half a cell farther in where no raster lies
  * beyond (T0292); a frame that leaves the figure still this close to the border ahead counts as held.
  */
 constexpr double kFigureRimSlack = 0.75;
 /** The side of a chunk of the loaded raster, metres (TER_CONST_CHUNK_SIZE 32): every border lies on a multiple. */
 constexpr double kFigureChunkSideM = 32.0;
-/** The step below which a frame moved the figure not at all, metres (PLR_AREA_RIM_M, one rounding step). */
+/** The step below which a frame moved the figure not at all, metres (the ase-player catalog row area_and_water.area_rim_m, one rounding step). */
 constexpr double kFigureStillM = 0.01;
 /** The place the walk carries the figure to, metres east: ten metres past the first chunk border (kFigureChunkSideM). */
 constexpr double kFigureRimGoalX = 42.0;

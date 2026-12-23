@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-10
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -75,7 +75,8 @@ bool read_pack(const UiTheme& theme, BagWindowPackSize& p, std::string& failed) 
                         {"hud_bag_content_dx", &p.content_dx}, {"hud_bag_content_dy", &p.content_dy},
                         {"hud_bag_load_dx", &p.load_dx}, {"hud_bag_load_dy", &p.load_dy},
                         {"hud_bag_load_size", &p.load_size}, {"hud_bag_mouth_dx", &p.mouth_dx},
-                        {"hud_bag_mouth_size", &p.mouth_size}, {"hud_bag_drop_rise", &p.drop_rise}},
+                        {"hud_bag_mouth_size", &p.mouth_size}, {"hud_bag_mouth_dy", &p.mouth_dy},
+                        {"hud_bag_drop_rise", &p.drop_rise}, {"hud_bag_window_gap", &p.window_gap}},
                        failed);
 }
 

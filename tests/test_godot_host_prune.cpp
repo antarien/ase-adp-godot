@@ -23,8 +23,8 @@
  * @usecase     usecase:100365 - prune a branch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-29
- * @modified    2026-12-05
- * @version     00.00.04.00010 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.04.00011 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -89,13 +89,24 @@ TEST_CASE("usecase:100365 prune a branch: the led figure cuts a branch through t
     const double amount_mm = test::vivarium_config(env.bundle).irrigate_amount_mm;
     const double capacity_mm = test::patch_at(resources, kBranchingPlace).capacity_mm;
     constexpr uint32_t kBoundFrames = 256u;
+    // A POUR IS WAITED FOR UNTIL THE SOIL ROSE, NEVER FOR THE SHOOT (T0587). The seed sprouts on a share of the
+    // capacity; one pour of 25 mm held 0.48 of 52 mm and the seed lay still (run of 2026-12-06 14:51,
+    // data/probes/runs/t0587_prune_timeout_1209.txt and t0587_tree_timeout_1209.txt). Waiting the whole bound for a
+    // shoot after a pour that cannot sprout it spent 18 s of the 30 s TEST_TIMEOUT_S. So each pour waits for the rise
+    // of the soil it caused, the next pour follows, and the bound for the shoot runs once, after the last pour.
     for (double poured_mm = amount_mm;
          poured_mm < capacity_mm + amount_mm && resources.get_organs(GODOT_ORGAN_SEGMENT).empty();
          poured_mm += amount_mm) {
+        const double before_mm = test::patch_at(resources, kBranchingPlace).soil_mm;
         REQUIRE(resources.irrigate(cared, amount_mm) == ase::kernel::HostStatusOk);
-        for (uint32_t frame = 0u; frame < kBoundFrames && resources.get_organs(GODOT_ORGAN_SEGMENT).empty(); ++frame) {
+        for (uint32_t frame = 0u; frame < kBoundFrames && resources.get_organs(GODOT_ORGAN_SEGMENT).empty() &&
+                                  !(test::patch_at(resources, kBranchingPlace).soil_mm > before_mm);
+             ++frame) {
             advance_frames(resources, 1u);
         }
+    }
+    for (uint32_t frame = 0u; frame < kBoundFrames && resources.get_organs(GODOT_ORGAN_SEGMENT).empty(); ++frame) {
+        advance_frames(resources, 1u);
     }
     REQUIRE(!resources.get_organs(GODOT_ORGAN_SEGMENT).empty());
 

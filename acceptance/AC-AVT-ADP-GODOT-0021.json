@@ -1,0 +1,34 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0021",
+  "statement": "Die Taschenfenster Inventar (E28) und Beutel (E27) sind auf jedem Bildschirm im Querformat Quadrate von 7/18 der Flaechenhoehe, 140 x 140, und werden nie auf die Breite gezogen.",
+  "origin": "Betreiberansage 2026-12-09 (Querformat-Regeln, docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md Abschnitt Kriterien der UI-Regeln, U6); geschrieben 2026-12-10 von Vigilus im Auftrag des Betreibers (TUV-41, Schritt 4).",
+  "usecase": "usecase:101396 - assure engine component quality",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_LANDSCAPE step 4",
+  "scenario": "hud_landscape_place",
+  "given": "the tokens of clients/sha-client-web/sha-web-styles/src/theme.css and the rows of clients/avt-client-android/config/vivarium_hud_place.json, laid with the place formula the window takes; without Godot",
+  "when": "the HUD is laid on 1440 x 1080, 1920 x 1080, 2400 x 1080 and 3200 x 1440 and on the portrait build 720 x 1280",
+  "then": "place_miss of hud_bag_w, hud_bag_h, hud_pouch_w and hud_pouch_h against 7/18 of S.size.y stays at most 0.001 units on every screen",
+  "params": {
+    "rule": 6.0,
+    "portrait": 0.0
+  },
+  "counter": {
+    "portrait": 1.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "place_miss",
+    "bound": 0.001,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "basis": "place_miss is the largest distance in units between a place on the screen and the place rule U6 asks, derived from the portrait value of the same token (the formula on the frame 360 x 640). The counter lays the portrait build on every screen and turns red.",
+  "sources": {
+    "params.portrait": "measured: 0 lays the HUD for each screen held across; adapter/ase-adp-godot/tests/test_godot_acceptance_place.hpp kPlaceWindows 1440 x 1080 (4:3), 1920 x 1080 (16:9), 2400 x 1080 (Pixel 8, 20:9), 3200 x 1440 (20:9)",
+    "counter.portrait": "measured: 1 lays the portrait build (720 x 1280, the frame 360 x 640 of hud_frame_width and hud_frame_height in clients/sha-client-web/sha-web-styles/src/theme.css) on every screen, the HUD before docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md",
+    "measure.bound": "measured: 0.001 units, a third of a thousandth of a pixel at 3 px per unit on the Pixel 8; the plan numbers stand to three decimals (5,942 in docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md U5), the formula adds only float rounding of 1e-13",
+    "measure.from_s": "measured: one sample per screen, every sample judged",
+    "params.rule": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md Abschnitt Kriterien der UI-Regeln, Zeile U6; adapter/ase-adp-godot/tests/test_godot_acceptance_place.hpp place_rule_miss case 6"
+  }
+}

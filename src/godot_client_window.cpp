@@ -12,8 +12,8 @@
  * @usecase     usecase:101019 - start the client window
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-11-05
- * @modified    2026-11-05
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -58,7 +58,9 @@ std::string client_window_line(const ClientWindowReading& reading) {
            " surface=" + window_number(reading.surface_width) + "x" + window_number(reading.surface_height) +
            " screen=" + std::to_string(reading.screen) + "/" + std::to_string(reading.screens) +
            " scale=" + window_number(reading.scale) + " ime=" + (reading.input_method ? "on" : "off") +
-           " portrait=" + (client_window_portrait(reading) ? "yes" : "no");
+           " portrait=" + (client_window_portrait(reading) ? "yes" : "no") +
+           // the handheld orientation of project.godot is sensor landscape (PLAN_ASE_VIVARIUM_LANDSCAPE decision 7)
+           " landscape=" + (reading.width >= reading.height ? "yes" : "no");
 }
 
 }  // namespace ase::adp::godot

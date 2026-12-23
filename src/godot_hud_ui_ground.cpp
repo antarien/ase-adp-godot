@@ -12,8 +12,8 @@
  * @usecase     usecase:100389 - level the ground
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-11-30
- * @version     00.00.23.00023 [refine]
+ * @modified    2026-12-07
+ * @version     00.00.23.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -33,12 +33,16 @@
 namespace ase::adp::godot {
 
 void UiGround::follow(const GodotGrndRstResourceManager& skin, const VivariumGroundSpec& square) {
+    // the front's store alternates between the host thread's two buffers (B2598): an equal revision of another store
+    // says nothing, so the store is followed with its revision
     const uint64_t revision = skin.get_revision();
-    if (followed_ && revision == revision_) {
+    const void* store = &skin;
+    if (followed_ && revision == revision_ && store == store_) {
         return;
     }
     followed_ = true;
     revision_ = revision;
+    store_ = store;
     step_ = square.step_m;
     origin_x_ = square.x - square.half_m;
     origin_z_ = square.z - square.half_m;

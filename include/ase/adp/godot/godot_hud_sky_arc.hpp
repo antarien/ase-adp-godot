@@ -36,8 +36,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.27.00030 [refine]
+ * @modified    2026-12-07
+ * @version     00.00.27.00031 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -80,6 +80,12 @@ public:
 
     /** Draws the arc of `now` under `frame`, the transform of the top band; false with the reason in `failed`. */
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArcFrame& now, std::string& failed);
+
+    /** Readies the glyphs of the readout under `frame`, the transform of the top band, a slice of the frame's one
+     *  `budget` (ArcReadout::ready, PLAN_ASE_TICK T.7 point 5); VivariumHud calls it in every frame. */
+    void ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget) {
+        readout_.ready(canvas, frame, budget);
+    }
 
     /** GODOT_HUD_ACT_SKY inside the arc's rect (the mockup's units of the top band), else nullptr. */
     const char* hit(const ::godot::Vector2& point) const;

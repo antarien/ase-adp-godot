@@ -5,9 +5,9 @@
  *
  * @file        types.hpp
  * @brief       Single Source of Truth for the drawing style and the layout of AseVivariumView
- * @description The colours (RGBA, 8 bit per channel, Godot Color::hex), the font sizes, the line widths and the
- *              layout measures the view draws its patches, bars, buttons and panels with, and the form of a value
- *              drawn on the surface.
+ * @description The font sizes, the line widths and the layout measures the view draws its patches, bars, buttons
+ *              and panels with, and the form of a value drawn on the surface. Every colour the view draws comes from
+ *              the palette colors.json by token (godot_view_colours.cpp:bind_view_colours, plan row 12.2).
  *
  *              WHY A HEADER OF ITS OWN: hud/types.hpp is included by more than a hundred own units of the avt
  *              build and takes no new line (header ratchet, operator decision 2026-11-21); it is dedicated by
@@ -20,8 +20,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-18
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -41,27 +41,6 @@
 #include <cstdint>
 
 namespace ase::adp::godot {
-
-constexpr uint32_t GODOT_COLOR_BACKGROUND = 0x14181AFFu;    // surface behind everything
-constexpr uint32_t GODOT_COLOR_PROGRESS = 0x8BC34AFFu;      // filled part of the start screen progress bar
-constexpr uint32_t GODOT_COLOR_PROGRESS_TRACK = 0x37474FFFu;  // empty part of the start screen progress bar
-constexpr uint32_t GODOT_COLOR_HEADER = 0x1F2A2EFFu;        // band behind title and build line
-constexpr uint32_t GODOT_COLOR_SOIL = 0x5B4030FFu;          // bare soil of a patch
-constexpr uint32_t GODOT_COLOR_SEED = 0x9C7A44FFu;          // seed dots on bare soil
-constexpr uint32_t GODOT_COLOR_SPROUT = 0x8BC34AFFu;        // cover of a seedling
-constexpr uint32_t GODOT_COLOR_GROW = 0x4CAF50FFu;          // cover of a growing stand
-constexpr uint32_t GODOT_COLOR_MATURE = 0x2E7D32FFu;        // cover of a mature stand
-constexpr uint32_t GODOT_COLOR_WILTED = 0xA1887FFFu;        // cover of a wilted stand
-constexpr uint32_t GODOT_COLOR_DEAD = 0x6E6552FFu;          // cover of a dead stand
-constexpr uint32_t GODOT_COLOR_UNKNOWN = 0x9E9E9EFFu;       // cover of a code the view does not know
-constexpr uint32_t GODOT_COLOR_WATER = 0x42A5F5FFu;         // filled part of the soil water bar
-constexpr uint32_t GODOT_COLOR_WATER_TRACK = 0x1C2B3AFFu;   // empty part of the soil water bar
-constexpr uint32_t GODOT_COLOR_SELECTION = 0xFFD54FFFu;     // frame around the selected patch
-constexpr uint32_t GODOT_COLOR_TEXT = 0xECEFF1FFu;          // regular text
-constexpr uint32_t GODOT_COLOR_TEXT_DIM = 0x90A4AEFFu;      // secondary text
-constexpr uint32_t GODOT_COLOR_BUTTON = 0x37474FFFu;        // enabled button face
-constexpr uint32_t GODOT_COLOR_BUTTON_OFF = 0x23292CFFu;    // disabled button face
-constexpr uint32_t GODOT_COLOR_ERROR = 0xC62828FFu;         // error panel
 
 constexpr int32_t GODOT_FONT_TITLE = 44;                    // title size (logical pixels)
 constexpr int32_t GODOT_FONT_BODY = 28;                     // info lines and button labels

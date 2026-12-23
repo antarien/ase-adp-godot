@@ -1,0 +1,47 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0038",
+  "statement": "Kein Teil des Eingangsmenues ragt ueber den Bildrand: kein Sechseck, kein Titel, keine Versionszeile, kein Abzeichen und keine Verbindungslinie, in allen drei Bildern auf dem Querbild des Pixel 8 und auf dem 4K-Vollbild.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 13.9: nichts wird beschnitten.",
+  "usecase": "usecase:101019 - start the client window",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "entry_inside",
+  "given": "the menu in the three pictures on both screens, its title of title_letters letters and lines version lines of line_letters letters with badges of badge_letters letters",
+  "when": "every part of it is laid",
+  "then": "each lies whole on the screen",
+  "params": {
+    "title_letters": 16.0,
+    "lines": 3.0,
+    "line_letters": 32.0,
+    "badge_letters": 6.0,
+    "grow": 1.0
+  },
+  "ranges": {
+    "line_letters": [
+      1.0,
+      60.0
+    ]
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "grow": 4.0
+  },
+  "basis": "wrong is 1 for a part that crosses an edge of the screen. The counter makes every part four times its size about its middle: the buttons at the edges leave the screen.",
+  "sources": {
+    "params.title_letters": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, the title ANTARES VIVARIUM",
+    "params.lines": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_tiles.hpp GODOT_LOAD_VERSION_LINES 3",
+    "params.line_letters": "measured: the longest version line, Antares Vivarium v00.156.36.07836, clients/avt-client-android/VERSION",
+    "params.badge_letters": "measured: the longest word of the status chain, refine or stable, adapter/ase-adp-godot/include/ase/adp/godot/godot_start_tiles.hpp",
+    "params.grow": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp entry_inside, 1, the parts as they stand",
+    "ranges.line_letters": "measured: up to nearly twice the longest line, adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp",
+    "counter.grow": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp entry_inside, four times the size",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER AP 13.9, adapter/ase-adp-godot",
+    "measure.from_s": "measured: the first part, adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp"
+  }
+}

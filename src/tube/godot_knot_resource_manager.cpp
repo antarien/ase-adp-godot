@@ -13,8 +13,8 @@
  * @usecase     usecase:101613 - lay bark tubes
  * @actor       Tree Crown Shaper (TREECROSHA)
  * @created     2026-11-21
- * @modified    2026-12-03
- * @version     00.00.23.00025 [refine]
+ * @modified    2026-12-07
+ * @version     00.00.23.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -229,9 +229,11 @@ void GodotKnotResourceManager::assign_from(const GodotKnotResourceManager& other
 }
 
 void GodotKnotResourceManager::take_from(GodotKnotResourceManager& other) {
-    knots_ = std::move(other.knots_);
-    feet_ = std::move(other.feet_);
-    scars_ = std::move(other.scars_);
+    // SWAPPED, NOT MOVED (AC-AVT-ADP-GODOT-0010): a move-assignment frees the sets this store held, on the main thread,
+    // in the frame call; swapped, they leave with the handed-over store, and the host's thread frees that one.
+    knots_.swap(other.knots_);
+    feet_.swap(other.feet_);
+    scars_.swap(other.scars_);
     generation_ = floor_ + other.generation_;
     runs_ = other.runs_;
     passes_ = other.passes_;

@@ -1,0 +1,59 @@
+{
+  "build": "/mnt/code/SRC/GITHUB/ase/build/unit-acceptance/tree",
+  "criteria": [
+    {
+      "counter_aborted": false,
+      "counter_broke": false,
+      "counter_detail": "not run: the nominal run is red",
+      "counter_reached_s": 0.0,
+      "counter_reached_samples": 0,
+      "drawn_ranges": 0,
+      "fault": "",
+      "file": "AC-AVT-ADP-GODOT-0004.json",
+      "id": "AC-AVT-ADP-GODOT-0004",
+      "nominal_aborted": true,
+      "nominal_detail": "early abort: sample 0.258999 beyond 0.001 at sample 88 (1.4696 s); the run stopped there and did not run to its end · last step beyond the budget at frame 87 · units of frame 85: cycle=86 organs segment=0 leaf=0 male=0 female=0 fruit=0 root=0 orders nodes time_us time_us_cycle=0 ent_born ent_gone pss_kib=672211 entities alive=84136 slots=122170 ceiling=1048575 storages ase::terrain::TerrainStaSmplLnkComponent=40426 ase::terrain::TerrainStaSmplComponent=40426 ase::terrain::TerrainStaSmplCellComponent=40426 ase::terrain::TerrainSmplNeedCalcTag=36374 ase::hub::HubDatValComponent=17889 ase::hub::HubValCrtTag=15689 ase::hub::HubValRoutIntlTag=12385 ase::terrain::TerrainStaMcroElevComponent=10240 ase::terrain::TerrainStaMcroCpctComponent=10240 ase::terrain::TerrainStaMcroRockComponent=10240 ase::terrain::TerrainStaMcroNodeComponent=10240 ase::terrain::TerrainMcroSpwnTag=9760 ase::terrain::TerrainSmplDtyTag=6963 ase::hub::HubDatIdntRegComponent=5118 ase::hub::HubAlmDltBctTag=5118 ase::hub::HubStaValRoutComponent=5114 workshop_us=0 workshop_tasks=0 · units of frame 86: cycle=87 organs segment=0 leaf=0 male=0 female=0 fruit=0 root=0 orders nodes time_us time_us_cycle=0 ent_born ent_gone pss_kib=672211 entities alive=84136 slots=122170 ceiling=1048575 storages ase::terrain::TerrainStaSmplLnkComponent=40426 ase::terrain::TerrainStaSmplComponent=40426 ase::terrain::TerrainStaSmplCellComponent=40426 ase::terrain::TerrainSmplNeedCalcTag=36374 ase::hub::HubDatValComponent=17889 ase::hub::HubValCrtTag=15689 ase::hub::HubValRoutIntlTag=12385 ase::terrain::TerrainStaMcroElevComponent=10240 ase::terrain::TerrainStaMcroCpctComponent=10240 ase::terrain::TerrainStaMcroRockComponent=10240 ase::terrain::TerrainStaMcroNodeComponent=10240 ase::terrain::TerrainMcroSpwnTag=9760 ase::terrain::TerrainSmplDtyTag=6963 ase::hub::HubDatIdntRegComponent=5118 ase::hub::HubAlmDltBctTag=5118 ase::hub::HubStaValRoutComponent=5114 workshop_us=0 workshop_tasks=0 · units of frame 87: cycle=88 organs segment=0 leaf=0 male=0 female=0 fruit=0 root=0 orders nodes time_us ase-hub@Reception=97/1 ase-hub@Ingestion=34/1 ase-hub@Integration=104/1 ase-hub@prod=1/1 ase-hub@Conclusion=630/1 ase-hub@Transmission=18/1 ase-hub@Evaluation=248/1 ase-abiogenesis@Reception=39/1 ase-abiogenesis@Ingestion=27/1 ase-abiogenesis@Conclusion=1/1 ase-atmosphere@Ingestion=61/1 ase-atmosphere@Integration=1/1 ase-atmosphere@Reaction=2/1 ase-atmosphere@Coordination=21/1 ase-bbol@Reception=41/1 ase-bbol@Ingestion=48/1 ase-bbol@Integration=9/1 ase-bbol@Conclusion=1/1 ase-bbol@Aggregation=74/1 ase-bbol@Coordination=1213/1 ase-bdi@Ingestion=69/1 ase-bdi@Integration=27/1 ase-bdi@Conclusion=393/1 ase-bdi@Dynamics=23/1 ase-bdi@Perception=4/1 ase-bdi@Reaction=353/1 ase-bestiary@Integration=1/1 ase-calendar@Integration=13/1 ase-calendar@Conclusion=1/1 ase-camera@Ingestion=54/1 ase-celestial@Integration=1/1 ase-celestial@Conclusion=8/1 ase-character@Reception=13/1 ase-character@Dynamics=9/1 ase-character@Synchronization=9/1 ase-character@Aggregation=1/1 ase-combat@Ingestion=113/1 ase-combat@Integration=6/1 ase-combat@Dynamics=93/1 ase-combat@Coordination=26/1 ase-creation@Reception=3/1 ase-creation@Coordination=2/1 ase-creature@Reception=30/1 ase-creature@Integration=1/1 ase-creature@Conclusion=1/1 ase-creature@Dynamics=9/1 ase-creature@Synchronization=6/1 ase-entropy@Ingestion=26/1 ase-entropy@Coordination=32/1 ase-ephemeris@Integration=8/1 ase-ephemeris@Conclusion=4/1 ase-equipment@Ingestion=12/1 ase-equipment@prod=1/1 ase-equipment@Conclusion=1/1 ase-equipment@Reaction=6/1 ase-equipment@Evaluation=2/1 ase-fire@Reception=26/1 ase-foodchain@Reception=5/1 ase-foodchain@Ingestion=11/1 ase-foodchain@Dynamics=4/1 ase-foodchain@Perception=1/1 ase-foodchain@Reaction=1/1 ase-foodchain@Navigation=5/1 ase-foodchain@Evaluation=1/1 ase-foodchain@Aggregation=3/1 ase-genetics@Ingestion=157/1 ase-genetics@Integration=2/1 ase-genetics@Transmission=2/1 ase-genetics@Coordination=977/1 ase-gis@Ingestion=742/1 ase-gis@Integration=1122/1 ase-gis@Conclusion=17/1 ase-gis@Dynamics=73/1 ase-gis@Collision=133/1 ase-gis@Correlation=30/1 ase-gis@Coordination=25/1 ase-heritage@Ingestion=3/1 ase-heritage@Integration=7/1 ase-heritage@Conclusion=1/1 ase-heritage@Transmission=2/1 ase-heritage@Coordination=148/1 ase-hydro@Reception=119/1 ase-hydro@prod=2/1 ase-hydro@Conclusion=2/1 ase-inp@Integration=4/1 ase-inp@Dynamics=4/1 ase-kormus@Reception=132/1 ase-kormus@Conclusion=1/1 ase-lifecycle@Reception=7/1 ase-lifecycle@Coordination=151/1 ase-lithosphere@Conclusion=3/1 ase-metabolism@Ingestion=34/1 ase-metabolism@Conclusion=1/1 ase-metabolism@Aggregation=3/1 ase-observation@Reception=117/1 ase-pathfinding@Conclusion=1/1 ase-pathfinding@Navigation=16/1 ase-perception@Perception=376/1 ase-physics@Reception=47/1 ase-physics@Conclusion=5/1 ase-physics@Dynamics=53/1 ase-physics@Kinematics=2/1 ase-physics@Collision=101/1 ase-phytomer@Reception=288/1 ase-phytomer@Conclusion=2/1 ase-phytomer@Evaluation=2/1 ase-plant@Reception=48/1 ase-plant@Conclusion=1/1 ase-player@Reception=11/1 ase-player@Ingestion=6/1 ase-player@Integration=4/1 ase-player@Dynamics=33/1 ase-radix@Reception=145/1 ase-radix@Conclusion=1/1 ase-recognition@Reception=7/1 ase-recognition@Perception=445/1 ase-render-data@Ingestion=4/1 ase-render-data@prod=314/1 ase-render-data@Conclusion=1/1 ase-sgnt@Ingestion=12/1 ase-sgnt@Integration=39/1 ase-skill@Reception=21/1 ase-skill@Conclusion=2/1 ase-spatial@Reception=28/1 ase-spatial@Dynamics=38/1 ase-spatial@Perception=26/1 ase-species@Integration=2/1 ase-taxonomy@Integration=1/1 ase-terrain@Reception=62/1 ase-terrain@Ingestion=131/1 ase-terrain@prod=381/1 ase-terrain@Conclusion=13/1 ase-terrain@Dynamics=185/1 ase-time@Reception=9/1 ase-time@Integration=6/1 ase-time@Conclusion=1/1 ase-pl-avatar@Reception=11/1 ase-pl-avatar@prod=73/1 ase-pl-avatar@Conclusion=2/1 ase-pl-avatar@Dynamics=7/1 ase-pl-flora@Reception=369/1 ase-pl-flora@Ingestion=2/1 ase-pl-flora@prod=694/1 ase-pl-flora@Conclusion=4/1 ase-pl-hydrogeology@prod=13/1 ase-pl-ingle@Reception=7/1 ase-pl-ingle@prod=45/1 ase-pl-ptg@Reception=5/1 ase-pl-ptg@prod=95/1 ase-pl-sky@Reception=2/1 ase-pl-sky@Integration=29/1 ase-pl-sky@prod=62/1 ase-pl-survival@prod=70/1 ase-pl-toolrack@Reception=2/1 ase-pl-toolrack@prod=4/1 ase-pl-water@Reception=3/1 ase-pl-water@Ingestion=5/1 ase-pl-water@prod=20/1 time_us_cycle=12503 ent_born ase-bbol@Coordination=464 ase-bdi@Ingestion=8 ase-bdi@Reaction=89 ase-creature@Reception=1 ase-genetics@Coordination=250 ase-gis@Ingestion=287 ase-gis@Integration=36 ase-gis@Dynamics=209 ase-gis@Collision=2 ase-hydro@Reception=3 ase-lifecycle@Coordination=3 ase-perception@Perception=6 ase-recognition@Perception=3 ase-render-data@prod=4 ase-spatial@Perception=30 ase-terrain@Ingestion=289 ase-pl-avatar@prod=38 ase-pl-avatar@Dynamics=1 ase-pl-flora@Reception=3 ase-pl-flora@prod=346 ase-pl-hydrogeology@prod=1 ase-pl-ingle@prod=4 ase-pl-sky@prod=38 ase-pl-survival@prod=48 ase-pl-toolrack@prod=1 ase-pl-water@prod=1 ent_gone ase-hub@Conclusion=506 ase-hub@Evaluation=35 ase-bdi@Conclusion=2 pss_kib=680083 entities alive=85428 slots=122170 ceiling=1048575 storages ase::terrain::TerrainStaSmplLnkComponent=40715 ase::terrain::TerrainStaSmplComponent=40715 ase::terrain::TerrainStaSmplCellComponent=40715 ase::terrain::TerrainSmplNeedCalcTag=36407 ase::hub::HubDatValComponent=18417 ase::hub::HubValCrtTag=16217 ase::hub::HubValRoutIntlTag=12777 ase::terrain::TerrainStaMcroElevComponent=10240 ase::terrain::TerrainStaMcroCpctComponent=10240 ase::terrain::TerrainStaMcroRockComponent=10240 ase::terrain::TerrainStaMcroNodeComponent=10240 ase::terrain::TerrainMcroSpwnTag=9760 ase::terrain::TerrainSmplDtyTag=7215 ase::hub::HubDatIdntRegComponent=5118 ase::hub::HubAlmDltBctTag=5118 ase::hub::HubStaValRoutComponent=5114 workshop_us=0 workshop_tasks=0",
+      "nominal_measured": 0.2589988708496094,
+      "nominal_passed": false,
+      "nominal_reached_s": 1.469599962234497,
+      "nominal_reached_samples": 88,
+      "property_detail": "",
+      "property_held": true,
+      "reached": true,
+      "red": true,
+      "source": "",
+      "state": "active",
+      "statement": "Ein Rechenschritt der eingebetteten Engine, den der Adapter je Bild faehrt, dauert hoechstens das Bildbudget: jeder Schritt nach der ersten Sekunde endet innerhalb von view.frame_budget_ms."
+    },
+    {
+      "counter_aborted": true,
+      "counter_broke": true,
+      "counter_detail": "early abort: sample 1059 beyond 0 at sample 1 (0.0166667 s); the run stopped there and did not run to its end",
+      "counter_reached_s": 0.01666666753590107,
+      "counter_reached_samples": 1,
+      "drawn_ranges": 0,
+      "fault": "",
+      "file": "AC-AVT-ADP-GODOT-0010.json",
+      "id": "AC-AVT-ADP-GODOT-0010",
+      "nominal_aborted": false,
+      "nominal_detail": "quantile 0 within 0",
+      "nominal_measured": 0.0,
+      "nominal_passed": true,
+      "nominal_reached_s": 0.0,
+      "nominal_reached_samples": 0,
+      "property_detail": "",
+      "property_held": true,
+      "reached": true,
+      "red": false,
+      "source": "",
+      "state": "active",
+      "statement": "Der Haupt-Thread wartet in keinem Bild auf den Host-Thread: der Bildaufruf des Host-Managers tauscht nur die Uebergabe, ueber den Boot, den das Fenster faehrt, ohne Fenster. Gebunden an Darstellung, Interpolation und Rechenbudget; Takt, Schrittlaenge und Physik werden dafuer nie veraendert."
+    }
+  ],
+  "module": "ase-adp-godot",
+  "red": [
+    "AC-AVT-ADP-GODOT-0004"
+  ],
+  "root_commit": "baa1fa97f3932efa06598f3c05293bd51405e65d",
+  "written_unix": 1796940059
+}

@@ -22,8 +22,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-10-25
- * @modified    2026-12-06
- * @version     00.00.23.00026 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.23.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -194,7 +194,7 @@ TEST_CASE("03.8: the ground marks levelled vertices and the bed of a brook for t
     PlantMeshArrays mesh;
     mesh.positions = {16.0f, 4.885f, 16.0f, 16.5f, 5.2f, 16.0f, 21.0f, 4.885f, 16.0f,
                       10.0f, 4.6f,   24.3f, 10.0f, 4.9f, 27.0f};
-    const std::vector<PlantGroundDisc> discs = {PlantGroundDisc{16.0f, 16.0f, 4.0f, 4.885f}};
+    const std::vector<PlantGroundBlock> discs = {PlantGroundBlock{16.0f, 16.0f, 4.0f, 4.885f}};
     const std::vector<PlantGroundBed> beds = {PlantGroundBed{4.0f, 24.0f, 28.0f, 24.0f, 0.6f}};
     CHECK(mark_ground(discs, beds, mesh) == 2u);
     REQUIRE(mesh.colors.size() == 5u * 4u);
@@ -220,6 +220,15 @@ TEST_CASE("03.8: the ground marks levelled vertices and the bed of a brook for t
     PlantMeshArrays empty;
     CHECK(mark_ground(discs, beds, empty) == 0u);
     CHECK(empty.colors.empty());
+    // T.24 point 8: the levelled area is a square of whole levelling tiles, never a disc - a vertex in its corner,
+    // 3.5 m east and north of the centre (inside the half side of 4 m, beyond a radius of 4 m), is levelled, one
+    // just past the side is not
+    PlantMeshArrays corner;
+    corner.positions = {19.5f, 4.885f, 19.5f, 20.5f, 4.885f, 16.0f};
+    CHECK(mark_ground(discs, {}, corner) == 1u);
+    REQUIRE(corner.colors.size() == 2u * 4u);
+    CHECK(corner.colors[0] == doctest::Approx(1.0f));
+    CHECK(corner.colors[4] == doctest::Approx(0.0f));
 }
 
 TEST_CASE("P0690: a vertex is written in the code Godot keeps an uncompressed surface in") {
@@ -364,7 +373,7 @@ TEST_CASE("P0690: a dig patches only the vertices that moved and the marks that 
     CHECK(tangent.vertex_bytes == tangent_fresh.vertex_bytes);
 
     // a disc around the centre levelled at its new height: only its mark changes, in the attribute stream
-    const std::vector<PlantGroundDisc> discs = {PlantGroundDisc{10.0f, 20.0f, 0.5f, -0.5f}};
+    const std::vector<PlantGroundBlock> discs = {PlantGroundBlock{10.0f, 20.0f, 0.5f, -0.5f}};
     REQUIRE(patch_ground(samples, cells, discs, {}, surface));
     CHECK(surface.positions.begin == surface.positions.end);
     CHECK(surface.arrays.colors[4u * 4u] == doctest::Approx(1.0f));

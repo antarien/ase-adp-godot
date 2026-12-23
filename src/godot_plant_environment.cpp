@@ -14,8 +14,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-11
- * @modified    2026-11-12
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-11
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -48,6 +48,17 @@
 #include <godot_cpp/variant/vector3.hpp>
 
 namespace ase::adp::godot {
+
+namespace {
+
+/** THE VOLUMETRIC FOG TAKES ITS DENSITY FROM THE VISIBILITY OF THE CORE (AC-AVT-CLIENT-ANDROID-0026, usecase:5606
+ *  - observe the sky): the fog record names where the fog is full (fog_far), the visibility the core computed.
+ *  Koschmieder's law gives the extinction per metre at that visibility as ln(1 / contrast threshold) / visibility,
+ *  and Godot's volumetric fog density is that extinction. The threshold is the 2 % contrast of the WMO visibility
+ *  definition. Only this unit lays the volumetric fog, so it stands here and not in a header. */
+constexpr float kFogContrastThreshold = 0.02f;  // contrast at which an object stops being seen (WMO)
+
+}  // namespace
 
 void build_plant_environment(::godot::Node3D* scene) {
     ::godot::WorldEnvironment* world = memnew(::godot::WorldEnvironment);
@@ -146,6 +157,14 @@ void light_plant_environment(::godot::Node3D* scene, const VivariumSkyView& sky,
     environment->set_fog_depth_begin(static_cast<float>(sky.fog_near));
     environment->set_fog_depth_end(static_cast<float>(sky.fog_far));
     environment->set_fog_sky_affect(GODOT_FOG_SKY_AFFECT);
+    // the fog of the weather stands in the volume too: density from the visibility of the fog record (Koschmieder),
+    // albedo the fog colour of the same record; a record without a visibility lays no density
+    const float visibility = static_cast<float>(sky.fog_far);
+    const float extinction = visibility > 0.0f ? ase::math::log(1.0f / kFogContrastThreshold) / visibility : 0.0f;
+    environment->set_volumetric_fog_enabled(true);
+    environment->set_volumetric_fog_density(extinction);
+    environment->set_volumetric_fog_albedo(::godot::Color(static_cast<float>(sky.fog_r), static_cast<float>(sky.fog_g),
+                                                          static_cast<float>(sky.fog_b)));
     // the shimmer of hot air ase-atmosphere computes, carried in the fog record (usecase:101515)
     veil_plant_scene(scene, sky);
     const ::godot::Ref<::godot::CameraAttributes> exposure = world->get_camera_attributes();

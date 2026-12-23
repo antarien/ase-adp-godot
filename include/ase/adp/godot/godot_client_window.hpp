@@ -6,8 +6,9 @@
  * @file        godot_client_window.hpp
  * @brief       The reading of the client window once it opened, and the line that reports it
  * @description PLAN_ASE_VIVARIUM_PHASE_03_ASSETS, case "start the client window": the window of the app opens.
- *              The window manager owns the window (project.godot sets its size, its stretch and the
- *              portrait orientation of a handheld); the adapter reads what it got: the display server, the
+ *              The window manager owns the window (project.godot sets its size, 2400 x 1080 on the first desktop
+ *              start, its stretch and the sensor landscape orientation of a handheld, both landscape sides,
+ *              PLAN_ASE_VIVARIUM_LANDSCAPE decision 7 and step 2); the adapter reads what it got: the display server, the
  *              window size and the surface the view draws on, the screen it stands on, its scale and whether
  *              the display offers an input method. From that reading this file decides whether the window
  *              is open - a size above zero on a display that is not the headless one - and builds the one
@@ -23,8 +24,8 @@
  * @usecase     usecase:101019 - start the client window
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-11-05
- * @modified    2026-11-05
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -57,13 +58,15 @@ struct ClientWindowReading {
 [[nodiscard]] bool client_window_open(const ClientWindowReading& reading);
 
 /**
- * The window stands upright: its height reaches at least its width (the handheld orientation of project.godot).
+ * The window stands upright: its height reaches at least its width. The handheld orientation of project.godot is
+ * sensor landscape, so a handheld window reports no here; the line keeps the reading for a desktop window a user
+ * turned upright.
  */
 [[nodiscard]] bool client_window_portrait(const ClientWindowReading& reading);
 
 /**
  * The log line of the window: "window open display=... size=WxH surface=WxH screen=s/n scale=x ime=on|off
- * portrait=yes|no", or "window closed display=... size=WxH" when client_window_open refuses it.
+ * portrait=yes|no landscape=yes|no", or "window closed display=... size=WxH" when client_window_open refuses it.
  */
 [[nodiscard]] std::string client_window_line(const ClientWindowReading& reading);
 

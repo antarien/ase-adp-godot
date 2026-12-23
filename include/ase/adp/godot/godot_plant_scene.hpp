@@ -48,8 +48,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-11
- * @modified    2026-12-03
- * @version     00.00.22.00024 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.22.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -108,7 +108,7 @@ void aim_plant_camera(::godot::Node3D* scene, const PlantSceneCamera& camera, co
 void shade_plant_ground(::godot::Node3D* scene, float step_m, const ::godot::Ref<::godot::Material>& material);
 
 void fill_plant_ground(::godot::Node3D* scene, const std::vector<VivariumTerrainView>& samples,
-                       const std::vector<VivariumGroundCellView>& cells, const std::vector<PlantGroundDisc>& discs,
+                       const std::vector<VivariumGroundCellView>& cells, const std::vector<PlantGroundBlock>& discs,
                        const std::vector<PlantGroundBed>& beds, float step_m,
                        const ::godot::Ref<::godot::Material>& material, PlantGroundSurface& surface);
 

@@ -35,8 +35,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
- * @modified    2026-12-06
- * @version     00.00.27.00039 [refine]
+ * @modified    2026-12-07
+ * @version     00.00.27.00040 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -151,8 +151,18 @@ void VivariumView::follow_figure(double elapsed_s) {
             }
         }
     }
+    // the fixed states of each figure as the hand-over carried them and the draw time of this frame: the scene draws
+    // every body between the two states around the draw time (PLAN_ASE_TICK T.5)
+    std::unordered_map<uint32_t, FigureStepRing> rings;
+    rings.reserve(figures.size());
+    for (const VivariumFigureView& figure : figures) {
+        const FigureStepRing* ring = resources_.get_figure_ring(figure.object_id);
+        if (ring != nullptr) {
+            rings[figure.object_id] = *ring;
+        }
+    }
     fill_figures(scene_state_.scene_, figures, resources_.get_figure_gear(), figure_state_.figure_look_, codes, resources_.get_survival_rests(),
-                 stones);
+                 stones, rings, resources_.get_draw_time_s());
 
     // the rig of every figure node, once per node (07.6): eye height, height and body radius of the skeleton the
     // scene built go to the rig port, so the face landing of ase-camera aims at the eyes of this file and the capsule

@@ -34,8 +34,8 @@
  * @usecase     usecase:101611 - animate character motion
  * @actor       SS/PC
  * @created     2026-11-14
- * @modified    2026-11-22
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-11
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -54,23 +54,25 @@ namespace ase::adp::godot {
 /**
  * The motion of the figure file: its four clips loop, and an AnimationTree beside its AnimationPlayer mixes
  * them - idle, walk and run at the gait points the code port names (`gait_stand`, `gait_walk`, `gait_run`, a
- * blend space from the stand point to the run point), the turn clip over them by the open course on the spot,
+ * blend space from the stand point up), the rush clip on `gait_rush` where the file carries it (F1977, the blend
+ * space then ends at the rush point, else at the run point), the turn clip over them by the open course on the spot,
  * and, where the file carries the bend clip, a OneShot that plays it once over all of them. All of it is the
  * state stand of a state machine; where the file carries the seven clips of the camp fire, the states of the
  * seat and the sleep stand beside it (T.11). false when the file carries no AnimationPlayer or not all four
  * looping clips.
  */
-bool add_figure_motion(::godot::Node* model, double gait_stand, double gait_walk, double gait_run);
+bool add_figure_motion(::godot::Node* model, double gait_stand, double gait_walk, double gait_run, double gait_rush);
 
 /**
  * Drives the mix of the figure node `body` in this frame: `gait` as the body port carries it, bounded to the
- * range from `gait_stand` to `gait_run` the code port names, `turning` the share of the turn clip. `bend` true
+ * range from `gait_stand` to `gait_rush` the code port names and to the highest point the mix carries a clip on,
+ * `turning` the share of the turn clip. `bend` true
  * fires the bend clip once over the mix (07.14, the figure draws water at the brook); a bend still playing is
  * not fired again, and a mix built from a file without the bend clip ignores it. `pose` (FIGURE_POSE_*) is the
  * state the machine travels to, through sitting down, lying down, waking and standing up; a mix without the
  * camp clips stays in stand. Nothing when the node carries no mix.
  */
-void drive_figure_motion(::godot::Node3D* body, double gait, double gait_stand, double gait_run, double turning,
+void drive_figure_motion(::godot::Node3D* body, double gait, double gait_stand, double gait_rush, double turning,
                          bool bend, uint8_t pose);
 
 /**

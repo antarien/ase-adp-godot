@@ -4,7 +4,8 @@
  * @file        godot_hud_skill_rings_draw.cpp
  * @brief       Draws the two skill rings DCD and ACD of the game HUD in the free corner right of the sky arc
  * @description MIG_ASE_SKILL_RSM step B5 and PLAN_ASE_VIVARIUM_RSM_HUD_EXT step 5, usecase:101305 show skill progress,
- *              see godot_hud_skill_rings_draw.hpp.
+ *              see godot_hud_skill_rings_draw.hpp; per cents and strips keyed by their data and the glyphs readied ahead
+ *              of their show (PLAN_ASE_TICK T.7 point 5).
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -13,8 +14,8 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-12-03
- * @version     00.00.03.00004 [refine]
+ * @modified    2026-12-07
+ * @version     00.00.03.00005 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -23,6 +24,7 @@
 
 #include <ase/adp/godot/godot_hud_skill_rings_draw.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
+#include <ase/adp/godot/godot_hud_ui_raster.hpp>
 #include <ase/adp/godot/godot_hud_ui_shade_rule.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/godot_plant_shader.hpp>
@@ -125,6 +127,10 @@ bool SkillRings::bind(const UiTheme& theme, std::string& failed) {
     values_.assign(GODOT_RSM_RINGS, UiTextBlock());
     held_.assign(GODOT_RSM_RINGS, 0.0);
     drawn_.assign(GODOT_RSM_RINGS, ::godot::Rect2());
+    percent_set_.assign(GODOT_RSM_RINGS, std::string());
+    strip_key_ = 0u;
+    strip_laid_ = false;
+    build_ = HudBuild();
     const char* keys[GODOT_RSM_RINGS] = {"skill_ring.dcd", "skill_ring.acd"};
     for (uint32_t which = 0; which < GODOT_RSM_RINGS; ++which) {
         std::vector<HudRun> runs;
@@ -167,21 +173,68 @@ bool SkillRings::draw(UiPen& canvas, const ::godot::Transform2D& frame, const Sk
     text.elapsed = elapsed;
     text.still = still;
     shaded_ = hud_shade_wanted(now.shade != nullptr, material_.is_valid(), now.flat);
-    points_.clear();
-    colors_.clear();
-    uvs_.clear();
-    indices_.clear();
+    // THE STRIPS ARE LAID ONLY FOR CHANGED SHARES OR A CHANGED SCREEN (T.7 point 5): their corners stand in screen
+    // pixels, so the key holds both shares and the transform onto the screen; a frame that keeps it lays the strips
+    // laid last onto the shade again
+    const ::godot::Transform2D place = canvas.screen() * frame;
+    uint64_t strips = hud_build_real(hud_build_real(0u, held_[GODOT_RSM_RING_DCD]), held_[GODOT_RSM_RING_ACD]);
+    for (const ::godot::Vector2& column : place.columns) {
+        strips = hud_build_real(hud_build_real(strips, static_cast<double>(column.x)), static_cast<double>(column.y));
+    }
+    const bool lay = shaded_ && !(strip_laid_ && strips == strip_key_);
+    if (lay) {
+        points_.clear();
+        colors_.clear();
+        uvs_.clear();
+        indices_.clear();
+    }
     for (uint32_t which = 0; which < GODOT_RSM_RINGS; ++which) {
-        if (!ring(canvas, frame, which, text, failed)) {
+        if (!ring(canvas, frame, which, text, lay, failed)) {
+            strip_laid_ = false;  // a ring that failed may have left its strips half laid
             return false;
         }
     }
     if (shaded_) {
+        strip_key_ = strips;
+        strip_laid_ = true;
         now.shade->bind(material_);
         now.shade->lay(canvas, frame, indices_, points_, colors_, uvs_);
+    } else {
+        strip_laid_ = false;  // flat through UiRing: the strips are laid anew once the shade is back
     }
     canvas.draw_set_transform_matrix(frame);
     return true;
+}
+
+void SkillRings::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget) {
+    // THE RINGS READY BEFORE THEY SHOW AND AGAIN ONLY FOR CHANGED PER CENTS (T.7 point 5): the window run 1130ze built
+    // the rings in their first frame, 35.8 ms. As HandSlot::ready does for the hand, the data face is warmed at the
+    // raster of the per cent a slice of the frame's budget a frame (the digits and the theme's alphabet: one block
+    // warms the face, the text server keeps its glyphs for the other ring's per cent too), so a new per cent finds its
+    // glyphs rastered; the per cents as set and the two words are readied whole. The key names the per cents and the
+    // rasters; while it stands readied, nothing runs.
+    if (theme_ == nullptr || values_.empty()) {
+        return;  // unbound: nothing to ready
+    }
+    const ::godot::Transform2D device = canvas.screen() * frame;
+    uint64_t key = 0u;
+    for (const std::string& percent : percent_set_) {
+        key = hud_build_text(key, percent);
+    }
+    key = hud_build_number(hud_build_number(key, hud_raster(device, pct_size_)), hud_raster(device, word_size_));
+    if (!hud_build_open(build_, key)) {
+        return;
+    }
+    const int64_t before = budget;
+    values_[GODOT_RSM_RING_DCD].warm(canvas, frame, pct_size_, budget);
+    bool lines = true;
+    for (uint32_t which = 0; which < GODOT_RSM_RINGS; ++which) {
+        lines = values_[which].ready(canvas, frame, pct_size_, budget) && lines;
+        lines = words_[which].ready(canvas, frame, word_size_, budget) && lines;
+    }
+    hud_build_spend(build_, before - budget);
+    // a warm that still had budget after it ended its pass: the face stands warm at the per cent's raster
+    hud_build_close(build_, lines && budget > 0);
 }
 
 void SkillRings::lay_strip(const ::godot::Transform2D& place, const ::godot::Vector2& centre, double sweep,
@@ -220,18 +273,20 @@ void SkillRings::lay_strip(const ::godot::Transform2D& place, const ::godot::Vec
 }
 
 bool SkillRings::ring(UiPen& canvas, const ::godot::Transform2D& frame, uint32_t which, const UiTextPlace& text,
-                      std::string& failed) {
+                      bool lay, std::string& failed) {
     const double centre_y = which == GODOT_RSM_RING_DCD ? dcd_y_ : acd_y_;
     const ::godot::Vector2 centre = at(x_, centre_y);
     const double share = held_[which];
 
     // PercentageWheel: the full track, then the arc from the top clockwise over the share of a turn; shaded as two
-    // strips on shade_, else flat through UiRing.
+    // strips on shade_, laid only for a changed share or screen (draw), else flat through UiRing.
     canvas.draw_set_transform_matrix(frame);
     if (shaded_) {
-        const ::godot::Transform2D place = canvas.screen() * frame;
-        lay_strip(place, centre, GODOT_RING_TURN_DEG, track_, false, points_, colors_, uvs_, indices_);
-        lay_strip(place, centre, share * GODOT_RING_TURN_DEG, time_, true, points_, colors_, uvs_, indices_);
+        if (lay) {
+            const ::godot::Transform2D place = canvas.screen() * frame;
+            lay_strip(place, centre, GODOT_RING_TURN_DEG, track_, false, points_, colors_, uvs_, indices_);
+            lay_strip(place, centre, share * GODOT_RING_TURN_DEG, time_, true, points_, colors_, uvs_, indices_);
+        }
     } else {
         ring_.circle(canvas, centre, r_, track_, line_, 1.0);
         UiArcStyle style;
@@ -241,11 +296,14 @@ bool SkillRings::ring(UiPen& canvas, const ::godot::Transform2D& frame, uint32_t
         ring_.arc(canvas, centre, r_, 0.0, share * GODOT_RING_TURN_DEG, time_, line_, style);
     }
 
-    // The per cent inside the ring, the data face.
-    std::vector<HudRun> percent = percent_;
-    if (!fill_words(percent, {HudPortValue{"value", hud_percent(share)}}, failed) ||
-        !values_[which].set(percent, failed)) {
-        return false;
+    // The per cent inside the ring, the data face; filled and set only for a new text (T.7 point 5).
+    const std::string written = hud_percent(share);
+    if (written != percent_set_[which]) {
+        std::vector<HudRun> percent = percent_;
+        if (!fill_words(percent, {HudPortValue{"value", written}}, failed) || !values_[which].set(percent, failed)) {
+            return false;
+        }
+        percent_set_[which] = written;
     }
     UiTextPlace value = text;
     value.at = at(x_, centre_y + pct_dy_);

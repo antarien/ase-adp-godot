@@ -13,8 +13,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-05
- * @modified    2026-12-06
- * @version     00.00.35.00063 [refine]
+ * @modified    2026-12-18
+ * @version     00.00.35.00074 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -105,7 +105,9 @@
 
 // Own header FIRST
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
+#include <ase/adp/godot/godot_host_bundle_order.hpp>
 #include <ase/adp/godot/godot_host_start_ops.hpp>
+#include <ase/adp/godot/godot_cycle_measure_step.hpp>
 #include <ase/adp/godot/godot_groundwater_line.hpp>
 #include <ase/adp/godot/godot_host_record.hpp>
 #include <ase/adp/godot/godot_hud_debug_rsm.hpp>
@@ -117,6 +119,7 @@
 #include <ase/adp/godot/forecast/types.hpp>
 #include <ase/adp/godot/ground_micro/types.hpp>
 #include <ase/adp/godot/lod/types.hpp>
+#include <ase/adp/godot/jump/types.hpp>  // the record keys of the picture points (register F1958)
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/loose/types.hpp>
 #include <ase/adp/godot/noise/types.hpp>
@@ -134,10 +137,14 @@
 #include <ase/adp/godot/shape/types.hpp>
 #include <ase/adp/godot/template/types.hpp>
 #include <ase/adp/godot/types.hpp>
+// thread_cpu_usec: the CPU time of the host's thread beside the wall time of its pass (AC-AVT-ADP-GODOT-0004)
+#include <ase/adp/godot/godot_vivarium_watch.hpp>
 // The knots, feet and cut faces of the bark tubes (N0543): knots_ is a unique_ptr to this type, so the
 // constructor and the destructor need it complete here; its schedule and page size come with the tube types
 #include <ase/adp/godot/tube/godot_knot_resource_manager.hpp>
 #include <ase/adp/godot/tube/types.hpp>
+// The Kinetic record of the host: the simulated time of the state, its account and the dropped seconds (PLAN_ASE_TICK T.4)
+#include <ase/kernel/kernel_host_kinetic.hpp>
 #include <ase/fileio/text_reader.hpp>
 #include <ase/math/math.hpp>
 #include <ase/math/perlin.hpp>  // perlin3 and noise3_corner of the noise action (T.1)
@@ -149,11 +156,13 @@
 
 #include <algorithm>
 #include <bit>
+#include <cerrno>
 #include <cmath>
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <ctime>
 #include <iterator>
 #include <limits>
 #include <memory>
@@ -167,6 +176,15 @@
 
 #include <sys/resource.h>  // setpriority: the host thread yields to the frames (P0763)
 
+#include <dlfcn.h>     // dladdr: the object that holds the frame call (register B2456, D2965)
+#include <link.h>      // ElfW: the ELF header and program headers of that object
+#include <sys/mman.h>  // madvise MADV_POPULATE_READ: its executable segments mapped at the boot
+#include <unistd.h>    // sysconf: the page size
+
+#if defined(__x86_64__) || defined(__i386__)
+#include <x86intrin.h>  // __rdtsc: the stage stamps of the frame call (stage_tick, register B2456)
+#endif
+
 #if defined(__ANDROID__)
 #include <android/log.h>
 #endif
@@ -179,7 +197,100 @@ using ase::kernel::KernelHostInput;
 using ase::kernel::KernelHostRecord;
 using ase::kernel::KernelHostUnit;
 
+uint64_t thread_cpu_usec() {
+    // the calling thread's own CPU clock in the base unit and divisor of ase-utils' monotonic_nanos();
+    // defined in the host library, which both the host's pass (advance_span) and the view link
+    timespec spent{};
+    if (::clock_gettime(CLOCK_THREAD_CPUTIME_ID, &spent) != 0) {
+        return 0;
+    }
+    const int64_t nanos = static_cast<int64_t>(spent.tv_sec) * ase::utils::NANOS_PER_SECOND +
+                          static_cast<int64_t>(spent.tv_nsec);
+    return static_cast<uint64_t>(nanos / ase::utils::NANOS_PER_MICRO);
+}
+
+/**
+ * THE CONSOLE WRITER (register P0866): the thread that writes the host's lines to stdout. The host's logger calls
+ * store_log_line on the thread that logs, the host thread inside a pass; a write into a full stdout pipe held that
+ * thread there in the adapter budget run of 2026-12-14 01:38 (BdiBelRoomLogSystem ran 416709 us, the gap between
+ * its log line and the next one). store_log_line only queues the line; this thread writes the queue in its order,
+ * one flush per batch. A line from GODOT_LOG_LEVEL_ERROR up waits until it stands in the console, so the lines that
+ * explain a crash are out before the caller goes on.
+ */
+struct GodotConsoleWriter {
+    std::mutex               mutex;
+    std::condition_variable  wake;      // the writer: lines queued, or the stop asked
+    std::condition_variable  written;   // the caller of an error line: its ticket is written
+    std::vector<std::string> queued;    // the lines not yet handed to stdout, oldest first
+    uint64_t                 asked = 0u;   // tickets handed out, one per queued line
+    uint64_t                 done = 0u;    // tickets whose line stands in the console
+    bool                     stopping = false;
+    std::thread              thread;
+};
+
 namespace {
+
+#if !defined(__ANDROID__)
+/** The loop of the console writer: every queued batch out under one lock of stdout; ends once stopped and empty. */
+void write_console(GodotConsoleWriter& writer, std::atomic<uint64_t>& usec) {
+    std::vector<std::string> batch;
+    std::unique_lock<std::mutex> lock(writer.mutex);
+    bool open = true;
+    while (open) {
+        writer.wake.wait(lock, [&writer] { return writer.stopping || !writer.queued.empty(); });
+        open = !writer.queued.empty();
+        if (open) {
+            batch.swap(writer.queued);
+            const uint64_t through = writer.asked;
+            lock.unlock();
+            /* THE COST OF THE WRITE IS COUNTED (P0762): from asking for the lock of stdout to releasing it, so a wait
+             * behind Godot's own print on the main thread, which takes the same lock, is part of it; the long frame
+             * watch prints the sum beside rest_usec. It is the writer's time now, never the host's. */
+            const int64_t lock_asked_ns = ase::utils::boot_nanos();
+            flockfile(stdout);
+            for (const std::string& line : batch) {
+                std::fwrite(line.data(), 1u, line.size(), stdout);
+                std::fputc('\n', stdout);
+            }
+            std::fflush(stdout);
+            funlockfile(stdout);
+            const int64_t held_ns = ase::utils::boot_nanos() - lock_asked_ns;
+            usec.fetch_add(static_cast<uint64_t>((held_ns > 0 ? held_ns : 0) / ase::utils::NANOS_PER_MICRO),
+                           std::memory_order_relaxed);
+            batch.clear();
+            lock.lock();
+            writer.done = through;
+            writer.written.notify_all();
+        }
+    }
+}
+
+/** Start the console writer of a manager before its first host; a running one is kept. */
+void start_console(std::unique_ptr<GodotConsoleWriter>& console, std::atomic<uint64_t>& usec) {
+    if (console) {
+        return;
+    }
+    console = std::make_unique<GodotConsoleWriter>();
+    GodotConsoleWriter& writer = *console;
+    writer.thread = std::thread([&writer, &usec] { write_console(writer, usec); });
+}
+#endif  // Android writes logcat at once from the thread that logs (store_log_line), so it starts no writer
+
+/** Stop the console writer once its host is gone: every queued line is written before the thread ends. */
+void stop_console(std::unique_ptr<GodotConsoleWriter>& console) {
+    if (!console) {
+        return;
+    }
+    {
+        const std::lock_guard<std::mutex> lock(console->mutex);
+        console->stopping = true;
+    }
+    console->wake.notify_one();
+    if (console->thread.joinable()) {
+        console->thread.join();
+    }
+    console.reset();
+}
 
 /**
  * The host's log sink. It may run on the logging worker, so it only hands the line to the
@@ -270,6 +381,7 @@ constexpr const char* kFigureKeyForward = "forward";
 constexpr const char* kFigureKeyStrafe = "strafe";
 constexpr const char* kFigureKeySprint = "sprint";
 constexpr const char* kFigureKeyJump = "jump";
+constexpr const char* kFigureKeyRush = "rush";  // AVATAR_HOST_KEY_RUSH of ase-pl-avatar, NET_INP_RUSH
 constexpr const char* kFigureKeyYawDelta = "yaw_delta";
 constexpr const char* kFigureKeyPitchDelta = "pitch_delta";
 constexpr const char* kFigureKeyZoomDelta = "zoom_delta";  // turn request: change of the orbit distance, m (AVATAR_HOST_KEY_ZOOM_DELTA)
@@ -436,6 +548,7 @@ constexpr const char* kFigureKeyPiece = "piece";    // gear record: the host's i
 constexpr const char* kFigureKeyGaitStnd = "gait_stnd";    // code record: gait of a standing figure (AVATAR_HOST_KEY_GAIT_STND)
 constexpr const char* kFigureKeyGaitWalk = "gait_walk";    // code record: gait of a walking figure (AVATAR_HOST_KEY_GAIT_WALK)
 constexpr const char* kFigureKeyGaitRun = "gait_run";      // code record: gait of a running figure (AVATAR_HOST_KEY_GAIT_RUN)
+constexpr const char* kFigureKeyGaitRush = "gait_rush";    // code record: gait of a rushing figure (AVTR_HOST_KEY_GAIT_RUSH, F1977)
 constexpr const char* kFigureKeySoulAipc = "soul_aipc";    // code record: soul while the AI leads (AVATAR_HOST_KEY_SOUL_AIPC)
 constexpr const char* kFigureKeySoulSspc = "soul_sspc";    // code record: soul while its player leads (AVATAR_HOST_KEY_SOUL_SSPC)
 constexpr const char* kFigureKeyCamFixed = "cam_fixed";    // code record: camera in the fixed view (AVATAR_HOST_KEY_CAM_FIXED)
@@ -523,15 +636,15 @@ bool figure_gear_of(const KernelHostRecord& record, VivariumFigureGearView& out)
 }
 
 /**
- * The one code record as the code view (usecase:101611). false for a record that misses one of its seven values or
- * carries one that is not finite: the code port writes all seven every pass (AvatarHostCodeExptSystem).
+ * The one code record as the code view (usecase:101611). false for a record that misses one of its eight values or
+ * carries one that is not finite: the code port writes all eight every pass (AvatarHostCodeExptSystem).
  */
 bool figure_code_of(const KernelHostRecord& record, VivariumFigureCodeView& out) {
     out = VivariumFigureCodeView{};
     const double values[] = {record_value(record, kFigureKeyGaitStnd), record_value(record, kFigureKeyGaitWalk),
-                             record_value(record, kFigureKeyGaitRun),  record_value(record, kFigureKeySoulAipc),
-                             record_value(record, kFigureKeySoulSspc), record_value(record, kFigureKeyCamFixed),
-                             record_value(record, kFigureKeyCamPlayer)};
+                             record_value(record, kFigureKeyGaitRun),  record_value(record, kFigureKeyGaitRush),
+                             record_value(record, kFigureKeySoulAipc), record_value(record, kFigureKeySoulSspc),
+                             record_value(record, kFigureKeyCamFixed), record_value(record, kFigureKeyCamPlayer)};
     for (const double value : values) {
         if (!std::isfinite(value)) {
             return false;
@@ -540,10 +653,10 @@ bool figure_code_of(const KernelHostRecord& record, VivariumFigureCodeView& out)
     out.gait_stand = values[0];
     out.gait_walk = values[1];
     out.gait_run = values[2];
-    out.soul_ai = values[3];
-    out.soul_player = values[4];
-    out.cam_fixed = values[5];
-    out.cam_player = values[6];
+    out.soul_ai = values[4];
+    out.soul_player = values[5];
+    out.cam_fixed = values[6];
+    out.cam_player = values[7];
     out.known = true;
     return true;
 }
@@ -1259,6 +1372,16 @@ bool rack_view_of(const KernelHostRecord& record, VivariumRackView& out) {
     out.y = record_value(record, GODOT_KEY_Y);
     out.z = record_value(record, GODOT_KEY_Z);
     return std::isfinite(out.x) && std::isfinite(out.y) && std::isfinite(out.z);
+}
+
+/** true once `units` names at least one unit and each ended its first load and its warm-up. */
+bool units_all_ready(const std::vector<VivariumUnitView>& units) {
+    for (const VivariumUnitView& unit : units) {
+        if (!unit_ready(unit)) {
+            return false;
+        }
+    }
+    return !units.empty();
 }
 
 /** The record of one object id among the first `written` records of a snapshot; nullptr when absent. */
@@ -2817,9 +2940,11 @@ bool run_action(KernelEmbeddedHost& host, const toml::table& action, const Vivar
 // thread holds (the front, worker_ set) never calls the host. What passes between them:
 //   front to thread  the seconds of every frame since the last tick, the requests (submit, log lines) and the
 //                    measure jobs, under hand.mutex; the thread takes them between two ticks
-//   thread to front  GodotHostHandover - views, bundle, knots, answers, status - made after every tick OUTSIDE the
-//                    lock and passed by one pointer swap under it; the front takes it with moves in advance()
-// The main thread therefore waits only for the lock, never for a running tick.
+//   thread to front  GodotHostHandover - views, bundle, knots, answers, status, the simulated time of its state and
+//                    the three last fixed states of every figure - made after every tick OUTSIDE the lock and passed
+//                    by one pointer swap under it; the front takes it with moves in advance()
+// The main thread therefore waits only for the lock, never for a running tick, and draws between the fixed states it
+// holds by its own draw clock (PLAN_ASE_TICK T.4 point 3, T.5).
 
 struct GodotHostRequest {
     std::string port;        // submit: the port
@@ -2833,37 +2958,562 @@ struct GodotHostMeasureJob {
     const CycleMeasure* key = nullptr;  // the caller's struct names the cursors the thread holds for it
     bool                begin = false;  // begin: set the cursors; otherwise: write the line of the cycle
     bool                pools = false;  // not begin: write the census line of the run instead of the line of the cycle (B1076)
+    std::string         pss_read;       // cycle: the memory the asking thread read itself; empty for a line per step
     CycleMeasure        measure;        // begin: the laid lists of units, schedules and organ ports
     std::string         prefix;         // cycle: written before the line
 };
 
-struct GodotHostHandover {
+struct alignas(64) GodotHostHandover {
+    // THE LINE THE FRAME CALL READS (AC-AVT-ADP-GODOT-0010): advance_handover touches only these fields, from status to
+    // older, 56 bytes on one cache line of their own (alignas): a set comes out of the host thread's cache, and every
+    // further line would be a miss on the main thread.
+    HostStatus                                status = ase::kernel::HostStatusOk;  // the status of the tick(s) this set ends
+    bool                                      kinetic_known = false;  // host.kinetic answered a record: the stamp below holds
+    bool                                      running = false;  // answers.running beside it: the frame call asks it of every set (running())
+    double                                    sim_s = 0.0;      // simulated time of the state this set ends: the Kinetic time after its last fixed step
+    double                                    wall_s = 0.0;     // simulated time of the wall clock when the state was read: the Kinetic time plus its account
+    double                                    dropped_s = 0.0;  // seconds the Kinetic account did not hold since the start (the net, 0 in operation)
+    double                                    cap_hits = 0.0;   // ticks in which the net KINETIC_STEPS_MAX held whole steps back (PLAN_ASE_TICK T.4 point 4)
+    // THE GROUND STORES ARE DOUBLE BUFFERED (AC-AVT-ADP-GODOT-0010, PLAN_ASE_TICK T.4 point 3): the back store the
+    // host thread laid up to this tick. The front owns the store it draws (GodotHostWorker::front_raster); a set that
+    // brings one swaps it in by pointer and the set the front gives up carries the store it drew back to the thread.
+    // Empty while both stores were out or nothing new was laid: the front keeps drawing its own.
+    std::unique_ptr<GodotGrndRstResourceManager> raster_store;
+    std::unique_ptr<GodotGrndRstResourceManager> flat_store;
+    std::unique_ptr<GodotHostHandover> older;  // a set the front gave up before this one that the thread had not taken
+    std::unique_ptr<GodotKnotResourceManager> knots;  // the knots of the set; the front reads them as they came (knots())
     GodotHostViews                            views;
     VivariumBundleInfo                        bundle;
-    std::unique_ptr<GodotKnotResourceManager> knots;
-    GodotGrndRstBatch                         raster;  // the ground skin tiles read since the last set, never the store (T.7b)
-    GodotGrndRstBatch                         flat;    // the levelling class tiles read since the last set, never the store (T.25 point 2)
+    GodotGrndRstBatch                         raster;  // the ground skin tiles read in this tick; the host thread lays them into its back store (lay_back_store)
+    GodotGrndRstBatch                         flat;    // the levelling class tiles read in this tick, laid the same way (T.25 point 2)
+    // THE REVISION A READER HOLDS NEVER COMES BACK (B2598): each buffer counts its own get_revision, and the listings
+    // of the drawing land only on the front's. Both readers of a revision follow the store with it (UiGround::follow
+    // store_, the water ground scene_raster_store_), so a swap hides no change from them. These fields carry the
+    // revision order between the two buffers for a reader of the revision alone: a buffer whose bytes changed (fresh
+    // above 0) goes to the front only above the revision of the front's buffer (front_rev); else it stays out
+    // (refused) and the thread raises it before it hands it again (raise_revision, a call of the ground store).
+    uint64_t raster_fresh = 0u;
+    uint64_t flat_fresh = 0u;
+    bool     raster_refused = false;
+    bool     flat_refused = false;
+    uint64_t raster_front_rev = 0u;
+    uint64_t flat_front_rev = 0u;
     GodotHostAnswers                          answers;
-    HostStatus                                status = ase::kernel::HostStatusOk;  // the status of the tick(s) this set ends
+    std::unordered_map<uint32_t, FigureStepRing> rings;  // figure object id → its three last fixed states, each with its simulated time
+    std::unordered_map<uint32_t, FigureStepRing> turns;  // camp body id → its three last fixed turns (rotation vector in x, y, z), the times of rings
+    mutable std::vector<VivariumCampBodyView>    camp_drawn;  // main thread only: the camp bodies of views turned at camp_drawn_s (get_camp_bodies)
+    mutable double                               camp_drawn_s = 0.0;
+    mutable bool                                 camp_drawn_known = false;  // camp_drawn holds the turns of camp_drawn_s
+    std::unordered_map<uint32_t, FigureStepRing> courses;  // figure object id → its three last fixed courses (in x), the times of rings
+    mutable std::vector<VivariumFigureView>      figures_drawn;  // main thread only: the figures of views at the course of figures_drawn_s (get_figures)
+    mutable double                               figures_drawn_s = 0.0;
+    mutable bool                                 figures_drawn_known = false;  // figures_drawn holds the courses of figures_drawn_s
+    FigureStepRing                               camera_eyes;  // the three last fixed eyes of the player camera, the times of rings
+    FigureStepRing                               camera_aims;  // the three last fixed aims of the player camera, the same times
+    mutable VivariumFigureCameraView             camera_drawn;  // main thread only: the camera of views at camera_drawn_s (get_figure_camera)
+    mutable double                               camera_drawn_s = 0.0;
+    mutable bool                                 camera_drawn_known = false;  // camera_drawn holds eye and aim of camera_drawn_s
 };
 
-struct GodotHostWorker {
-    std::thread                      thread;
-    std::mutex                       mutex;
-    std::condition_variable          wake;    // the front has something for the thread
+/**
+ * The two buffers of one ground store and the batches between them (AC-AVT-ADP-GODOT-0010, PLAN_ASE_TICK T.4 point 3),
+ * touched by the host thread only, its one writer. One buffer is the front's, which only reads it; the other lies
+ * here or travels in a set. Every batch of a tick gets the next number and stays in the log until both buffers hold
+ * it, so the buffer that comes back is laid up to the newest batch on this thread and the frame call only swaps it in
+ * (probe b2456_store_cost_1120: laying one finest tile down costs 95670 ns, an empty batch 20 ns).
+ */
+struct GodotGrndBuffers {
+    std::unique_ptr<GodotGrndRstResourceManager> spare;  // the buffer on this thread, none while both buffers are out
+    bool     started = false;   // spare was made; at the first set both buffers are empty, as the front's is at boot
+    uint64_t spare_seq = 0u;    // the newest batch spare holds
+    uint64_t front_seq = 0u;    // the newest batch the front's buffer holds
+    uint64_t handed_seq = 0u;   // the newest batch the buffer of the newest set holds
+    uint64_t latest_seq = 0u;   // the number of the newest batch
+    uint64_t fresh = 0u;        // listings spare took from batches the front's buffer lacks (get_revision steps)
+    uint64_t raise_above = 0u;  // the front refused spare at this revision of its own: spare goes above it first
+    std::vector<std::pair<uint64_t, GodotGrndRstBatch>> log;  // every batch one of the buffers lacks, oldest first
+};
+
+// THE FRAME CALL TAKES NO LOCK (AC-AVT-ADP-GODOT-0010, register B2456). Taking hand.mutex in every frame cost a
+// compare and swap and a release on a line the host thread wrote, the frame fields beside it and, whenever the thread
+// had asked for the lock meanwhile, a wake by system call: the stage lines of the adapter run measured the lock stage
+// at 771 to 1813 ns after the thread stopped sleeping on it. The frame call and the thread meet in three mailboxes of
+// one slot each, one producer and one consumer per slot, so a frame touches a line the thread wrote only after the
+// thread laid something there. The mutex still guards the boot, the stop, the requests and the measure jobs.
+struct alignas(64) GodotHostWorker {
+    // host thread → front: the last finished tick, until the front takes it. Only the thread lays a set here and
+    // only into a slot it emptied itself (serve_hand); the front empties it with one exchange (advance_handover).
+    std::atomic<GodotHostHandover*>  ready{nullptr};
+    // thread: the set it laid into ready last, kept by this thread alone and only ever prefetched, never read; once
+    // the front swapped it in, its head line is the line the frame call reads first (B3156, AC-AVT-ADP-GODOT-0010).
+    // A prefetch of a set the thread freed since asks a line and touches nothing.
+    const GodotHostHandover*         laid = nullptr;
+    // THE SPENT SET IS FREED ON THE THREAD (AC-AVT-ADP-GODOT-0010): after the frame call swapped a set in, the set it
+    // gave up holds the views, knots and the store the front drew before. front → host thread: the front lays its chain of given-up sets
+    // here only while the slot is empty, the thread empties it at its next pass and frees the chain outside the frame
+    // call. The frame call frees nothing.
+    std::atomic<GodotHostHandover*>  spent{nullptr};
+    // THE SPENT SETS ARE FILLED AGAIN, NEVER FREED (B3587, AC-AVT-ADP-GODOT-0010): freeing a set gave its large view
+    // buffers back to the system, and the unmap sent a TLB shootdown to every core the process ran on; the budget run
+    // ase-adp-godot-acceptance-test-1797614508 read irqs TLB=1 and CAL=1 on the main thread's core inside the 68 us of
+    // the main_wait scenario, beside a frame call of 5731 ns. The thread chains the sets it took back here (by
+    // `older`), and hand_over fills one of them, so their vectors and maps keep their capacity. Host thread only.
+    std::unique_ptr<GodotHostHandover> reuse_sets;
+    // front → host thread: the frames filed since the thread's last drain, on a line of their own. `filed` is the
+    // gate: the front writes the three fields only while it is false and then sets it with release; the thread reads
+    // them only while it is true and clears it with release. A frame that finds it set keeps its seconds in front_*
+    // and files them with a later frame, never capped and never dropped.
+    alignas(64) std::atomic<bool>    filed{false};
+    double                           elapsed_s = 0.0;  // seconds of the frames filed since the thread's last drain
+    double                           longest_s = 0.0;  // the longest of those frames
+    uint32_t                         frames = 0;
+    // THE LONGEST WHOLE CALL GOES THROUGH THE MAILBOX (register B2456, AC-AVT-ADP-GODOT-0010): the stage ticks of the
+    // longest frame call since the filing before, laid by the front under the same gate as the frames. It stood on the
+    // stage line, and the thread took it there with an exchange in every pass, so the thread owned that line and the
+    // next frame call's first store waited for it to come back from the thread's core.
+    uint32_t                         call_top_ticks = 0u;
+    // THE THREAD WAKES ITSELF (AC-AVT-ADP-GODOT-0010, PLAN_ASE_TICK T.4 point 2): the front files its frame with its
+    // time and never signals; the thread sleeps until its next fixed step time (serve_hand, host_wake_due), and the
+    // filed time only sets where its first pass span begins. Relaxed atomic: read by the thread while the front may
+    // lay the next one.
+    std::atomic<uint64_t>            filed_tick{0u};  // stage_tick of the last filed frame, boot time by boot_of_tick
+    std::atomic<int64_t>             frame_ns{0};  // the length of that frame in nanoseconds, 0 before the first
+    // the front's own slot of given-up sets (only the main thread touches it), laid into `spent` when that is empty
+    std::unique_ptr<GodotHostHandover> front_spent;
+    // main thread only: the set the front draws, swapped in as one pointer by the frame call (AC-AVT-ADP-GODOT-0010);
+    // every getter reads its views from here (front_view), none before the boot handed its first set. THESE FIELDS
+    // START A CACHE LINE OF THEIR OWN: beside ready and spent, which the host thread writes, every frame call that
+    // filed its seconds here found the line in the thread's cache.
+    alignas(64) std::unique_ptr<GodotHostHandover> front;
+    // main thread only: the ground stores the front draws (ground_raster, ground_flat). A set that brings a store swaps
+    // it in here by pointer in the frame call and takes the one it replaces back to the thread (advance_handover).
+    std::unique_ptr<GodotGrndRstResourceManager> front_raster;
+    std::unique_ptr<GodotGrndRstResourceManager> front_flat;
+    // main thread only: the frames whose call found the lock held (advance_handover); they go in with the next frame
+    double                           front_elapsed_s = 0.0;
+    double                           front_longest_s = 0.0;
+    uint32_t                         front_frames = 0u;
+    // THE LONGEST CALL BETWEEN TWO FILINGS (register B2456): the six stage stamps hold the last call only, and a pass
+    // that drains several frames never sees the calls before it, so the one call that ran over AC-AVT-ADP-GODOT-0010
+    // (7 us at sample 66 in the adapter run of 2026-12-08 02:22, while no line named a sum over 200 ns) was lost. Main
+    // thread only: raised to the ticks of every whole call, head to tail, that took longer, laid into call_top_ticks
+    // with the next filing and started anew there; the thread names it when it rises above the longest it named.
+    uint32_t                         front_call_top_ticks = 0u;
+    // main thread only: the stamps the head and the tail stage share with advance_handover, read off the cycle counter
+    // (stage_tick) once per stage border: seven CLOCK_BOOTTIME reads after a pause of one frame ran over 1000 ticks in
+    // 399 of 400 rounds, seven counter reads in 4 of 400 (probe b2456_stamp_counter_1652, register B2456)
+    uint64_t                         front_head_tick = 0u;  // entry of advance()
+    uint64_t                         front_last_tick = 0u;  // the last stamp advance_handover read
+    // THE FRAME CALL TIMES ITS OWN STAGES (AC-AVT-ADP-GODOT-0010, register B2456): the criterion sees only the sum of
+    // one call, and a call that runs over it names no stage. The main thread lays the counter ticks of its last call
+    // here (stage_tick); the host thread reads them at its next pass, turns them into nanoseconds (ticks_to_ns) and
+    // writes a line whenever their sum rises above the longest it named (serve_hand). Relaxed atomics on a line of
+    // their own, so neither side waits.
+    alignas(64) std::atomic<uint32_t> stage_entry_ticks{0u};  // from entering the call to the mailboxes
+    std::atomic<uint32_t>            stage_lock_ticks{0u};    // filing the frames and emptying the ready slot
+    std::atomic<uint32_t>            stage_adopt_ticks{0u};   // adopt of a ready set, 0 in a call without one
+    std::atomic<uint32_t>            stage_swap_ticks{0u};    // the pointer swap after adopt, 0 in a call without one
+    std::atomic<uint32_t>            stage_head_ticks{0u};    // advance() before advance_handover: the draw clock (B2456)
+    std::atomic<uint32_t>            stage_tail_ticks{0u};    // advance() after advance_handover: the clock's drop (B2456)
+    // THE COUNTER'S ORIGIN (register B2456): laid by the main thread before the host thread starts and never written
+    // after, so the thread turns ticks into nanoseconds and a filed tick into boot time (ticks_per_ns, boot_of_tick)
+    uint64_t                         tick_origin = 0u;        // stage_tick at the start of the worker
+    int64_t                          tick_origin_ns = 0;      // boot_nanos read beside it
+    alignas(64) std::thread          thread;  // the rest on lines of its own, off the front's line
+    std::mutex                       mutex;   // boot, stop, requests and measure jobs; never taken by the frame call
     std::condition_variable          done;    // the thread finished its boot
     bool                             stop = false;
     bool                             booted = false;
     HostStatus                       boot_status = ase::kernel::HostStatusOk;
-    double                           elapsed_s = 0.0;  // seconds of the frames filed since the thread's last tick
-    double                           longest_s = 0.0;  // the longest of those frames
-    uint32_t                         frames = 0;
     std::vector<GodotHostRequest>    requests;
     std::vector<GodotHostRequest>    held;     // thread only: what a full port could not take, first after the next tick
     std::vector<GodotHostMeasureJob> measures;
-    std::unique_ptr<GodotHostHandover> ready;  // the last finished tick, until the front takes it
     std::unordered_map<const CycleMeasure*, CycleMeasure> cycles;  // thread only: the cursors, by the caller's struct
+    GodotGrndBuffers                 raster_buffers;  // thread only: the buffers of the ground skin store (lay_back_store)
+    GodotGrndBuffers                 flat_buffers;    // thread only: the buffers of the levelling class store
+    // NOTHING THE THREAD WRITES SHARES THE LINE OF THE STAGE STAMPS (AC-AVT-ADP-GODOT-0010): the main thread writes
+    // that line in every frame call, and the fields below stood on it until the thread wrote them at its first drain
+    // and the first frame call waited for the line (red at sample 1, adapter run of 2026-12-08 03:12:50). They lie
+    // here, behind the thread, on the thread's own lines.
+    uint32_t                         stage_top_ns = 0u;       // thread only: the longest sum of the six a line named
+    uint32_t                         call_top_ns = 0u;        // thread only: the longest whole call a line named
+    // THE STAND OF THE FIGURES THE START SCREEN WAITS FOR (AC-AVT-ADP-GODOT-0013): the start world run of 2026-12-08
+    // 02:32 never lifted in 30 s and no line named which part held it; serve_hand names the stands with ground and
+    // the figures of the body port each time either count changes (grounded << 16 | figures), never per pass
+    uint32_t                         stands_noted = UINT32_MAX;  // thread only: the counts the last stand line named
+    // THE READINGS OF THE START SCREEN (AC-AVT-ADP-GODOT-0013): the figure stood on its ground from 03:17:17 in the
+    // adapter run of 2026-12-08 and the screen still never lifted, so serve_hand names the other readings the start
+    // hold asks (announced patches, brooks, ground, scene, sky and clock) each time one of them changes
+    uint64_t                         start_noted = UINT64_MAX;  // thread only: the readings the last start line named
+    // THE LONGEST TICK OF EACH SECOND (AC-AVT-ADP-GODOT-0004): the criterion reads only tick_usec_ per frame and named
+    // a step over the frame budget at sample 71 with no line saying what the step did. Each second of this thread the
+    // longest tick, its fixed steps and the frame span it served are kept; a second whose longest tick outran its own
+    // span (the host fell behind the frames) gets one line at its end, a second that kept up gets none
+    // THE STEP CLOCK OF THE THREAD (PLAN_ASE_TICK T.4 point 2): the thread wakes at every fixed step time of the boot
+    // clock and runs one pass with the boot time since its last pass, never with the summed frame time of the front
+    int64_t                          step_due_ns = 0;             // thread only: boot_nanos of the next fixed step
+    int64_t                          step_last_ns = 0;            // thread only: boot_nanos of the last pass
+    double                           kinetic_cap_hits = 0.0;      // thread only: cap_hits of host.kinetic last read (T.4 point 4)
+    int64_t                          tick_window_ns = 0;          // thread only: boot_nanos at the start of the second
+    uint64_t                         tick_window_top_us = 0u;     // thread only: the longest tick of the second
+    uint64_t                         tick_cpu_us = 0u;            // thread only: CPU time of the host's thread in the last tick
+    rusage                           tick_usage{};                // thread only: faults and switches of the last tick (B3174)
+    uint64_t                         tick_window_cpu_us = 0u;     // thread only: CPU time of the longest tick of the second
+    uint64_t                         tick_window_span_us = 0u;    // thread only: the frame span that tick served
+    uint32_t                         tick_window_steps = 0u;      // thread only: the fixed steps of that tick
+    uint32_t                         tick_window_ticks = 0u;      // thread only: the ticks of the second
+    // the slow tiers that ran inside that tick, one bit per probe schedule of tick_window_probes (Adaptive,
+    // Cyclic, Progressive): about 55 ticks of a second stay in the frame and only the longest leaves it, so the
+    // tier of a slow interval that ran in it names the stretch that outran the frame (draft log 2026-12-08 04:15)
+    uint32_t                         tick_window_tiers = 0u;      // thread only: the tiers of the longest tick
+    // THE COSTLIEST UNITS OF THE LONGEST TICK (AC-AVT-ADP-GODOT-0004, register B3121): the kernel names a unit only
+    // when it sets a new peak of its own, so the pass that breaks the frame budget had no reading of its own; the
+    // cursors are the running unit times of the App (unit_time), read after every tick for the schedules it ran
+    CycleMeasure                     pass_units;                  // thread only: units, schedules and seen_us per pair
+    std::vector<uint64_t>            pass_pair_runs;              // thread only: run count per pair at the last read
+    std::vector<std::vector<std::size_t>> pass_schedule_members;  // thread only: the units seen running per schedule
+    std::string                      tick_window_units;           // thread only: the costliest units of the longest tick
+    // THE TICK OVER ONE FRAME (AC-AVT-ADP-GODOT-0004, B3121): the line above names a tick only over the span it served
+    // (33 ms), the step that broke 0004 took 27.5 ms; a tick over one frame of view.frame_budget_ms names its units
+    // at the edge it crosses, with the ticks over the frame since the last such line
+    bool                             tick_over_frame = false;     // thread only: the last tick ran over one frame
+    uint32_t                         tick_over_frame_count = 0u;  // thread only: ticks over one frame since the last edge
+    // the run of 11:07 aborted inside a stretch of ticks over the frame, so its edge was an earlier, shorter tick: a
+    // tick longer than every tick of the stretch so far names its units as well
+    uint64_t                         tick_over_frame_top_us = 0u; // thread only: the longest tick of the stretch
+    // THE FIRST FRAME CALL WHOLE (register B2456): every red run of AC-AVT-ADP-GODOT-0010 broke at its first sample,
+    // also after host_main had mapped every code page of the program. The frame call lays only its stage stamps; the
+    // thread takes them at its first drain of filed frames as the first call's (serve_hand) and names them once, so
+    // the frame call carries no timing of its own (operator 2026-12-07 15:39).
+    std::atomic<uint32_t>            first_call_ns{0u};    // thread: the first drained call from entry to its last stage, 0 before
+    std::atomic<uint32_t>            first_stages_ns{0u};  // thread: the four stages of that same call, summed
+    bool                             first_named = false;  // thread only: the line of the first call is written
+    // thread only: the fixed turns of every camp body, each the rotation vector of its state in x, y and z with the
+    // simulated time of the place ring of the same state (PLAN_ASE_TICK T.5 point 2); every set carries a copy
+    std::unordered_map<uint32_t, FigureStepRing> camp_turns;
+    // thread only: the fixed courses of every figure, the course of each state in x with the simulated time of its
+    // place ring (PLAN_ASE_TICK T.5 point 2); every set carries a copy
+    std::unordered_map<uint32_t, FigureStepRing> figure_courses;
+    // thread only: the fixed eyes and aims of the player camera with the simulated time of the place rings
+    // (PLAN_ASE_TICK T.5 point 2); emptied when no camera follows a figure; every set carries a copy
+    FigureStepRing camera_eyes;
+    FigureStepRing camera_aims;
+    uint32_t       camera_figure = 0u;  // the figure the rings followed, so a camera of another figure starts fresh
+    // the sets still in a mailbox when the worker goes (after the thread joined) are freed with it
+    ~GodotHostWorker() {
+        const std::unique_ptr<GodotHostHandover> left_ready(ready.exchange(nullptr, std::memory_order_acquire));
+        const std::unique_ptr<GodotHostHandover> left_spent(spent.exchange(nullptr, std::memory_order_acquire));
+    }
 };
+
+namespace {
+
+/**
+ * THE COSTLIEST UNITS OF ONE TICK (AC-AVT-ADP-GODOT-0004, register B3121). Only the schedules one of whose units
+ * ran since the last read are walked, unit by unit; every pair's running total is differenced against its cursor and the
+ * cursor moves on, so the answer is the time each unit spent in this tick alone. The `named` largest come back as
+ * "unit@schedule=us" in falling order. The first read lays the cursors and names the time since the start.
+ * THE RUN COUNT OF A SCHEDULE IS ITS OWN (register B3270): App::schedule_runs counts the schedule's TIER and raises it
+ * only when the tier's first schedule runs (TickScheduler::runs), so a phased schedule of the Cyclic tier ran in a
+ * tick whose count did not move, and its time was named in the next tick of Dissemination: ase-atmosphere@
+ * Preservation=2542 in the tick of probe 74 (18:12:12.275) was the pass of 18:12:11.600 (log 1796850730).
+ * EVERY UNIT OF A SCHEDULE RUNS ON ITS OWN PHASE (Vigilus 2026-12-10, rr1 22:31): one sentinel per schedule missed
+ * the ticks in which other units of the schedule ran without it. In Dissemination ase-hydro and ase-terrain ran in
+ * 14 of 95 frames, the other 33 units in 2; the sentinel did not move in the other 12, and the time of hydro and
+ * terrain there was named in the next full pass (ase-terrain@Dissemination=2758 at 22:31:17.260, while the App
+ * measured 709 us for its 21 systems in that tick). So every unit seen running in a schedule is its member, the run
+ * count of every member is read in every tick, and the units not seen there yet are walked whenever a member moved
+ * or the schedule has no member yet.
+ */
+std::string pass_costliest_units(CycleMeasure& measure, std::vector<uint64_t>& pair_runs,
+                                 std::vector<std::vector<std::size_t>>& schedule_members,
+                                 ase::kernel::KernelEmbeddedHost& host, std::size_t named) {
+    std::vector<std::pair<uint64_t, std::size_t>> spent;
+    const std::size_t width = measure.schedules.size();
+    // reads one pair, books its time since the last read and answers whether it ran since then
+    const auto read_pair = [&](std::size_t u, std::size_t s) {
+        const std::size_t at = u * width + s;
+        uint64_t now = 0u;
+        uint64_t runs = 0u;
+        if (host.unit_time(measure.units[u].c_str(), measure.schedules[s].c_str(), &now, &runs) !=
+            ase::kernel::HostStatusOk) {
+            return false;
+        }
+        if (now > measure.seen_us[at]) {
+            spent.emplace_back(now - measure.seen_us[at], at);
+        }
+        measure.seen_us[at] = now;
+        const bool moved = runs != pair_runs[at];
+        pair_runs[at] = runs;
+        return moved;
+    };
+    for (std::size_t s = 0u; s < width; ++s) {
+        std::vector<std::size_t>& members = schedule_members[s];
+        bool moved = members.empty();
+        for (const std::size_t u : members) {
+            moved = read_pair(u, s) || moved;
+        }
+        if (!moved) {
+            continue;  // no member of the schedule ran in this tick
+        }
+        for (std::size_t u = 0u; u < measure.units.size(); ++u) {
+            if (pair_runs[u * width + s] > 0u) {
+                continue;  // a member, read above
+            }
+            (void)read_pair(u, s);
+            if (pair_runs[u * width + s] > 0u) {
+                members.push_back(u);
+            }
+        }
+    }
+    const std::size_t keep = spent.size() < named ? spent.size() : named;
+    std::partial_sort(spent.begin(), spent.begin() + static_cast<std::ptrdiff_t>(keep), spent.end(),
+                      [](const auto& a, const auto& b) { return a.first > b.first; });
+    std::string line;
+    for (std::size_t i = 0u; i < keep; ++i) {
+        const std::size_t at = spent[i].second;
+        line += (line.empty() ? "" : " ") + measure.units[at / measure.schedules.size()] + "@" +
+                measure.schedules[at % measure.schedules.size()] + "=" + std::to_string(spent[i].first);
+    }
+    // EVERY UNIT OF THE TICK, NOT ONLY THE NAMED ONES (AC-AVT-ADP-GODOT-0004, operator 2026-12-09 18:15): the sum of
+    // all unit-schedule pairs that ran in this tick, so the line that names the costliest units also says how much of
+    // the tick's CPU time the units hold at all; the rest of cpu_us ran outside every unit (the App frame between the
+    // systems, the handover, the page faults of a first pass). Probe 74 of the adapter budget run 18:02 named five
+    // units with 9417 us of a 22634 us cpu tick, and the rest was nowhere.
+    if (!spent.empty()) {
+        uint64_t all_us = 0u;
+        for (const auto& pair : spent) all_us += pair.first;
+        line += " | all units=" + std::to_string(all_us) + " us over " + std::to_string(spent.size()) + " pairs";
+    }
+    return line;
+}
+
+/**
+ * THE FRONT DRAWS THE SET IT TOOK (AC-AVT-ADP-GODOT-0010, PLAN_ASE_TICK T.4 point 3). Swapping some seventy views
+ * member by member in the frame call costs microseconds once the set comes out of another core's cache: every hash
+ * map rewrites the bucket of its first node (probe b2456_store_cost_1120: 1593 ns cold for the view set alone). So
+ * the frame call swaps one pointer, and a getter reads the set the front holds; without a host thread, or before the
+ * boot handed its first set, the manager's own members answer, which its own tick fills.
+ */
+/**
+ * THE STAGE STAMPS OF THE FRAME CALL COME OFF THE CYCLE COUNTER (register B2456, AC-AVT-ADP-GODOT-0010): a cold
+ * CLOCK_BOOTTIME read goes through the vDSO page and its data line, a counter read touches no memory (probe
+ * b2456_stamp_counter_1652: seven boottime reads over 1000 ticks in 399 of 400 rounds, seven counter reads in 4 of
+ * 400). x86 reads the time stamp counter, arm64 the virtual counter; another target reads boot_nanos, so its ticks are
+ * nanoseconds and the ratio the thread measures comes out at one.
+ */
+inline uint64_t stage_tick() {
+#if defined(__x86_64__) || defined(__i386__)
+    return __rdtsc();
+#elif defined(__aarch64__)
+    uint64_t value = 0u;
+    __asm__ volatile("mrs %0, cntvct_el0" : "=r"(value));
+    return value;
+#else
+    return static_cast<uint64_t>(ase::utils::boot_nanos());
+#endif
+}
+
+/** The ticks from one stage_tick stamp to a later one as the stage fields hold them; a counter that ran back gives 0,
+ *  a span past the field gives its largest value. */
+uint32_t stage_span_ticks(uint64_t from_tick, uint64_t to_tick) {
+    if (to_tick <= from_tick) {
+        return 0u;
+    }
+    const uint64_t span = to_tick - from_tick;
+    const auto field_max = static_cast<uint64_t>(std::numeric_limits<uint32_t>::max());
+    return static_cast<uint32_t>(span < field_max ? span : field_max);
+}
+
+/** Ticks of stage_tick per nanosecond of boot_nanos since the worker's origin, measured on the host thread; 0 while
+ *  no nanosecond has passed since the origin. */
+double ticks_per_ns(const GodotHostWorker& hand) {
+    const int64_t span_ns = ase::utils::boot_nanos() - hand.tick_origin_ns;
+    const uint64_t now = stage_tick();
+    if (span_ns <= 0 || now <= hand.tick_origin) {
+        return 0.0;
+    }
+    return static_cast<double>(now - hand.tick_origin) / static_cast<double>(span_ns);
+}
+
+/** The nanoseconds of a tick span the stage fields hold, at the ratio ticks_per_ns measured; 0 while no ratio
+ *  stands, a span past the field gives its largest value. */
+uint32_t ticks_to_ns(uint32_t ticks, double per_ns) {
+    if (!(per_ns > 0.0)) {
+        return 0u;
+    }
+    const double span_ns = static_cast<double>(ticks) / per_ns;
+    const auto field_max = static_cast<double>(std::numeric_limits<uint32_t>::max());
+    return span_ns < field_max ? static_cast<uint32_t>(span_ns) : std::numeric_limits<uint32_t>::max();
+}
+
+/** The boot time of a filed stage_tick stamp, the start of the host thread's first pass span (serve_hand); 0 for the
+ *  stamp 0 laid before the first filed frame, and 0 while no ratio stands. */
+int64_t boot_of_tick(const GodotHostWorker& hand, uint64_t tick, double per_ns) {
+    if (tick == 0u || tick <= hand.tick_origin || !(per_ns > 0.0)) {
+        return 0;
+    }
+    return hand.tick_origin_ns + static_cast<int64_t>(static_cast<double>(tick - hand.tick_origin) / per_ns);
+}
+
+
+/**
+ * THE HOST THREAD NEVER SLEEPS ON THE LOCK (AC-AVT-ADP-GODOT-0010, register B2456). A thread that blocks in
+ * std::mutex::lock marks the mutex contended, and the main thread's next unlock in advance_handover must then wake it
+ * with a system call inside its frame call: the stage lines of run 1796657801 measured the lock stage at 1102 to
+ * 1813 ns while frames came back to back. The host thread asks with try_lock and gives its core away between two
+ * asks; the main thread holds the lock only for a handful of stores, so a later ask finds it free, and the mutex
+ * never turns contended through this side.
+ */
+void take_without_wait(std::unique_lock<std::mutex>& lock) {
+    while (!lock.try_lock()) {
+        std::this_thread::yield();
+    }
+}
+
+const GodotHostHandover* front_set(const std::unique_ptr<GodotHostWorker>& hand) {
+    return hand ? hand->front.get() : nullptr;
+}
+
+// The host's thread asks its own host whether it runs (read_answers, serve_hand). running() is the frame call's
+// question and reads the set the front holds: the frame thread's, without a lock, and empty at the boot.
+bool host_runs(const std::unique_ptr<ase::kernel::KernelEmbeddedHost>& host) {
+    return host && host->state() == ase::kernel::HostStateRunning;
+}
+
+template <typename T>
+const T& front_view(const std::unique_ptr<GodotHostWorker>& hand, const T& own, T GodotHostViews::*member) {
+    const GodotHostHandover* set = front_set(hand);
+    return set != nullptr ? set->views.*member : own;
+}
+
+constexpr float kCampTurnNearLinear = 0.9995f;  // cosine of the half angle above which the slerp is taken linear (nlerp)
+constexpr float kCampTurnNoAngle = 1.0e-6f;     // sine of the half angle below which a quaternion carries no axis
+
+/** The unit quaternion of the rotation vector `x`, `y`, `z` (axis the direction, angle the length; none at 0). */
+void camp_turn_quat(double x, double y, double z, float& qw, float& qx, float& qy, float& qz) {
+    const float angle = ase::math::sqrt(static_cast<float>(x * x + y * y + z * z));
+    if (!(angle > 0.0f)) {
+        qw = 1.0f;
+        qx = 0.0f;
+        qy = 0.0f;
+        qz = 0.0f;
+        return;
+    }
+    const float half_sine = ase::math::sin(0.5f * angle) / angle;
+    qw = ase::math::cos(0.5f * angle);
+    qx = static_cast<float>(x) * half_sine;
+    qy = static_cast<float>(y) * half_sine;
+    qz = static_cast<float>(z) * half_sine;
+}
+
+/**
+ * The turn of a camp body at the draw time `draw_s` into the rotation vector `tx`, `ty`, `tz`: the slerp between the
+ * two fixed turns of `turns` (rotation vectors in x, y, z) the draw time lies between, with the share the place takes
+ * between the same states. figure_ring_drawn over the numbers of the states names the earlier state and the share, so
+ * the bracket is the one of the place ring; before the oldest turn the oldest stands, from the newest on the newest.
+ * The ring holds at least one turn.
+ */
+void camp_turn_drawn(const FigureStepRing& turns, double draw_s, double& tx, double& ty, double& tz) {
+    FigureStepRing numbered = turns;
+    for (uint32_t i = 0u; i < numbered.kept; ++i) {
+        numbered.states[i].x = static_cast<double>(i);
+    }
+    double at = 0.0;
+    double unused_y = 0.0;
+    double unused_z = 0.0;
+    figure_ring_drawn(numbered, draw_s, at, unused_y, unused_z);
+    const uint32_t newest = turns.kept - 1u;
+    const float floor_at = ase::math::floor(static_cast<float>(at));
+    const uint32_t earlier = floor_at < static_cast<float>(newest) ? static_cast<uint32_t>(floor_at) : newest;
+    const uint32_t later = earlier < newest ? earlier + 1u : newest;
+    const float share = ase::math::clamp(static_cast<float>(at - static_cast<double>(earlier)), 0.0f, 1.0f);
+    const FigureStepState& a = turns.states[earlier];
+    const FigureStepState& b = turns.states[later];
+    float aw = 0.0f, ax = 0.0f, ay = 0.0f, az = 0.0f;
+    float bw = 0.0f, bx = 0.0f, by = 0.0f, bz = 0.0f;
+    camp_turn_quat(a.x, a.y, a.z, aw, ax, ay, az);
+    camp_turn_quat(b.x, b.y, b.z, bw, bx, by, bz);
+    float cosine = aw * bw + ax * bx + ay * by + az * bz;
+    if (cosine < 0.0f) {  // the shorter way round: q and -q are the same turn
+        bw = -bw;
+        bx = -bx;
+        by = -by;
+        bz = -bz;
+        cosine = -cosine;
+    }
+    float keep_a = 1.0f - share;
+    float keep_b = share;
+    if (cosine < kCampTurnNearLinear) {
+        const float theta = ase::math::acos(cosine);
+        const float sine = ase::math::sin(theta);
+        keep_a = ase::math::sin((1.0f - share) * theta) / sine;
+        keep_b = ase::math::sin(share * theta) / sine;
+    }
+    float qw = keep_a * aw + keep_b * bw;
+    float qx = keep_a * ax + keep_b * bx;
+    float qy = keep_a * ay + keep_b * by;
+    float qz = keep_a * az + keep_b * bz;
+    const float length = ase::math::sqrt(qw * qw + qx * qx + qy * qy + qz * qz);
+    if (length > 0.0f) {
+        qw /= length;
+        qx /= length;
+        qy /= length;
+        qz /= length;
+    }
+    if (qw < 0.0f) {
+        qw = -qw;
+        qx = -qx;
+        qy = -qy;
+        qz = -qz;
+    }
+    const float half_sine = ase::math::sqrt(ase::math::max(0.0f, 1.0f - qw * qw));
+    if (half_sine < kCampTurnNoAngle) {
+        tx = 0.0;
+        ty = 0.0;
+        tz = 0.0;
+        return;
+    }
+    const float angle = 2.0f * ase::math::acos(ase::math::clamp(qw, -1.0f, 1.0f));
+    tx = static_cast<double>(qx / half_sine * angle);
+    ty = static_cast<double>(qy / half_sine * angle);
+    tz = static_cast<double>(qz / half_sine * angle);
+}
+
+/**
+ * The course of a figure at the draw time `draw_s`: between the two fixed courses of `courses` (in x) the draw time
+ * lies between, along the shorter way round, with the share the place takes between the same states. A turn about
+ * the one up axis, so this is the slerp of the two turns. Before the oldest course the oldest stands, from the newest
+ * on the newest. The ring holds at least one course.
+ */
+double figure_course_drawn(const FigureStepRing& courses, double draw_s) {
+    FigureStepRing numbered = courses;
+    for (uint32_t i = 0u; i < numbered.kept; ++i) {
+        numbered.states[i].x = static_cast<double>(i);
+    }
+    double at = 0.0;
+    double unused_y = 0.0;
+    double unused_z = 0.0;
+    figure_ring_drawn(numbered, draw_s, at, unused_y, unused_z);
+    const uint32_t newest = courses.kept - 1u;
+    const float floor_at = ase::math::floor(static_cast<float>(at));
+    const uint32_t earlier = floor_at < static_cast<float>(newest) ? static_cast<uint32_t>(floor_at) : newest;
+    const uint32_t later = earlier < newest ? earlier + 1u : newest;
+    const double share = static_cast<double>(
+        ase::math::clamp(static_cast<float>(at - static_cast<double>(earlier)), 0.0f, 1.0f));
+    const double from = courses.states[earlier].x;
+    const float span = static_cast<float>(courses.states[later].x - from);
+    const double gap = static_cast<double>(ase::math::atan2(ase::math::sin(span), ase::math::cos(span)));
+    return from + gap * share;
+}
+
+/** The host's own state as the thread read it with the set the front holds, or the manager's own before the first. */
+const GodotHostAnswers& front_answers(const std::unique_ptr<GodotHostWorker>& hand, const GodotHostAnswers& own) {
+    const GodotHostHandover* set = front_set(hand);
+    return set != nullptr ? set->answers : own;
+}
+
+}  // anonymous namespace
 
 GodotHostResourceManager::GodotHostResourceManager()
     : failure_step_(GODOT_STEP_NONE), failure_status_(ase::kernel::HostStatusOk) {
@@ -2881,6 +3531,7 @@ void GodotHostResourceManager::visit_views(GodotHostViews& v, Visit&& visit) {
     visit(caps_, v.caps_);
     visit(cap_generation_, v.cap_generation_);
     visit(grow_shorts_, v.grow_shorts_);
+    visit(pictures_, v.pictures_);
     visit(lods_, v.lods_);
     visit(cnpys_, v.cnpys_);
     visit(clock_, v.clock_);
@@ -2889,6 +3540,7 @@ void GodotHostResourceManager::visit_views(GodotHostViews& v, Visit&& visit) {
     visit(almanac_, v.almanac_);
     visit(event_codes_, v.event_codes_);
     visit(sap_, v.sap_);
+    visit(matl_, v.matl_);
     visit(loose_, v.loose_);
     for (uint32_t c = 0u; c < GODOT_ORGAN_COUNT; ++c) {
         visit(organs_[c], v.organs_[c]);
@@ -2924,6 +3576,7 @@ void GodotHostResourceManager::visit_views(GodotHostViews& v, Visit&& visit) {
     visit(star_generation_, v.star_generation_);
     visit(seeds_, v.seeds_);
     visit(racks_, v.racks_);
+    visit(units_, v.units_);
     visit(survival_bodies_, v.survival_bodies_);
     visit(survival_rests_, v.survival_rests_);
     visit(skills_, v.skills_);
@@ -2955,36 +3608,138 @@ void GodotHostResourceManager::visit_views(GodotHostViews& v, Visit&& visit) {
     visit(tick_usec_, v.tick_usec_);
 }
 
+namespace {
+
+// Level of a host line the adapter writes as a warning: index 3 WRN of the ase-log level table (0 TRC .. 5 CRT)
+constexpr int kHostLineLevelWarn = 3;
+
+/**
+ * THE CODE OF THE FRAME CALL IS MAPPED AT THE BOOT (register B2456, D2965, AC-AVT-ADP-GODOT-0010). The first frame
+ * call ran code pages no boot step had run before: the first touch of a page that stands in the page cache is a
+ * minor fault of about 1.8 us (data/probes/runs/b2456_first_touch_1320.txt), and the first call of the adapter run
+ * 2026-12-09 13:15:23.969 spent head_ns=5299 of sum_ns=5539 before its handover. The boot asks the kernel to map
+ * every executable segment of the object that holds this manager, so the frame call finds its pages mapped; the
+ * pages stand in the page cache already, so nothing is read from disk. The object is found by a string of its own
+ * read-only data, its segments by its ELF header at the load base. A kernel without MADV_POPULATE_READ or one that
+ * refuses it gets every page read once, which maps it the same way. Returns whether the kernel refused a segment.
+ */
+bool map_frame_code() {
+    Dl_info where{};
+    if (dladdr("ase-adp-godot frame code", &where) == 0 || where.dli_fbase == nullptr) {
+        return true;
+    }
+    auto* base = static_cast<unsigned char*>(where.dli_fbase);
+    const auto* head = static_cast<const ElfW(Ehdr)*>(where.dli_fbase);
+    if (head->e_ident[EI_MAG0] != ELFMAG0 || head->e_ident[EI_MAG1] != ELFMAG1 || head->e_ident[EI_MAG2] != ELFMAG2 ||
+        head->e_ident[EI_MAG3] != ELFMAG3) {
+        return true;
+    }
+    const auto* segments = static_cast<const ElfW(Phdr)*>(static_cast<const void*>(base + head->e_phoff));
+    const auto page = static_cast<ElfW(Addr)>(sysconf(_SC_PAGESIZE));
+    // the load base stands at the first loaded segment, page aligned
+    ElfW(Addr) low = 0;
+    bool low_found = false;
+    for (ElfW(Half) i = 0; i < head->e_phnum; ++i) {
+        if (segments[i].p_type == PT_LOAD && (!low_found || segments[i].p_vaddr < low)) {
+            low = segments[i].p_vaddr;
+            low_found = true;
+        }
+    }
+    low &= ~(page - 1);
+    bool refused = false;
+    for (ElfW(Half) i = 0; i < head->e_phnum; ++i) {
+        const ElfW(Phdr)& segment = segments[i];
+        if (segment.p_type != PT_LOAD || (segment.p_flags & PF_X) == 0) {
+            continue;
+        }
+        const ElfW(Addr) from = segment.p_vaddr & ~(page - 1);
+        const ElfW(Addr) span = segment.p_vaddr + segment.p_memsz - from;
+        unsigned char* start = base + (from - low);
+#if defined(MADV_POPULATE_READ)
+        if (madvise(start, span, MADV_POPULATE_READ) == 0) {
+            continue;
+        }
+        refused = true;
+#endif
+        for (ElfW(Addr) at = 0; at < span; at += page) {
+            const volatile unsigned char* byte = start + at;
+            (void)*byte;
+        }
+    }
+    return refused;
+}
+
+}  // anonymous namespace
+
 HostStatus GodotHostResourceManager::boot_threaded() {
+    // the frame call's code is mapped before the first frame (map_frame_code, register D2965)
+    if (map_frame_code()) {
+        const char line[] = "[WRN] [ase-adp-godot] frame code mapped page by page: the kernel refused MADV_POPULATE_READ";
+        store_log_line(line, static_cast<uint32_t>(sizeof(line) - 1u), kHostLineLevelWarn);
+    }
     if (!back_) {
         back_ = std::make_unique<GodotHostResourceManager>();  // kept for the life of the front: the counters only grow
     }
     back_->config_ = config_;
     back_->config_.host_thread = false;
     worker_ = std::make_unique<GodotHostWorker>();
+    // THE BACK LAYS THE THREAD'S RINGS THROUGH ITS HAND (B4053): its own worker_ stays null, so the rings of the camp
+    // turns, figure courses and camera, and the cap hits, were never filled with a host thread
+    back_->hand_ = worker_.get();
+    worker_->tick_origin_ns = ase::utils::boot_nanos();  // the origin of the stage stamps, before the thread starts
+    worker_->tick_origin = stage_tick();
     worker_->thread = std::thread(&GodotHostResourceManager::host_main, this);
     std::unique_ptr<GodotHostHandover> first;
     HostStatus status = ase::kernel::HostStatusOk;
     {
         std::unique_lock<std::mutex> lock(worker_->mutex);
         worker_->done.wait(lock, [this] { return worker_->booted; });
-        first = std::move(worker_->ready);
+        first.reset(worker_->ready.exchange(nullptr, std::memory_order_acquire));
         status = worker_->boot_status;
     }
     if (first) {
-        adopt(*first);
+        // The front draws a ground store from its first set on. The thread counts the front's buffer as empty at the
+        // boot: a boot set without a buffer gets an empty one, and where the thread laid its buffer into the boot
+        // set, an empty one goes back to it as the buffer the front gave up (lay_back_store, take_buffer_back).
+        auto given = std::make_unique<GodotHostHandover>();
+        if (first->raster_store) {
+            given->raster_store = std::make_unique<GodotGrndRstResourceManager>();
+        } else {
+            first->raster_store = std::make_unique<GodotGrndRstResourceManager>();
+        }
+        if (first->flat_store) {
+            given->flat_store = std::make_unique<GodotGrndRstResourceManager>();
+        } else {
+            first->flat_store = std::make_unique<GodotGrndRstResourceManager>();
+        }
+        worker_->front_raster = std::move(first->raster_store);
+        worker_->front_flat = std::move(first->flat_store);
+        worker_->front = std::move(first);
+        worker_->front_spent = std::move(given);
     }
     return status;
 }
 
+namespace {
+
+// defined beside serve_hand below; the boot set of host_main lays its tiles the same way
+void lay_back_store(GodotGrndBuffers& buffers, GodotGrndRstBatch& batch,
+                    std::unique_ptr<GodotGrndRstResourceManager>& out);
+
+}  // anonymous namespace
+
 void GodotHostResourceManager::host_main() {
     GodotHostWorker& hand = *worker_;
     const HostStatus status = back_->boot_host();
-    std::unique_ptr<GodotHostHandover> first = back_->hand_over(status);
+    std::unique_ptr<GodotHostHandover> first = back_->hand_over(status, nullptr);  // the boot set: no set came back yet
+    lay_back_store(hand.raster_buffers, first->raster, first->raster_store);  // the tiles of the boot
+    lay_back_store(hand.flat_buffers, first->flat, first->flat_store);
     {
-        const std::lock_guard<std::mutex> lock(hand.mutex);
+        std::unique_lock<std::mutex> lock(hand.mutex, std::defer_lock);
+        take_without_wait(lock);
         hand.boot_status = status;
-        hand.ready = std::move(first);
+        hand.laid = first.get();
+        hand.ready.store(first.release(), std::memory_order_release);
         hand.booted = true;
     }
     hand.done.notify_one();
@@ -3034,30 +3789,208 @@ void keep_newest_steer(std::vector<GodotHostRequest>& requests, std::vector<Godo
     requests.assign(std::make_move_iterator(kept.rbegin()), std::make_move_iterator(kept.rend()));
 }
 
+/** One fixed step of the Kinetic tier in nanoseconds of the boot clock: 1/30 s (TIER_CONFIGS[Kinetic].interval). */
+constexpr int64_t kHostStepNs = ase::utils::NANOS_PER_SECOND / 30;
+
+/**
+ * The boot time the host's thread wakes at next (AC-AVT-ADP-GODOT-0010, PLAN_ASE_TICK T.4 point 2): the next fixed
+ * step time `step_due_ns`. Before the first frame (`frame_ns` 0) the thread looks again after GODOT_HOST_WAKE_IDLE_NS;
+ * a step time already passed wakes it at once.
+ */
+int64_t host_wake_due(int64_t step_due_ns, int64_t frame_ns, int64_t now_ns) {
+    if (frame_ns <= 0) {
+        return now_ns + GODOT_HOST_WAKE_IDLE_NS;
+    }
+    return step_due_ns > now_ns ? step_due_ns : now_ns;
+}
+
+/** True when the thread's next fixed step time has come: a frame was filed once and the boot clock reached it. */
+bool host_step_due(int64_t step_due_ns, int64_t frame_ns, int64_t now_ns) {
+    return frame_ns > 0 && now_ns >= step_due_ns;
+}
+
+/** Sleep the calling thread until `due_ns` of the boot clock (ase::utils::boot_nanos, CLOCK_BOOTTIME). */
+void sleep_until_boot(int64_t due_ns) {
+    timespec due{};
+    due.tv_sec = static_cast<time_t>(due_ns / ase::utils::NANOS_PER_SECOND);
+    due.tv_nsec = static_cast<long>(due_ns % ase::utils::NANOS_PER_SECOND);
+    while (::clock_nanosleep(CLOCK_BOOTTIME, TIMER_ABSTIME, &due, nullptr) == EINTR) {
+    }
+}
+
+/** Whether a batch of a tick changes a ground store: tiles, a reset, a reach of a window or an edge of the skin. */
+bool batch_carries(const GodotGrndRstBatch& batch) {
+    if (batch.reset || !batch.heads.empty() || batch.morph_m > 0.0f || batch.chunk_m > 0.0f || batch.tile_m > 0.0f) {
+        return true;
+    }
+    for (const uint32_t reach : batch.reaches) {
+        if (reach != GODOT_GRND_RST_REACH_NONE) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Take every layer `store` lists as changed, on the host thread: the front drew those layers from its own buffer. */
+void drop_marks(GodotGrndRstResourceManager& store) {
+    uint32_t taken[GODOT_HOST_MARK_DRAIN_CAPACITY];
+    for (uint32_t level = 0u; level < ase::kernel::HostRasterLevelsMax; ++level) {
+        while (store.take_changed(level, taken, GODOT_HOST_MARK_DRAIN_CAPACITY) > 0u) {
+        }
+    }
+}
+
+/**
+ * A buffer comes back to the host thread: from the spent set after the front swapped it out (`adopted`, the front now
+ * draws the buffer of the newest set), or out of a set the front never took (the front still draws its own).
+ */
+void take_buffer_back(GodotGrndBuffers& buffers, std::unique_ptr<GodotGrndRstResourceManager>& store, bool adopted) {
+    if (!store) {
+        return;
+    }
+    buffers.spare = std::move(store);
+    if (adopted) {
+        buffers.spare_seq = buffers.front_seq;
+        buffers.front_seq = buffers.handed_seq;
+    } else {
+        buffers.spare_seq = buffers.handed_seq;
+        buffers.handed_seq = buffers.front_seq;
+    }
+}
+
+/**
+ * THE HOST THREAD LAYS THE TILES, THE FRAME ONLY SWAPS (AC-AVT-ADP-GODOT-0010, PLAN_ASE_TICK T.4 point 3). The batch
+ * of this tick is numbered into the log; the buffer on this thread is laid up to the front's buffer first, without
+ * marks, since the front drew those layers already, then up to the newest batch with its marks, and goes into the set
+ * in `out`. Without a buffer here, or with nothing new for the front, the batches wait in the log.
+ */
+void lay_back_store(GodotGrndBuffers& buffers, GodotGrndRstBatch& batch,
+                    std::unique_ptr<GodotGrndRstResourceManager>& out) {
+    if (!buffers.started) {
+        buffers.spare = std::make_unique<GodotGrndRstResourceManager>();
+        buffers.started = true;
+    }
+    if (batch_carries(batch)) {
+        buffers.latest_seq += 1u;
+        buffers.log.emplace_back(buffers.latest_seq, std::move(batch));
+    }
+    batch = GodotGrndRstBatch{};
+    if (!buffers.spare || buffers.latest_seq == buffers.front_seq) {
+        return;
+    }
+    GodotGrndRstResourceManager& store = *buffers.spare;
+    const bool behind = buffers.spare_seq <= buffers.front_seq;
+    for (const auto& entry : buffers.log) {
+        if (entry.first > buffers.spare_seq && entry.first <= buffers.front_seq) {
+            (void)store.store_batch(entry.second);
+        }
+    }
+    if (behind) {
+        drop_marks(store);  // the views take every mark of the frame they draw, so the front drew these layers
+    }
+    const uint64_t from = behind ? buffers.front_seq : buffers.spare_seq;
+    for (const auto& entry : buffers.log) {
+        if (entry.first > from) {
+            (void)store.store_batch(entry.second);
+        }
+    }
+    buffers.spare_seq = buffers.latest_seq;
+    buffers.handed_seq = buffers.latest_seq;
+    size_t held = 0u;  // the batches both buffers hold now leave the log in one piece, oldest first
+    while (held < buffers.log.size() && buffers.log[held].first <= buffers.front_seq) {
+        ++held;
+    }
+    buffers.log.erase(buffers.log.begin(), buffers.log.begin() + static_cast<std::ptrdiff_t>(held));
+    out = std::move(buffers.spare);
+}
+
 }  // anonymous namespace
 
 bool GodotHostResourceManager::serve_hand(GodotHostWorker& hand) {
     std::vector<GodotHostRequest> requests;
     std::vector<GodotHostMeasureJob> jobs;
+    std::unique_ptr<GodotHostHandover> spent;  // freed when this pass returns, outside the lock (AC-AVT-ADP-GODOT-0010)
     double elapsed_s = 0.0;
     double longest_s = 0.0;
     uint32_t frames = 0u;
+    uint32_t call_top_ticks = 0u;  // the longest frame call the front laid with these frames (call_top_ticks)
     {
-        std::unique_lock<std::mutex> lock(hand.mutex);
-        hand.wake.wait(lock, [&hand] {
-            return hand.stop || hand.frames > 0u || !hand.requests.empty() || !hand.measures.empty();
-        });
+        std::unique_lock<std::mutex> lock(hand.mutex, std::defer_lock);
+        take_without_wait(lock);
+        // THE THREAD WAKES ITSELF AT EVERY FIXED STEP TIME (AC-AVT-ADP-GODOT-0010, PLAN_ASE_TICK T.4 point 2): the main
+        // thread never signals, since waking a waiting thread is a system call in its frame; this thread sleeps
+        // outside the lock until the next step time of the boot clock, so a request, a measure job or the stop is
+        // seen at the latest one fixed step after it was filed, and a filed frame never wakes it.
+        while (!(hand.stop || !hand.requests.empty() || !hand.measures.empty() ||
+                 host_step_due(hand.step_due_ns, hand.frame_ns.load(std::memory_order_relaxed),
+                               ase::utils::boot_nanos()))) {
+            const int64_t due_ns = host_wake_due(hand.step_due_ns, hand.frame_ns.load(std::memory_order_relaxed),
+                                                 ase::utils::boot_nanos());
+            lock.unlock();
+            sleep_until_boot(due_ns);
+            // THE FRAME CALL'S LINES STAY WARM ON EVERY WAKE (register B3145, AC-AVT-ADP-GODOT-0010): the prefetch
+            // after a tick never runs before the first frame, since no pass is due while frame_ns is 0, so the
+            // lines of the first frame call went cold between the boot and that call (red adapter runs: 761 and
+            // 941 ns, green ones 19 and 29 ns). The same lines are asked on every wake that runs no pass; a prefetch
+            // reads no field of the front, so it races with nothing and never stalls this thread.
+            __builtin_prefetch(&draw_clock_, 0, 2);
+            __builtin_prefetch(&hand.ready, 0, 2);
+            __builtin_prefetch(&hand.filed, 0, 2);
+            __builtin_prefetch(&hand.front, 0, 2);
+            __builtin_prefetch(&hand.stage_entry_ticks, 0, 2);
+            __builtin_prefetch(hand.laid, 0, 2);
+            take_without_wait(lock);
+        }
+        spent.reset(hand.spent.exchange(nullptr, std::memory_order_acquire));
         if (hand.stop) {
             return false;
         }
+        requests.swap(hand.requests);
+        jobs.swap(hand.measures);
+    }
+    // the frames the front filed (GodotHostWorker::filed): read only while the gate stands, cleared after the read,
+    // so the front lays the frames it kept meanwhile with its next call
+    if (hand.filed.load(std::memory_order_acquire)) {
         elapsed_s = hand.elapsed_s;
         longest_s = hand.longest_s;
         frames = hand.frames;
-        requests.swap(hand.requests);
-        jobs.swap(hand.measures);
-        hand.elapsed_s = 0.0;
-        hand.longest_s = 0.0;
-        hand.frames = 0u;
+        call_top_ticks = hand.call_top_ticks;
+        hand.filed.store(false, std::memory_order_release);
+        // THE FIRST FRAME CALL, TIMED ON THIS THREAD (register B2456, AC-AVT-ADP-GODOT-0010): the frame call lays the
+        // stamps of its stages and nothing more; at the first drain this thread takes them as the first call's, whole
+        // (from entering the call to its last stage), and names them once below. A drain of more than one frame names
+        // the stages of the newest call it holds.
+        if (!hand.first_named && hand.first_call_ns.load(std::memory_order_relaxed) == 0u && frames > 0u) {
+            // the frame call laid counter ticks (stage_tick); this thread turns them into nanoseconds
+            const double per_ns = ticks_per_ns(hand);
+            const uint64_t stages =
+                static_cast<uint64_t>(ticks_to_ns(hand.stage_entry_ticks.load(std::memory_order_relaxed), per_ns)) +
+                ticks_to_ns(hand.stage_lock_ticks.load(std::memory_order_relaxed), per_ns) +
+                ticks_to_ns(hand.stage_adopt_ticks.load(std::memory_order_relaxed), per_ns) +
+                ticks_to_ns(hand.stage_swap_ticks.load(std::memory_order_relaxed), per_ns);
+            // the head of advance() before advance_handover belongs to the call, never to the four stages: the red
+            // runs broke at a first call whose four stages stayed below 260 ns (B2456)
+            const uint64_t call = stages + ticks_to_ns(hand.stage_head_ticks.load(std::memory_order_relaxed), per_ns);
+            const uint32_t span = static_cast<uint32_t>(
+                stages < std::numeric_limits<uint32_t>::max() ? stages : std::numeric_limits<uint32_t>::max());
+            hand.first_stages_ns.store(span, std::memory_order_relaxed);
+            hand.first_call_ns.store(static_cast<uint32_t>(call < std::numeric_limits<uint32_t>::max()
+                                                               ? call
+                                                               : std::numeric_limits<uint32_t>::max()),
+                                     std::memory_order_relaxed);
+        }
+    }
+    // the sets the front gave up, newest first: each ground buffer one carries was swapped out by an adopted set
+    for (GodotHostHandover* given = spent.get(); given != nullptr; given = given->older.get()) {
+        take_buffer_back(hand.raster_buffers, given->raster_store, true);
+        take_buffer_back(hand.flat_buffers, given->flat_store, true);
+    }
+    // the chain, its ground buffers taken back, goes to the sets hand_over fills again (reuse_sets, B3587)
+    while (spent) {
+        std::unique_ptr<GodotHostHandover> next = std::move(spent->older);
+        spent->older = std::move(hand.reuse_sets);
+        hand.reuse_sets = std::move(spent);
+        spent = std::move(next);
     }
     // between two ticks: what the main thread asked since the last one goes in first, so the tick sees it. The room
     // of a port belongs to the kernel (KernelHostPortRegistry): only its answer to a submit says whether the port
@@ -3071,30 +4004,282 @@ bool GodotHostResourceManager::serve_hand(GodotHostWorker& hand) {
     requests.swap(hand.held);
     hand.held.clear();
     std::vector<GodotHostRequest> waiting;  // the newest steer of each figure, for the next pass that ticks (B1860)
-    keep_newest_steer(requests, waiting, config_.figure_stick_port, config_.ops->op_steer, frames > 0u && running());
+    keep_newest_steer(requests, waiting, config_.figure_stick_port, config_.ops->op_steer, frames > 0u && host_runs(host_));
     deliver_requests(requests);
     hand.held.swap(requests);
     hand.held.insert(hand.held.end(), std::make_move_iterator(waiting.begin()),
                      std::make_move_iterator(waiting.end()));
     run_measures(hand, jobs);
-    if (frames == 0u || !running()) {
+    // THE STAGES OF THE LAST FRAME CALL (GodotHostWorker::stage_entry_ticks, register B2456): a sum above the longest
+    // named so far gets one line, so a frame call that ran over AC-AVT-ADP-GODOT-0010 names the stage that took it.
+    // the frame call laid counter ticks (stage_tick, register B2456); the line names nanoseconds
+    const double stage_per_ns = ticks_per_ns(hand);
+    const uint32_t stage_entry = ticks_to_ns(hand.stage_entry_ticks.load(std::memory_order_relaxed), stage_per_ns);
+    const uint32_t stage_lock = ticks_to_ns(hand.stage_lock_ticks.load(std::memory_order_relaxed), stage_per_ns);
+    const uint32_t stage_adopt = ticks_to_ns(hand.stage_adopt_ticks.load(std::memory_order_relaxed), stage_per_ns);
+    const uint32_t stage_swap = ticks_to_ns(hand.stage_swap_ticks.load(std::memory_order_relaxed), stage_per_ns);
+    const uint32_t stage_head = ticks_to_ns(hand.stage_head_ticks.load(std::memory_order_relaxed), stage_per_ns);
+    // laid after the frame was filed
+    const uint32_t stage_tail = ticks_to_ns(hand.stage_tail_ticks.load(std::memory_order_relaxed), stage_per_ns);
+    const uint64_t stage_sum =
+        static_cast<uint64_t>(stage_entry) + stage_lock + stage_adopt + stage_swap + stage_head + stage_tail;
+    if (stage_sum > hand.stage_top_ns) {
+        hand.stage_top_ns = static_cast<uint32_t>(stage_sum < std::numeric_limits<uint32_t>::max()
+                                                      ? stage_sum
+                                                      : std::numeric_limits<uint32_t>::max());
+        const std::string line = "frame call stages rose: head_ns=" + std::to_string(stage_head) +
+                                 " entry_ns=" + std::to_string(stage_entry) +
+                                 " lock_ns=" + std::to_string(stage_lock) + " adopt_ns=" +
+                                 std::to_string(stage_adopt) + " swap_ns=" + std::to_string(stage_swap) +
+                                 " tail_ns=" + std::to_string(stage_tail) + " sum_ns=" + std::to_string(stage_sum);
+        (void)host_->note(GODOT_LOG_SOURCE, line.c_str());
+    }
+    // THE LONGEST WHOLE CALL SINCE THE FILING BEFORE (GodotHostWorker::call_top_ticks): read under the filed gate with
+    // the frames, so every call the main thread made counts and this thread writes no line the frame call writes
+    const uint32_t call_top = ticks_to_ns(call_top_ticks, stage_per_ns);
+    if (call_top > hand.call_top_ns) {
+        hand.call_top_ns = call_top;
+        const std::string line = "longest frame call rose: call_ns=" + std::to_string(call_top) +
+                                 ", frames in this drain " + std::to_string(frames);
+        (void)host_->note(GODOT_LOG_SOURCE, line.c_str());
+    }
+    const uint32_t first_call = hand.first_call_ns.load(std::memory_order_relaxed);
+    if (!hand.first_named && first_call > 0u) {
+        hand.first_named = true;
+        const uint32_t first_stages = hand.first_stages_ns.load(std::memory_order_relaxed);
+        const std::string line = "first frame call took " + std::to_string(first_call) + " ns, its stages " +
+                                 std::to_string(first_stages) + " ns, frames in its drain " + std::to_string(frames);
+        (void)host_->note(GODOT_LOG_SOURCE, line.c_str());
+    }
+    // ONE PASS PER FIXED STEP TIME (PLAN_ASE_TICK T.4 point 2): the pass runs when the step time came, with the boot
+    // time since the last pass; the account of the scheduler turns it into whole steps (KINETIC_STEPS_MAX). Step times
+    // the thread slept through are not run one by one: the next step time is laid one step after now.
+    const int64_t pass_now_ns = ase::utils::boot_nanos();
+    if (!host_runs(host_) ||
+        !host_step_due(hand.step_due_ns, hand.frame_ns.load(std::memory_order_relaxed), pass_now_ns)) {
         return true;
     }
+    // the first pass spans from the boot time of the frame the front filed (boot_of_tick); every later one from the
+    // pass before it
+    const int64_t first_ns =
+        boot_of_tick(hand, hand.filed_tick.load(std::memory_order_relaxed), ticks_per_ns(hand));
+    const int64_t pass_from_ns = hand.step_last_ns > 0 ? hand.step_last_ns : first_ns;
+    const int64_t pass_span_ns =
+        pass_from_ns > 0 && pass_from_ns < pass_now_ns ? pass_now_ns - pass_from_ns : kHostStepNs;
+    hand.step_last_ns = pass_now_ns;
+    hand.step_due_ns = (hand.step_due_ns > 0 ? hand.step_due_ns : pass_now_ns) + kHostStepNs;
+    if (hand.step_due_ns <= pass_now_ns) {
+        hand.step_due_ns = pass_now_ns + kHostStepNs;
+    }
+    elapsed_s = static_cast<double>(pass_span_ns) / static_cast<double>(ase::utils::NANOS_PER_SECOND);
+    longest_s = elapsed_s;
+    // THE SLOW TIERS OF THE TICK (GodotHostWorker::tick_window_tiers): one schedule of each slow tier, its run count
+    // before and after the tick; a count that grew names the tier as run inside it
+    constexpr const char* tick_window_probes[] = {"Coordination", "Preservation", "Regulation"};
+    uint64_t tier_runs_before[3] = {0u, 0u, 0u};
+    for (uint32_t probe = 0u; probe < 3u; ++probe) {
+        (void)host_->schedule_runs(tick_window_probes[probe], &tier_runs_before[probe]);
+    }
+    // The pass's own CPU time on this worker thread, beside its wall time tick_usec_: the outran line reads
+    // hand.tick_cpu_us; advance_span runs on back_, which holds no worker_ of its own to write it into
+    // and what the thread waited on beside its CPU time: page faults and switches of the tick (B3174), so a wall
+    // time far above the CPU time names its wait instead of standing unexplained
+    rusage usage_begun{};
+    (void)::getrusage(RUSAGE_THREAD, &usage_begun);
+    const uint64_t pass_cpu_begun_us = thread_cpu_usec();
     const HostStatus status = advance_span(elapsed_s, longest_s);
-    std::unique_ptr<GodotHostHandover> done = hand_over(status);
-    const std::lock_guard<std::mutex> lock(hand.mutex);
-    if (hand.ready && hand.ready->status != ase::kernel::HostStatusOk && done->status == ase::kernel::HostStatusOk) {
-        done->status = hand.ready->status;  // a refusal the front has not taken yet is not lost to the next tick
+    hand.tick_cpu_us = thread_cpu_usec() - pass_cpu_begun_us;
+    (void)::getrusage(RUSAGE_THREAD, &hand.tick_usage);
+    hand.tick_usage.ru_minflt -= usage_begun.ru_minflt;
+    hand.tick_usage.ru_majflt -= usage_begun.ru_majflt;
+    hand.tick_usage.ru_nvcsw -= usage_begun.ru_nvcsw;
+    hand.tick_usage.ru_nivcsw -= usage_begun.ru_nivcsw;
+    uint32_t tick_tiers = 0u;
+    for (uint32_t probe = 0u; probe < 3u; ++probe) {
+        uint64_t runs_after = 0u;
+        if (host_ && host_->schedule_runs(tick_window_probes[probe], &runs_after) == ase::kernel::HostStatusOk &&
+            runs_after > tier_runs_before[probe]) {
+            tick_tiers |= 1u << probe;
+        }
     }
-    if (hand.ready) {
-        // The views of a set the front did not take are replaced whole; its raster tiles are changes, so they stay
-        // in front of the tiles of this tick (T.7b).
-        append_grnd_rst_batch(hand.ready->raster, done->raster);
-        done->raster = std::move(hand.ready->raster);
-        append_grnd_rst_batch(hand.ready->flat, done->flat);  // the class tiles are changes as well (T.25 point 2)
-        done->flat = std::move(hand.ready->flat);
+    // THE COSTLIEST UNITS OF THE TICK (GodotHostWorker::pass_units): laid once from the bundle and the schedules
+    // ase-ecs names, read after every tick outside its own timing; the five largest pairs of the tick are named
+    if (hand.pass_units.schedules.empty() && host_) {
+        for (const VivariumBundleUnit& unit : bundle_.units) {
+            hand.pass_units.units.push_back(unit.unit);
+        }
+        for (uint32_t i = 0u; i < KernelEmbeddedHost::schedule_count(); ++i) {
+            hand.pass_units.schedules.emplace_back(KernelEmbeddedHost::schedule_name(i));
+        }
+        hand.pass_units.seen_us.assign(hand.pass_units.units.size() * hand.pass_units.schedules.size(), 0u);
+        hand.pass_pair_runs.assign(hand.pass_units.units.size() * hand.pass_units.schedules.size(), 0u);
+        hand.pass_schedule_members.assign(hand.pass_units.schedules.size(), std::vector<std::size_t>{});
     }
-    hand.ready = std::move(done);
+    const std::string tick_units =
+        host_ ? pass_costliest_units(hand.pass_units, hand.pass_pair_runs, hand.pass_schedule_members, *host_, 5u)
+              : std::string();
+    // A tick over one frame (GODOT_HOST_WAKE_IDLE_NS, the frame of view.frame_budget_ms) after one within it names
+    // its costliest units in the tick itself, so the last step before a run stops is read too; the line is written
+    // after the handover is laid (hand.ready below), so the front never waits on it (AC-AVT-ADP-GODOT-0010)
+    const bool over_frame = tick_usec_ * static_cast<uint64_t>(ase::utils::NANOS_PER_MICRO) >
+                            static_cast<uint64_t>(GODOT_HOST_WAKE_IDLE_NS);
+    if (over_frame) {
+        hand.tick_over_frame_count += 1u;
+    }
+    const bool over_frame_edge =
+        over_frame && host_ != nullptr && (!hand.tick_over_frame || tick_usec_ > hand.tick_over_frame_top_us);
+    if (over_frame) {
+        hand.tick_over_frame_top_us = hand.tick_over_frame && tick_usec_ < hand.tick_over_frame_top_us
+                                          ? hand.tick_over_frame_top_us : tick_usec_;
+    }
+    hand.tick_over_frame = over_frame;
+    // THE LONGEST TICK OF THE SECOND (GodotHostWorker::tick_window_top_us): kept per tick, named at the end of a second
+    // only when it outran the frame span it served
+    const int64_t tick_now_ns = ase::utils::boot_nanos();
+    if (hand.tick_window_ns == 0) {
+        hand.tick_window_ns = tick_now_ns;
+    }
+    hand.tick_window_ticks += 1u;
+    if (tick_usec_ > hand.tick_window_top_us) {
+        hand.tick_window_top_us = tick_usec_;
+        hand.tick_window_cpu_us = hand.tick_cpu_us;
+        hand.tick_window_span_us = static_cast<uint64_t>(elapsed_s * static_cast<double>(ase::utils::NANOS_PER_SECOND) /
+                                                         static_cast<double>(ase::utils::NANOS_PER_MICRO));
+        hand.tick_window_steps = last_steps_;
+        hand.tick_window_tiers = tick_tiers;
+        hand.tick_window_units = tick_units;
+    }
+    if (tick_now_ns - hand.tick_window_ns >= ase::utils::NANOS_PER_SECOND) {
+        if (hand.tick_window_top_us > hand.tick_window_span_us) {
+            std::string tiers;
+            for (uint32_t probe = 0u; probe < 3u; ++probe) {
+                if ((hand.tick_window_tiers & (1u << probe)) != 0u) {
+                    tiers += tiers.empty() ? "" : "+";
+                    tiers += tick_window_probes[probe];
+                }
+            }
+            const std::string line = "host tick outran its frames: longest tick_us=" +
+                                     std::to_string(hand.tick_window_top_us) + ", cpu_us=" +
+                                     std::to_string(hand.tick_window_cpu_us) + ", wait_us=" +
+                                     std::to_string(hand.tick_window_top_us > hand.tick_window_cpu_us
+                                                        ? hand.tick_window_top_us - hand.tick_window_cpu_us
+                                                        : 0u) +
+                                     ", span_us=" +
+                                     std::to_string(hand.tick_window_span_us) + ", steps=" +
+                                     std::to_string(hand.tick_window_steps) + ", slow tiers in it " +
+                                     (tiers.empty() ? std::string("none") : tiers) + ", ticks in second " +
+                                     std::to_string(hand.tick_window_ticks) + ", costliest units " +
+                                     (hand.tick_window_units.empty() ? std::string("none") : hand.tick_window_units);
+            (void)host_->note(GODOT_LOG_SOURCE, line.c_str());
+        }
+        hand.tick_window_ns = tick_now_ns;
+        hand.tick_window_top_us = 0u;
+        hand.tick_window_cpu_us = 0u;
+        hand.tick_window_span_us = 0u;
+        hand.tick_window_steps = 0u;
+        hand.tick_window_tiers = 0u;
+        hand.tick_window_units.clear();
+        hand.tick_window_ticks = 0u;
+    }
+    // THE FRAME CALL'S LINES STAY IN THE SHARED CACHE (register B2456, AC-AVT-ADP-GODOT-0010): the first frame call
+    // after a long criterion found its lines evicted (fast adapter run 2026-12-08 04:39:33, head_ns=541 entry_ns=130,
+    // sum 701 ns, measured 1 us); the prefetch at the head of advance asks them too close to their first read to hide
+    // the misses. This thread asks the same lines after every tick, so they stay in the cache both cores share and the
+    // cold frame call waits on that cache instead of on memory. A prefetch is no access: it reads no field of the
+    // front, so the main thread's lines stay its own (no data race), and it never stalls this thread.
+    __builtin_prefetch(&draw_clock_, 0, 2);
+    __builtin_prefetch(&hand.ready, 0, 2);
+    __builtin_prefetch(&hand.filed, 0, 2);
+    __builtin_prefetch(&hand.front, 0, 2);
+    __builtin_prefetch(&hand.stage_entry_ticks, 0, 2);
+    __builtin_prefetch(hand.laid, 0, 2);
+    // THE STAND LINE (GodotHostWorker::stands_noted, AC-AVT-ADP-GODOT-0013): this thread read the figures of the pass
+    // into the views of this instance (read_figures), before they leave by the handover; it names how many figures of
+    // the body port the physics holds on its ground, one line per change of either count. The worker belongs to the
+    // front instance, so the line stands here, where the thread holds it, and never in read_figures.
+    uint32_t grounded = 0u;
+    for (const VivariumFigureStandView& stand : figure_stands_) {
+        grounded += stand.ground ? 1u : 0u;
+    }
+    const auto bodies = static_cast<uint32_t>(figures_.size());
+    const uint32_t counts = (grounded << 16u) | (bodies & 0xFFFFu);
+    if (counts != hand.stands_noted) {
+        hand.stands_noted = counts;
+        const std::string line = "figure stands changed: grounded=" + std::to_string(grounded) + " of stands=" +
+                                 std::to_string(figure_stands_.size()) + ", figures=" + std::to_string(bodies);
+        (void)host_->note(GODOT_LOG_SOURCE, line.c_str());
+    }
+    // THE START LINE (GodotHostWorker::start_noted): the readings of the start hold from the views this thread just
+    // read, the same views the handover gives the front; the patches count as announced up to the first one whose
+    // stage or condition is not known yet, as the start hold reads the beds from place 0 on
+    uint32_t announced = 0u;
+    for (const VivariumPatchView* bed = get_patch_at(0u);
+         bed != nullptr && bed->stage != GODOT_CODE_UNKNOWN && bed->cond_known; bed = get_patch_at(announced)) {
+        ++announced;
+    }
+    const auto streams = static_cast<uint32_t>(get_streams().size());
+    const VivariumPatchView* focused = get_patch_at(0u);
+    const bool terrain = terrain_generation() > 0u;
+    const bool brooks = stream_generation() > 0u;
+    const bool templates = template_generation() > 0u;
+    const bool focus = focused != nullptr && focused->place == 0u;
+    const bool sky = get_sky().known;
+    const bool clock = get_clock().known;
+    // a set the front gave back is filled again (B3587): its buffers keep their capacity, none goes back to the system
+    std::unique_ptr<GodotHostHandover> reuse = std::move(hand.reuse_sets);
+    if (reuse) {
+        hand.reuse_sets = std::move(reuse->older);
+    }
+    std::unique_ptr<GodotHostHandover> done = hand_over(status, std::move(reuse));
+    // THE READY SLOT HOLDS ONLY THE SWAP (AC-AVT-ADP-GODOT-0010): the set the front did not take comes out of the
+    // slot by one exchange, the ground buffer it carried comes back here, and the new set goes in by one store. This
+    // thread is the only one that lays hand.ready; a frame between the two finds no set and keeps its views, as
+    // after any frame without a finished tick.
+    std::unique_ptr<GodotHostHandover> untaken(hand.ready.exchange(nullptr, std::memory_order_acq_rel));
+    if (untaken) {
+        if (untaken->status != ase::kernel::HostStatusOk && done->status == ase::kernel::HostStatusOk) {
+            done->status = untaken->status;  // a refusal the front has not taken yet is not lost to the next tick
+        }
+        // The views of a set the front did not take are replaced whole; its tiles are numbered in the log of their
+        // own tick already, so its buffer only comes back to be laid up to this one (T.7b, T.25 point 2).
+        take_buffer_back(hand.raster_buffers, untaken->raster_store, false);
+        take_buffer_back(hand.flat_buffers, untaken->flat_store, false);
+    }
+    lay_back_store(hand.raster_buffers, done->raster, done->raster_store);
+    lay_back_store(hand.flat_buffers, done->flat, done->flat_store);
+    // THE GROUND OF THE START LINE IS THE STORE THE FRONT WILL DRAW: with a host thread the tiles go into the buffers
+    // laid just above, never into the grnd_rst_ of this manager, so the reading comes from the store this set carries;
+    // a tick that laid no new store keeps the ground the line named before
+    const bool ground_before = hand.start_noted != UINT64_MAX && (hand.start_noted & 1u) != 0u;
+    const bool ground = done->raster_store ? done->raster_store->holds_tiles(0u) : ground_before;
+    const uint64_t readings = (static_cast<uint64_t>(announced & 0xFFFFu) << 32u) |
+                              (static_cast<uint64_t>(streams & 0xFFFFu) << 16u) | (ground ? 1u : 0u) |
+                              (terrain ? 2u : 0u) | (brooks ? 4u : 0u) | (templates ? 8u : 0u) | (focus ? 16u : 0u) |
+                              (sky ? 32u : 0u) | (clock ? 64u : 0u);
+    if (readings != hand.start_noted) {
+        hand.start_noted = readings;
+        const std::string line =
+            "start readings changed: patches_announced=" + std::to_string(announced) +
+            ", streams=" + std::to_string(streams) + ", ground=" + std::to_string(ground ? 1 : 0) +
+            ", terrain=" + std::to_string(terrain ? 1 : 0) + ", stream_gen=" + std::to_string(brooks ? 1 : 0) +
+            ", templates=" + std::to_string(templates ? 1 : 0) + ", focus=" + std::to_string(focus ? 1 : 0) +
+            ", sky=" + std::to_string(sky ? 1 : 0) + ", clock=" + std::to_string(clock ? 1 : 0);
+        (void)host_->note(GODOT_LOG_SOURCE, line.c_str());
+    }
+    hand.laid = done.get();
+    hand.ready.store(done.release(), std::memory_order_release);
+    if (over_frame_edge) {
+        const std::string line = "host tick over one frame: tick_us=" + std::to_string(tick_usec_) + ", cpu_us=" +
+                                 std::to_string(hand.tick_cpu_us) + ", minor_faults=" +
+                                 std::to_string(hand.tick_usage.ru_minflt) + ", major_faults=" +
+                                 std::to_string(hand.tick_usage.ru_majflt) + ", voluntary_switches=" +
+                                 std::to_string(hand.tick_usage.ru_nvcsw) + ", involuntary_switches=" +
+                                 std::to_string(hand.tick_usage.ru_nivcsw) + ", ticks over the frame since the last line " +
+                                 std::to_string(hand.tick_over_frame_count) + ", costliest units " +
+                                 (tick_units.empty() ? std::string("none") : tick_units);
+        (void)host_->note(GODOT_LOG_SOURCE, line.c_str());
+        hand.tick_over_frame_count = 0u;
+    }
     return true;
 }
 
@@ -3157,7 +4342,7 @@ void GodotHostResourceManager::run_measures(GodotHostWorker& hand, std::vector<G
         if (job.pools) {
             (void)cycle_measure_pools(found->second, *host_, line);
         } else {
-            (void)cycle_measure_line(found->second, *host_, line);
+            (void)cycle_measure_line_read(found->second, *host_, line, job.pss_read);
         }
         (void)host_->note(GODOT_LOG_SOURCE, (job.prefix + line).c_str());
     }
@@ -3171,9 +4356,35 @@ void GodotHostResourceManager::stop_host_thread() {
         const std::lock_guard<std::mutex> lock(worker_->mutex);
         worker_->stop = true;
     }
-    worker_->wake.notify_all();
+    // the thread sees the stop at its next wake, at most one frame later (serve_hand, host_wake_due)
     if (worker_->thread.joinable()) {
         worker_->thread.join();
+    }
+    if (worker_->front) {
+        // The set the front drew goes back into the manager's members, the thread being joined: after the stop the
+        // getters answer from them again, and clear_all counts every generation on from the last one a reader saw.
+        // The knots take their generation over the front's floor, as the frame call left it when it swapped the set in.
+        GodotHostHandover& front = *worker_->front;
+        visit_views(front.views, [](auto& mine, auto& theirs) {
+            using std::swap;
+            swap(mine, theirs);
+        });
+        using std::swap;
+        swap(bundle_, front.bundle);
+        swap(answers_, front.answers);
+        figure_rings_.swap(front.rings);
+        if (worker_->front_raster) {
+            swap(grnd_rst_, *worker_->front_raster);
+        }
+        if (worker_->front_flat) {
+            swap(grnd_flat_, *worker_->front_flat);
+        }
+        if (front.knots) {
+            knots_->take_from(*front.knots);
+        }
+    }
+    if (back_) {
+        back_->hand_ = nullptr;  // the thread is joined: the back lays no ring through a worker that is gone (B4053)
     }
     worker_.reset();
     // The groundwater line still standing at the stop, with the changed reads since it was told (register F1526): the
@@ -3184,61 +4395,174 @@ void GodotHostResourceManager::stop_host_thread() {
     }
 }
 
+// THE CHAIN OF THE FRAME CALL STANDS ON ONE STRETCH OF CODE (register B3587, AC-AVT-ADP-GODOT-0010): in the adapter
+// build of 2026-12-17 its functions lay on three code pages far apart (advance_handover 0x493b80, advance 0x4bca60,
+// figure_draw_clock_* 0x548970 in libase_adp_godot.so), and the first frame call after the budget scenario took
+// 2074 ns (run 1797476656). The attribute hot sends each of them to .text.hot, which the linker lays side by side
+// before the rest of .text, so a cold call walks one or two pages instead of three
+[[gnu::hot]]
 HostStatus GodotHostResourceManager::advance_handover(double elapsed_s) {
+    const uint64_t entry_tick = stage_tick();  // the first stage stamp (GodotHostWorker::stage_entry_ticks)
     if (!running()) {
         return ase::kernel::HostStatusInvalidState;
     }
-    // Never capped, never dropped: the seconds of this frame join those of the frames since the thread's last tick,
-    // and the thread runs its next tick with all of them. The main thread takes the lock and nothing else.
-    GodotHostWorker& hand = *worker_;
-    std::unique_ptr<GodotHostHandover> ready;
-    {
-        const int64_t asked_ns = ase::utils::boot_nanos();
-        const std::lock_guard<std::mutex> lock(hand.mutex);
-        count_lock_wait(asked_ns);
-        hand.elapsed_s += elapsed_s;
-        if (!(hand.longest_s >= elapsed_s)) {
-            hand.longest_s = elapsed_s;
-        }
-        hand.frames += 1u;
-        ready = std::move(hand.ready);
+    // A FRAME OF NEGATIVE OR UNMEASURED LENGTH IS REFUSED HERE, AS THE KERNEL REFUSES IT ON THE SINGLE-THREAD PATH
+    // (KernelEmbeddedHost::advance, AC-AVT-ADP-GODOT-0005): filed into the thread's sum it would take seconds from the
+    // frames before it and the step would answer OK; the main thread is told at once, the sum stays as it was. This
+    // manager is the front and holds no host (host_ lives on back_, on the thread): the line goes through note(),
+    // which hands it to the thread like every other line of the front.
+    if (!std::isfinite(elapsed_s) || elapsed_s < 0.0) {
+        const std::string line = "frame refused: elapsed_s " + std::to_string(elapsed_s) +
+                                 " is negative or not finite, the host thread files nothing";
+        (void)note(line.c_str());
+        return ase::kernel::HostStatusInvalidArgument;
     }
-    hand.wake.notify_one();
+    // Never capped, never dropped: the seconds of this frame join those of the frames since the thread's last drain,
+    // and the thread runs its next tick with all of them. THE MAIN THREAD NEVER WAITS AND TAKES NO LOCK
+    // (AC-AVT-ADP-GODOT-0010, GodotHostWorker): a frame that finds the filing slot still full keeps its seconds here
+    // and files them with a later frame; the views of the last set stand meanwhile, as after a frame without a tick.
+    GodotHostWorker& hand = *worker_;
+    hand.stage_head_ticks.store(stage_span_ticks(hand.front_head_tick, entry_tick), std::memory_order_relaxed);
+    hand.front_elapsed_s += elapsed_s;
+    if (!(hand.front_longest_s >= elapsed_s)) {
+        hand.front_longest_s = elapsed_s;
+    }
+    hand.front_frames += 1u;
+    const uint64_t asked_tick = stage_tick();
+    // front → host thread: the frames go in only while the thread has drained the slot (GodotHostWorker::filed)
+    if (!hand.filed.load(std::memory_order_acquire)) {
+        hand.elapsed_s = hand.front_elapsed_s;
+        hand.longest_s = hand.front_longest_s;
+        hand.frames = hand.front_frames;
+        hand.call_top_ticks = hand.front_call_top_ticks;  // the longest call since the filing before, under the gate
+        hand.filed_tick.store(asked_tick, std::memory_order_relaxed);  // the thread reads it as boot time (boot_of_tick)
+        hand.frame_ns.store(static_cast<int64_t>(elapsed_s * static_cast<double>(ase::utils::NANOS_PER_SECOND)),
+                            std::memory_order_relaxed);
+        hand.filed.store(true, std::memory_order_release);
+        hand.front_elapsed_s = 0.0;
+        hand.front_longest_s = 0.0;
+        hand.front_frames = 0u;
+        hand.front_call_top_ticks = 0u;
+    }
+    // front → host thread: the given-up sets go by one pointer into an empty slot; the thread frees them
+    if (hand.front_spent && hand.spent.load(std::memory_order_relaxed) == nullptr) {
+        hand.spent.store(hand.front_spent.release(), std::memory_order_release);
+    }
+    // host thread → front: a finished tick, taken by one exchange; the plain look first reads a line the front
+    // already holds until the thread lays the next set
+    std::unique_ptr<GodotHostHandover> ready;
+    if (hand.ready.load(std::memory_order_relaxed) != nullptr) {
+        ready.reset(hand.ready.exchange(nullptr, std::memory_order_acquire));
+    }
+    // no signal: the thread wakes itself at its next fixed step time (GodotHostWorker::step_due_ns, host_wake_due)
+    const uint64_t locked_tick = stage_tick();
+    hand.stage_entry_ticks.store(stage_span_ticks(entry_tick, asked_tick), std::memory_order_relaxed);
+    hand.stage_lock_ticks.store(stage_span_ticks(asked_tick, locked_tick), std::memory_order_relaxed);
+    hand.front_last_tick = locked_tick;
     if (!ready) {
+        hand.stage_adopt_ticks.store(0u, std::memory_order_relaxed);
+        hand.stage_swap_ticks.store(0u, std::memory_order_relaxed);
         return ase::kernel::HostStatusOk;  // no tick finished since the last frame: the views stand
     }
-    adopt(*ready);
-    return ready->status;
+    // THE FRAME CALL ONLY SWAPS (AC-AVT-ADP-GODOT-0010, ARCH_ASE_KERNEL_EMBEDDED Bridge to the Drawing): the host's
+    // thread finished the set whole, views, answers, stamp and the store it laid (hand_over, lay_back_store); here
+    // only its head line is read and pointers change hands. Every getter reads the set it holds (front_view, running,
+    // advance for the stamp), so nothing of it is copied here.
+    const HostStatus status = ready->status;
+    std::swap(hand.front, ready);  // ONE POINTER: the set is the front now, `ready` holds the set it drew before
+    GodotHostHandover& taken = *hand.front;
+    // a store the set brings goes in by pointer; the one it replaces rides back to the thread in the set given up
+    if (taken.raster_store) {
+        if (ready) {
+            ready->raster_store = std::move(hand.front_raster);
+        }
+        hand.front_raster = std::move(taken.raster_store);
+    }
+    if (taken.flat_store) {
+        if (ready) {
+            ready->flat_store = std::move(hand.front_flat);
+        }
+        hand.front_flat = std::move(taken.flat_store);
+    }
+    const uint64_t adopted_tick = stage_tick();
+    if (ready) {
+        // the set given up goes to the thread next frame; one the thread has not taken yet waits behind it, so the
+        // frame call frees nothing (the thread frees both, and gets every ground buffer back)
+        ready->older = std::move(hand.front_spent);
+        hand.front_spent = std::move(ready);
+    }
+    hand.stage_adopt_ticks.store(stage_span_ticks(locked_tick, adopted_tick), std::memory_order_relaxed);
+    const uint64_t swapped_tick = stage_tick();
+    hand.stage_swap_ticks.store(stage_span_ticks(adopted_tick, swapped_tick), std::memory_order_relaxed);
+    hand.front_last_tick = swapped_tick;
+    return status;
 }
 
-void GodotHostResourceManager::adopt(GodotHostHandover& handover) {
-    visit_views(handover.views, [](auto& mine, auto& theirs) { mine = std::move(theirs); });
-    bundle_ = std::move(handover.bundle);
-    knots_->take_from(*handover.knots);
-    (void)grnd_rst_.store_batch(handover.raster);  // the tiles the ticks changed, into the store the view draws (T.7b)
-    (void)grnd_flat_.store_batch(handover.flat);   // and the class tiles, into the store of the levelling classes (T.25)
-    answers_ = std::move(handover.answers);
-}
-
-std::unique_ptr<GodotHostHandover> GodotHostResourceManager::hand_over(HostStatus status) {
-    auto handover = std::make_unique<GodotHostHandover>();
+std::unique_ptr<GodotHostHandover> GodotHostResourceManager::hand_over(HostStatus status,
+                                                                      std::unique_ptr<GodotHostHandover> reuse) {
+    // A SET THE FRONT GAVE BACK IS FILLED AGAIN (B3587, AC-AVT-ADP-GODOT-0010): its views, bundle, knots and rings are
+    // assigned over, so their vectors and maps keep their capacity; every field this function does not lay below goes
+    // back to what a new set holds. Its ground stores were taken back before (take_buffer_back) and `older` was
+    // unchained when it left reuse_sets, so both stand empty.
+    std::unique_ptr<GodotHostHandover> handover = reuse ? std::move(reuse) : std::make_unique<GodotHostHandover>();
+    handover->raster_fresh = 0u;
+    handover->flat_fresh = 0u;
+    handover->raster_refused = false;
+    handover->flat_refused = false;
+    handover->raster_front_rev = 0u;
+    handover->flat_front_rev = 0u;
+    handover->cap_hits = 0.0;
+    handover->turns.clear();
+    handover->courses.clear();
+    handover->camera_eyes = FigureStepRing{};
+    handover->camera_aims = FigureStepRing{};
+    handover->camp_drawn.clear();
+    handover->camp_drawn_s = 0.0;
+    handover->camp_drawn_known = false;
+    handover->figures_drawn.clear();
+    handover->figures_drawn_s = 0.0;
+    handover->figures_drawn_known = false;
+    handover->camera_drawn = VivariumFigureCameraView{};
+    handover->camera_drawn_s = 0.0;
+    handover->camera_drawn_known = false;
     visit_views(handover->views, [](auto& mine, auto& theirs) { theirs = mine; });
     handover->bundle = bundle_;
-    handover->knots = std::make_unique<GodotKnotResourceManager>();
+    if (!handover->knots) {
+        handover->knots = std::make_unique<GodotKnotResourceManager>();
+    }
     handover->knots->assign_from(*knots_);
     handover->raster = std::move(grnd_rst_batch_);  // only the changed tiles travel; the back holds no store of them
     grnd_rst_batch_ = GodotGrndRstBatch{};
     handover->flat = std::move(grnd_flat_batch_);  // the class tiles travel the same way (T.25 point 2)
     grnd_flat_batch_ = GodotGrndRstBatch{};
     handover->answers = read_answers();
+    handover->running = handover->answers.running;  // in the line the frame call reads (AC-AVT-ADP-GODOT-0010)
     handover->status = status;
+    // THE SET CARRIES THE SIMULATED TIME OF ITS STATE AND THE STATES BEFORE IT (PLAN_ASE_TICK T.4 point 3): the rings
+    // stay on the back, which lays every read state into them, so a set the front did not take loses no state.
+    handover->kinetic_known = kinetic_known_;
+    handover->sim_s = kinetic_sim_s_;
+    handover->wall_s = kinetic_wall_s_;
+    handover->dropped_s = kinetic_dropped_s_;
+    handover->rings = figure_rings_;
+    if (hand_ != nullptr) {
+        handover->cap_hits = hand_->kinetic_cap_hits;  // the cap of the net beside the dropped seconds (T.4 point 4)
+        handover->turns = hand_->camp_turns;  // the turns of the camp bodies beside their place rings (T.5 point 2)
+        handover->courses = hand_->figure_courses;  // the courses of the figures beside their place rings (T.5 point 2)
+        handover->camera_eyes = hand_->camera_eyes;  // the eyes and aims of the player camera, same times (T.5 point 2)
+        handover->camera_aims = hand_->camera_aims;
+    }
     return handover;
 }
 
 GodotHostAnswers GodotHostResourceManager::read_answers() const {
     GodotHostAnswers answers;
     answers.present = host_ != nullptr;
-    answers.running = running();
+    // THE HOST'S OWN STATE, NEVER running(): this runs on the host's thread while it builds a set, and running() of a
+    // worker host reads the set the front holds - the frame call's, and empty at the boot. The boot set then said
+    // "not running" for good, measure_begin refused every cycle measure after the start, and the tier share scenario of
+    // AC-AVT-ECS-0007 ended without its signal (hook run of 2026-12-14 02:19:25).
+    answers.running = host_runs(host_);
     if (host_ == nullptr) {
         return answers;
     }
@@ -3284,9 +4608,12 @@ GodotHostAnswers GodotHostResourceManager::read_answers() const {
 }
 
 bool GodotHostResourceManager::port_offered(const char* name) const {
-    if (worker_) {
-        const auto found = answers_.ports.find(name);
-        return found != answers_.ports.end() && found->second;
+    // The host's own thread owns the host and asks it (register B3130): the answer list serves the main thread only
+    // and names the ports that thread asks; the reads of every snapshot run here and gate on ports it never names.
+    if (worker_ && std::this_thread::get_id() != worker_->thread.get_id()) {
+        const GodotHostAnswers& answers = front_answers(worker_, answers_);
+        const auto found = answers.ports.find(name);
+        return found != answers.ports.end() && found->second;
     }
     return host_ != nullptr && host_->has_port(name);
 }
@@ -3298,8 +4625,9 @@ HostStatus GodotHostResourceManager::submit_request(const char* port, const char
     }
     // A port the host's thread found missing answers NotFound at once, as the host would; any other request is
     // handed to the thread, which delivers it before its next tick and says a refusal in the host's log.
-    const auto known = answers_.ports.find(port);
-    if (known != answers_.ports.end() && !known->second) {
+    const GodotHostAnswers& answers = front_answers(worker_, answers_);
+    const auto known = answers.ports.find(port);
+    if (known != answers.ports.end() && !known->second) {
         return ase::kernel::HostStatusNotFound;
     }
     GodotHostRequest request;
@@ -3312,7 +4640,7 @@ HostStatus GodotHostResourceManager::submit_request(const char* port, const char
         count_lock_wait(asked_ns);
         worker_->requests.push_back(std::move(request));
     }
-    worker_->wake.notify_one();
+    // no signal: the thread wakes itself and takes the request at its next wake (serve_hand, host_wake_due)
     return ase::kernel::HostStatusOk;
 }
 
@@ -3420,6 +4748,9 @@ HostStatus GodotHostResourceManager::boot_host() {
     }
 
     const char* log_file = config_.log_file.empty() ? nullptr : config_.log_file.c_str();
+#if !defined(__ANDROID__)
+    start_console(console_, sink_usec_);  // the host's lines leave its thread through the writer (P0866)
+#endif
     HostStatus status = KernelEmbeddedHost::create(host_, &queue_host_line, this, log_file);
     if (status != ase::kernel::HostStatusOk) {
         return fail(GODOT_STEP_CREATE, status);
@@ -3600,6 +4931,7 @@ HostStatus GodotHostResourceManager::fail(const char* step, HostStatus status) {
     caps_.clear();
     cap_generation_ += 1u;
     grow_shorts_.clear();
+    pictures_.clear();
     lods_.clear();
     cnpys_.clear();
     clock_ = VivariumClockView{};
@@ -3608,6 +4940,7 @@ HostStatus GodotHostResourceManager::fail(const char* step, HostStatus status) {
     almanac_ = VivariumAlmanacView{};
     event_codes_ = VivariumEventCodeView{};
     sap_ = VivariumSapView{};
+    matl_ = VivariumMatlView{};
     for (uint32_t c = 0u; c < GODOT_ORGAN_COUNT; ++c) {
         organs_[c].clear();
     }
@@ -3643,12 +4976,14 @@ HostStatus GodotHostResourceManager::fail(const char* step, HostStatus status) {
     sky_ = VivariumSkyView{};
     seeds_.clear();
     racks_.clear();
+    units_.clear();
     figures_.clear();
     figure_camera_ = VivariumFigureCameraView{};
     figure_gear_.clear();
     figure_code_ = VivariumFigureCodeView{};
     figure_bumps_.clear();
     figure_stands_.clear();
+    figure_rings_.clear();
     if (!host_) {
         return status;  // no host, no logger: the node shows and prints the failure itself
     }
@@ -3686,6 +5021,9 @@ HostStatus GodotHostResourceManager::read_manifests() {
         }
         manifests_.push_back(manifest);
     }
+    // the units stand in the order the kernel loads them from here on, and the start screen lights its tiles in it
+    // (B4327); a bundle without such an order keeps the one of its index, and load_units refuses it by name
+    (void)bundle_load_order(bundle_, manifests_);
     return ase::kernel::HostStatusOk;
 }
 
@@ -3779,6 +5117,9 @@ VivariumSelfTestResult GodotHostResourceManager::self_test(const VivariumStartCo
     // cannot start is one error of its own; the runs it would have checked are reported below.
     std::vector<std::string> checked;
     std::unique_ptr<KernelEmbeddedHost> host;
+#if !defined(__ANDROID__)
+    start_console(console_, sink_usec_);  // the test host's lines leave its thread through the writer (P0866)
+#endif
     HostStatus status = KernelEmbeddedHost::create(host, &queue_host_line, this, nullptr);
     bool ready = status == ase::kernel::HostStatusOk;
     if (!ready) {
@@ -3876,11 +5217,76 @@ VivariumSelfTestResult GodotHostResourceManager::self_test(const VivariumStartCo
 
 // RUNNING
 
+// on the stretch of the frame call in .text.hot, beside advance_handover and the draw clock (register B3587)
+[[gnu::hot]]
 HostStatus GodotHostResourceManager::advance(double elapsed_s) {
-    if (worker_) {
-        return advance_handover(elapsed_s);  // the host ticks on its own thread: file the frame, take what it handed over
+    const uint64_t head_tick = stage_tick();  // the head stage stamp (GodotHostWorker::stage_head_ticks)
+    // THE COLD LINES OF THE CALL ARE ASKED AT ONCE (register B2456, AC-AVT-ADP-GODOT-0010): the first call after a pause
+    // without frames measured head_ns=280, entry_ns=220 and tail_ns=210 (adapter run 2026-12-08 03:58:55.846, the call
+    // right after the criterion), each stage a miss on a line the gap had evicted, taken one after the other. The lines
+    // every call touches are known here: the draw clock, the mailbox, filing, front and stage lines of the worker, and
+    // the head line of the set the front holds. Asked together they arrive side by side, so a cold call waits about one
+    // miss instead of one per stage; a warm call finds them in its cache and the prefetch costs nothing.
+    __builtin_prefetch(&draw_clock_, 1);
+    if (GodotHostWorker* const cold = worker_.get(); cold != nullptr) {
+        __builtin_prefetch(&cold->ready, 1);
+        __builtin_prefetch(&cold->filed, 1);
+        __builtin_prefetch(&cold->front, 1);
+        __builtin_prefetch(&cold->stage_entry_ticks, 1);
+        /* THE SETS OF THE SWAP ARE WRITTEN, NOT ONLY READ (register B3587, AC-AVT-ADP-GODOT-0010): the budget run of
+         * 2026-12-20 02:51 named adopt as the largest stage of the frame call, 500 to 781 ns, while the head asked the
+         * front set for reading only. adopt moves raster_store and flat_store of the set that comes in into this
+         * manager, moves the stores of the front back into it and chains the front as older: both head lines of both
+         * sets, the incoming one written last by the host thread, are asked here with the intent to write, side by
+         * side with the other lines of the call. */
+        if (GodotHostHandover* const shown = cold->front.get(); shown != nullptr) {
+            __builtin_prefetch(shown, 1);
+            __builtin_prefetch(&shown->older, 1);
+        }
+        if (GodotHostHandover* const incoming = cold->ready.load(std::memory_order_relaxed); incoming != nullptr) {
+            __builtin_prefetch(incoming, 1);
+            __builtin_prefetch(&incoming->older, 1);
+        }
     }
-    return advance_span(elapsed_s, elapsed_s);
+    // THE DRAW CLOCK (PLAN_ASE_TICK T.5 point 1, AC-AVT-ADP-GODOT-0007). It starts at the simulated time of the wall
+    // clock the boot left, the Kinetic time plus its account, or 0 before the first advance; from there it advances by
+    // exactly every frame the host is given, so it stays two fixed steps behind the simulated wall clock and never
+    // waits for the host's thread. Only the account's net takes time back from it (figure_draw_clock_drop).
+    // With a host thread the stamp of the state stands in the head line of the set the front holds, the line the
+    // frame call reads when it swaps a set in; without one it stands in this manager's members.
+    if (!draw_clock_.started) {
+        const GodotHostHandover* held = front_set(worker_);
+        const bool known = held != nullptr ? held->kinetic_known : kinetic_known_;
+        figure_draw_clock_start(draw_clock_, known ? (held != nullptr ? held->wall_s : kinetic_wall_s_) : 0.0);
+    }
+    figure_draw_clock_advance(draw_clock_, elapsed_s);
+    if (worker_) {
+        // THE HEAD OF THE CALL IS A STAGE OF ITS OWN (register B2456, AC-AVT-ADP-GODOT-0010): the four stages of
+        // advance_handover summed 140 to 251 ns in red runs, so the microsecond lies before or around them.
+        // advance_handover closes the head with its own entry stamp and lays it before it files the frame, so the
+        // thread reads it with that frame and the head costs one clock read, not two
+        worker_->front_head_tick = head_tick;
+    }
+    // the host ticks on its own thread: file the frame, take what it handed over; without one, tick it here
+    const HostStatus status = worker_ ? advance_handover(elapsed_s) : advance_span(elapsed_s, elapsed_s);
+    const GodotHostHandover* drawn = front_set(worker_);
+    figure_draw_clock_drop(draw_clock_, drawn != nullptr ? drawn->dropped_s : kinetic_dropped_s_);
+    if (worker_ && status == ase::kernel::HostStatusOk) {
+        // the first frame call measured 321 ns from head to swap while the criterion saw a microsecond (B2456): the
+        // tail after advance_handover is the last stretch of the call no stage timed. It starts at the last stamp
+        // advance_handover read, so it costs one clock read; a refused frame laid no such stamp and lays no tail.
+        // The thread reads it with the pass after the one that drained this frame, since the frame was filed before
+        const uint64_t tail_tick = stage_tick();
+        worker_->stage_tail_ticks.store(stage_span_ticks(worker_->front_last_tick, tail_tick),
+                                        std::memory_order_relaxed);
+        // the whole call, head to tail, raises the longest since the last filing (front_call_top_ticks), a field of
+        // the front's own line: the next filing lays it into the mailbox, so no store here meets a line of the thread
+        const uint32_t call_ticks = stage_span_ticks(head_tick, tail_tick);
+        if (call_ticks > worker_->front_call_top_ticks) {
+            worker_->front_call_top_ticks = call_ticks;
+        }
+    }
+    return status;
 }
 
 HostStatus GodotHostResourceManager::advance_span(double elapsed_s, double longest_s) {
@@ -3888,6 +5294,8 @@ HostStatus GodotHostResourceManager::advance_span(double elapsed_s, double longe
         return ase::kernel::HostStatusInvalidState;
     }
     // The tick's own wall time, on the thread that runs it: advance + real position + snapshots (P0749).
+    // The thread's own CPU time of the same span is taken by serve_hand on the worker thread around this call
+    // (hand.tick_cpu_us): a wall time far above it is a thread that waited for a core, near it is work of the pass
     const int64_t start_ns = ase::utils::boot_nanos();
     const HostStatus status = tick_host(elapsed_s, longest_s);
     tick_usec_ = static_cast<uint64_t>(ase::utils::boot_nanos() - start_ns) / 1000u;
@@ -3989,6 +5397,7 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     }
     patches_.clear();
     places_.clear();
+    pictures_.clear();
     for (uint32_t i = 0u; i < written; ++i) {
         const KernelHostRecord& record = records_[i];
         VivariumPatchView view;
@@ -4043,6 +5452,13 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         view.soil = code_of(record_value(record, GODOT_KEY_SOIL), GODOT_SOIL_COUNT);
         patches_[view.object_id] = view;
         places_[view.place] = view.object_id;
+        // THE PICTURE POINTS OF THE PATCH (register F1958): the shoot height ase-phytomer measured stands on this
+        // record, the game hours it answered for the two picture heights on the forecast record read below; until
+        // that record is read they are not measured
+        VivariumPictureView& picture = pictures_[view.object_id];
+        picture.shoot_m = record_value(record, GODOT_KEY_SHOOT_M);
+        picture.young_at_h = std::nan("");
+        picture.half_at_h = std::nan("");
     }
 
     // THE STAGE FORECASTS HAVE A PORT OF THEIR OWN (FLORA_HOST_PORT_FORECAST): the patch record is full
@@ -4081,6 +5497,9 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         }
         found->second.grow_at_h = record_value(record, GODOT_KEY_GROW_AT_H);
         found->second.mtur_at_h = record_value(record, GODOT_KEY_MTUR_AT_H);
+        VivariumPictureView& picture = pictures_[record.object_id];
+        picture.young_at_h = record_value(record, GODOT_KEY_YOUNG_AT_H);
+        picture.half_at_h = record_value(record, GODOT_KEY_HALF_AT_H);
         const double grow_short_d = record_value(record, GODOT_KEY_GROW_SHORT_D);
         if (std::isfinite(grow_short_d) && grow_short_d > GODOT_SHORT_NONE_D) {
             grow_shorts_[record.object_id] = grow_short_d;
@@ -4098,6 +5517,9 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         places_.clear();
         return status;
     }
+    uint32_t soil_on_patch = 0u;
+    uint32_t soil_last_object = 0u;
+    double soil_last_mm = std::nan("");
     for (uint32_t i = 0u; i < written; ++i) {
         const KernelHostRecord& record = records_[i];
         const auto found = patches_.find(record.object_id);
@@ -4109,6 +5531,43 @@ HostStatus GodotHostResourceManager::read_snapshot() {
         found->second.soil_rel = record_value(record, GODOT_KEY_SOIL_REL);
         found->second.capacity_mm = record_value(record, GODOT_KEY_CAPACITY_MM);
         found->second.root_m = record_value(record, GODOT_KEY_ROOT_M);
+        ++soil_on_patch;
+        soil_last_object = record.object_id;
+        soil_last_mm = found->second.soil_mm;
+    }
+    // THE SOIL PORT NAMES WHAT IT CARRIED, ONE LINE PER CHANGE (register B3845, AC-AVT-ADP-GODOT-0015): a bed whose
+    // soil view stays unmeasured is either a port without its record or a record that never reached the view; the
+    // count of records read beside the count laid on a patch, with the last one laid, tells the two apart. The
+    // patch at place 0 is the bed the start world sows (the birch of AC-AVT-ADP-GODOT-0015): the line names it and
+    // its soil, so a run tells whether its record never came or came after the wait of the pour.
+    const auto place0 = places_.find(0u);
+    const auto patch0 = place0 != places_.end() ? patches_.find(place0->second) : patches_.end();
+    const uint64_t soil_seen = (static_cast<uint64_t>(written) << 32u) | soil_on_patch;
+    if (soil_seen != soil_seen_) {
+        std::string line = "soil port ";
+        line += config_.soil_port;
+        line += ": ";
+        line += std::to_string(written);
+        line += " records read, ";
+        line += std::to_string(soil_on_patch);
+        line += " laid on a patch of ";
+        line += std::to_string(patches_.size());
+        if (soil_on_patch > 0u) {
+            line += ", last patch ";
+            line += std::to_string(soil_last_object);
+            line += " soil_mm ";
+            line += std::to_string(soil_last_mm);
+        }
+        if (patch0 != patches_.end()) {
+            line += ", place 0 patch ";
+            line += std::to_string(patch0->second.object_id);
+            line += std::isfinite(patch0->second.soil_mm) ? " soil_mm " + std::to_string(patch0->second.soil_mm)
+                                                          : std::string(" without soil record");
+        } else {
+            line += ", no patch at place 0";
+        }
+        (void)host_->note(GODOT_LOG_SOURCE, line.c_str());
+        soil_seen_ = soil_seen;
     }
 
     // THE STEM FOOT IS A BODY OF ASE-PHYSICS (FLORA_HOST_PORT_STEM, usecase:100708 land the dispersed seeds,
@@ -4728,6 +6187,10 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     if (racks != ase::kernel::HostStatusOk) {
         return racks;
     }
+    const HostStatus units = read_units();
+    if (units != ase::kernel::HostStatusOk) {
+        return units;
+    }
     const HostStatus bodies = read_survival_bodies();
     if (bodies != ase::kernel::HostStatusOk) {
         return bodies;
@@ -4804,6 +6267,10 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     if (sap != ase::kernel::HostStatusOk) {
         return sap;
     }
+    const HostStatus matl = read_matl();
+    if (matl != ase::kernel::HostStatusOk) {
+        return matl;
+    }
     const HostStatus loose = read_loose();
     if (loose != ase::kernel::HostStatusOk) {
         return loose;
@@ -4816,7 +6283,54 @@ HostStatus GodotHostResourceManager::read_snapshot() {
     if (camp_refuels != ase::kernel::HostStatusOk) {
         return camp_refuels;
     }
+    // the stamp first: the figures read next are laid into their rings with the simulated time of this state
+    const HostStatus kinetic = read_kinetic();
+    if (kinetic != ase::kernel::HostStatusOk) {
+        return kinetic;
+    }
     return read_figures();
+}
+
+HostStatus GodotHostResourceManager::read_kinetic() {
+    // THE SIMULATED TIME OF THE STATE (PLAN_ASE_TICK T.4 point 3). The host files the Kinetic state after every advance
+    // as the one record of host.kinetic (kernel_host_kinetic.hpp): the time after the last fixed step, the rest on the
+    // account and the seconds beyond its bound. Before the first advance the port holds no record; the stamp then
+    // stays unknown and the figures are drawn at the newest place of their port.
+    kinetic_known_ = false;
+    uint32_t written = 0u;
+    const HostStatus status = snapshot_all(*host_, ase::kernel::HOST_KINETIC_PORT, records_, written);
+    if (status != ase::kernel::HostStatusOk) {
+        return status;
+    }
+    if (written == 0u) {
+        return ase::kernel::HostStatusOk;
+    }
+    if (written > 1u) {
+        return refuse_record(*host_, ase::kernel::HOST_KINETIC_PORT, records_[1].object_id,
+                             "more than one kinetic record");
+    }
+    const double time_s = record_value(records_[0], ase::kernel::HOST_KINETIC_KEY_TIME_S);
+    const double account_s = record_value(records_[0], ase::kernel::HOST_KINETIC_KEY_ACCOUNT_S);
+    const double dropped_s = record_value(records_[0], ase::kernel::HOST_KINETIC_KEY_DROPPED_S);
+    if (!std::isfinite(time_s) || !std::isfinite(account_s) || !std::isfinite(dropped_s)) {
+        return refuse_record(*host_, ase::kernel::HOST_KINETIC_PORT, records_[0].object_id,
+                             "kinetic time, account or dropped seconds missing or not finite");
+    }
+    kinetic_known_ = true;
+    kinetic_sim_s_ = time_s;
+    kinetic_wall_s_ = time_s + account_s;
+    kinetic_dropped_s_ = dropped_s;
+    // THE CAP OF THE NET, PASSED THROUGH (PLAN_ASE_TICK T.4 point 4): the count TickScheduler::cap_hits hands through
+    // App and KernelEmbeddedHost goes into the handover; a rise gets one line, a count that stands gets none
+    const double cap_hits = record_value(records_[0], ase::kernel::HOST_KINETIC_KEY_CAP_HITS);
+    if (hand_ != nullptr && std::isfinite(cap_hits) && cap_hits > hand_->kinetic_cap_hits) {
+        hand_->kinetic_cap_hits = cap_hits;
+        const std::string line = "kinetic net held whole steps back: cap_hits=" +
+                                 std::to_string(static_cast<uint64_t>(cap_hits)) +
+                                 ", dropped_s=" + std::to_string(dropped_s);
+        (void)host_->note(GODOT_LOG_SOURCE, line.c_str());
+    }
+    return ase::kernel::HostStatusOk;
 }
 
 HostStatus GodotHostResourceManager::read_organs() {
@@ -5220,7 +6734,11 @@ HostStatus GodotHostResourceManager::read_streams() {
         }
         streams.push_back(view);
     }
-    const bool changed = !same_streams(streams, streams_);
+    // THE FIRST READ IS A GENERATION OF ITS OWN (AC-AVT-ADP-GODOT-0013): a world whose brook set stays empty never
+    // changes it, and a generation that never leaves 0 held scene_built and with it the start screen for good. From
+    // the first answered snapshot on the set is known, empty or not; the water of a configured brook is waited on by
+    // the brooks step of the start hold (streams against the brooks of the start file), never by this count.
+    const bool changed = !same_streams(streams, streams_) || stream_generation_ == 0u;
     streams_ = std::move(streams);
     if (changed) {
         stream_generation_ += 1u;
@@ -5486,15 +7004,30 @@ HostStatus GodotHostResourceManager::read_sky() {
                                      GODOT_SKY_WINDS_MAX;
     if (written < GODOT_SKY_RECORD_COUNT || written > sky_records_max) {
         sky_ = VivariumSkyView{};
-        const std::string count = "record count " + std::to_string(written) + " outside " +
-                                  std::to_string(GODOT_SKY_RECORD_COUNT) + " to " + std::to_string(sky_records_max);
+        // THE REFUSAL NAMES EVERY KIND IT COUNTED (B2557): the VM100 run of 2026-12-07 10:03:10 refused 20 records
+        // against 18 and the host shut down after it; no exporter of ase-pl-sky logs its count, so the line
+        // carries the object id of each record in the order the port gave them, and the kind over its maximum
+        // stands in it.
+        std::string count = "record count " + std::to_string(written) + " outside " +
+                            std::to_string(GODOT_SKY_RECORD_COUNT) + " to " + std::to_string(sky_records_max) +
+                            ", object ids";
+        for (uint32_t index = 0u; index < written && index < organ_records_.size(); ++index) {
+            count += " " + std::to_string(organ_records_[index].object_id);
+        }
         return refuse_record(*host_, config_.sky_port, organ_records_[0].object_id, count.c_str());
     }
     VivariumSkyView sky;
     if (!sky_view_of(organ_records_, written, sky)) {
         sky_ = VivariumSkyView{};
-        return refuse_record(*host_, config_.sky_port, organ_records_[0].object_id,
-                             "a sky record incomplete, out of range or above its kind's maximum");
+        // THE REFUSAL NAMES THE RECORDS IT READ (B2557): the adapter run of 2026-12-07 23:15:52 refused a set inside
+        // the count bound after the scene exporter files only in a closed pass; the object ids in port order show
+        // whether a record stands twice, misses or a kind is over its maximum.
+        std::string view = "a sky record incomplete, out of range or above its kind's maximum, " +
+                           std::to_string(written) + " records, object ids";
+        for (uint32_t index = 0u; index < written && index < organ_records_.size(); ++index) {
+            view += " " + std::to_string(organ_records_[index].object_id);
+        }
+        return refuse_record(*host_, config_.sky_port, organ_records_[0].object_id, view.c_str());
     }
     // the held star set and the marks it was read at ride over to the new view; read_stars replaces them
     // only when the turn record names a set computed at other marks
@@ -5601,6 +7134,61 @@ HostStatus GodotHostResourceManager::read_racks() {
                                  "rack body incomplete or out of range");
         }
         racks_.push_back(view);
+    }
+    return ase::kernel::HostStatusOk;
+}
+
+HostStatus GodotHostResourceManager::read_units() {
+    // THE FIRST LOAD OF EVERY UNIT (usecase:100387): ase-hub publishes one record per loaded unit on the unit port,
+    // its object id the id of the unit's name, its phase and the milliseconds its systems took. One view stands per
+    // unit of the bundle index, in its order; a unit no record names stays pending. Once every one is ready the port
+    // is read no more: the start screen is its only reader, and the running game pays nothing for it.
+    if (units_.size() != bundle_.units.size()) {
+        units_.clear();
+        units_.reserve(bundle_.units.size());
+        for (const VivariumBundleUnit& unit : bundle_.units) {
+            VivariumUnitView view;
+            view.object_id = KernelEmbeddedHost::name_id(unit.unit.c_str());
+            units_.push_back(view);
+        }
+    }
+    if (units_all_ready(units_) || !port_offered(GODOT_UNIT_PORT)) {
+        return ase::kernel::HostStatusOk;
+    }
+    uint32_t written = 0u;
+    const HostStatus status = snapshot_all(*host_, GODOT_UNIT_PORT, organ_records_, written);
+    if (status != ase::kernel::HostStatusOk) {
+        return status;
+    }
+    for (VivariumUnitView& view : units_) {
+        const KernelHostRecord* record = sky_record(organ_records_, written, view.object_id);
+        if (record == nullptr) {
+            continue;
+        }
+        const double phase = record_value(*record, GODOT_UNIT_KEY_PHASE);
+        const double ms = record_value(*record, GODOT_UNIT_KEY_MS);
+        if (!whole(phase) || !std::isfinite(ms)) {
+            return refuse_record(*host_, GODOT_UNIT_PORT, record->object_id, "unit load phase or time out of range");
+        }
+        VivariumUnitPhases phases;
+        struct {
+            const char* key;
+            uint32_t*   out;
+        } const numbers[] = {
+            {GODOT_UNIT_KEY_PENDING, &phases.pending}, {GODOT_UNIT_KEY_INIT, &phases.init},
+            {GODOT_UNIT_KEY_PRELOAD, &phases.preload}, {GODOT_UNIT_KEY_WARMUP, &phases.warmup},
+            {GODOT_UNIT_KEY_READY, &phases.ready},
+        };
+        for (const auto& number : numbers) {
+            const double value = record_value(*record, number.key);
+            if (!whole(value)) {
+                return refuse_record(*host_, GODOT_UNIT_PORT, record->object_id, "unit phase number out of range");
+            }
+            *number.out = static_cast<uint32_t>(value);
+        }
+        view.phase = static_cast<uint32_t>(phase);
+        view.ms = ms;
+        view.phases = phases;
     }
     return ase::kernel::HostStatusOk;
 }
@@ -6592,6 +8180,46 @@ HostStatus GodotHostResourceManager::read_sap() {
     return ase::kernel::HostStatusOk;
 }
 
+HostStatus GodotHostResourceManager::read_matl() {
+    // THE MATERIAL STATE OF THE GROUND IS READ EVERY SNAPSHOT (PLAN_ASE_AMAS UC-AMAS-29, AC-AVT-ADP-GODOT-0043):
+    // ase-render-data files rust share, humus tint and ore tint of every owner as its row HUB_RND_MATL, and ase-pl-ptg
+    // (PtgHostGrndMatlExptSystem) files one record per row on ptg.ground.matl.v1, object id = the owner, because the
+    // drawing reads no hub. The adapter
+    // keeps every record whose square lies on the ground (half above 0) as it came and computes no tint. A port not
+    // offered leaves the view unknown; a record with a value missing or out of its range is left out of the paint
+    // and never refuses the frame, so the ground stays drawn.
+    matl_ = VivariumMatlView{};
+    constexpr const char* kMatlPort = "ptg.ground.matl.v1";
+    if (!host_ || !port_offered(kMatlPort)) {
+        return ase::kernel::HostStatusOk;
+    }
+    uint32_t written = 0u;
+    const HostStatus status = snapshot_all(*host_, kMatlPort, organ_records_, written);
+    if (status != ase::kernel::HostStatusOk) {
+        return status;
+    }
+    matl_.known = true;
+    for (uint32_t i = 0u; i < written; ++i) {
+        const auto& record = organ_records_[i];
+        VivariumMatlSpot spot;
+        spot.owner = record.object_id;
+        spot.x = record_value(record, "x");
+        spot.z = record_value(record, "z");
+        spot.half = record_value(record, "half");
+        spot.rust = record_value(record, "rust");    // HUB_RND_MATL_RUST
+        spot.humus = record_value(record, "humus");  // HUB_RND_MATL_HUMUS
+        spot.ore = record_value(record, "ore");      // HUB_RND_MATL_ORE
+        const bool placed = std::isfinite(spot.x) && std::isfinite(spot.z) && std::isfinite(spot.half) && spot.half > 0.0;
+        const bool tinted = std::isfinite(spot.rust) && spot.rust >= 0.0 && spot.rust <= 1.0 &&
+                            std::isfinite(spot.humus) && spot.humus >= 0.0 && spot.humus <= 1.0 &&
+                            std::isfinite(spot.ore) && spot.ore >= 0.0 && spot.ore <= 1.0;
+        if (placed && tinted) {
+            matl_.spots.push_back(spot);
+        }
+    }
+    return ase::kernel::HostStatusOk;
+}
+
 HostStatus GodotHostResourceManager::read_loose() {
     // THE LOOSENED SOIL IS THE SOIL'S OWN, READ EVERY SNAPSHOT (N0456, m.html patchLoose): ase-terrain keeps the
     // compaction of every macro cell (TerrainStaMcroCpctComponent, ase-gis GIS_CAT_LITHO_CPCT), the spade lowers it,
@@ -6778,6 +8406,68 @@ HostStatus GodotHostResourceManager::read_figures() {
         }
         figures_.push_back(view);
     }
+    // THE FIXED STATES OF EVERY FIGURE (PLAN_ASE_TICK T.4 point 3): each read state goes into the ring of its figure
+    // with the simulated time of the state, the three last are kept; a figure the port no longer carries takes its
+    // ring with it. Without a Kinetic time no state enters, and the figure is drawn at the newest place.
+    std::unordered_map<uint32_t, FigureStepRing> rings;
+    rings.reserve(figures_.size());
+    for (const VivariumFigureView& figure : figures_) {
+        FigureStepRing& ring = rings[figure.object_id];
+        const auto kept = figure_rings_.find(figure.object_id);
+        if (kept != figure_rings_.end()) {
+            ring = kept->second;
+        }
+        if (kinetic_known_) {
+            figure_ring_push(ring, kinetic_sim_s_, figure.x, figure.y, figure.z);
+        }
+    }
+    // EVERY CAMP BODY OF THE SET GETS ITS RING AS WELL (PLAN_ASE_TICK T.5 point 2): the camp bodies were read before
+    // the stamp in this pass, so their place enters with the simulated time of the same state, and the camp draws each
+    // body between the two fixed states its draw time lies between (godot_vivarium_camp.cpp, follow_camp).
+    for (const VivariumCampBodyView& body : camp_bodies_) {
+        FigureStepRing& ring = rings[body.object_id];
+        const auto kept = figure_rings_.find(body.object_id);
+        if (kept != figure_rings_.end()) {
+            ring = kept->second;
+        }
+        if (kinetic_known_) {
+            figure_ring_push(ring, kinetic_sim_s_, body.x, body.y, body.z);
+        }
+    }
+    figure_rings_.swap(rings);
+    // THE TURN OF EVERY CAMP BODY GOES INTO A RING OF ITS OWN WITH THE SAME TIME (PLAN_ASE_TICK T.5 point 2): the
+    // rotation vector of the state in x, y and z, kept on the host thread and handed with every set, so the camp body
+    // is turned at the draw time by slerp between the two fixed turns its place is drawn between (get_camp_bodies).
+    if (hand_ != nullptr) {
+        std::unordered_map<uint32_t, FigureStepRing> turns;
+        turns.reserve(camp_bodies_.size());
+        for (const VivariumCampBodyView& body : camp_bodies_) {
+            FigureStepRing& turn = turns[body.object_id];
+            const auto kept = hand_->camp_turns.find(body.object_id);
+            if (kept != hand_->camp_turns.end()) {
+                turn = kept->second;
+            }
+            if (kinetic_known_) {
+                figure_ring_push(turn, kinetic_sim_s_, body.tx, body.ty, body.tz);
+            }
+        }
+        hand_->camp_turns.swap(turns);
+        // THE COURSE OF EVERY FIGURE GOES INTO A RING OF ITS OWN WITH THE SAME TIME (PLAN_ASE_TICK T.5 point 2): the
+        // figure is turned at the draw time between the two fixed courses its place is drawn between (get_figures)
+        std::unordered_map<uint32_t, FigureStepRing> courses;
+        courses.reserve(figures_.size());
+        for (const VivariumFigureView& figure : figures_) {
+            FigureStepRing& course = courses[figure.object_id];
+            const auto kept = hand_->figure_courses.find(figure.object_id);
+            if (kept != hand_->figure_courses.end()) {
+                course = kept->second;
+            }
+            if (kinetic_known_) {
+                figure_ring_push(course, kinetic_sim_s_, figure.course, 0.0, 0.0);
+            }
+        }
+        hand_->figure_courses.swap(courses);
+    }
     // one active camera at most: the camera port carries a record only while that camera follows a figure
     status = snapshot_all(*host_, config_.figure_camera_port, organ_records_, written);
     if (status != ase::kernel::HostStatusOk) {
@@ -6791,6 +8481,23 @@ HostStatus GodotHostResourceManager::read_figures() {
         figure_camera_ = VivariumFigureCameraView{};
         return refuse_record(*host_, config_.figure_camera_port, organ_records_[0].object_id,
                              "player camera without eye or aim");
+    }
+    // THE EYE AND THE AIM OF THE PLAYER CAMERA GO INTO RINGS WITH THE SAME TIME AS THE FIGURE (PLAN_ASE_TICK T.5
+    // point 2): the camera follows the figure, so it is drawn at the same draw time between the same two fixed
+    // states (get_figure_camera); a camera that follows no figure, or another one, starts its rings afresh.
+    if (hand_ != nullptr) {
+        const bool follows = written == 1u && figure_camera_.known;
+        if (!follows || figure_camera_.figure != hand_->camera_figure) {
+            hand_->camera_eyes = FigureStepRing{};
+            hand_->camera_aims = FigureStepRing{};
+            hand_->camera_figure = follows ? figure_camera_.figure : 0u;
+        }
+        if (follows && kinetic_known_) {
+            figure_ring_push(hand_->camera_eyes, kinetic_sim_s_, figure_camera_.eye_x, figure_camera_.eye_y,
+                             figure_camera_.eye_z);
+            figure_ring_push(hand_->camera_aims, kinetic_sim_s_, figure_camera_.aim_x, figure_camera_.aim_y,
+                             figure_camera_.aim_z);
+        }
     }
     // what the figures carry (07.10): the plugin closes the gear set every Production run after the camera
     // (AvatarHostGearExptSystem), so a figure without a record holds nothing this frame
@@ -6888,7 +8595,7 @@ HostStatus GodotHostResourceManager::spawn_figure(uint32_t seat, double x, doubl
 }
 
 HostStatus GodotHostResourceManager::steer_figure(uint32_t figure, double forward, double strafe, double sprint,
-                                                  double jump) {
+                                                  double jump, double rush) {
     if (!running()) {
         return ase::kernel::HostStatusInvalidState;
     }
@@ -6901,6 +8608,7 @@ HostStatus GodotHostResourceManager::steer_figure(uint32_t figure, double forwar
     (void)put_value(input, kFigureKeyStrafe, strafe);
     (void)put_value(input, kFigureKeySprint, sprint);
     (void)put_value(input, kFigureKeyJump, jump);
+    (void)put_value(input, kFigureKeyRush, rush);
     return submit_request(config_.figure_stick_port.c_str(), config_.ops->op_steer.c_str(), &input);
 }
 
@@ -7401,8 +9109,7 @@ HostStatus GodotHostResourceManager::note(const char* text) {
             count_lock_wait(asked_ns);
             worker_->requests.push_back(std::move(request));
         }
-        worker_->wake.notify_one();
-        return ase::kernel::HostStatusOk;
+        return ase::kernel::HostStatusOk;  // the thread writes the line at its next wake (serve_hand, host_wake_due)
     }
     return host_->note(GODOT_LOG_SOURCE, text);
 }
@@ -7410,25 +9117,27 @@ HostStatus GodotHostResourceManager::note(const char* text) {
 // VIEWS
 
 const VivariumPatchView* GodotHostResourceManager::get_patch(uint32_t object_id) const {
-    const auto found = patches_.find(object_id);
-    return found == patches_.end() ? nullptr : &found->second;
+    const auto& patches = front_view(worker_, patches_, &GodotHostViews::patches_);
+    const auto found = patches.find(object_id);
+    return found == patches.end() ? nullptr : &found->second;
 }
 
 const VivariumPatchView* GodotHostResourceManager::get_patch_at(uint32_t place) const {
-    const auto found = places_.find(place);
-    return found == places_.end() ? nullptr : get_patch(found->second);
+    const auto& places = front_view(worker_, places_, &GodotHostViews::places_);
+    const auto found = places.find(place);
+    return found == places.end() ? nullptr : get_patch(found->second);
 }
 
 const std::unordered_map<uint32_t, VivariumLodView>& GodotHostResourceManager::get_lods() const {
-    return lods_;
+    return front_view(worker_, lods_, &GodotHostViews::lods_);
 }
 
 const std::unordered_map<uint32_t, VivariumCnpyView>& GodotHostResourceManager::get_cnpys() const {
-    return cnpys_;
+    return front_view(worker_, cnpys_, &GodotHostViews::cnpys_);
 }
 
 const std::unordered_map<uint32_t, double>& GodotHostResourceManager::get_caps() const {
-    return caps_;
+    return front_view(worker_, caps_, &GodotHostViews::caps_);
 }
 
 double GodotHostResourceManager::stage_due_h(const VivariumPatchView& patch, uint8_t position) const {
@@ -7446,158 +9155,179 @@ double GodotHostResourceManager::stage_short_d(const VivariumPatchView& patch, u
     if (!stage_named(position, GODOT_KEY_STGE_GROW)) {
         return std::nan("");
     }
-    const auto found = grow_shorts_.find(patch.object_id);
-    return found == grow_shorts_.end() ? std::nan("") : found->second;
+    const auto& shorts = front_view(worker_, grow_shorts_, &GodotHostViews::grow_shorts_);
+    const auto found = shorts.find(patch.object_id);
+    return found == shorts.end() ? std::nan("") : found->second;
+}
+
+const VivariumPictureView* GodotHostResourceManager::get_picture(uint32_t object_id) const {
+    const auto& pictures = front_view(worker_, pictures_, &GodotHostViews::pictures_);
+    const auto found = pictures.find(object_id);
+    return found == pictures.end() ? nullptr : &found->second;
 }
 
 bool GodotHostResourceManager::has_patch(uint32_t object_id) const {
-    return patches_.find(object_id) != patches_.end();
+    const auto& patches = front_view(worker_, patches_, &GodotHostViews::patches_);
+    return patches.find(object_id) != patches.end();
 }
 
 uint32_t GodotHostResourceManager::patch_count() const {
-    return static_cast<uint32_t>(patches_.size());
+    return static_cast<uint32_t>(front_view(worker_, patches_, &GodotHostViews::patches_).size());
 }
 
 const VivariumClockView& GodotHostResourceManager::get_clock() const {
-    return clock_;
+    return front_view(worker_, clock_, &GodotHostViews::clock_);
 }
 
 const VivariumWeatherView& GodotHostResourceManager::get_weather() const {
-    return weather_;
+    return front_view(worker_, weather_, &GodotHostViews::weather_);
 }
 
 const VivariumArcView& GodotHostResourceManager::get_arc() const {
-    return arc_;
+    return front_view(worker_, arc_, &GodotHostViews::arc_);
 }
 
 const VivariumAlmanacView& GodotHostResourceManager::get_almanac() const {
-    return almanac_;
+    return front_view(worker_, almanac_, &GodotHostViews::almanac_);
 }
 
 const VivariumEventCodeView& GodotHostResourceManager::get_event_codes() const {
-    return event_codes_;
+    return front_view(worker_, event_codes_, &GodotHostViews::event_codes_);
 }
 
 const VivariumSapView& GodotHostResourceManager::get_sap() const {
-    return sap_;
+    return front_view(worker_, sap_, &GodotHostViews::sap_);
+}
+
+const VivariumMatlView& GodotHostResourceManager::get_matl() const {
+    return front_view(worker_, matl_, &GodotHostViews::matl_);
 }
 
 const VivariumLooseView& GodotHostResourceManager::get_loose() const {
-    return loose_;
+    return front_view(worker_, loose_, &GodotHostViews::loose_);
 }
 
 double GodotHostResourceManager::loose_at(double x, double z) const {
-    if (!loose_.known) {
+    const VivariumLooseView& loose = get_loose();
+    if (!loose.known) {
         return std::nan("");
     }
-    const int64_t column = std::llround((x - loose_.west_x) / loose_.cell_m);
-    const int64_t row = std::llround((z - loose_.south_z) / loose_.cell_m);
-    if (column < 0 || row < 0 || column >= loose_.columns || row >= loose_.rows) {
+    const int64_t column = std::llround((x - loose.west_x) / loose.cell_m);
+    const int64_t row = std::llround((z - loose.south_z) / loose.cell_m);
+    if (column < 0 || row < 0 || column >= loose.columns || row >= loose.rows) {
         return std::nan("");
     }
-    return loose_.loose[static_cast<size_t>(row * loose_.columns + column)];
+    return loose.loose[static_cast<size_t>(row * loose.columns + column)];
 }
 
 const std::vector<VivariumOrganView>& GodotHostResourceManager::get_organs(uint32_t organ_class) const {
     // An unknown class answers the empty set no_organs_: never an index past the store.
-    return organ_class < GODOT_ORGAN_COUNT ? organs_[organ_class] : no_organs_;
+    return organ_class < GODOT_ORGAN_COUNT ? front_view(worker_, organs_, &GodotHostViews::organs_)[organ_class]
+                                           : no_organs_;
 }
 
 const std::vector<VivariumInstanceView>& GodotHostResourceManager::get_instances(uint32_t organ_class) const {
-    return organ_class < GODOT_DRAWN_COUNT ? instances_[organ_class] : no_instances_;
+    return organ_class < GODOT_DRAWN_COUNT ? front_view(worker_, instances_, &GodotHostViews::instances_)[organ_class]
+                                           : no_instances_;
 }
 
 uint64_t GodotHostResourceManager::organ_generation() const {
-    return organ_generation_;
+    return front_view(worker_, organ_generation_, &GodotHostViews::organ_generation_);
 }
 
 const GodotKnotResourceManager& GodotHostResourceManager::knots() const {
-    return *knots_;
+    // with a host thread the knots came with the set the front holds; their generation only grows, since the back
+    // that counts it lives as long as the front (boot_threaded)
+    const GodotHostHandover* set = front_set(worker_);
+    return set != nullptr && set->knots ? *set->knots : *knots_;
 }
 
 const std::vector<VivariumTerrainView>& GodotHostResourceManager::get_terrain() const {
-    return terrain_;
+    return front_view(worker_, terrain_, &GodotHostViews::terrain_);
 }
 
 const std::vector<VivariumGroundCellView>& GodotHostResourceManager::get_ground_cells() const {
-    return ground_cells_;
+    return front_view(worker_, ground_cells_, &GodotHostViews::ground_cells_);
 }
 
 uint64_t GodotHostResourceManager::terrain_generation() const {
-    return terrain_generation_;
+    return front_view(worker_, terrain_generation_, &GodotHostViews::terrain_generation_);
 }
 
 const std::vector<VivariumStreamView>& GodotHostResourceManager::get_streams() const {
-    return streams_;
+    return front_view(worker_, streams_, &GodotHostViews::streams_);
 }
 
 uint64_t GodotHostResourceManager::stream_generation() const {
-    return stream_generation_;
+    return front_view(worker_, stream_generation_, &GodotHostViews::stream_generation_);
 }
 
 const std::vector<VivariumCurrentView>& GodotHostResourceManager::get_currents() const {
-    return currents_;
+    return front_view(worker_, currents_, &GodotHostViews::currents_);
 }
 
 uint64_t GodotHostResourceManager::current_generation() const {
-    return current_generation_;
+    return front_view(worker_, current_generation_, &GodotHostViews::current_generation_);
 }
 
 const std::vector<VivariumPitView>& GodotHostResourceManager::get_pits() const {
-    return pits_;
+    return front_view(worker_, pits_, &GodotHostViews::pits_);
 }
 
 uint64_t GodotHostResourceManager::pit_generation() const {
-    return pit_generation_;
+    return front_view(worker_, pit_generation_, &GodotHostViews::pit_generation_);
 }
 
 uint64_t GodotHostResourceManager::cap_generation() const {
-    return cap_generation_;
+    return front_view(worker_, cap_generation_, &GodotHostViews::cap_generation_);
 }
 
 const std::vector<VivariumGroundwaterView>& GodotHostResourceManager::get_groundwater() const {
-    return groundwater_;
+    return front_view(worker_, groundwater_, &GodotHostViews::groundwater_);
 }
 
 uint64_t GodotHostResourceManager::groundwater_generation() const {
-    return groundwater_generation_;
+    return front_view(worker_, groundwater_generation_, &GodotHostViews::groundwater_generation_);
 }
 
 const std::vector<VivariumSaltView>& GodotHostResourceManager::get_salt() const {
-    return salt_;
+    return front_view(worker_, salt_, &GodotHostViews::salt_);
 }
 
 uint64_t GodotHostResourceManager::salt_generation() const {
-    return salt_generation_;
+    return front_view(worker_, salt_generation_, &GodotHostViews::salt_generation_);
 }
 
 const std::vector<VivariumLakeView>& GodotHostResourceManager::get_lakes() const {
-    return water_kinds_.get_lakes();
+    return front_view(worker_, water_kinds_, &GodotHostViews::water_kinds_).get_lakes();
 }
 
 uint64_t GodotHostResourceManager::lake_generation() const {
-    return water_kinds_.lake_generation();
+    return front_view(worker_, water_kinds_, &GodotHostViews::water_kinds_).lake_generation();
 }
 
 const std::vector<VivariumSeaView>& GodotHostResourceManager::get_seas() const {
-    return water_kinds_.get_seas();
+    return front_view(worker_, water_kinds_, &GodotHostViews::water_kinds_).get_seas();
 }
 
 uint64_t GodotHostResourceManager::sea_generation() const {
-    return water_kinds_.sea_generation();
+    return front_view(worker_, water_kinds_, &GodotHostViews::water_kinds_).sea_generation();
 }
 
 const std::vector<VivariumGlacierView>& GodotHostResourceManager::get_glaciers() const {
-    return water_kinds_.get_glaciers();
+    return front_view(worker_, water_kinds_, &GodotHostViews::water_kinds_).get_glaciers();
 }
 
 uint64_t GodotHostResourceManager::glacier_generation() const {
-    return water_kinds_.glacier_generation();
+    return front_view(worker_, water_kinds_, &GodotHostViews::water_kinds_).glacier_generation();
 }
 
 GodotGrndRstResourceManager& GodotHostResourceManager::ground_raster() {
-    // Without a host thread this manager read the batch itself; with one the front's batch only ever carries the
-    // reset of a clear, and the tiles came with the adopted set.
+    // With a host thread the store came whole with a set and the front holds it (advance_handover, lay_back_store).
+    // Without one this manager read the batch itself and lays it into its own store here.
+    if (worker_ && worker_->front_raster) {
+        return *worker_->front_raster;
+    }
     if (grnd_rst_batch_.reset || !grnd_rst_batch_.heads.empty() || grnd_rst_batch_.morph_m > 0.0f ||
         grnd_rst_batch_.chunk_m > 0.0f) {
         (void)grnd_rst_.store_batch(grnd_rst_batch_);
@@ -7607,12 +9337,15 @@ GodotGrndRstResourceManager& GodotHostResourceManager::ground_raster() {
 }
 
 const GodotGrndRstResourceManager& GodotHostResourceManager::get_ground_raster() const {
-    return grnd_rst_;
+    return worker_ && worker_->front_raster ? *worker_->front_raster : grnd_rst_;
 }
 
 GodotGrndRstResourceManager& GodotHostResourceManager::ground_flat() {
-    // Like ground_raster: without a host thread this manager read the class batch itself; with one the class tiles
-    // came with the adopted set and the front's batch only ever carries the reset of a clear.
+    // Like ground_raster: with a host thread the class store came whole with the set the front holds; without one
+    // this manager read the class batch itself and lays it into its own store here.
+    if (worker_ && worker_->front_flat) {
+        return *worker_->front_flat;
+    }
     if (grnd_flat_batch_.reset || !grnd_flat_batch_.heads.empty() || grnd_flat_batch_.morph_m > 0.0f ||
         grnd_flat_batch_.chunk_m > 0.0f) {
         (void)grnd_flat_.store_batch(grnd_flat_batch_);
@@ -7622,27 +9355,47 @@ GodotGrndRstResourceManager& GodotHostResourceManager::ground_flat() {
 }
 
 const std::vector<VivariumTemplateCornerView>& GodotHostResourceManager::get_template_corners() const {
-    return template_corners_;
+    return front_view(worker_, template_corners_, &GodotHostViews::template_corners_);
 }
 
 const std::vector<VivariumTemplateTriangleView>& GodotHostResourceManager::get_template_triangles() const {
-    return template_triangles_;
+    return front_view(worker_, template_triangles_, &GodotHostViews::template_triangles_);
 }
 
 uint64_t GodotHostResourceManager::template_generation() const {
-    return template_generation_;
+    return front_view(worker_, template_generation_, &GodotHostViews::template_generation_);
 }
 
 const VivariumSkyView& GodotHostResourceManager::get_sky() const {
-    return sky_;
+    return front_view(worker_, sky_, &GodotHostViews::sky_);
 }
 
 const std::vector<VivariumSeedView>& GodotHostResourceManager::get_seeds() const {
-    return seeds_;
+    return front_view(worker_, seeds_, &GodotHostViews::seeds_);
 }
 
 const std::vector<VivariumRackView>& GodotHostResourceManager::get_racks() const {
-    return racks_;
+    return front_view(worker_, racks_, &GodotHostViews::racks_);
+}
+
+const std::vector<VivariumUnitView>& GodotHostResourceManager::get_units() const {
+    return front_view(worker_, units_, &GodotHostViews::units_);
+}
+
+bool GodotHostResourceManager::units_ready() const {
+    return units_all_ready(get_units());
+}
+
+double GodotHostResourceManager::units_share() const {
+    const std::vector<VivariumUnitView>& units = get_units();
+    if (units.empty()) {
+        return 0.0;
+    }
+    double phases = 0.0;
+    for (const VivariumUnitView& unit : units) {
+        phases += unit_load_share(unit.phases, unit.phase);
+    }
+    return phases / static_cast<double>(units.size());
 }
 
 bool GodotHostResourceManager::rack_offered() const {
@@ -7652,7 +9405,7 @@ bool GodotHostResourceManager::rack_offered() const {
 }
 
 const std::vector<VivariumSurvivalBodyView>& GodotHostResourceManager::get_survival_bodies() const {
-    return survival_bodies_;
+    return front_view(worker_, survival_bodies_, &GodotHostViews::survival_bodies_);
 }
 
 bool GodotHostResourceManager::survival_body_offered() const {
@@ -7660,11 +9413,11 @@ bool GodotHostResourceManager::survival_body_offered() const {
 }
 
 const std::vector<VivariumSurvivalRestView>& GodotHostResourceManager::get_survival_rests() const {
-    return survival_rests_;
+    return front_view(worker_, survival_rests_, &GodotHostViews::survival_rests_);
 }
 
 const std::vector<VivariumSkillView>& GodotHostResourceManager::get_skills() const {
-    return skills_;
+    return front_view(worker_, skills_, &GodotHostViews::skills_);
 }
 
 bool GodotHostResourceManager::skill_offered() const {
@@ -7672,7 +9425,7 @@ bool GodotHostResourceManager::skill_offered() const {
 }
 
 const std::vector<VivariumSkillBarView>& GodotHostResourceManager::get_skill_bars() const {
-    return skill_bars_;
+    return front_view(worker_, skill_bars_, &GodotHostViews::skill_bars_);
 }
 
 bool GodotHostResourceManager::skill_qnt_offered() const {
@@ -7688,7 +9441,7 @@ bool GodotHostResourceManager::skill_bar_offered() const {
 }
 
 const std::vector<VivariumSkillSessView>& GodotHostResourceManager::get_skill_sess() const {
-    return skill_sess_;
+    return front_view(worker_, skill_sess_, &GodotHostViews::skill_sess_);
 }
 
 bool GodotHostResourceManager::skill_sess_offered() const {
@@ -7700,7 +9453,7 @@ bool GodotHostResourceManager::skill_lvl_offered() const {
 }
 
 const std::vector<VivariumSkillEventView>& GodotHostResourceManager::get_skill_events() const {
-    return skill_events_;
+    return front_view(worker_, skill_events_, &GodotHostViews::skill_events_);
 }
 
 bool GodotHostResourceManager::skill_evt_offered() const {
@@ -7708,7 +9461,7 @@ bool GodotHostResourceManager::skill_evt_offered() const {
 }
 
 const std::vector<VivariumSkillLevelView>& GodotHostResourceManager::get_skill_levels() const {
-    return skill_levels_;
+    return front_view(worker_, skill_levels_, &GodotHostViews::skill_levels_);
 }
 
 bool GodotHostResourceManager::skill_level_offered() const {
@@ -7720,7 +9473,7 @@ bool GodotHostResourceManager::survival_rest_offered() const {
 }
 
 const std::vector<VivariumSurvivalFoodView>& GodotHostResourceManager::get_survival_foods() const {
-    return survival_foods_;
+    return front_view(worker_, survival_foods_, &GodotHostViews::survival_foods_);
 }
 
 bool GodotHostResourceManager::survival_food_offered() const {
@@ -7728,7 +9481,7 @@ bool GodotHostResourceManager::survival_food_offered() const {
 }
 
 const std::vector<VivariumSurvivalComfortView>& GodotHostResourceManager::get_survival_comforts() const {
-    return survival_comforts_;
+    return front_view(worker_, survival_comforts_, &GodotHostViews::survival_comforts_);
 }
 
 bool GodotHostResourceManager::survival_comfort_offered() const {
@@ -7736,7 +9489,7 @@ bool GodotHostResourceManager::survival_comfort_offered() const {
 }
 
 const std::vector<VivariumSurvivalDangerView>& GodotHostResourceManager::get_survival_dangers() const {
-    return survival_dangers_;
+    return front_view(worker_, survival_dangers_, &GodotHostViews::survival_dangers_);
 }
 
 bool GodotHostResourceManager::survival_danger_offered() const {
@@ -7744,7 +9497,7 @@ bool GodotHostResourceManager::survival_danger_offered() const {
 }
 
 const std::vector<VivariumSurvivalSmokeView>& GodotHostResourceManager::get_survival_smokes() const {
-    return survival_smokes_;
+    return front_view(worker_, survival_smokes_, &GodotHostViews::survival_smokes_);
 }
 
 bool GodotHostResourceManager::survival_smoke_offered() const {
@@ -7758,7 +9511,26 @@ bool GodotHostResourceManager::camp_offered() const {
 }
 
 const std::vector<VivariumCampBodyView>& GodotHostResourceManager::get_camp_bodies() const {
-    return camp_bodies_;
+    // EVERY CAMP BODY IS HANDED TURNED AT THE DRAW TIME (PLAN_ASE_TICK T.5 point 2): the turn the slerp gives between
+    // the two fixed turns the draw time lies between, the place as the port gave it (follow_camp draws the place from
+    // the place ring). Turned once per draw time and kept with the set; a set without turns hands the port's views.
+    const GodotHostHandover* set = front_set(worker_);
+    if (set == nullptr || set->turns.empty()) {
+        return front_view(worker_, camp_bodies_, &GodotHostViews::camp_bodies_);
+    }
+    const double draw_s = figure_draw_time(draw_clock_);
+    if (!set->camp_drawn_known || set->camp_drawn_s != draw_s) {
+        set->camp_drawn.assign(set->views.camp_bodies_.begin(), set->views.camp_bodies_.end());
+        for (VivariumCampBodyView& body : set->camp_drawn) {
+            const auto turns = set->turns.find(body.object_id);
+            if (turns != set->turns.end() && turns->second.kept > 0u) {
+                camp_turn_drawn(turns->second, draw_s, body.tx, body.ty, body.tz);
+            }
+        }
+        set->camp_drawn_s = draw_s;
+        set->camp_drawn_known = true;
+    }
+    return set->camp_drawn;
 }
 
 bool GodotHostResourceManager::camp_body_offered() const {
@@ -7766,7 +9538,7 @@ bool GodotHostResourceManager::camp_body_offered() const {
 }
 
 const std::vector<VivariumCampRefuelView>& GodotHostResourceManager::get_camp_refuels() const {
-    return camp_refuels_;
+    return front_view(worker_, camp_refuels_, &GodotHostViews::camp_refuels_);
 }
 
 bool GodotHostResourceManager::camp_refuel_offered() const {
@@ -7774,7 +9546,7 @@ bool GodotHostResourceManager::camp_refuel_offered() const {
 }
 
 const std::vector<VivariumSurvivalFireView>& GodotHostResourceManager::get_survival_fires() const {
-    return survival_fires_;
+    return front_view(worker_, survival_fires_, &GodotHostViews::survival_fires_);
 }
 
 bool GodotHostResourceManager::survival_fire_offered() const {
@@ -7786,27 +9558,75 @@ bool GodotHostResourceManager::survival_left_offered() const {
 }
 
 const std::vector<VivariumFigureView>& GodotHostResourceManager::get_figures() const {
-    return figures_;
+    // EVERY FIGURE IS HANDED AT ITS COURSE OF THE DRAW TIME (PLAN_ASE_TICK T.5 point 2): the course between the two
+    // fixed courses the draw time lies between, the place as the port gave it (the scene draws the place from the
+    // place ring). Turned once per draw time and kept with the set; a set without courses hands the port's views.
+    const GodotHostHandover* set = front_set(worker_);
+    if (set == nullptr || set->courses.empty()) {
+        return front_view(worker_, figures_, &GodotHostViews::figures_);
+    }
+    const double draw_s = figure_draw_time(draw_clock_);
+    if (!set->figures_drawn_known || set->figures_drawn_s != draw_s) {
+        set->figures_drawn.assign(set->views.figures_.begin(), set->views.figures_.end());
+        for (VivariumFigureView& figure : set->figures_drawn) {
+            const auto courses = set->courses.find(figure.object_id);
+            if (courses != set->courses.end() && courses->second.kept > 0u) {
+                figure.course = figure_course_drawn(courses->second, draw_s);
+            }
+        }
+        set->figures_drawn_s = draw_s;
+        set->figures_drawn_known = true;
+    }
+    return set->figures_drawn;
+}
+
+const FigureStepRing* GodotHostResourceManager::get_figure_ring(uint32_t object_id) const {
+    const GodotHostHandover* set = front_set(worker_);
+    const auto& rings = set != nullptr ? set->rings : figure_rings_;  // the rings came with the set the front holds
+    const auto found = rings.find(object_id);
+    return found == rings.end() ? nullptr : &found->second;
+}
+
+double GodotHostResourceManager::get_draw_time_s() const {
+    return figure_draw_time(draw_clock_);
 }
 
 const VivariumFigureCameraView& GodotHostResourceManager::get_figure_camera() const {
-    return figure_camera_;
+    // THE CAMERA IS HANDED AT THE DRAW TIME (PLAN_ASE_TICK T.5 point 2): eye and aim linear between the two fixed
+    // states the draw time lies between, the same draw time the figure it follows is drawn at; drawn once per draw
+    // time and kept with the set. A set without camera rings hands the port's view.
+    const GodotHostHandover* set = front_set(worker_);
+    if (set == nullptr || set->camera_eyes.kept == 0u || set->camera_aims.kept == 0u ||
+        !set->views.figure_camera_.known) {
+        return front_view(worker_, figure_camera_, &GodotHostViews::figure_camera_);
+    }
+    const double draw_s = figure_draw_time(draw_clock_);
+    if (!set->camera_drawn_known || set->camera_drawn_s != draw_s) {
+        set->camera_drawn = set->views.figure_camera_;
+        figure_ring_drawn(set->camera_eyes, draw_s, set->camera_drawn.eye_x, set->camera_drawn.eye_y,
+                          set->camera_drawn.eye_z);
+        figure_ring_drawn(set->camera_aims, draw_s, set->camera_drawn.aim_x, set->camera_drawn.aim_y,
+                          set->camera_drawn.aim_z);
+        set->camera_drawn_s = draw_s;
+        set->camera_drawn_known = true;
+    }
+    return set->camera_drawn;
 }
 
 const std::vector<VivariumFigureGearView>& GodotHostResourceManager::get_figure_gear() const {
-    return figure_gear_;
+    return front_view(worker_, figure_gear_, &GodotHostViews::figure_gear_);
 }
 
 const VivariumFigureCodeView& GodotHostResourceManager::get_figure_code() const {
-    return figure_code_;
+    return front_view(worker_, figure_code_, &GodotHostViews::figure_code_);
 }
 
 const std::vector<VivariumFigureBumpView>& GodotHostResourceManager::get_figure_bumps() const {
-    return figure_bumps_;
+    return front_view(worker_, figure_bumps_, &GodotHostViews::figure_bumps_);
 }
 
 const std::vector<VivariumFigureStandView>& GodotHostResourceManager::get_figure_stands() const {
-    return figure_stands_;
+    return front_view(worker_, figure_stands_, &GodotHostViews::figure_stands_);
 }
 
 bool GodotHostResourceManager::figures_standing() const {
@@ -7815,12 +9635,13 @@ bool GodotHostResourceManager::figures_standing() const {
         return true;
     }
     // the figure of this seat is asked for at boot: until its body record stands, nothing stands
-    if (figures_.empty()) {
+    const std::vector<VivariumFigureView>& figures = get_figures();
+    if (figures.empty()) {
         return false;
     }
-    for (const VivariumFigureView& figure : figures_) {
+    for (const VivariumFigureView& figure : figures) {
         bool stands = false;
-        for (const VivariumFigureStandView& stand : figure_stands_) {
+        for (const VivariumFigureStandView& stand : get_figure_stands()) {
             stands = stands || (stand.object_id == figure.object_id && stand.ground);
         }
         if (!stands) {
@@ -7871,8 +9692,23 @@ void GodotHostResourceManager::store_log_line(const char* line, uint32_t len, in
      * order: one locked write of the line and its break, flushed at once, so the console the acceptance reads
      * (`<label>_godot.log`) holds every line, and the last lines before a crash are not lost in a buffer, the reason
      * the Android branch writes at once too. The level tag is part of the line already. */
-    (void)level;
-    /* THE COST OF THE WRITE IS COUNTED (P0762): from asking for the lock to releasing it, so a wait behind Godot's own
+    /* A MANAGER WITH A HOST HANDS THE LINE TO ITS CONSOLE WRITER (P0866): the thread that logs only queues it and goes
+     * on; a line from GODOT_LOG_LEVEL_ERROR up waits until the writer has it in the console. */
+    if (console_) {
+        std::unique_lock<std::mutex> lock(console_->mutex);
+        console_->queued.emplace_back(line, static_cast<std::size_t>(len));
+        console_->asked += 1u;
+        const uint64_t ticket = console_->asked;
+        console_->wake.notify_one();
+        if (level >= GODOT_LOG_LEVEL_ERROR) {
+            GodotConsoleWriter& writer = *console_;
+            writer.written.wait(lock, [&writer, ticket] { return writer.done >= ticket; });
+        }
+        sink_lines_.fetch_add(1u, std::memory_order_relaxed);
+        return;
+    }
+    /* WITHOUT A WRITER (before the first host, after clear_all): the line is written here and now, so none is lost.
+     * THE COST OF THE WRITE IS COUNTED (P0762): from asking for the lock to releasing it, so a wait behind Godot's own
      * print on the main thread, which takes the same stdout lock, is part of it. The long frame watch reads the sum
      * once per _process and prints it beside rest_usec: a long frame whose sink time is small did not wait here. */
     const int64_t lock_asked_ns = ase::utils::boot_nanos();
@@ -7900,9 +9736,9 @@ void GodotHostResourceManager::take_sink_cost(uint64_t& usec, uint32_t& lines) {
 
 void GodotHostResourceManager::count_lock_wait(int64_t asked_ns) {
     // THE MAIN THREAD'S WAIT FOR THE HOST THREAD'S LOCK (B1754): from asking for worker_->mutex to holding it. The
-    // host thread holds it while it hands a tick over and folds the raster tiles of a set the front has not taken
-    // into the new one (append_grnd_rst_batch), so a HUD whose wall time runs past its CPU time shows here whether
-    // its notes waited on that lock; the long frame watch prints the sum beside sink_usec.
+    // host thread holds it only while it takes requests and measure jobs (serve_hand); the frame call never asks for
+    // it (the mailboxes of GodotHostWorker), so a HUD whose wall time runs past its CPU time shows here whether its notes
+    // waited on that lock; the long frame watch prints the sum beside sink_usec.
     const int64_t waited_ns = ase::utils::boot_nanos() - asked_ns;
     lock_wait_usec_.fetch_add(static_cast<uint64_t>((waited_ns > 0 ? waited_ns : 0) / ase::utils::NANOS_PER_MICRO),
                               std::memory_order_relaxed);
@@ -7918,39 +9754,44 @@ void GodotHostResourceManager::take_lock_wait(uint64_t& usec, uint32_t& waits) {
 
 bool GodotHostResourceManager::running() const {
     if (worker_) {
-        return answers_.running;  // the host's thread read it after its last tick
+        // the host's thread read it after its last tick into the head line of the set the front holds, the line the
+        // frame call read when it swapped the set in (GodotHostHandover::running)
+        return worker_->front && worker_->front->running;
     }
     return host_ && host_->state() == ase::kernel::HostStateRunning;
 }
 
 bool GodotHostResourceManager::has_host() const {
     if (worker_) {
-        return answers_.present;
+        return front_answers(worker_, answers_).present;
     }
     return host_ != nullptr;
 }
 
 const char* GodotHostResourceManager::failure_step() const {
-    return failure_step_;
+    return front_view(worker_, failure_step_, &GodotHostViews::failure_step_);
 }
 
 HostStatus GodotHostResourceManager::failure_status() const {
-    return failure_status_;
+    return front_view(worker_, failure_status_, &GodotHostViews::failure_status_);
 }
 
 const VivariumBundleInfo& GodotHostResourceManager::get_bundle() const {
-    return bundle_;
+    const GodotHostHandover* set = front_set(worker_);
+    return set != nullptr ? set->bundle : bundle_;
 }
 
 double GodotHostResourceManager::simulation_seconds() const {
-    return elapsed_in_s_ - pending_s_;
+    return front_view(worker_, elapsed_in_s_, &GodotHostViews::elapsed_in_s_) -
+           front_view(worker_, pending_s_, &GodotHostViews::pending_s_);
 }
 
 double GodotHostResourceManager::stage_seconds() const {
     // Only a running host is asked, as in schedule_runs: a stopped one would log its refusal on every frame.
     double ticked_s = 0.0;
     if (worker_) {
-        return running() && answers_.ticked_known ? answers_.ticked_s : 0.0;
+        const GodotHostAnswers& answers = front_answers(worker_, answers_);
+        return running() && answers.ticked_known ? answers.ticked_s : 0.0;
     }
     if (!running() || host_->ticked_seconds(&ticked_s) != ase::kernel::HostStatusOk) {
         return 0.0;
@@ -7959,27 +9800,27 @@ double GodotHostResourceManager::stage_seconds() const {
 }
 
 uint64_t GodotHostResourceManager::tick_count() const {
-    return tick_count_;
+    return front_view(worker_, tick_count_, &GodotHostViews::tick_count_);
 }
 
 uint32_t GodotHostResourceManager::last_steps() const {
-    return last_steps_;
+    return front_view(worker_, last_steps_, &GodotHostViews::last_steps_);
 }
 
 double GodotHostResourceManager::pending_seconds() const {
-    return pending_s_;
+    return front_view(worker_, pending_s_, &GodotHostViews::pending_s_);
 }
 
 uint32_t GodotHostResourceManager::system_count() const {
     if (worker_) {
-        return answers_.system_count;
+        return front_answers(worker_, answers_).system_count;
     }
     return host_ ? host_->system_count() : 0u;
 }
 
 uint32_t GodotHostResourceManager::unit_count() const {
     if (worker_) {
-        return answers_.unit_count;
+        return front_answers(worker_, answers_).unit_count;
     }
     return host_ ? host_->unit_count() : 0u;
 }
@@ -7989,11 +9830,11 @@ bool GodotHostResourceManager::threaded() const {
 }
 
 uint64_t GodotHostResourceManager::tick_serial() const {
-    return tick_serial_;
+    return front_view(worker_, tick_serial_, &GodotHostViews::tick_serial_);
 }
 
 uint64_t GodotHostResourceManager::last_tick_usec() const {
-    return tick_usec_;
+    return front_view(worker_, tick_usec_, &GodotHostViews::tick_usec_);
 }
 
 bool GodotHostResourceManager::read_pss_kib(uint64_t& out) const {
@@ -8015,14 +9856,37 @@ bool GodotHostResourceManager::measure_begin(CycleMeasure& measure) const {
             const std::lock_guard<std::mutex> lock(worker_->mutex);
             worker_->measures.push_back(std::move(job));
         }
-        worker_->wake.notify_one();
-        return answers_.running;
+        return front_answers(worker_, answers_).running;
     }
     return host_ != nullptr && cycle_measure_begin(measure, *host_);
 }
 
 bool GodotHostResourceManager::measure_cycle_note(CycleMeasure& measure, const std::string& prefix,
                                                   std::string& line) {
+    if (worker_) {
+        // THE MEMORY IS READ HERE, ON THE ASKING THREAD (PLAN_ASE_VIVARIUM_PREP_LOADER row 4.2): the kernel walks every
+        // page of the process for smaps_rollup and holds its address space meanwhile; read on the host's thread
+        // between two ticks, that walk lengthened the tick beside it (AC-AVT-ADP-GODOT-0004, 0010).
+        GodotHostMeasureJob job;
+        job.key = &measure;
+        job.prefix = prefix;
+        uint64_t pss_kib = 0u;
+        job.pss_read = read_pss_kib(pss_kib) ? std::to_string(pss_kib) : std::string("unknown");
+        {
+            const std::lock_guard<std::mutex> lock(worker_->mutex);
+            worker_->measures.push_back(std::move(job));
+        }
+        return true;
+    }
+    (void)measure_cycle(measure, line);
+    if (host_ == nullptr) {
+        return false;
+    }
+    return note((prefix + line).c_str()) == ase::kernel::HostStatusOk;
+}
+
+bool GodotHostResourceManager::measure_step_note(CycleMeasure& measure, const std::string& prefix,
+                                                 std::string& line) {
     if (worker_) {
         GodotHostMeasureJob job;
         job.key = &measure;
@@ -8031,13 +9895,13 @@ bool GodotHostResourceManager::measure_cycle_note(CycleMeasure& measure, const s
             const std::lock_guard<std::mutex> lock(worker_->mutex);
             worker_->measures.push_back(std::move(job));
         }
-        worker_->wake.notify_one();
         return true;
     }
-    (void)measure_cycle(measure, line);
     if (host_ == nullptr) {
+        line = "cycle=" + std::to_string(measure.cycle + 1u) + " refused=no_host";
         return false;
     }
+    (void)cycle_measure_line(measure, *host_, line, false);
     return note((prefix + line).c_str()) == ase::kernel::HostStatusOk;
 }
 
@@ -8052,7 +9916,6 @@ bool GodotHostResourceManager::measure_pools_note(CycleMeasure& measure, const s
             const std::lock_guard<std::mutex> lock(worker_->mutex);
             worker_->measures.push_back(std::move(job));
         }
-        worker_->wake.notify_one();
         return true;
     }
     if (host_ == nullptr) {
@@ -8086,12 +9949,13 @@ HostStatus GodotHostResourceManager::schedule_runs(const char* schedule, uint64_
     }
     if (worker_) {
         // the host's thread read every schedule after its last tick; the name finds the index
-        for (uint32_t i = 0u; i < answers_.schedule_runs.size(); ++i) {
+        const GodotHostAnswers& answers = front_answers(worker_, answers_);
+        for (uint32_t i = 0u; i < answers.schedule_runs.size(); ++i) {
             if (std::string(KernelEmbeddedHost::schedule_name(i)) == schedule) {
                 if (runs != nullptr) {
-                    *runs = answers_.schedule_runs[i];
+                    *runs = answers.schedule_runs[i];
                 }
-                return answers_.schedule_known[i] != 0u ? ase::kernel::HostStatusOk : ase::kernel::HostStatusInvalidState;
+                return answers.schedule_known[i] != 0u ? ase::kernel::HostStatusOk : ase::kernel::HostStatusInvalidState;
             }
         }
         return ase::kernel::HostStatusNotFound;
@@ -8133,10 +9997,13 @@ void GodotHostResourceManager::clear_all() {
         (void)host_->stop();
         host_.reset();
     }
+    stop_console(console_);  // the host is gone; the writer empties its queue, later lines are written at once (P0866)
     patches_.clear();
     places_.clear();
     caps_.clear();
     cap_generation_ += 1u;
+    grow_shorts_.clear();
+    pictures_.clear();
     lods_.clear();
     cnpys_.clear();
     clock_ = VivariumClockView{};
@@ -8185,6 +10052,7 @@ void GodotHostResourceManager::clear_all() {
     sky_ = VivariumSkyView{};   // and its light
     seeds_.clear();             // and its seeds
     racks_.clear();             // and its tool racks
+    units_.clear();             // and the first load of its units
     survival_bodies_.clear();   // and its figures' bodies
     survival_rests_.clear();    // and their rest
     skills_.clear();            // and their learning entries
@@ -8204,6 +10072,12 @@ void GodotHostResourceManager::clear_all() {
     figure_code_ = VivariumFigureCodeView{};  // and what their codes mean
     figure_bumps_.clear();      // and the bumps against the chunk edge
     figure_stands_.clear();     // and whether the physics holds them on their ground
+    figure_rings_.clear();      // and their fixed states
+    kinetic_known_ = false;     // and the stamp of the state: the next host starts its Kinetic time at 0
+    kinetic_sim_s_ = 0.0;
+    kinetic_wall_s_ = 0.0;
+    kinetic_dropped_s_ = 0.0;
+    draw_clock_ = FigureDrawClock{};  // and the draw clock, which the next boot starts anew
     bundle_ = VivariumBundleInfo{};
     manifests_.clear();
 }

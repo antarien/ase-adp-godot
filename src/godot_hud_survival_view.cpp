@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.04.00006 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.04.00007 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,6 +44,23 @@ bool SurvivalView::place_states(const SurvivalViewFrame& now, const UiEdgeRail& 
         return false;
     }
     states_.place(rail, pearls);
+    return true;
+}
+
+bool SurvivalView::align_body(const SurvivalViewFrame& now, const UiEdgeRail& rail, std::string& failed) {
+    // CORPO takes its two bounds from the left rail (Jan 16:55, Vigilus 16:58): first pearl above, system glyph below;
+    // the pearls are laid here as the rail layer lays them, so the heights hold whichever layer draws first
+    std::vector<UiEdgeRailPearl> pearls;
+    rail.pearls(pearls);
+    if (!place_states(now, rail, pearls, failed)) {
+        return false;
+    }
+    std::vector<double> heights;
+    heights.reserve(pearls.size());
+    for (const UiEdgeRailPearl& pearl : pearls) {
+        heights.push_back(pearl.y);
+    }
+    body_.align(heights, rail.system_y());
     return true;
 }
 

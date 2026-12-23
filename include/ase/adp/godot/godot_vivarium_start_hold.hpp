@@ -23,19 +23,23 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-25
- * @modified    2026-11-25
- * @version     00.00.27.00027 [init]
+ * @modified    2026-12-11
+ * @version     00.00.27.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_start_bar.hpp>
 #include <ase/adp/godot/godot_start_hold.hpp>
+#include <ase/adp/godot/godot_start_tiles.hpp>
 
 #include <godot_cpp/variant/string.hpp>
 
 #include <cstdint>
+#include <string>
+#include <vector>
 
 namespace ase::adp::godot {
 
@@ -55,6 +59,12 @@ struct VivariumStartHold {
     uint64_t        hold_since_ms = 0;  // wall-clock milliseconds (Time::get_ticks_msec) at which that step began to hold
     uint8_t         step = GODOT_HOLD_STEPS;          // the GODOT_HOLD_* value of hold; GODOT_HOLD_STEPS before the first frame
     uint64_t        held_ms[GODOT_HOLD_STEPS] = {};   // milliseconds each step held the screen in this boot, closed spans only
+    std::vector<GodotStartTile> tiles;  // one per unit of the bundle in its order, the adapter last (PLAN_ASE_VIVARIUM_PREP_LOADER V1)
+    GodotStartBar   bar;                // the one bar as the screen draws it (V6)
+    uint64_t        began_ms = 0;       // wall-clock milliseconds of the first frame of this boot, from which the adapter's own load counts
+    uint64_t        show_ms = 0;        // the clock of the screen the tiles and the bar run on, from the first frame of this boot (start_show_step)
+    uint64_t        show_wall_ms = 0;   // wall-clock milliseconds at which that clock went on last
+    std::string     overdue;            // the units last reported as not loaded (start_tiles_overdue), so each set is reported once
 };
 
 }  // namespace ase::adp::godot

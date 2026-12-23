@@ -30,8 +30,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-09
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -93,7 +93,8 @@ private:
 
     const UiTheme* theme_ = nullptr;
     RsmNoticeQueue queue_;              // which notice stands
-    double x_ = 0.0;                    // hud_rsm_notice_x: the middle of the line
+    double x_ = 0.0;                    // hud_rsm_notice_x: the point of the line its binding stands on
+    double anchor_ = 0.0;               // hud_rsm_notice_anchor: share of the line's width left of x (0 start, 0.5 middle)
     double y_ = 0.0;                    // hud_rsm_notice_y: the baseline
     double size_ = 0.0;                 // hud_rsm_notice_size
     double min_size_ = 0.0;             // hud_rsm_notice_min_size

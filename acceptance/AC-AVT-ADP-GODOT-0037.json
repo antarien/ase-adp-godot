@@ -1,0 +1,44 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0037",
+  "statement": "Jeder Bildschirm zeigt das Eingangsmenue in dem Bild, das zu seinen Seitenverhaeltnissen gehoert, ganz und nie vergroessert; das Spielerbild und das Lagerfeuerbild tragen ein bewegtes Feuer, das Wolfsbild keines.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 13.8: Aufloesung, Bilder und Feuer.",
+  "usecase": "usecase:101019 - start the client window",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "entry_surface_files",
+  "given": "a phone, a 4K window and a tablet, and the pictures of the palette",
+  "when": "each of the three pictures of the menu is laid on it",
+  "then": "the phone takes the pictures and places of the phone, the other two those of the 4K window, every picture is delivered, stands whole and never larger than it is, and only the wolf stands without a fire",
+  "params": {
+    "phone_w": 2400.0,
+    "phone_h": 1080.0,
+    "wide_w": 3840.0,
+    "wide_h": 2160.0,
+    "tablet_w": 2048.0,
+    "tablet_h": 1536.0,
+    "swap": 0.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "swap": 1.0
+  },
+  "basis": "wrong is 1 for a picture on a screen with the wrong file, a file nobody delivers, a fire it must not have or misses, or a place beyond the screen. The counter asks every screen for the pictures of the other.",
+  "sources": {
+    "params.phone_w": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.D, the Pixel 8 in landscape",
+    "params.phone_h": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.D, the Pixel 8 in landscape",
+    "params.wide_w": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.D, the 4K window",
+    "params.wide_h": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.D, the 4K window",
+    "params.tablet_w": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.D, 2048 x 1536",
+    "params.tablet_h": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.D, 2048 x 1536",
+    "params.swap": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp entry_surface_files, 0, the asked pictures",
+    "counter.swap": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp entry_surface_files, 1, the pictures of the other screen",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER AP 13.8, adapter/ase-adp-godot",
+    "measure.from_s": "measured: the first picture, adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp"
+  }
+}

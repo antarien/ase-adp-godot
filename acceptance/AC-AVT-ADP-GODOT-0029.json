@@ -1,0 +1,53 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0029",
+  "statement": "Die Kacheln des Ladebildschirms stehen die ersten zwei bis drei Sekunden grau und stark durchsichtig, auch wenn ihre Einheit laengst laedt; danach blendet jede gleichmaessig auf, deren Einheit laedt, ohne Sprung und ohne zurueckzufallen. Gebunden an Darstellung, Interpolation und Rechenbudget: geloest wird diese Anforderung nie durch Aenderungen an Takt, Schrittlaenge oder Physik.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 12.6: grauer Einstieg des Ladebildschirms.",
+  "usecase": "usecase:100387 - view the plant",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "start_grey_open",
+  "given": "the tiles of tiles units, half of which load from the first frame of the screen on, the other half ready in it",
+  "when": "the start screen steps them once per frame of frame_ms for until_ms milliseconds",
+  "then": "no tile shows a load before grey_from_ms and every one does behind grey_to_ms, a waiting tile stands no stronger than grey_most, and each rises to its full strength over fade_ms without a leap",
+  "params": {
+    "tiles": 58.0,
+    "frame_ms": 16.7,
+    "grey_from_ms": 2000.0,
+    "grey_to_ms": 3000.0,
+    "until_ms": 4500.0,
+    "grey_most": 0.4,
+    "fade_ms": 400.0,
+    "open": 0.0
+  },
+  "ranges": {
+    "frame_ms": [
+      7.0,
+      100.0
+    ]
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "open": 1.0
+  },
+  "basis": "wrong is 1 in a frame in which a tile shows a load before grey_from_ms or waits behind grey_to_ms, in which a waiting tile stands invisible or stronger than grey_most, in which a tile grows weaker or rises by more than its share of fade_ms, or in the last frame while one is not at its full strength. The counter steps the tiles without the grey opening: they show their load from the first frame.",
+  "sources": {
+    "params.tiles": "measured: build/unit-acceptance/tree/bundle/avt_bundle.index, 57 units, and ase-adp-godot beside them",
+    "params.frame_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7",
+    "params.grey_from_ms": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 12.6, at least 2 s grey",
+    "params.grey_to_ms": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 12.6, at most 3 s grey",
+    "params.until_ms": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp tile_grey_open, 1.5 s behind the latest end of the opening, more than the fade needs",
+    "params.grey_most": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 12.6, strongly transparent: the picture behind shows by more than half",
+    "params.fade_ms": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_tiles.hpp GODOT_TILE_FADE_MS 400",
+    "params.open": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp tile_grey_open, 0, the tiles as the screen steps them",
+    "ranges.frame_ms": "measured: from a screen of 144 pictures a second, 7 ms, to a hitch of 100 ms, adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp",
+    "counter.open": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp tile_grey_open, 1, no grey opening",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER AP 12.6, adapter/ase-adp-godot",
+    "measure.from_s": "measured: the first frame, adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp"
+  }
+}

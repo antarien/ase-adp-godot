@@ -18,8 +18,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-07
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -31,7 +31,7 @@
 #include "test_godot_grnd_rst_tiles.hpp"
 
 #include <ase/adp/godot/ground/godot_grnd_rst_pick.hpp>
-#include <ase/adp/godot/ground/godot_grnd_rst_reader.hpp>
+#include <ase/adp/godot/ground/godot_grnd_rst_batch.hpp>
 #include <ase/adp/godot/ground/godot_grnd_rst_resource_manager.hpp>
 #include <ase/adp/godot/ground_raster/types.hpp>
 

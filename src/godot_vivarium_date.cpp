@@ -43,8 +43,8 @@
  * @usecase     usecase:100390 - return to the garden
  * @actor       Growth Clock Controller (GROWCLOCON), Plant Keeper (PLNTKEEPER)
  * @created     2026-11-08
- * @modified    2026-12-03
- * @version     00.00.21.00024 [init]
+ * @modified    2026-12-15
+ * @version     00.00.21.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -295,7 +295,11 @@ bool VivariumView::take_seq(VivariumJump& jump) {
     if (!clock.seek_bounds_known) {
         return false;
     }
-    const double next = ase::math::max(debug_.seq + 1.0, clock.seek_seq_min);
+    // ase-time judges a number only above its last verdict (TimeClkSeekCalcSystem STEP 1); the load can leave a
+    // verdict above this run's own count (seq 5 in the drafts run of 2026-12-15 20:50:19), so the next number
+    // also lies above the verdict the clock record carries, or the jump lands on the stale verdict unmoved.
+    const double above_verdict = clock.seek_known ? clock.seek_seq + 1.0 : clock.seek_seq_min;
+    const double next = ase::math::max(ase::math::max(debug_.seq + 1.0, clock.seek_seq_min), above_verdict);
     if (next > clock.seek_seq_max) {
         return false;
     }

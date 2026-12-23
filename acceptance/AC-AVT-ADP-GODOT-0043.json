@@ -1,0 +1,38 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0043",
+  "statement": "Der Adapter ase-adp-godot reicht die drei Werte des Materialzustands von ase-render-data (HUB_RND_MATL_RUST, HUB_RND_MATL_HUMUS, HUB_RND_MATL_ORE) als Shader-Parameter weiter und liest keine Rohzeile des Materialzustands (HUB_ENT_MTL_RUST, HUB_PED_CELL_HUMUS, HUB_GIS_MINR_GENS) selbst: der Adapter rechnet keinen Zustand.",
+  "origin": "docs/ase-docs/tech/servers/plans/amas/PLAN_ASE_AMAS.md UC-AMAS-29 und AP 13; docs/ase-docs/tech/servers/architecture/amas/ARCH_ASE_AMAS.md Abschnitt zu ase-render-data und adapter/ase-adp-godot (der Adapter reicht die drei Werte als Material-Parameter an die Shader weiter, die Shader kommen ueber den SHA-Prebuild, der Adapter rechnet keinen Zustand); docs/ase-docs/tech/servers/architecture/kernel/ARCH_ASE_KERNEL_EMBEDDED.md Bridge to the Drawing (der Adapter liest nur den Host-Speicher, die Werte kommen ueber den Port ptg.ground.matl.v1 von ase-pl-ptg); docs/ase-docs/tech/servers/causality/amas/CAUSA_ASE_AMAS.md Station 6 (Sichtbarkeit). Ersetzt die erste Fassung, die einen Feldnamen irgendwo in derselben Datei wie set_shader_parameter zaehlte und so von einem Kommentar erfuellt wurde.",
+  "usecase": "usecase:101683 - hand ground material to app",
+  "state": "active",
+  "phase": "red_first",
+  "plan": "PLAN_ASE_AMAS AP 13",
+  "scenario": "material_params_passed",
+  "given": "the code of the adapter (every .cpp and .hpp under adapter/ase-adp-godot/src and include, comments taken out), the material systems of ase-pl-ptg (src/hub/ptg_hub_matl_sync_sys.cpp, src/host/ptg_host_grnd_matl_expt_sys.cpp, include/ase/pl/ptg/types/material/types.hpp) and the ground paint of SHA (ground_paint_uniforms.gdshaderinc, ground_paint.gdshaderinc)",
+  "when": "the scenario follows each of the values rust, humus and ore from the row HUB_RND_MATL to the paint of the ground",
+  "then": "every value is read from its field with sdk::try_get_f32, filed under its key on ptg.ground.matl.v1, read from the record by the adapter, set with set_shader_parameter on its uniform matl_rust, matl_humus or matl_ore, declared as that uniform and painted with it; no adapter code reads a raw row of the material state",
+  "params": {
+    "raw_probe": 0,
+    "drop_probe": 0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0,
+    "from_s": 0,
+    "quantile": 1
+  },
+  "basis": "wrong is the number of the missing steps over the three values (seven steps each: the field read in PtgHubMatlSyncSystem, the key filed in PtgHostGrndMatlExptSystem, the key constant, the key read from the record in the adapter, the set_shader_parameter call on the uniform, the uniform declared, the uniform painted), plus the port name the plugin does not declare or the adapter does not read, plus the number of adapter sources whose code names HUB_ENT_MTL_RUST, HUB_PED_CELL_HUMUS or HUB_GIS_MINR_GENS. Comments are taken out of every C++ source first, so a name in a comment proves no step. An adapter that computes rust from the raw row fails on the raw read, one that drops a value fails on its missing call. The counter adds one code text reading HUB_ENT_MTL_RUST and takes the call of matl_rust out of the adapter code, and the measure turns red.",
+  "sources": {
+    "params.raw_probe": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_amas.hpp material_params_passed, 0, the source tree as it stands",
+    "params.drop_probe": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_amas.hpp material_params_passed, 0, the adapter code as it stands",
+    "measure.bound": "docs/ase-docs/tech/servers/architecture/amas/ARCH_ASE_AMAS.md: the adapter passes the three values and computes no state; 0 missing steps and 0 raw reads",
+    "measure.from_s": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_amas.hpp, one sample",
+    "counter.raw_probe": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_amas.hpp, 1, one code text reading HUB_ENT_MTL_RUST",
+    "counter.drop_probe": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_amas.hpp, 1, the set_shader_parameter call of matl_rust taken out of the adapter code"
+  },
+  "ranges": {},
+  "counter": {
+    "raw_probe": 1,
+    "drop_probe": 1
+  }
+}

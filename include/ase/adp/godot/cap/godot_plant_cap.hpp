@@ -32,7 +32,7 @@
  * @actor       Organ Transform Shaper (ORGATRASHA)
  * @created     2026-11-24
  * @modified    2026-12-05
- * @version     00.00.02.00003 [feat]
+ * @version     00.00.02.00004 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -58,12 +58,13 @@ class GodotHostResourceManager;
 
 /**
  * The template of the cap role of `species` (cap_role_of): the mesh of the file the stage names for it, in the
- * material it carries; while the file is missing no mesh and the stand-in colour of the role
- * (GODOT_COLOR_STAND_IN_CAP), a file that does not load no mesh and the error material of the loader. Read at the
- * start, never per frame.
+ * material it carries; while the file is missing no mesh and the stand-in colour of the role (AVT_ASSET_CAP of
+ * `colours`), a file that does not load no mesh and the error material of the loader. Read at the start, never
+ * per frame.
  */
 PlantSceneTemplate bind_plant_cap(const VivariumAssetBinding& binding, const ::godot::String& asset_root,
-                                  const std::unordered_map<std::string, std::string>& roles, const std::string& species);
+                                  const std::unordered_map<std::string, std::string>& roles, const std::string& species,
+                                  const VivariumColours& colours);
 
 /**
  * One child of the caps node (GODOT_PLANT_CAPS) per cap role the stage names (cap_species_of), named
@@ -72,7 +73,7 @@ PlantSceneTemplate bind_plant_cap(const VivariumAssetBinding& binding, const ::g
  * member for them and fill_plant_caps reads them back. No caps node, nothing.
  */
 void stamp_plant_caps(::godot::Node3D* scene, const VivariumAssetBinding& binding, const ::godot::String& asset_root,
-                      const std::unordered_map<std::string, std::string>& roles);
+                      const std::unordered_map<std::string, std::string>& roles, const VivariumColours& colours);
 
 /**
  * One fruit body per patch of `caps` that has an origin, drawn by the child of the species `patches` sows on its

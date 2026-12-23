@@ -1,0 +1,47 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0025",
+  "statement": "Jede Einheit steht im Ladebildschirm mindestens 10 ms als ladend, auch wenn ihre Ladung keine Zeit braucht, und die Kachel zeigt die gemessene Ladezeit.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, Anforderung V5 und AP 9.7: keine Einheit wird in der Anzeige uebersprungen, die Ladezeit wird nie gefaelscht.",
+  "usecase": "usecase:100387 - view the plant",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "start_unit_floor",
+  "given": "the tiles of tiles units, each of whose loads is over in the very frame it begins, several beginning in one frame",
+  "when": "the start screen steps them once per frame of frame_ms for frames frames",
+  "then": "no tile stands as done that was not drawn as loading for floor_ms, each shows the load time the port gave, and at the end every one is done",
+  "params": {
+    "tiles": 58.0,
+    "frames": 60.0,
+    "frame_ms": 16.7,
+    "floor_ms": 10.0,
+    "skip": 0.0
+  },
+  "ranges": {
+    "frame_ms": [
+      1.0,
+      100.0
+    ]
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "skip": 1.0
+  },
+  "basis": "wrong is 1 in a frame in which a tile stands as done whose first frame as loading lies less than floor_ms back, or in which a tile shows another load time than the port gave, or in the last frame while one tile is not done; else 0. The frames run from 1 ms, faster than any screen, to 100 ms, a hitch. The counter shows every tile as done at once, a screen that leaves the units out.",
+  "sources": {
+    "params.tiles": "measured: build/unit-acceptance/tree/bundle/avt_bundle.index, 57 units, and ase-adp-godot beside them",
+    "params.frames": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_tiles.hpp tile_floor, one second of frames, 6 times the 5 frames over which the loads begin and the floor together at the fastest frame",
+    "params.frame_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7",
+    "params.floor_ms": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_tiles.hpp GODOT_TILE_FLOOR_MS 10, PLAN_ASE_VIVARIUM_PREP_LOADER V5",
+    "params.skip": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_tiles.hpp tile_floor, 0, the tiles as the screen steps them",
+    "ranges.frame_ms": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_tiles.hpp tile_floor, from the resolution of the wall clock of the view, 1 ms, to a hitch of 100 ms",
+    "counter.skip": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_tiles.hpp tile_floor, 1, every tile done at once",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER V5",
+    "measure.from_s": "measured: the first frame"
+  }
+}

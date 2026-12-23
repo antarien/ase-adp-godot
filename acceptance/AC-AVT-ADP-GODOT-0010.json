@@ -9,7 +9,7 @@
     "scenario": "main_wait",
     "given": "der Host-Manager des Adapters mit dem Bundle und der Startkonfiguration des Clients, ohne Godot, auf hephaistos",
     "when": "seconds Sekunden je Bild der Laenge frame_s der Bildaufruf laeuft",
-    "then": "der Bildaufruf wartet 0 Mikrosekunden",
+    "then": "der Bildaufruf dauert hoechstens 1 Mikrosekunde, den einen Zaehlschritt der Uhr",
     "params": {
         "frame_s": 0.016666668,
         "seconds": 10.0,
@@ -22,15 +22,15 @@
     "measure": {
         "kind": "percentile",
         "signal": "main_wait_usec",
-        "bound": 0.0,
+        "bound": 1.0,
         "from_s": 0.0,
         "quantile": 1.0
     },
-    "basis": "main_wait_usec ist die Wandzeit des Bildaufrufs advance() auf dem Haupt-Thread in ganzen Mikrosekunden; die Grenze 0 heisst: er tauscht nur die Uebergabe und wartet nie auf einen Durchgang. Der Gegentest haelt jeden Aufruf 1 ms an und muss rot werden.",
+    "basis": "main_wait_usec ist die Wandzeit des Bildaufrufs advance() auf dem Haupt-Thread in ganzen Mikrosekunden. Der Tausch der Uebergabe dauert etwa 0,5 bis 1 Mikrosekunde, die Uhr zaehlt ihn als 0 oder 1; mit der Grenze 0 entschied die Rundung das Urteil (2026-12-11 07:56 und 08:17 Wert 1, 08:06, 08:14 und 08:40 Wert 0, gleicher Code). Die Grenze 1 ist dieser eine Zaehlschritt: ein Warten auf einen Durchgang dauert Millisekunden und bleibt rot. Der Gegentest haelt jeden Aufruf 1 ms an und muss rot werden.",
     "sources": {
         "params.frame_s": "60-Hz-Bild",
         "params.seconds": "10 s Bilder nach dem Boot",
-        "measure.bound": "PLAN_ASE_TICK: main_wait_usec 0",
+        "measure.bound": "PLAN_ASE_VIVARIUM_PREP_LOADER AP 4.3: nie die mathematische 0, ein Rauschen von 1 Mikrosekunde loest keinen Fehlalarm aus; PLAN_ASE_TICK: der Bildaufruf wartet nie",
         "counter.stall_us": "Gegentest: 1 ms Warten je Bild"
     }
 }

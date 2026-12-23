@@ -3,11 +3,13 @@
  *
  * @file        godot_view_layout.cpp
  * @brief       place_view, band_offset, in_one_band - the bands of the Vivarium layout on any surface
- * @description PLAN_ASE_VIVARIUM_PHASE_02_ANDROID 02.3: the Vivarium fills every handset of the
- *              market. The safe part of the visible surface takes the layout at a scale of at most
- *              one; what it has to spare in height goes half above and half below the middle band,
- *              so the header stays at the top and the buttons at the bottom; what it has to spare in
- *              width centres the column. Plain arithmetic, checked in tests/test_godot_view_layout.cpp.
+ * @description PLAN_ASE_VIVARIUM_LANDSCAPE decisions 7 and 8: the Vivarium fills every surface in
+ *              landscape. The safe part of the visible surface takes the layout at the scale of its
+ *              short side over the short side of the layout, magnified or reduced alike; what it has
+ *              to spare along the long side centres the layout, what a window taller than wide spares
+ *              in height goes half above and half below the middle band, so the header stays at the
+ *              top and the buttons at the bottom. Plain arithmetic, checked in
+ *              tests/test_godot_view_layout.cpp.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -15,8 +17,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-06
- * @modified    2026-10-12
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -36,8 +38,9 @@ ViewPlacement place_view(const ViewBands& bands, const ViewSurface& surface) {
     if (bands.width <= 0.0f || bands.height <= 0.0f || safe_width <= 0.0f || safe_height <= 0.0f) {
         return placement;  // scale 0: nothing has room
     }
-    placement.scale = ase::math::min(GODOT_LAYOUT_SCALE_MAX,
-                                     ase::math::min(safe_width / bands.width, safe_height / bands.height));
+    // PLAN_ASE_VIVARIUM_LANDSCAPE decision 8: the unit comes from the short side alone, short side of the surface over
+    // short side of the layout, magnified or reduced alike; the long side takes what it is long
+    placement.scale = ase::math::min(safe_width, safe_height) / ase::math::min(bands.width, bands.height);
     const float spare_width = safe_width - bands.width * placement.scale;
     const float spare_height = safe_height - bands.height * placement.scale;
     placement.offset_x = surface.inset_left + spare_width * GODOT_HALF;

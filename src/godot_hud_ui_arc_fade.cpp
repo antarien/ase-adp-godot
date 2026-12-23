@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-30
- * @version     00.00.27.00027 [init]
+ * @modified    2026-12-21
+ * @version     00.00.27.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -22,6 +22,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_ui_arc_fade.hpp>
+#include <ase/adp/godot/godot_hud_place_formula.hpp>
 
 #include <ase/math/math.hpp>
 
@@ -48,7 +49,9 @@ bool UiArcFade::bind(const UiTheme& theme, uint32_t ring, std::string& failed) {
         const char* token;
         double*     out;
     } measures[] = {
-        {"hud_frame_width", &frame_width_}, {"hud_arc_cx", &cx_},           {"hud_arc_cy", &cy},
+        // the width the rings end on and fade across is the drawn surface (GODOT_HUD_SURFACE_WIDTH), never the 360
+        // units of hud_frame_width: hud_arc_cx centres the arc on the surface, so its edge is the surface's edge
+        {GODOT_HUD_SURFACE_WIDTH, &frame_width_}, {"hud_arc_cx", &cx_},     {"hud_arc_cy", &cy},
         {radius_token.c_str(), &radius},    {"hud_band_rate_x", &rate_x},   {"hud_band_rate_y", &rate_y},
         {"hud_band_rate_size", &rate_size}, {"hud_band_rate_clear", &rate_clear},
         {"hud_arc_end_fade", &end_fade_},   {"hud_arc_end_step", &step},
@@ -60,7 +63,7 @@ bool UiArcFade::bind(const UiTheme& theme, uint32_t ring, std::string& failed) {
         }
     }
     if (!(frame_width_ > 0.0) || !(radius > 0.0) || !(step > 0.0) || !(end_fade_ > 0.0 && end_fade_ < 1.0)) {
-        failed = "hud_frame_width, " + radius_token + ", hud_arc_end_step or hud_arc_end_fade";
+        failed = std::string(GODOT_HUD_SURFACE_WIDTH) + ", " + radius_token + ", hud_arc_end_step or hud_arc_end_fade";
         return false;
     }
     cy_ = cy;

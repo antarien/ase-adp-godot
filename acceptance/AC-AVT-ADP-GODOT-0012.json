@@ -33,7 +33,7 @@
     "measure": {
         "kind": "percentile",
         "signal": "build_over_ms",
-        "bound": 0.0,
+        "bound": 0.001,
         "from_s": 0.0,
         "quantile": 1.0
     },
@@ -49,9 +49,9 @@
         "params.band_build_ms": "measured: Fensterlauf 1130ze, draw_band 67188 usec",
         "params.skill_build_ms": "measured: Fensterlauf 1130ze, draw_skill 35833 usec",
         "counter.every_frame": "Gegentest: jeder Teil wird in jedem Bild neu aufgebaut",
-        "ranges.frame_s": "Bilder von 1/120 s bis 0,125 s"
+        "ranges.frame_s": "Bilder von 1/120 s bis 0,125 s",
+        "measure.bound": "0 ms ueber dem Budget heisst: keine Ueberschreitung, die Engine, Spiel oder Mensch merken, nie die mathematische 0 (Betreiber 2026-12-08 06:28); measured: die Aufbauzeiten params.arc_build_ms, band_build_ms und skill_build_ms stammen aus ganzen Mikrosekunden des Fensterlaufs 1130ze (186321, 67188, 35833 usec); unter 0.001 ms loest die Messung nichts auf, und params.frame_budget_ms 16.7 ms dauert 16700-mal laenger; die mathematische 0 ist nie gemeint, weil die float-Summe dieser Zeiten unter 512 ms um bis zu 3.1e-05 ms rundet"
     },
     "phase": "red_first",
-    "plan": "PLAN_ASE_TICK T.1",
-    "source": "adapter/ase-adp-godot/src/godot_hud_compose_draw.cpp"
+    "plan": "PLAN_ASE_TICK T.1"
 }

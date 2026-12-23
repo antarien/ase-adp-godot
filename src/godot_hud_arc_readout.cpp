@@ -3,7 +3,8 @@
  *
  * @file        godot_hud_arc_readout.cpp
  * @brief       ArcReadout: the SURA date and the next event with its deadline, see godot_hud_arc_readout.hpp
- * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT package EXT.6, mockup #arcDate and #arcNext.
+ * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD_EXT package EXT.6, mockup #arcDate and #arcNext; the lines keyed by
+ *              their data and readied ahead of their show (PLAN_ASE_TICK T.7 point 5), see godot_hud_arc_readout.hpp.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -13,8 +14,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-12-04
- * @version     00.00.27.00030 [init]
+ * @modified    2026-12-07
+ * @version     00.00.27.00031 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -24,6 +25,7 @@
 #include <ase/adp/godot/godot_hud_arc_readout.hpp>
 #include <ase/adp/godot/godot_host_record.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
+#include <ase/adp/godot/godot_hud_ui_raster.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/adp/godot/port/clock/types.hpp>
@@ -107,10 +109,22 @@ bool ArcReadout::bind(const UiTheme& theme, const ArcSign& sign, std::string& fa
     }
     date_line_.clear();
     next_line_.clear();
+    date_keyed_ = false;
+    next_keyed_ = false;
+    build_ = HudBuild();
     return date_.bind_data(theme, failed) && next_.bind_label(theme, failed);
 }
 
 bool ArcReadout::set_date(const SkyArcFrame& now, std::string& failed) {
+    // THE DATE IS SET ONLY FROM CHANGED DATA (T.7 point 5): the key of the period and the six numbers of the record;
+    // a frame that keeps it formats no part and sets nothing
+    uint64_t key = 0u;
+    for (const double value : {now.period, now.year, now.epoch, now.cycle, now.month, now.month_day, now.hour}) {
+        key = hud_build_real(key, value);
+    }
+    if (date_keyed_ && key == date_key_) {
+        return true;
+    }
     const double code = now.period - static_cast<double>(GODOT_PERIOD_FIRST);
     if (!whole(code) || static_cast<size_t>(code) >= period_words_.size()) {
         failed = "ArcReadout: the day period " + hud_shortest(now.period) + " lies outside GODOT_PERIOD_*";
@@ -137,6 +151,8 @@ bool ArcReadout::set_date(const SkyArcFrame& now, std::string& failed) {
     const std::string head = name + GODOT_ARC_SURA_GAP;
     const std::string line = head + numbers;
     if (line == date_line_) {
+        date_key_ = key;  // new numbers that write the same line, as an hour within the same whole HORAX
+        date_keyed_ = true;
         return true;
     }
     if (numbers != numbers_) {
@@ -149,13 +165,30 @@ bool ArcReadout::set_date(const SkyArcFrame& now, std::string& failed) {
     }
     fan_laid_ = false;
     date_line_ = line;
-    return date_.set(line, failed);
+    if (!date_.set(line, failed)) {
+        return false;
+    }
+    date_key_ = key;
+    date_keyed_ = true;
+    return true;
 }
 
 bool ArcReadout::set_next(const SkyArcFrame& now, std::string& line, std::string& failed) {
+    // THE NEXT LINE IS SET ONLY FROM CHANGED DATA (T.7 point 5): the key of kind, body, days and hours; a frame that
+    // keeps it looks up no word and fills no line
+    uint64_t key = hud_build_text(0u, now.next_kind);
+    for (const double value : {now.next_body, now.next_in_d, now.next_in_h}) {
+        key = hud_build_real(key, value);
+    }
+    if (next_keyed_ && key == next_key_) {
+        line = next_line_;
+        return true;
+    }
     line.clear();
     if (now.next_kind.empty()) {
         next_line_.clear();
+        next_key_ = key;
+        next_keyed_ = true;
         return true;
     }
     std::vector<HudRun> word;
@@ -175,9 +208,38 @@ bool ArcReadout::set_next(const SkyArcFrame& now, std::string& line, std::string
     }
     if (line != next_line_) {
         next_line_ = line;
-        return next_.set(runs, failed);
+        if (!next_.set(runs, failed)) {
+            return false;
+        }
     }
+    next_key_ = key;
+    next_keyed_ = true;
     return true;
+}
+
+void ArcReadout::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget) {
+    // THE READOUT READIES BEFORE IT SHOWS AND AGAIN ONLY FOR CHANGED LINES (T.7 point 5): the window run 1130ze built
+    // the arc's text in its first frame, 186.3 ms. As HandSlot::ready does for the hand, the faces of both lines are
+    // warmed at their rasters a slice of the frame's budget a frame (UiTextBlock::warm: the digits and the theme's
+    // alphabet), so a date of new numbers finds its glyphs rastered; the lines as set and the fan words are readied
+    // whole (UiTextBlock::ready). The key names the lines and their rasters; while it stands readied, nothing runs.
+    const ::godot::Transform2D device = canvas.screen() * frame;
+    uint64_t key = hud_build_text(hud_build_text(0u, date_line_), next_line_);
+    key = hud_build_number(hud_build_number(key, hud_raster(device, date_size_)), hud_raster(device, next_size_));
+    if (!hud_build_open(build_, key)) {
+        return;
+    }
+    const int64_t before = budget;
+    date_.warm(canvas, frame, date_size_, budget);
+    next_.warm(canvas, frame, next_size_, budget);
+    bool lines = date_.ready(canvas, frame, date_size_, budget);
+    lines = next_.ready(canvas, frame, next_size_, budget) && lines;
+    for (UiTextBlock& word : fan_words_) {
+        lines = word.ready(canvas, frame, next_size_, budget) && lines;
+    }
+    hud_build_spend(build_, before - budget);
+    // a warm that still had budget after it ended its pass: the faces stand warm at both rasters
+    hud_build_close(build_, lines && budget > 0);
 }
 
 bool ArcReadout::draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArcFrame& now,

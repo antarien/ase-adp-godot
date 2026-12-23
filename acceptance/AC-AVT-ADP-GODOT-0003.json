@@ -1,16 +1,16 @@
 {
   "id": "AC-AVT-ADP-GODOT-0003",
-  "statement": "Der Ausschlag des Sticks unter dem Daumen wird zum Laufwunsch der Figur: am Gehanteil des Stickradius ist der Wunsch genau ein voller Gehschritt ohne Rennen, am Laufanteil ist das Rennen voll, unter der Totzone gibt es keinen Wunsch, und hebt sich der Daumen, ist der Wunsch null.",
+  "statement": "Der Ausschlag des Sticks unter dem Daumen wird zum Laufwunsch der Figur: am Gehanteil des Stickradius ist der Wunsch genau ein voller Gehschritt ohne Rennen, am Laufanteil ist das Laufen voll und das Rennen noch null, am ganzen Stick sind Laufen und Rennen voll (eigene Gangart ueber dem Laufen, PLAN_ASE_VIVARIUM_LANDSCAPE Schritt 3, AC-AVT-PLAYER-0004), unter der Totzone gibt es keinen Wunsch, und hebt sich der Daumen, ist der Wunsch null.",
   "origin": "Einheitskriterium unter AC-AVT-CLIENT-ANDROID-0017 (der Stick fuehrt die Figur wie W und Shift). Betreiber 2026-12-05 14:21: die Ursache eines roten Fensterkriteriums ist ein Kriterium mit Test in der Einheit, die sie rechnet; welchen Laufwunsch ein Stickausschlag ergibt, rechnet ase-adp-godot.",
   "usecase": "usecase:101554 - receive player input",
   "state": "active",
   "scenario": "stick_steer",
   "given": "a stick of the touch screen with its radius, walk share and run share, the thumb held at a share of the radius straight up",
   "when": "the adapter turns the deflection of the thumb into the walk wish it hands to the figure",
-  "then": "at walk_share the forward wish is 1 and the sprint 0, at run_share the sprint is 1, below the dead zone and with the thumb lifted the wish is 0",
+  "then": "at walk_share the forward wish is 1 and the sprint 0, at run_share the sprint is 1 and the rush 0, at the whole stick sprint and rush are 1, below the dead zone and with the thumb lifted the wish is 0",
   "params": {
     "walk_share": 0.5,
-    "run_share": 1.0,
+    "run_share": 0.7059,
     "dead_zone": 0.15,
     "seconds": 1.0
   },
@@ -24,27 +24,27 @@
   "ranges": {
     "walk_share": [
       0.25,
-      0.75
+      0.65
     ],
     "run_share": [
-      0.8,
-      1.0
+      0.66,
+      0.95
     ]
   },
   "counter": {
     "dead_zone": 0.5
   },
-  "basis": "AC-AVT-CLIENT-ANDROID-0017 sees a stick that walks too slow, runs too early or never stops only as a figure off its pace in the window, through physics, camera and the drawn frame together. Which wish a deflection asks is computed in the adapter alone. wish_off is, over the held shares of the run (0, under the dead zone, walk_share, run_share, lifted), the distance between the wish the adapter hands on and the wish of that share: 0 for every share within the rounding bound.",
+  "basis": "AC-AVT-CLIENT-ANDROID-0017 sees a stick that walks too slow, runs too early or never stops only as a figure off its pace in the window, through physics, camera and the drawn frame together. Which wish a deflection asks is computed in the adapter alone. wish_off is, over the held shares of the run (0, under the dead zone, walk_share, run_share, the whole stick, lifted), the distance between the wish the adapter hands on and the wish of that share: 0 for every share within the rounding bound.",
   "sources": {
     "params.walk_share": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json sources.params.share_tolerance, walk_share 0.5 of the stick radius",
-    "params.run_share": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json sources.params.run_reach, design_tokens.json hud_figure_keys_run_share 1",
+    "params.run_share": "derived: theme.css --ase-hud-figure-keys-run-share 0.7059 = 0.5 + 0.5 * (3.5 - 1.4) / (6.5 - 1.4) from MOVEMENT_DEFAULT_WALK_SPEED 1.4, MOVEMENT_DEFAULT_RUN_SPEED 3.5 and PLR_MOVEMENT_DEFAULT_RUSH_SPEED 6.5 (modules/ase-player/include/ase/player/types.hpp:95-97): with the pace of PlayerCtrlMovSystem STEP 5 linear in sprint and rush, every share of the thumb from walk_share to the whole stick asks the same pace per share; the whole stick is the rush (AC-AVT-PLAYER-0004, PLAN_ASE_VIVARIUM_LANDSCAPE step 3; before 2026-12-10 the whole stick was the run at 1)",
     "params.dead_zone": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json sources.params.share_tolerance, the dead zone 0.15 of the full walk",
-    "params.seconds": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json params.window_ms 1000, one window of the held stick; the run holds one share per step, five steps inside it",
+    "params.seconds": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json params.window_ms 1000, one window of the held stick; the run holds one share per step, six steps inside it",
     "measure.quantile": "every held share of the run, the largest distance",
     "measure.bound": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0017.json params.frame_tolerance_m 0.001, the rounding bound the window judges a step with",
     "measure.from_s": "the first held share of the run",
-    "ranges.walk_share": "a quarter to three quarters of the radius around the walk_share 0.5 of 0017",
-    "ranges.run_share": "from beyond the upper walk range up to the full radius, the run_share 1 of 0017",
+    "ranges.walk_share": "a quarter of the radius up to under the run range, around the walk_share 0.5 of 0017",
+    "ranges.run_share": "from beyond the upper walk range to under the whole stick, which is the rush, around the run_share 0.7059",
     "counter.dead_zone": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0003.json params.walk_share 0.5, a dead zone as wide as the walk share, half the full walk: the run holds the thumb at half of dead_zone, a reach of 0.25 under this counter, where the dead zone of the adapter (0.15) already asks a walk of about 0.014 beyond the bound; a run whose stick never reads the dead zone, or a scenario that sets the stick from the same walk_share it holds, would stay green and is seen here"
   }
 }

@@ -1,0 +1,48 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0050",
+  "statement": "Eine Einheit, die nicht laedt, wird mit ihrem Namen als Fehler gemeldet, sobald die Haltefrist des Ladebildschirms von 30 s um ist; vorher wird keine gemeldet und danach keine andere.",
+  "origin": "Betreiberentscheid 2026-12-21 06:55 an loader: eine Einheit, die nicht laedt, ist ein Fehler. Plan PLAN_ASE_VIVARIUM_PREP_LOADER, Anforderung V11: eine Einheit, die nach der Haltefrist nicht bereit ist, wird mit Namen als Fehler gemeldet. Ergaenzt AC-AVT-ADP-GODOT-0049, das die graue Kachel sieht, aber nicht die Meldung.",
+  "usecase": "usecase:100387 - view the plant",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "start_unit_overdue",
+  "given": "the loading screen with one tile per unit, every unit ready from the first frame on but the one at withheld, which never loads",
+  "when": "the screen stands for until_ms in frames of frame_ms and asks in each for the overdue units",
+  "then": "before hold_ms the report is empty, from hold_ms on it is exactly the name of the withheld unit",
+  "params": {
+    "tiles": 59.0,
+    "withheld": 7.0,
+    "frame_ms": 16.7,
+    "hold_ms": 30000.0,
+    "until_ms": 32000.0,
+    "mute": 0.0
+  },
+  "ranges": {
+    "withheld": [
+      -1.0,
+      58.0
+    ]
+  },
+  "counter": {
+    "mute": 1.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "basis": "wrong is 1 in a frame in which the report differs from what it has to be: empty before hold_ms, and from then on the one name of the withheld unit, or empty when no unit is withheld (withheld -1). It is a count of 0 or 1 per frame over a comparison of texts, so 0 is reached exactly. A report that comes too early, too late, not at all, or that names a unit that loaded shows as wrong frames. COUNTER: mute 1 drops the report, so every frame from hold_ms on is wrong. The criterion judges the report the view prints (start_tiles_overdue); the printed line itself is code of the window.",
+  "sources": {
+    "params.tiles": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0048.json, 58 units in the bundle and the tile of the adapter, 59 tiles",
+    "params.withheld": "measured: data/probes/b4327_tiles_0702.py, one unit in the row of tiles, the eighth; the draw covers every place and none",
+    "params.frame_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7",
+    "params.hold_ms": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0023.json measure.bound, the hold of 30 s; stated here on its own, so a changed GODOT_TILE_OVERDUE_MS turns the criterion red",
+    "params.until_ms": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0023.json measure.bound, the hold of 30 s and two seconds behind it, so a report that vanishes again is seen",
+    "params.mute": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp tile_overdue, 0, the report as the adapter gives it",
+    "ranges.withheld": "-1 for no withheld unit up to the last of the 59 tiles",
+    "measure.bound": "PLAN_ASE_VIVARIUM_PREP_LOADER V11: every unit that does not load is reported by name, and no other",
+    "counter.mute": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp tile_overdue, 1, the report is dropped"
+  }
+}

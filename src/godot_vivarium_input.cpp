@@ -16,8 +16,8 @@
  * @usecase     usecase:100386 - select a patch
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
- * @modified    2026-12-04
- * @version     00.00.21.00027 [init]
+ * @modified    2026-12-07
+ * @version     00.00.21.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,6 +39,36 @@
 #include <cstdint>
 
 namespace ase::adp::godot {
+
+namespace {
+
+/**
+ * The place of a press of the first finger or of the left mouse button in `local`, or false for any other event: a
+ * release, a drag, a second finger, a wheel. The tap line names only presses, one line per physical tap.
+ */
+bool press_at(const ::godot::Ref<::godot::InputEvent>& local, ::godot::Vector2& at) {
+    const ::godot::Ref<::godot::InputEventScreenTouch> touch = local;
+    if (touch.is_valid()) {
+        if (!touch->is_pressed() || touch->get_index() != 0) {
+            return false;
+        }
+        at = touch->get_position();
+        return true;
+    }
+    const ::godot::Ref<::godot::InputEventMouseButton> mouse = local;
+    if (mouse.is_valid() && mouse->is_pressed() && mouse->get_button_index() == ::godot::MOUSE_BUTTON_LEFT) {
+        at = mouse->get_position();
+        return true;
+    }
+    return false;
+}
+
+/** "x,y" of a tap, whole pixels. */
+::godot::String tap_place(const ::godot::Vector2& at) {
+    return ::godot::String::num(at.x, 0) + "," + ::godot::String::num(at.y, 0);
+}
+
+}  // namespace
 
 void VivariumView::unhandled_input(const ::godot::Ref<::godot::InputEvent>& event) {
     if (in_editor() || !node_->is_visible_in_tree()) {
@@ -75,6 +105,14 @@ void VivariumView::unhandled_input(const ::godot::Ref<::godot::InputEvent>& even
     if (!initialised_ && failure_text_.is_empty()) {
         if (configured_ && start_mode_ == GODOT_START_MODE_NONE) {
             start_input(node_->make_input_local(event));
+            return;
+        }
+        // A TAP AFTER THE CHOICE AND BEFORE THE WORLD STANDS IS DROPPED, AND SAYS SO (blind spot of the figure run
+        // figure-20261207-075449: the play chip tapped at 360,1160 wrote no line at all, and nothing told a dropped
+        // tap from one the figure or the HUD took without a mode edge).
+        ::godot::Vector2 at;
+        if (start_mode_ != GODOT_START_MODE_NONE && press_at(node_->make_input_local(event), at)) {
+            note("tap at " + tap_place(at) + " taker=none (start chosen, world not initialised)");
         }
         return;
     }
@@ -103,7 +141,14 @@ void VivariumView::unhandled_input(const ::godot::Ref<::godot::InputEvent>& even
     // THE CARE VIEW'S HUD TAKES THE TOUCHES: press, drag and release go through it (godot_vivarium_hud_input.cpp);
     // the old buttons answer only on the error panel, where Reiniciar stands. The figure's stick, orbit drag and
     // cam.mode take their touches first (godot_vivarium_figure_controls.cpp, 07.9).
+    // THE TAKER OF EVERY PRESS IS NAMED (figure-20261207-075449): figure, HUD or the view's own buttons, one line
+    // per physical tap, so a tap without a "hud mode=" edge shows who took it.
+    ::godot::Vector2 pressed;
+    const bool press = press_at(local, pressed);
     if (figure_input(local)) {
+        if (press) {
+            note("tap at " + tap_place(pressed) + " taker=figure");
+        }
         node_->get_viewport()->set_input_as_handled();
         // THE RELEASE THE FIGURE TOOK ENDS THE HUD'S PRESS TOO: a press figure_input left to the HUD (hud_input set
         // hud_down_) can end on the figure's reach, whose tap figure_input keeps; without its release the HUD's press
@@ -120,8 +165,14 @@ void VivariumView::unhandled_input(const ::godot::Ref<::godot::InputEvent>& even
         return;
     }
     if (hud_live()) {
+        if (press) {
+            note("tap at " + tap_place(pressed) + " taker=hud");
+        }
         hud_input(local);
         return;
+    }
+    if (press) {
+        note("tap at " + tap_place(pressed) + " taker=view");
     }
     ::godot::Vector2 at;
     if (touch.is_valid()) {

@@ -1,0 +1,59 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0032",
+  "statement": "Die Versionszeilen stehen rechtsbuendig unten rechts: jede Beschriftung endet im verlangten Abstand links von ihrem Abzeichen, jedes Abzeichen am verlangten rechten Rand, Zeilenabstand und unterer Rand sind auf beiden Bildschirmen und in allen drei Bildern die verlangten.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 13.3: die Versionszeilen als wiederverwendbarer Baustein.",
+  "usecase": "usecase:101440 - grow the interface with skills",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "ui_version_lines",
+  "given": "the layout of the three pictures on both screens and lines version lines with a badge badge_w pixels wide",
+  "when": "the lines are laid on the whole screen",
+  "then": "every badge ends right pixels left of the edge, every text ends gap pixels left of its badge, the lines stand line pixels apart and the last one bottom pixels, in the third picture bottom_c pixels, above the lower edge, wide times as much on the second screen",
+  "params": {
+    "lines": 3.0,
+    "badge_w": 70.0,
+    "weight": 500.0,
+    "size": 27.0,
+    "gap": 13.0,
+    "line": 40.0,
+    "right": 70.0,
+    "bottom": 50.0,
+    "bottom_c": 22.0,
+    "wide": 1.6,
+    "left": 0.0
+  },
+  "ranges": {
+    "badge_w": [
+      30.0,
+      200.0
+    ]
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "left": 1.0
+  },
+  "basis": "wrong is 1 for a line whose text, badge, row or face stands beside the asked one by more than a hundredth of a pixel. The counter lets the text end at the left edge of its badge: no line stands right.",
+  "sources": {
+    "params.lines": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_tiles.hpp GODOT_LOAD_VERSION_LINES 3",
+    "params.badge_w": "measured: six letters of Fira Code at size 15 and two pads of 8, adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp",
+    "params.weight": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.3, Fira Code Medium",
+    "params.size": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.3",
+    "params.gap": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.3",
+    "params.line": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.3",
+    "params.right": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.3",
+    "params.bottom": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.3",
+    "params.bottom_c": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.3, the third picture",
+    "params.wide": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, 3840 x 2160 is 1.6 times the Pixel 8",
+    "params.left": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp ui_version_lines, 0, the lines as they are drawn",
+    "ranges.badge_w": "measured: from a word of one letter to one of twenty, adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp",
+    "counter.left": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp ui_version_lines, 1, no gap to the badge",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER AP 13.3, adapter/ase-adp-godot",
+    "measure.from_s": "measured: the first line, adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp"
+  }
+}

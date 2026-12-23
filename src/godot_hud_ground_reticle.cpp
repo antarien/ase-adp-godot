@@ -12,8 +12,8 @@
  * @usecase     usecase:100389 - level the ground
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-12-02
- * @version     00.00.21.00023 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -25,6 +25,7 @@
 #include <ase/adp/godot/godot_hud_ui_svg_paint.hpp>
 #include <ase/adp/godot/ground/godot_grnd_rst_mark.hpp>
 #include <ase/adp/godot/hud/hand/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 
 #include <godot_cpp/core/math.hpp>
 #include <godot_cpp/variant/string.hpp>
@@ -34,6 +35,42 @@
 #include <utility>
 
 namespace ase::adp::godot {
+
+namespace {
+
+/**
+ * The outline of the block of half sides `half_x` east and `half_z` north about `x`, `z` on the ground
+ * (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.29 points 1 and 3: work on the raster has no round area): from the south-west
+ * corner east, north, west and south again, `steps` stretches on each side so the edge follows the ground, the last
+ * point the first. False when a point has none, as UiGround::ring.
+ */
+bool block_outline(const UiGround& ground, const UiAnchor& anchor, double x, double z, double half_x, double half_z,
+                   int64_t steps, ::godot::PackedVector2Array& out) {
+    out.clear();
+    if (steps <= 0 || !(half_x > 0.0) || !(half_z > 0.0)) {
+        return false;
+    }
+    const std::pair<double, double> corners[] = {{-1.0, -1.0}, {1.0, -1.0}, {1.0, 1.0}, {-1.0, 1.0}, {-1.0, -1.0}};
+    for (size_t side = 0; side + 1 < sizeof(corners) / sizeof(corners[0]); ++side) {
+        const std::pair<double, double>& from = corners[side];
+        const std::pair<double, double>& to = corners[side + 1];
+        const int64_t first = side == 0 ? 0 : 1;
+        for (int64_t step = first; step <= steps; ++step) {
+            const double share = static_cast<double>(step) / static_cast<double>(steps);
+            const double east = x + half_x * (from.first + (to.first - from.first) * share);
+            const double north = z + half_z * (from.second + (to.second - from.second) * share);
+            ::godot::Vector2 point;
+            if (!ground.surface(anchor, east, north, 0.0, point)) {
+                out.clear();
+                return false;
+            }
+            out.push_back(point);
+        }
+    }
+    return true;
+}
+
+}  // namespace
 
 bool GroundReticle::bind(const UiTheme& theme, std::string& failed) {
     theme_ = &theme;
@@ -172,10 +209,31 @@ bool GroundReticle::draw(UiPen& canvas, const ::godot::Transform2D& frame,
 
     ::godot::PackedVector2Array points;
     if (code == GODOT_HUD_VERB_OP_LEVEL) {
-        // The level verb has no brush: it shows the patch it levels.
-        if (now.ground->ring(*now.anchor, now.patch_x, now.patch_z, now.patch_m, static_cast<int64_t>(patch_steps_),
-                             points)) {
-            disc(canvas, points, patch_alpha_);
+        // The level verb has no brush: it shows the levelling tiles of the patch it levels, every tile the patch
+        // touches, and a dot on each of their corners - the corners the stabs of the level work on (T.29 point 3).
+        // Before the tile edge came with the skin record nothing is drawn.
+        if (now.tile_m > 0.0 && now.patch_m > 0.0) {
+            const double tile = now.tile_m;
+            const double west = ::godot::Math::floor((now.patch_x - now.patch_m) / tile) * tile;
+            const double east = ::godot::Math::ceil((now.patch_x + now.patch_m) / tile) * tile;
+            const double south = ::godot::Math::floor((now.patch_z - now.patch_m) / tile) * tile;
+            const double north = ::godot::Math::ceil((now.patch_z + now.patch_m) / tile) * tile;
+            if (block_outline(*now.ground, *now.anchor, (west + east) * GODOT_HALF, (south + north) * GODOT_HALF,
+                              (east - west) * GODOT_HALF, (north - south) * GODOT_HALF,
+                              static_cast<int64_t>(patch_steps_), points)) {
+                disc(canvas, points, patch_alpha_);
+            }
+            const auto columns = static_cast<int64_t>(::godot::Math::round((east - west) / tile));
+            const auto rows = static_cast<int64_t>(::godot::Math::round((north - south) / tile));
+            for (int64_t row = 0; row <= rows; ++row) {
+                for (int64_t column = 0; column <= columns; ++column) {
+                    ::godot::Vector2 corner;
+                    if (now.ground->surface(*now.anchor, west + static_cast<double>(column) * tile,
+                                            south + static_cast<double>(row) * tile, 0.0, corner)) {
+                        canvas.draw_circle(corner, static_cast<float>(stab_dot_), ground_);
+                    }
+                }
+            }
         }
     } else if (stabs(code)) {
         // a stab works at one corner, under no brush: the arrow to the nearest corner (T.25 point 5)
@@ -188,8 +246,14 @@ bool GroundReticle::draw(UiPen& canvas, const ::godot::Transform2D& frame,
             canvas.draw_set_transform_matrix(::godot::Transform2D());
             return false;
         }
-        if (now.ground->ring(*now.anchor, now.brush_x, now.brush_z, reach, static_cast<int64_t>(brush_steps_),
-                             points)) {
+        // A point verb (bed, measure) marks its point with the small ring; the brush verb (loosen) works on the
+        // square block of the raster TerrainMutCultSystem loosens, its outline drawn, never a ring (T.29 point 1).
+        const bool point_verb = code == GODOT_HUD_VERB_OP_BED || code == GODOT_HUD_VERB_OP_MEASURE;
+        const int64_t steps = static_cast<int64_t>(brush_steps_);
+        const bool drawn =
+            point_verb ? now.ground->ring(*now.anchor, now.brush_x, now.brush_z, reach, steps, points)
+                       : block_outline(*now.ground, *now.anchor, now.brush_x, now.brush_z, reach, reach, steps, points);
+        if (drawn) {
             disc(canvas, points, brush_alpha_);
         }
     }

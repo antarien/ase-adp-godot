@@ -21,8 +21,8 @@
  * @usecase     usecase:101650 - show the river water
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-12-04
- * @modified    2026-12-04
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-07
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -58,12 +58,17 @@ void VivariumView::fill_scene_water() {
     const uint64_t glaciers = resources_.glacier_generation();
     // the ground under the water, from the window store of the skin (T.7b point 4): laid anew when the store moved or
     // a record that places a box did, before either water reads it; a skin unchanged under the boxes stays (F1665)
-    const uint64_t raster = resources_.get_ground_raster().get_revision();
+    // The host thread's two buffers alternate as the front's store, each counting its own revision (B2598): a revision
+    // equal to the last one read says nothing once the store is another, so the store itself is followed as well.
+    const GodotGrndRstResourceManager& raster_store = resources_.get_ground_raster();
+    const uint64_t raster = raster_store.get_revision();
+    const void* raster_at = &raster_store;
     const bool water_ports_moved = streams != scene_state_.water_marks_.streams || pits != scene_state_.water_marks_.pits ||
                                    glaciers != scene_state_.water_marks_.glaciers;
     bool water_ground_moved = false;
-    if (raster != scene_state_.scene_raster_ || water_ports_moved) {
+    if (raster != scene_state_.scene_raster_ || raster_at != scene_state_.scene_raster_store_ || water_ports_moved) {
         scene_state_.scene_raster_ = raster;
+        scene_state_.scene_raster_store_ = raster_at;
         PlantMeshArrays laid;
         (void)lay_raster_ground(resources_.get_ground_raster(),
                                 water_ground_boxes(resources_.get_streams(), resources_.get_pits(), resources_.get_glaciers()), laid);

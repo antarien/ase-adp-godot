@@ -35,8 +35,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-02
- * @modified    2026-12-05
- * @version     00.00.02.00007 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.02.00008 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -144,6 +144,12 @@ inline void add_figure_ports(VivariumStartConfig& config) {
     // year from the day record and the first LUNBREX of IGNIX from the season set (T0415).
     config.day_port = "flora.day.v1";
     config.season_port = "flora.season.v1";
+    // The three ports of the sky arc as the start configuration names them (N0448, config/vivarium_start.json
+    // section ports): without event_code_port read_arc never reads flora.event_code.v1, the codes of the kinds stay
+    // unknown and every jump to a stage or a season goes nowhere (AC-AVT-ADP-GODOT-0015).
+    config.arc_port = "flora.arc.v1";
+    config.almanac_port = "flora.almanac.v1";
+    config.event_code_port = "flora.event_code.v1";
     config.figure_seat = kFigureSeat;
     config.figure_x = kFigureSpawnX;
     config.figure_z = kFigureSpawnZ;
@@ -202,6 +208,15 @@ inline VivariumStartConfig vivarium_config(std::string& bundle) {
     config.ops->op_pace = "pace";
     config.ops->op_seek = "seek";
     config.ops->op_seek_date = "seek_date";
+    // The event jump and the weather jump of the debug mode as the start configuration names them (ports.event,
+    // ports.weather, operations seek_event and seek_weather): without them seek_event files its request on an empty
+    // port, the kernel refuses it, and no jump to a stage or a season is ever judged (AC-AVT-ADP-GODOT-0015).
+    config.event_port = "flora.event.v1";
+    config.weather_port = "sky.weather.v1";
+    config.ops->op_seek_event = "seek_event";
+    config.ops->op_seek_weather = "seek_weather";
+    // The stock of the figure as the start configuration names its operation (operations.stock)
+    config.ops->op_stock = "stock";
     config.scene_port = "flora.scene.v1";
     // The ground of the scene (03.8) and the sky of the scene (03.11 step 3): boot() asks the set for
     // these ports like for the others, so the tests name them as the client's start configuration does.

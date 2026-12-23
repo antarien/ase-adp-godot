@@ -26,8 +26,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    D2454 (the condition marks of flora.cond.v1 in the log line)
  * @created     2026-11-19
- * @modified    2026-11-19
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-07
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -140,7 +140,13 @@ void VivariumView::follow_stages() {
            " dead=" + ::godot::String::num_uint64(patch->dead ? 1u : 0u) +
            " soil_mm=" + ::godot::String::num(patch->soil_mm, GODOT_LOG_DECIMALS) +
            " soil_rel=" + ::godot::String::num(patch->soil_rel, GODOT_LOG_DECIMALS) +
-           " capacity_mm=" + ::godot::String::num(patch->capacity_mm, GODOT_LOG_DECIMALS);
+           " capacity_mm=" + ::godot::String::num(patch->capacity_mm, GODOT_LOG_DECIMALS) +
+           // the stem base the scene places the plant at (plant_origins): a patch whose x, y or z is NaN stands
+           // nowhere, so the scene holds no origin, no organ and no aim for it (AC-AVT-CLIENT-ANDROID-0005)
+           " x=" + ::godot::String::num(patch->x, GODOT_LOG_DECIMALS) +
+           " y=" + ::godot::String::num(patch->y, GODOT_LOG_DECIMALS) +
+           " z=" + ::godot::String::num(patch->z, GODOT_LOG_DECIMALS) +
+           " base_y=" + ::godot::String::num(patch->base_y, GODOT_LOG_DECIMALS);
 }
 
 // THE STREAM

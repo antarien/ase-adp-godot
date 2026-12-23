@@ -19,8 +19,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-25
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-09
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -29,6 +29,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
 #include <ase/adp/godot/godot_config_read.hpp>
+#include <ase/adp/godot/godot_hud_place_table.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 
 #include <godot_cpp/classes/file_access.hpp>
@@ -161,6 +162,20 @@ bool UiTheme::load(const ::godot::Dictionary& root, std::string& failed) {
     if (!read_text(distribution, "tokens", tokens_path) || !read_json_file(tokens_path, tokens_file) ||
         !read_section(tokens_file, "tokens", tokens_)) {
         failed = "hud.distribution.tokens";
+        return false;
+    }
+    // THE PLACES ON THIS SURFACE (PLAN_ASE_VIVARIUM_LANDSCAPE decision 8, step 4): hud.place names the table of
+    // the formula of every place (vivarium_hud_place.json); place_hud_tokens (godot_hud_place_table.cpp) writes
+    // each placed value into its entry of the token section, so measure answers the place on this surface.
+    ::godot::String place_path;
+    ::godot::Dictionary place_file;
+    ::godot::Dictionary places;
+    if (!read_text(hud, "place", place_path) || !read_json_file(place_path, place_file) ||
+        !read_section(place_file, "tokens", places)) {
+        failed = "hud.place";
+        return false;
+    }
+    if (!place_hud_tokens(places, tokens_, failed)) {
         return false;
     }
     ::godot::Dictionary words_file;

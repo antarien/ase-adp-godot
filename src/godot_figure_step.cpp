@@ -2,9 +2,11 @@
  * ASE GODOT ADAPTER - FIGURE STEP IMPLEMENTATION
  *
  * @file        godot_figure_step.cpp
- * @brief       Sets a figure at the place of its port and lets the offset of its drawn mesh decay to zero
- * @description See godot_figure_step.hpp. The time constant of the decay stands in the unit, which alone uses it,
- *              as the figure scene keeps its own measures (godot_figure_scene.cpp), not in types.hpp.
+ * @brief       Keeps the last fixed states of a figure, runs the draw clock and draws the figure between two states
+ * @description See godot_figure_step.hpp. The lag of the draw clock, two fixed steps of the Kinetic tier, stands in
+ *              the unit, which alone uses it, as the figure scene keeps its own measures (godot_figure_scene.cpp),
+ *              not in types.hpp; the adapter binds no ase-ecs header, so the step of the tier is named here with
+ *              its source.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -13,8 +15,8 @@
  * @usecase     usecase:101588 - move player figure over ground
  * @actor       SS/PC
  * @created     2026-11-25
- * @modified    2026-12-06
- * @version     00.00.29.00040 [init]
+ * @modified    2026-12-17
+ * @version     00.00.29.00043 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -23,6 +25,7 @@
 
 #include <ase/adp/godot/godot_figure_step.hpp>
 #include <ase/adp/godot/godot_figure_ride.hpp>
+#include <ase/adp/godot/godot_figure_ahead.hpp>
 
 #include <ase/math/math.hpp>
 
@@ -32,87 +35,160 @@ namespace ase::adp::godot {
 
 namespace {
 
-constexpr double kFigureStepWhole = 1.0;       // the whole course: a share of 1 closes it
-constexpr double kFigureStepOffsetTau = 0.05;  // s - time constant of the mesh offset: after it 1/e of a correction is left, one frame of 20 Hz
-constexpr double kFigureFloatEpsilon = 1.1920928955078125e-7;  // 2^-23: one float step relative to the value it stands at
+constexpr double kFigureStepWhole = 1.0;         // the whole course: a share of 1 closes it
+constexpr double kFigureFixedStep = 1.0 / 30.0;  // s - the fixed step of the Kinetic tier (TIER_CONFIGS[Kinetic].interval, ARCH_ASE_SCHEDULE 2.1)
+constexpr double kFigureDrawSteps = 2.0;         // fixed steps the draw clock stands behind the wall clock: interpolation and compute time (PLAN_ASE_TICK T.5)
 
-/** One float step at the drawn value, within a factor of two: the node is drawn in float (F1912). */
-double figure_float_step(double value) {
-    return ase::math::max(ase::math::abs(value), kFigureStepWhole) * kFigureFloatEpsilon;
+/** The state at `index` of `ring` into `x`, `y`, `z`. */
+void figure_state_place(const FigureStepRing& ring, uint32_t index, double& x, double& y, double& z) {
+    x = ring.states[index].x;
+    y = ring.states[index].y;
+    z = ring.states[index].z;
 }
 
 }  // namespace
 
-void figure_step_take(FigureStepWay& way, double x, double y, double z, double vel_x, double vel_z, double dt,
-                      bool fresh) {
-    if (fresh) {
-        // A FRESH WAY TAKES NO UNMEASURED PLACE EITHER: taken in, the NaN stood as the place of the body and the next
-        // frame's offset took it up as its correction. The way keeps what it holds; the caller lays no way for a body
-        // whose place is not finite (figure_way_place).
-        if (std::isfinite(x) && std::isfinite(y) && std::isfinite(z)) {
-            way = FigureStepWay{x, y, z, 0.0, 0.0, 0.0};
-        }
+void figure_ring_push(FigureStepRing& ring, double sim_s, double x, double y, double z) {
+    // A PLACE THE PORT HAS NOT MEASURED NEVER ENTERS THE RING. Taken in, one NaN was drawn in every frame whose draw
+    // time it bracketed, and Godot refused each visual instance of the figure (window walk 2026-12-02 11:55: 1180882
+    // lines of instance_set_transform !v.is_finite(), blocks of 68 per frame). The ring keeps the states it holds.
+    if (!std::isfinite(sim_s) || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
         return;
     }
-    // the offset decays by this frame first, free of the frame rate
-    const double kept = kFigureStepWhole - figure_turn_closed(dt, kFigureStepWhole / kFigureStepOffsetTau);
-    way.off_x *= kept;
-    way.off_y *= kept;
-    way.off_z *= kept;
-    // AN OFFSET WHOSE DECAY OF THIS FRAME IS BELOW ONE FLOAT STEP IS CLOSED (F1912). The node is drawn in float: once
-    // the decay of a frame is smaller than one float step at the drawn place, the drawn float walks the tail of the
-    // decay as a staircase, frames that step one float between frames that step none, and the stand line flipped
-    // between moves and stands at each stair (gdunit_20261205-210507: 13 of 23 moves lines on a step below 1e-5 m,
-    // 12 of them 0.0000019 m). The offset closed here is below one float step over the decay share of the frame, a
-    // few float steps at 60 to 120 Hz. A frame of no length decays nothing and closes nothing.
-    const double decay_share = kFigureStepWhole - kept;
-    if (decay_share > 0.0) {
-        way.off_x = ase::math::abs(way.off_x * decay_share) < figure_float_step(way.to_x) ? 0.0 : way.off_x;
-        way.off_y = ase::math::abs(way.off_y * decay_share) < figure_float_step(way.to_y) ? 0.0 : way.off_y;
-        way.off_z = ase::math::abs(way.off_z * decay_share) < figure_float_step(way.to_z) ? 0.0 : way.off_z;
-    }
-    // A PLACE THE PORT HAS NOT MEASURED NEVER ENTERS THE WAY. Taken in, one NaN made the offset NaN for good: it is
-    // kept on the body from frame to frame and NaN times the decay stays NaN, so the figure was drawn at NaN in every
-    // frame after it, and Godot refused each of its visual instances (window walk 2026-12-02 11:55: 1180882 lines of
-    // instance_set_transform !v.is_finite(), blocks of 68 per frame). The body keeps the last place it was given.
-    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) {
+    const FigureStepState state{sim_s, x, y, z};
+    if (ring.kept == 0u || sim_s < ring.states[ring.kept - 1u].sim_s) {
+        // the first state, or a time before the newest: the host started anew, the states before belong to another run
+        ring = FigureStepRing{};
+        ring.states[0] = state;
+        ring.kept = 1u;
         return;
     }
-    // the port set the body anew: the offset takes up only the correction, never the walk. The body walked
-    // vel times dt in this frame; taken into the offset as well, the mesh showed the walk of the frame before, and
-    // under frames of changing length the drawn figure ran at half and at twice its pace in turn. A frame whose
-    // record the port did not renew walks as well: the host ticks at 30 Hz under frames of 60 Hz, and a walk added
-    // only in frames with a renewed place drew the figure at 0.5826 and 1.4174 of its pace in turn (probe
-    // data/probes/figure_step_gap_1205.py, worst share off 0.4174). The clamp below keeps that walk behind the body.
-    const double walked_x = std::isfinite(vel_x) ? vel_x * dt : 0.0;
-    const double walked_z = std::isfinite(vel_z) ? vel_z * dt : 0.0;
-    way.off_x += way.to_x - x;
-    way.off_y += way.to_y - y;
-    way.off_z += way.to_z - z;
-    // THE WALK OF THE FRAME NEVER CARRIES THE MESH AHEAD OF ITS BODY. A port that advanced less than vel * dt in this
-    // frame left the whole walk ahead of the body; the next frame without a renewed place decayed that offset and drew
-    // the figure back to its body, forward and back in turn (window run 20261204-074813, AC-AVT-CLIENT-ANDROID-0013).
-    // The walk closes at most the trail of the mesh behind the body along the walk: `behind` is that trail in seconds
-    // of walk, so a mesh at or ahead of its body (a correction against the walk) takes no walk and glides back as any
-    // correction does.
-    const double pace_sq = walked_x * walked_x + walked_z * walked_z;
-    if (pace_sq > 0.0) {
-        const double behind = -(way.off_x * walked_x + way.off_z * walked_z) / pace_sq;
-        const double share = behind <= 0.0 ? 0.0 : (behind < kFigureStepWhole ? behind : kFigureStepWhole);
-        way.off_x += share * walked_x;
-        way.off_z += share * walked_z;
-        // THE WALK CLOSES THE HEIGHT OF THE TRAIL WITH ITS LENGTH (T0631). The trail is the way back to where the
-        // body stood, and its height is the climb of that way; closed only on the ground plane, the mesh stood over
-        // its body uphill with the lower height of the place behind it, under the drawn ground by slope times trail
-        // (window run 20261205-231327: walking -0.0244 m at x 16.93 z 16.36, standing in band). The share of the
-        // trail the walk closed is share / behind; the same share of the height goes, so the mesh stays on the way.
-        if (share > 0.0) {
-            way.off_y -= way.off_y * (share / behind);
-        }
+    if (sim_s == ring.states[ring.kept - 1u].sim_s) {
+        ring.states[ring.kept - 1u] = state;  // a pass without a fixed step: the same state, handed again
+        return;
     }
-    way.to_x = x;
-    way.to_y = y;
-    way.to_z = z;
+    if (ring.kept == kFigureStepKept) {
+        for (uint32_t i = 1u; i < kFigureStepKept; ++i) {
+            ring.states[i - 1u] = ring.states[i];
+        }
+        ring.kept -= 1u;
+    }
+    ring.states[ring.kept] = state;
+    ring.kept += 1u;
+}
+
+bool figure_ring_drawn(const FigureStepRing& ring, double draw_s, double& x, double& y, double& z) {
+    if (ring.kept == 0u) {
+        return false;
+    }
+    const uint32_t newest = ring.kept - 1u;
+    if (!(draw_s < ring.states[newest].sim_s)) {
+        // no finished state after the draw time: the frame holds at the newest one (AC-AVT-ADP-GODOT-0009 counts it)
+        figure_state_place(ring, newest, x, y, z);
+        return false;
+    }
+    if (draw_s <= ring.states[0].sim_s) {
+        figure_state_place(ring, 0u, x, y, z);  // before the oldest state the ring keeps: the first frames of a figure
+        return true;
+    }
+    // THE DRAWN PLACE IS THE INTERPOLATION, NEVER A DECAYING OFFSET (PLAN_ASE_TICK T.5 point 2). The two fixed states
+    // the draw time lies between and its share of the span from the earlier to the later one. A standing figure hands
+    // the same place in every state, so its drawn place is that place exactly and its float never walks a staircase
+    // (F1912: the tail of the decay stepped one float between frames that stepped none).
+    uint32_t later = 1u;
+    while (later < newest && !(draw_s < ring.states[later].sim_s)) {
+        later += 1u;
+    }
+    const FigureStepState& a = ring.states[later - 1u];
+    const FigureStepState& b = ring.states[later];
+    const double share = (draw_s - a.sim_s) / (b.sim_s - a.sim_s);
+    x = a.x + (b.x - a.x) * share;
+    y = a.y + (b.y - a.y) * share;
+    z = a.z + (b.z - a.z) * share;
+    return true;
+}
+
+// the three steps of the draw clock run in every frame call: their redeclaration with the attribute hot sends them to
+// .text.hot, the stretch the linker lays side by side, beside GodotHostResourceManager::advance and advance_handover
+// (register B3587, AC-AVT-ADP-GODOT-0010: in the build of 2026-12-17 they lay at 0x548970, two pages off the call)
+__attribute__((hot)) void figure_draw_clock_start(FigureDrawClock& clock, double wall_s);
+__attribute__((hot)) void figure_draw_clock_advance(FigureDrawClock& clock, double dt);
+__attribute__((hot)) void figure_draw_clock_drop(FigureDrawClock& clock, double dropped_s);
+
+void figure_draw_clock_start(FigureDrawClock& clock, double wall_s) {
+    clock = FigureDrawClock{};
+    clock.started = true;
+    clock.wall_s = std::isfinite(wall_s) ? wall_s : 0.0;
+}
+
+void figure_draw_clock_advance(FigureDrawClock& clock, double dt) {
+    // exactly the frame time, never more and never less: the draw time advances as the wall clock does (AC-AVT-ADP-GODOT-0007)
+    if (!clock.started || !std::isfinite(dt) || !(dt > 0.0)) {
+        return;
+    }
+    clock.wall_s += dt;
+}
+
+void figure_draw_clock_drop(FigureDrawClock& clock, double dropped_s) {
+    // THE ACCOUNT'S NET IS THE ONLY TIME THE CLOCK GIVES UP. Seconds beyond KINETIC_SPAN_MAX never become fixed steps
+    // (TickScheduler::tick, span_dropped_s); a wall clock that kept them would run ahead of every state the host
+    // computes and hold in every frame after. The cap never strikes in operation (AC-AVT-ECS-0005).
+    if (!clock.started || !std::isfinite(dropped_s) || !(dropped_s > clock.dropped_s)) {
+        return;
+    }
+    clock.wall_s -= dropped_s - clock.dropped_s;
+    clock.dropped_s = dropped_s;
+}
+
+double figure_draw_time(const FigureDrawClock& clock) {
+    return clock.wall_s - kFigureDrawSteps * kFigureFixedStep;
+}
+
+double figure_wall_time(double draw_s) {
+    // the inverse of figure_draw_time: the two fixed steps the draw clock stands behind, laid back on
+    return draw_s + kFigureDrawSteps * kFigureFixedStep;
+}
+
+bool figure_step_ahead(FigureStepWay& way, const FigureStepRing& ring, double wall_s, double vel_x, double vel_z) {
+    if (ring.kept == 0u) {
+        return false;
+    }
+    // THE LED FIGURE STANDS WHERE THE PLAYER'S HAND HAS ALREADY TAKEN IT (PLAN_ASE_TICK T.5 point 4, operator
+    // 2026-12-04 10:02). The interpolation of the other figures stands two fixed steps behind the wall clock; the led
+    // one is drawn at the wall clock itself: the newest fixed state plus the level way its port velocity covers from
+    // that state's simulated time up to now. The height stays the state's: the ground under the way is the host's
+    // to answer in its next fixed step, never the frame's to guess.
+    const FigureStepState& newest = ring.states[ring.kept - 1u];
+    way.to_x = newest.x;
+    way.to_y = newest.y;
+    way.to_z = newest.z;
+    way.off_x = 0.0;
+    way.off_y = 0.0;
+    way.off_z = 0.0;
+    const double ahead_s = wall_s - newest.sim_s;
+    if (!std::isfinite(ahead_s) || !(ahead_s > 0.0) || !std::isfinite(vel_x) || !std::isfinite(vel_z)) {
+        return true;  // a wall clock not past the newest state, or a velocity the port has not measured: no offset
+    }
+    way.off_x = vel_x * ahead_s;
+    way.off_z = vel_z * ahead_s;
+    return true;
+}
+bool figure_step_take(FigureStepWay& way, const FigureStepRing& ring, double draw_s) {
+    if (ring.kept == 0u) {
+        return false;
+    }
+    double x = 0.0;
+    double y = 0.0;
+    double z = 0.0;
+    const bool between = figure_ring_drawn(ring, draw_s, x, y, z);
+    const FigureStepState& newest = ring.states[ring.kept - 1u];
+    way.to_x = newest.x;
+    way.to_y = newest.y;
+    way.to_z = newest.z;
+    way.off_x = x - newest.x;
+    way.off_y = y - newest.y;
+    way.off_z = z - newest.z;
+    return between;
 }
 
 void figure_step_drawn(const FigureStepWay& way, double& x, double& y, double& z) {

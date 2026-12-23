@@ -19,7 +19,7 @@
     "kind": "percentile",
     "signal": "short",
     "quantile": 1.0,
-    "bound": 0.0,
+    "bound": 0.1,
     "from_s": 0.0
   },
   "basis": "The start screen shows a later step only once the shown one stood its floor, and then only the next one; short is the ms a leaving step stood below the floor the criterion names. A start whose parts all stand at once is the case the VM100 run of 20261202-085632 showed (brooks_ms=0): every step must still show.",
@@ -34,7 +34,7 @@
     "params.jump": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0007.json params.jump_steps, a boot passes the jump step, no jump runs",
     "params.seconds": "measured: clients/avt-client-android/acceptance/AC-AVT-CLIENT-ANDROID-0007.json params.boot_ceiling_ms 180000, the whole start ceiling: every boot step of the window has left the screen within it",
     "measure.quantile": "every change of step, the largest shortfall",
-    "measure.bound": "Betreiberansage 0 ms: no step leaves below its floor of 10 ms, a shortfall of 0 ms",
+    "measure.bound": "Betreiberansage 0 ms: no step leaves below its floor of 10 ms, a shortfall of 0 ms: no step shorter than its floor by a span engine, game or human can see, never the mathematical 0 (operator 2026-12-08 at 06:28); measured: a step stands on screen for whole frames of params.frame_ms 16.7 ms, the least a human can see it stand, and 0.1 ms is 167 times shorter, so no shortfall this bound lets pass changes a single drawn frame; the mathematical 0 is never meant, since adapter/ase-adp-godot/tests/test_godot_acceptance.cpp forms short as floor_ms minus (now_ms minus since_ms) in float, with now_ms up to params.seconds 180 s = 180000 ms, where a float carries up to 0.0156 ms of rounding (FLT_EPSILON 1.19e-07 times 131072 ms) and the difference of two up to 0.031 ms",
     "measure.from_s": "the first frame of the boot",
     "ranges.frame_ms": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7 at 60 FPS, and 33.3, the budget of 30 FPS it held before 2026-12-01",
     "ranges.parts_ms": "measured: a part that stands at once (0) up to the start of 9.3 s of AC-AVT-CLIENT-ANDROID-0005 sources",

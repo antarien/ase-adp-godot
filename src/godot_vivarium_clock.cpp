@@ -37,16 +37,20 @@
  * @usecase     usecase:101120 - clock the growth cycle
  * @actor       Plant Keeper (PLNTKEEPER), Growth Clock Controller (GROWCLOCON)
  * @created     2026-11-06
- * @modified    2026-12-02
- * @version     00.00.22.00023 [init]
+ * @modified    2026-12-17
+ * @version     00.00.22.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_patch_focus.hpp>
+#include <ase/adp/godot/godot_start_bar.hpp>
 #include <ase/adp/godot/godot_start_hold.hpp>
+#include <ase/adp/godot/godot_start_tiles.hpp>
 #include <ase/adp/godot/godot_vivarium_node.hpp>
+#include <ase/adp/godot/ground/godot_grnd_rst_laid.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/math/math.hpp>
 
@@ -120,15 +124,26 @@ uint32_t VivariumView::scene_parts_built() const {
 }
 
 double VivariumView::initialisation_progress() const {
-    // The share of the initialisation the start screen shows, one equal step each: the patches announced,
+    // The share of the initialisation the bar runs towards (start_bar_goal): the load of every unit of the bundle and
+    // of the adapter, one share each, and the client's own steps, one share each: the patches announced,
     // the brooks carried, the parts of the scene built, the sky and the clock known, the figure file loaded,
-    // the quiet frames rendered. It is read from the same state follow_initialisation lifts the start screen
+    // the quiet frames rendered. The number of shares stands from the first frame on, so the goal never falls back
+    // (PLAN_ASE_VIVARIUM_PREP_LOADER V6). It is read from the same state follow_initialisation lifts the start screen
     // on, so every hold of the screen stands in the bar and the bar stands full in the frame it lifts (B0357).
     // The figure file counts its blocks read and then its parse, scene and pack (figure_load_share).
     // After a jump the last step is the same quiet frames as on a start: the jump holds the screen only
     // until ase-time's verdict on its request number (follow_debug), and the quiet frames stay at 0 until then.
     if (initialised_) {
         return 1.0;
+    }
+    if (start_hold_.tiles.empty()) {
+        return 0.0;  // the units of the bundle are not known yet, and with them the number of shares
+    }
+    // WHILE A WORLD LOADS THE BAR IS THE SUM OF WHAT THE TILES SHOW (operator 2026-12-21, B4327): 37 percent of the
+    // bar are 37 percent of the tiles. The client's steps stand in the tile of the adapter (follow_tiles). Only on the
+    // screen of a jump, where every tile stands done, do the steps below carry the bar themselves.
+    if (!start_hold_.bar.after_jump) {
+        return start_tiles_shown(start_hold_.tiles, start_hold_.show_ms);
     }
     const double sky_and_clock = ((resources_.get_sky().known ? 1.0 : 0.0) +
                                   (resources_.get_clock().known ? 1.0 : 0.0)) / 2.0;
@@ -143,13 +158,15 @@ double VivariumView::initialisation_progress() const {
     const double last = jump.running ? jump_share(jump, resources_.get_clock(), resources_.stage_seconds(),
                                                   debug_.settle_s)
                                      : ase::math::min(frames, 1.0);
-    // the ground step: the skin store holds the ground the engine laid, the same reading as ground_laid below
-    const double ground = resources_.get_ground_raster().holds_tiles(0u) ? 1.0 : 0.0;
+    // the ground step: how much of the ground around the figure the skin store holds, the reading of ground_laid below
+    const double ground = ground_laid_share(resources_.get_ground_raster());
     // the physics step: every figure stands on ground ase-physics answered (figures_standing)
     const double physics = resources_.figures_standing() ? 1.0 : 0.0;
-    const double sum = (patches_announced_ ? 1.0 : 0.0) + ase::math::min(brooks, 1.0) + ground + parts +
-                       sky_and_clock + figure + physics + last;
-    return sum / (GODOT_INIT_STEPS + GODOT_INIT_GROUND_STEP + GODOT_INIT_PHYSICS_STEP);
+    const double steps = (patches_announced_ ? 1.0 : 0.0) + ase::math::min(brooks, 1.0) + ground + parts +
+                         sky_and_clock + figure + physics + last;
+    // the units: how far each one of the bundle is in its first load and its warm-up (hub.unit.v1)
+    return start_bar_goal(start_tiles_load(start_hold_.tiles), static_cast<uint32_t>(start_hold_.tiles.size()), steps,
+                          static_cast<uint32_t>(GODOT_INIT_STEPS + GODOT_INIT_GROUND_STEP + GODOT_INIT_PHYSICS_STEP));
 }
 
 void VivariumView::follow_initialisation() {
@@ -197,24 +214,27 @@ void VivariumView::follow_initialisation() {
     StartHoldReading reading;
     reading.patches_announced = patches_announced_;
     reading.brooks_carried = brooks_carried;
-    // the ground the view draws is the skin (T.7b): laid once the finest level of its store holds a tile. The sample
+    // the ground the view draws is the skin (T.7b): laid once each chunk of each of its windows holds a tile. The sample
     // and cell ports refuse every set above HostPortRecordsMax, so a hold on them never lifted over a large world
-    reading.ground_laid = resources_.get_ground_raster().holds_tiles(0u);
+    reading.ground_laid = ground_laid_share(resources_.get_ground_raster()) >= 1.0;
     reading.scene_built = scene_built;
     reading.sky_and_clock = sky_and_clock;
     reading.figure_loading = figure_loading;
     reading.figures_standing = resources_.figures_standing();
     reading.jumping = jumping;
-    // every step of the bar shows in turn, each at least GODOT_HOLD_STEP_FLOOR_MS (AC-AVT-0007, start_hold_shown)
     const ::godot::Time* wall = ::godot::Time::get_singleton();
     const uint64_t now_ms = wall == nullptr ? 0u : wall->get_ticks_msec();
+    // every unit is seen loading for GODOT_TILE_FLOOR_MS at least (V5), so the screen holds on the tiles as well
+    follow_tiles(reading, now_ms);
+    reading.units_ready = resources_.units_ready() && start_tiles_done(start_hold_.tiles);
+    // every step of the bar shows in turn, each at least GODOT_HOLD_STEP_FLOOR_MS (AC-AVT-0007, start_hold_shown)
     const uint8_t step = start_hold_shown(start_hold_.step, now_ms - start_hold_.hold_since_ms, reading);
     const char* hold = start_hold_name(step);
     // the bar names the same step in the keeper's words: the word of texts.hold_*, one per step in the order of
     // the GODOT_HOLD_* values
     const ::godot::String* const words[GODOT_HOLD_STEPS] = {
         &texts_.hold_patches,   &texts_.hold_brooks, &texts_.hold_ground,  &texts_.hold_scene, &texts_.hold_sky_clock,
-        &texts_.hold_figure,    &texts_.hold_physics, &texts_.hold_jump,   &texts_.hold_render};
+        &texts_.hold_figure,    &texts_.hold_physics, &texts_.hold_units,  &texts_.hold_jump,  &texts_.hold_render};
     start_hold_.hold_word = *words[step];
     // THE LINE CARRIES THE DURATION OF THE STEP BEFORE (B0357): prev= names the step that held until this
     // frame and held_ms= its wall-clock time since it began, so a run compares figure against the other steps
@@ -231,20 +251,49 @@ void VivariumView::follow_initialisation() {
         start_hold_.hold = ::godot::String(hold);
         start_hold_.step = step;
         start_hold_.hold_since_ms = now_ms;
+        // THE PARTS OF THE SCENE STILL LACKING BY NAME (AC-AVT-CLIENT-ANDROID-0005, scene step over its ceiling):
+        // parts=4/5 counts and cannot say which of the five holds the screen; the names follow scene_parts_built
+        // part by part, and a host without a scene lacks none
+        ::godot::String lacking;
+        if (scene_state_.scene_ != nullptr) {
+            lacking += scene_state_.scene_terrain_ == resources_.terrain_generation() ? "" : ",ground";
+            lacking += scene_state_.water_marks_.streams == resources_.stream_generation() ? "" : ",beds";
+            lacking += resources_.template_generation() > 0u ? "" : ",templates";
+            lacking += scene_state_.scene_organs_ > 0u ? "" : ",organs";
+            // the focus waits on two things the scene cannot tell apart by count: the patch view of the focus place
+            // (the patch record not carried yet) or the stem origin of that patch (vm100_window_all_0557: the scene
+            // step held 1422 ms on lacking=focus alone, D2934)
+            const bool focus_patch = !start_.patches.empty() &&
+                                     resources_.get_patch_at(patch_focus_place(selected_place_, start_.patches.front().place)) != nullptr;
+            lacking += scene_state_.scene_focus_ != GODOT_NO_PLACE ? "" : (focus_patch ? ",focus_origin" : ",focus_patch");
+        }
+        lacking = lacking.is_empty() ? ::godot::String("none") : lacking.substr(1);
         note("start_screen held_by=" + start_hold_.hold + before + " brooks=" +
              ::godot::String::num_uint64(resources_.get_streams().size()) + "/" +
              ::godot::String::num_uint64(start_.brooks.size()) + " ground_cells=" +
              ::godot::String::num_uint64(resources_.get_ground_cells().size()) + " parts=" +
              ::godot::String::num_uint64(scene_parts_built()) + "/" +
-             ::godot::String::num_uint64(GODOT_INIT_SCENE_PARTS) + " figure=" +
+             ::godot::String::num_uint64(GODOT_INIT_SCENE_PARTS) + " lacking=" + lacking + " figure=" +
              ::godot::String::num(figure_load_share(figure_state_.figure_look_.load), 2) + " " + measure(GODOT_NO_PLACE));
     }
-    if (step != GODOT_HOLD_RENDER || compiled) {
-        start_hold_.render_frames = 0u;
-        return;
+    const bool quiet = step == GODOT_HOLD_RENDER && !compiled;
+    start_hold_.render_frames = quiet ? start_hold_.render_frames + 1u : 0u;
+    // THE BAR (V6): it follows the goal at its pace, and only the last condition, the quiet frames, lets it run full;
+    // the screen lifts in the frame it is full
+    const bool complete = start_hold_.render_frames >= GODOT_INIT_RENDER_FRAMES;
+    const double goal = initialisation_progress();
+    const uint32_t percent_before = start_bar_percent(start_hold_.bar);
+    start_bar_step(start_hold_.bar, goal, complete, now_ms);
+    // the bar names each change of its percent (row 11.3 of PLAN_ASE_VIVARIUM_PREP_LOADER, AC-AVT-ADP-GODOT-0028):
+    // one line per change, never per frame, so the Godot suite reads that the bar only rises and runs full last
+    if (const uint32_t percent = start_bar_percent(start_hold_.bar); percent != percent_before) {
+        note("start_screen bar shown=" + ::godot::String::num(start_hold_.bar.shown, 4) + " goal=" +
+             ::godot::String::num(goal, 4) + " percent=" + ::godot::String::num_uint64(percent) +
+             " complete=" + ::godot::String::num_uint64(complete ? 1u : 0u) + " lit=" +
+             ::godot::String::num_uint64(start_tiles_lit(start_hold_.tiles)) + " tiles=" +
+             ::godot::String::num_uint64(start_hold_.tiles.size()));
     }
-    ++start_hold_.render_frames;
-    if (start_hold_.render_frames < GODOT_INIT_RENDER_FRAMES) {
+    if (!complete || !start_bar_full(start_hold_.bar)) {
         return;
     }
     initialised_ = true;

@@ -18,8 +18,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-28
- * @modified    2026-11-30
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.22.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -86,7 +86,8 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     // top, runs through no symbol and stops hud_survival_rail_pearl_gap radii (half a diameter) before each and
     // goes on as far after it; the symbols are the shown rows' glyphs and, as the lowest pearl, the pulse right
     // under the last row. The gaps follow the rows as they come and go; the line never passes the rail's foot.
-    const double pulse_y = row_y_ + row_step_ * static_cast<double>(shown_);
+    // the pulse is the lower bound, the place after the last shown row (row_at)
+    const double pulse_y = row_at(shown_);
     double cursor = top_;
     const auto pearl = [&](double centre, double radius) {
         const double gap = radius * pearl_gap_;
@@ -106,7 +107,7 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
                                               static_cast<float>(radius + radius), static_cast<float>(radius + radius)));
     };
     for (size_t index = 0; index < shown_; ++index) {
-        pearl(row_y_ + row_step_ * static_cast<double>(index), glyph_size_);  // a glyph spans one size about its centre
+        pearl(row_at(index), glyph_size_);  // a glyph spans one size about its centre
     }
     pearl(pulse_y, pulse_size_);
 
@@ -145,7 +146,7 @@ void SurvivalBodyRail::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
         if (!row.shown) {
             continue;
         }
-        const double y = row_y_ + place * row_step_;
+        const double y = row_at(static_cast<size_t>(place));
         const double delay = row_delay_ * place;
         const double share = fade_.progress(elapsed, delay, still);
         canvas.draw_set_transform_matrix(frame);

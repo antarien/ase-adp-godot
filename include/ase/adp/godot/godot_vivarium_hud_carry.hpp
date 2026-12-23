@@ -36,8 +36,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), N0452 (flora.stow.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-03
- * @version     00.00.22.00023 [init]
+ * @modified    2026-12-09
+ * @version     00.00.22.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -268,6 +268,12 @@ private:
     /** vol(o): the room `thing` takes. */
     double room(const Carried& thing) const;
 
+    /**
+     * The place word `word` names in the bridge's own storage (ranzen, bolsa, belt<n> of belt_places_, hand,
+     * ground), so a Carried place outlives the HUD block that handed it; nullptr for any other word.
+     */
+    const char* own_place(const std::string& word) const;
+
     /** fits(it, c): the refusal code of moving `thing` to `place`, empty when it goes; the values the word names. */
     std::string fits(const Carried& thing, const char* place, std::vector<HudPortValue>& values) const;
 
@@ -282,6 +288,10 @@ private:
 
     /** placeIn(it, c, x, y): `thing` into the container `place` at `at`, held inside its content less the drawn box. */
     void place_in(Carried& thing, const char* place, const ::godot::Vector2& at);
+
+    /** The start places of the things in the pack and the pouch as a row flow (PLAN_ASE_VIVARIUM_LANDSCAPE K9,
+     *  godot_vivarium_hud_carry_flow.cpp); false with hud_bag_flow_gap in `failed` when the token is missing. */
+    bool flow(const UiTheme& theme, std::string& failed);
 
     /** The thing of `key`, else the first carried piece of the item `key` names (findIt); nullptr when none. */
     Carried* find(const std::string& key);
@@ -341,8 +351,8 @@ private:
     int64_t next_order_ = 0;        // ++ZO
     std::vector<BagThing> pack_things_;
     std::vector<BagThing> pouch_things_;
-    BagThing belt_first_;
-    BagThing belt_second_;
+    std::vector<std::string> belt_places_;  // belt0 .. belt<hud_belt_count - 1>, built once in load(), reserved first
+    std::vector<BeltThing> belt_things_;    // the things on the belt this frame, each with its slot
     HandThing hand_;
     std::vector<RackTool> rack_tools_;
     std::vector<GroundThing> ground_things_;

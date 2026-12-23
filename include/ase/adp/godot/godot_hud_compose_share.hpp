@@ -16,6 +16,11 @@
  *              sum; the parts of the hand come from HandSlot::cost() and are written before the hand's own share, the
  *              lines of the hand's text and the shaping in all of them are the parts of inventory_hand_text.
  *
+ *              THE READYING OF THE TOP BAND (PLAN_ASE_TICK T.7 point 5): the arc readout, the band and the skill rings
+ *              ready their glyphs in every frame from the frame's one budget (ArcReadout::ready, SkyBand::ready,
+ *              SkillRings::ready); each readying writes its own share, arc_warm, band_warm and skill_warm, beside the
+ *              shares of the layers that draw them.
+ *
  *              The record measures, it never decides: nothing in the drawing reads a share back.
  *
  * @module      ase-adp-godot
@@ -26,8 +31,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    P0692, P0695
  * @created     2026-11-20
- * @modified    2026-11-30
- * @version     00.00.25.00026 [init]
+ * @modified    2026-12-07
+ * @version     00.00.25.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -107,6 +112,10 @@ struct HudDrawStep {
     static constexpr const char* ARC_SIGNS = "arc_signs";      // the signs of the three rings
     static constexpr const char* ARC_NEEDLE = "arc_needle";    // ArcNeedle
     static constexpr const char* ARC_READOUT = "arc_readout";  // ArcReadout
+    // The readying of the top band's parts in every frame (PLAN_ASE_TICK T.7 point 5).
+    static constexpr const char* ARC_WARM = "arc_warm";      // ArcReadout::ready, through SkyArc::ready
+    static constexpr const char* BAND_WARM = "band_warm";    // SkyBand::ready
+    static constexpr const char* SKILL_WARM = "skill_warm";  // SkillRings::ready
 };
 
 }  // namespace ase::adp::godot

@@ -1,0 +1,73 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0052",
+  "statement": "Die Kacheln des Ladebildschirms haben auf jedem Geraet dieselbe Groesse; mehr Flaeche zeigt mehr Spalten, und keine Kachel und keine Zone ist beschnitten oder verdeckt.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, Anforderung V3 und AP 9.5, in der Form von AC-AVT-ADP-GODOT-0026 fuer das Buendel mit ase-archaeology (register B4273): 58 Einheiten und die Kachel des Adapters.",
+  "usecase": "usecase:101695 - lay out the loading tiles",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "start_tiles_reflow",
+  "given": "the surfaces of the Pixel 8 held across, of a 4K window and of a 4:3 tablet held across, with a camera cut-out of inset_px on the left edge",
+  "when": "the zones of the start screen and the tiles of tiles units are laid on each",
+  "then": "every zone and tile lies whole inside the safe area and clear of the others, every tile is tile_w by tile_h pixels, and each surface carries at least its columns and at most its rows",
+  "params": {
+    "tiles": 59.0,
+    "steps": 10.0,
+    "tile_w": 208.0,
+    "tile_h": 76.0,
+    "inset_px": 0.0,
+    "stretch": 1.0,
+    "phone_w": 2400.0,
+    "phone_h": 1080.0,
+    "phone_columns": 10.0,
+    "phone_rows": 6.0,
+    "wide_w": 3840.0,
+    "wide_h": 2160.0,
+    "wide_columns": 16.0,
+    "wide_rows": 4.0,
+    "tablet_w": 2048.0,
+    "tablet_h": 1536.0,
+    "tablet_columns": 8.0,
+    "tablet_rows": 8.0
+  },
+  "ranges": {
+    "inset_px": [
+      0.0,
+      150.0
+    ]
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "stretch": 2.0
+  },
+  "basis": "wrong counts, per surface, the zones and tiles that leave the safe area, the pairs of them that share a pixel, the tiles of another size, and one each for too few columns and too many rows. The layout judged is start_load_layout, the one the view draws from. The counter lays the screen for half the surface and draws it twice as large, the tiles that grow with the screen.",
+  "sources": {
+    "params.tiles": "measured: build/unit-acceptance/tree/bundle/avt_bundle.index names ase-archaeology among its units; the identity run build/unit-acceptance/runs/output/ase-adp-godot-acceptance-test-1797923736.log names 59 distinct tiles, 58 units and ase-adp-godot beside them",
+    "params.steps": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_hold.hpp GODOT_HOLD_STEPS 10",
+    "params.tile_w": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_tiles.hpp GODOT_TILE_WIDTH 208, PLAN_ASE_VIVARIUM_PREP_LOADER V3",
+    "params.tile_h": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_tiles.hpp GODOT_TILE_HEIGHT 76, PLAN_ASE_VIVARIUM_PREP_LOADER V3",
+    "params.inset_px": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_tiles.hpp tile_grid, 0, a surface without a cut-out",
+    "params.stretch": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_tiles.hpp tile_grid, 1, one pixel of the layout is one pixel of the screen",
+    "params.phone_w": "measured: clients/avt-client-android/godot/project.godot window/size/viewport_width 2400, the Pixel 8 held across",
+    "params.phone_h": "measured: clients/avt-client-android/godot/project.godot window/size/viewport_height 1080, the Pixel 8 held across",
+    "params.phone_columns": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.md, the middle zone of the screen, 10 columns on the Pixel 8 held across",
+    "params.phone_rows": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.md, the middle zone of the screen, 6 rows on the Pixel 8 held across",
+    "params.wide_w": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.md, landscape only, the 4K full screen 3840 by 2160",
+    "params.wide_h": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.md, landscape only, the 4K full screen 3840 by 2160",
+    "params.wide_columns": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.md row 9.5, at least 16 columns in 4K",
+    "params.wide_rows": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_tiles.hpp, 3840 pixels carry 17 columns; 59 tiles over at least 16 columns lie in 4 rows",
+    "params.tablet_w": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.md, landscape only, the third size of the plan, 2048 by 1536",
+    "params.tablet_h": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.md, landscape only, the third size of the plan, 2048 by 1536",
+    "params.tablet_columns": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_tiles.hpp GODOT_TILE_WIDTH 208 and GODOT_TILE_GAP 12, a pitch of 220; 2048 pixels less the widest cut-out of the range leave 1850 free pixels, 8 columns",
+    "params.tablet_rows": "measured: build/unit-acceptance/runs/output/ase-adp-godot-acceptance-test-1797923736.log, 59 tiles, over 8 columns lie in 8 rows",
+    "ranges.inset_px": "measured: 2400 pixels carry 10 columns of 220 with a cut-out of up to 164 pixels, 2236 being their need with both margins",
+    "counter.stretch": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_tiles.hpp tile_grid, a stretch of 2 lays the 3840 pixels of 4K as the 1920 of a screen of half the edge and draws the tiles twice as large",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER V3",
+    "measure.from_s": "measured: the first surface"
+  }
+}

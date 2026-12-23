@@ -19,8 +19,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-12-02
- * @version     00.00.01.00003 [init]
+ * @modified    2026-12-09
+ * @version     00.00.01.00005 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -28,6 +28,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_ground_reticle.hpp>
+#include <ase/adp/godot/godot_host_resource_manager_class.hpp>
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/ground/godot_grnd_clip_view.hpp>
 #include <ase/adp/godot/ground/godot_grnd_rst_mark.hpp>
@@ -42,7 +43,15 @@ void VivariumView::follow_ground_skin() {
     GodotGrndRstResourceManager& store = resources_.ground_raster();
     const auto chunk_m = static_cast<double>(store.get_chunk_m());
     const VivariumFigureControls& controls = figure_state_.figure_controls_;
+    // A FRAME THAT DOES NOT DRAW THE SKIN LETS GO OF IT (AC-AVT-ADP-GODOT-0010): the host thread swaps the store for a
+    // buffer it laid up to the front's and takes the marks of the front's buffer as drawn (lay_back_store in
+    // godot_host_resource_manager.cpp), so a skin left standing over undrawn marks would keep stale tiles; cleared,
+    // the next drawn frame lays every level whole (make_level).
+    const bool drawn_before = scene_state_.scene_ != nullptr && !scene_state_.ground_clip_.levels.empty();
     if (scene_state_.scene_ == nullptr || !(chunk_m > 0.0) || !controls.led_known) {
+        if (drawn_before) {
+            clear_ground_skin();
+        }
         return;
     }
     const VivariumFigureView* led = nullptr;
@@ -53,6 +62,9 @@ void VivariumView::follow_ground_skin() {
         }
     }
     if (led == nullptr) {
+        if (drawn_before) {
+            clear_ground_skin();
+        }
         return;
     }
     // The chunk of the figure by whole chunk edges: node 0 of a chunk stands at chunk x chunk_m (get_height).
@@ -63,6 +75,8 @@ void VivariumView::follow_ground_skin() {
     (void)mark_raster(store, scene_state_.ground_discs_, scene_state_.ground_beds_, scene_state_.ground_marks_);
     (void)draw_ground_clip(scene_state_.scene_, store, chunk_x, chunk_z, chunk_m, ground_material(),
                            scene_state_.ground_marks_, scene_state_.ground_clip_);
+    // the material state of the ground (rust, humus, ore per owner, UC-AMAS-29) as the last snapshot of ptg.ground.matl.v1
+    paint_ground_material(scene_state_.ground_clip_, resources_.get_matl());
     // the levelling classes as next pass of the finest level, shown while the flatten mode is on (T.25 point 2) or
     // while the live HUD holds a verb that stabs a corner of the levelling raster (aplanar, cavar, amontoar; T.25
     // point 6, the tool of the ground mode): the live HUD takes every tap (VivariumView::input, hud_input), so the
@@ -71,6 +85,12 @@ void VivariumView::follow_ground_skin() {
     const bool stab_chosen = chosen != hud_state_.hud_verbs_.end() && GroundReticle::stabs(chosen->second.op);
     (void)draw_ground_flat(resources_.ground_flat(), chunk_x, chunk_z, scene_state_.flattening_ || stab_chosen,
                            scene_state_.ground_clip_, scene_state_.ground_flat_);
+    // the levelling raster is a shader of SHA the package stages to res://shaders/sha/ (T.25a point 4); missing
+    // there, the ground shows without it and the error panel names the file (T.25a point 5), once
+    const ::godot::Ref<::godot::ShaderMaterial>& flat = scene_state_.ground_flat_.material;
+    if (flat.is_valid() && flat->get_shader().is_null() && failure_text_.is_empty()) {
+        fail_hud(std::string("levelling raster shader missing ") + GODOT_GROUND_FLAT_SHADER_FILE);
+    }
 }
 
 void VivariumView::clear_ground_skin() {

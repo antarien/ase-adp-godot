@@ -1,0 +1,34 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0035",
+  "statement": "Die fuenf Schalter und der Titel des Eingangsmenues stehen in allen drei Bildern auf dem Querbild des Pixel 8 und auf dem 4K-Vollbild genau an den Orten und in den Groessen des Entwurfs.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 13.6: die Orte der drei Bilder.",
+  "usecase": "usecase:101019 - start the client window",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "entry_layout_table",
+  "given": "the layout of the three pictures on both screens",
+  "when": "it is read",
+  "then": "each of the fifteen buttons and three titles stands at the place and in the size of the design, on the second screen at the same share of the width, at its own share of the height and wide times as large",
+  "params": {
+    "wide": 1.6,
+    "shift": 0.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "shift": 1.0
+  },
+  "basis": "wrong is 1 for a button or title that stands beside the table of section 13.C by more than a hundredth of a pixel. The counter asks for every place one pixel further right: all are wrong.",
+  "sources": {
+    "params.wide": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, 3840 x 2160 is 1.6 times the Pixel 8",
+    "params.shift": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp entry_layout_table, 0, the places of the plan",
+    "counter.shift": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp entry_layout_table, 1 pixel",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER AP 13.6, adapter/ase-adp-godot",
+    "measure.from_s": "measured: the first button, adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp"
+  }
+}

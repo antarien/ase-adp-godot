@@ -1,0 +1,38 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0023",
+  "statement": "Der Adapter sieht beim Start der Startwelt jede Einheit des Pakets am Port der Erstladung, und jede meldet sich innerhalb der Haltefrist des Ladebildschirms fertig.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 1 bis AP 3: alle Einheiten melden sich einheitlich ueber ase-hub und einen regulaeren Port; der Ladebildschirm zeigt jede und hebt sich erst, wenn alle fertig sind.",
+  "usecase": "usecase:100387 - view the plant",
+  "state": "active",
+  "phase": "red_first",
+  "plan": "PLAN_ASE_VIVARIUM_LANDSCAPE",
+  "scenario": "unit_load_ready",
+  "given": "the embedded engine booted on the start world of the vivarium bundle, as the window boots it",
+  "when": "the adapter advances it once per frame of frame_s wall time for seconds and reads, each frame, the records of the port hub.unit.v1",
+  "then": "every unit of the bundle has exactly one record there and its phase is ready within the hold of the run",
+  "params": {
+    "frame_s": 0.0167,
+    "seconds": 30.0,
+    "units_hidden": 0.0
+  },
+  "measure": {
+    "kind": "latency",
+    "signal": "units_ready",
+    "threshold": 1.0,
+    "bound": 30.0,
+    "from_s": 0.0
+  },
+  "counter": {
+    "units_hidden": 1.0
+  },
+  "basis": "units_ready is 1 in a frame in which every unit the bundle index names stands exactly once among the records the adapter read, found by the id of its name, with the phase of a ready unit. A unit that never ends its first load, that takes more than the frame budget in every tick, or that the hub does not name, keeps it at 0. The counter reads no record, a host without the port: the units are never ready and the measure turns red.",
+  "sources": {
+    "params.frame_s": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7, one frame of the window in seconds",
+    "params.seconds": "measured: data/probes/runs/stages_0123_1541.txt, the app held for at most 30 s per run, as in AC-AVT-ADP-GODOT-0013",
+    "params.units_hidden": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_units.hpp unit_load_ready, 0, the records as the host serves them",
+    "counter.units_hidden": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_units.hpp unit_load_ready, 1, no record is read",
+    "measure.threshold": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_units.hpp unit_load_ready, 1 once every unit is ready",
+    "measure.bound": "measured: data/probes/runs/stages_0123_1541.txt, the hold of 30 s of the start screen",
+    "measure.from_s": "measured: the first frame after the boot"
+  }
+}

@@ -19,8 +19,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-09
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -62,9 +62,5 @@ constexpr uint32_t GODOT_GRND_CLIP_POSITION_FLOATS = 3u;     // floats of VERTEX
 constexpr uint32_t GODOT_GRND_CLIP_CELL_INDICES = 6u;        // indices per cell: the triangles sw, se, ne and sw, ne, nw
 constexpr double GODOT_GRND_PICK_STEP_SHARE = 0.01;          // metres a picking ray steps per metre it has walked, beyond the finest knot spacing (T.7b point 5)
 constexpr uint32_t GODOT_GRND_PICK_REFINE = 24u;             // halvings of the step in which a picking ray crosses the ground
-constexpr uint32_t GODOT_GRND_MARK_DISCS_MAX = 16u;          // levelled discs the skin shader marks at most, the length of its array mark_disc (ground_clip.gdshader)
-constexpr uint32_t GODOT_GRND_MARK_BEDS_MAX = 16u;           // brook beds the skin shader marks at most, the length of its arrays mark_bed and mark_bed_half
-constexpr uint32_t GODOT_GRND_MARK_DISC_FLOATS = 3u;         // floats per marked disc: centre east, centre north, radius
-constexpr uint32_t GODOT_GRND_MARK_BED_FLOATS = 4u;          // floats per marked bed: one end east and north, the other end east and north
 
 }  // namespace ase::adp::godot

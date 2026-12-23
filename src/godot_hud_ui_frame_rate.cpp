@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-24
- * @modified    2026-11-30
- * @version     00.00.02.00002 [refine]
+ * @modified    2026-12-21
+ * @version     00.00.02.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -22,6 +22,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_frame_rate.hpp>
 #include <ase/adp/godot/godot_hud_arc_pure.hpp>
+#include <ase/adp/godot/godot_hud_place_formula.hpp>
 #include <ase/adp/godot/godot_hud_ui_ink.hpp>
 #include <ase/adp/godot/scene/types.hpp>
 
@@ -53,7 +54,9 @@ bool UiFrameRate::bind(const UiTheme& theme, double frame_budget_ms, std::string
         const char* token;
         double*     out;
     } measures[] = {
-        {"hud_band_rate_window_ms", &window_ms},  {"hud_frame_width", &frame_w},  {"hud_band_rate_x", &rate_x},
+        // the right edge is the drawn surface (GODOT_HUD_SURFACE_WIDTH, place_hud_tokens), never hud_frame_width: that
+        // stays the 360 units of the short side, and on a landscape surface the number's place lies beyond it
+        {"hud_band_rate_window_ms", &window_ms},  {GODOT_HUD_SURFACE_WIDTH, &frame_w},  {"hud_band_rate_x", &rate_x},
         {"hud_band_rate_y", &rate_y},     {"hud_band_rate_size", &size_},      {"hud_band_rate_clear", &clear},
         {"hud_text_shadow_width", &outline_},
     };

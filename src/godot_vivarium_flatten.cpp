@@ -18,8 +18,8 @@
  * @usecase     usecase:5939 - adapt area terrain
  * @actor       Game Areal Plate (AREAL)
  * @created     2026-10-25
- * @modified    2026-12-02
- * @version     00.00.22.00026 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.22.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,17 +44,6 @@
 namespace ase::adp::godot {
 
 using ase::kernel::HostStatus;
-
-uint64_t thread_cpu_usec() {
-    // the calling thread's own CPU clock in the base unit and divisor of ase-utils' monotonic_nanos()
-    timespec spent{};
-    if (::clock_gettime(CLOCK_THREAD_CPUTIME_ID, &spent) != 0) {
-        return 0;
-    }
-    const int64_t nanos = static_cast<int64_t>(spent.tv_sec) * ase::utils::NANOS_PER_SECOND +
-                          static_cast<int64_t>(spent.tv_nsec);
-    return static_cast<uint64_t>(nanos / ase::utils::NANOS_PER_MICRO);
-}
 
 bool VivariumView::can_flatten() const {
     // A running host and a ground to tap on: the skin the tap is picked on (pick_ground, pick_raster).
@@ -280,11 +269,12 @@ void VivariumView::report_ground_watch() {
                           " budget_usec=" + std::to_string(GODOT_GROUND_WATCH_BUDGET_USEC) +
                           " result=" + (held ? "held" : "exceeded")).c_str()));
     if (ground_watch_.units_ready) {
-        // which unit spent the host's share of the watched frames: the cycle line over the span since the act
+        // which unit spent the host's share of the watched frames: the cycle line over the span since the act. The game
+        // runs on beside it, so the line leaves out the memory of the process, whose read lengthens the tick
         std::string units_line;
         const std::string units_prefix =
             "ground_act_units op=" + ground_watch_.op + " begin_usec=" + std::to_string(ground_watch_.units_begin_usec) + " ";
-        if (!resources_.measure_cycle_note(ground_watch_.units, units_prefix, units_line)) {
+        if (!resources_.measure_step_note(ground_watch_.units, units_prefix, units_line)) {
             note(::godot::String((units_prefix + units_line).c_str()));
         }
         ground_watch_.units_ready = false;

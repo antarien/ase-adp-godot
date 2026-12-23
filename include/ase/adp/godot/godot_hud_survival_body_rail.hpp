@@ -64,8 +64,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), N0530 (facets without a hub value), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-30
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.22.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -147,6 +147,16 @@ public:
 
     /** Draws the rail under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
     void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still);
+
+    /** Takes the left rail's pearl heights and its system glyph height of this frame: the first pearl is CORPO's upper
+     *  bound (its first glyph), the system glyph its lower bound (its pulse), Jan 16:55, Vigilus 16:58. An empty
+     *  `left` leaves both bounds to the place table (hud_survival_rail_row_y and rows_ steps below it). */
+    void align(const std::vector<double>& left, double pulse);
+
+    /** The height of the shown row at `place`, the pulse at `place` == shown rows: the shown glyphs stand in equal
+     *  steps between the two bounds (align), never on the left rail's middle pearls (Jan 16:41 to 16:55). Glyph, line
+     *  piece, bar, track and target all read it, so every expander moves with its glyph. */
+    double row_at(size_t place) const;
 
     /** True with the shown row's place in `index` when `point` (mockup units) lies on a row's target. */
     bool hit_row(const ::godot::Vector2& point, int32_t& index) const;
@@ -263,6 +273,9 @@ private:
     double label_turn_ = 0.0;        // hud_survival_rail_label_turn
     double row_y_ = 0.0;             // hud_survival_rail_row_y
     double row_step_ = 0.0;          // hud_survival_rail_row_step
+    size_t rows_ = 0;                // the rows of CORPO, shown or not: the pulse stands rows_ steps under the first glyph
+    std::vector<double> left_at_;    // the left rail's pearl heights of this frame (align), row i stands on left_at_[i]
+    double pulse_at_ = 0.0;          // the left rail's system glyph height of this frame (align): the pulse stands on it
     double row_delay_ = 0.0;         // hud_survival_rail_row_delay
     double glyph_size_ = 0.0;        // hud_survival_rail_glyph_size
     double track_left_ = 0.0;        // hud_survival_rail_track_left

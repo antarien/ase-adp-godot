@@ -14,7 +14,7 @@
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
  * @modified    2026-11-14
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -23,12 +23,11 @@
 
 #include <ase/adp/godot/godot_hud_figure_switch.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
-#include <ase/adp/godot/godot_hud_ui_hex_chip.hpp>
+#include <ase/adp/godot/godot_hud_ui_hex_button.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/math/math.hpp>
 
-#include <godot_cpp/variant/packed_vector2_array.hpp>
-
+#include <cstdint>
 #include <initializer_list>
 #include <utility>
 
@@ -63,11 +62,13 @@ void FigureSwitch::draw(UiPen& canvas, const ::godot::Transform2D& frame, bool p
     const ::godot::Vector2 centre(static_cast<float>(x_), static_cast<float>(y_));
     if (player_camera) {
         // lit: the hexagon of the switch in the flow's ground and edge, as the debug switch while its layer is on
-        canvas.draw_set_transform_matrix(frame);
-        ::godot::PackedVector2Array corners = hud_hex_points(centre, radius_);
-        canvas.draw_colored_polygon(corners, ground_);
-        corners.push_back(corners[0]);
-        canvas.draw_polyline(corners, flow_, static_cast<float>(line_), true);
+        UiHexTones tones;
+        tones.face = static_cast<uint32_t>(ground_.to_rgba32());
+        tones.edge = static_cast<uint32_t>(flow_.to_rgba32());
+        UiHexLook look;
+        look.edge = static_cast<float>(line_);
+        UiHexButton::draw_frame(canvas, frame, UiHexPlace{UiPoint{centre.x, centre.y}, static_cast<float>(radius_)},
+                                tones, look);
     }
     glyph_.draw(canvas, frame, centre, glyph_size_, player_camera ? flow_ : ink_, player_camera ? 1.0 : off_alpha_);
     canvas.draw_set_transform_matrix(::godot::Transform2D());

@@ -18,7 +18,7 @@ ASE ADAPTER BUILD GROUP
 @design      DSGN_021
 @created     2026-12-05
 @modified    2026-12-05
-@version     00.00.01.00001 [init]
+@version     00.00.01.00002 [init]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -26,7 +26,6 @@ SPDX-License-Identifier: LicenseRef-ASE-LIC
 ]]
 
 target_sources(ase-adp-godot-host PRIVATE
-    include/ase/adp/godot/godot_host_start_config.hpp      # collector of the start configuration of a boot
     include/ase/adp/godot/godot_host_start_record.hpp      # the start record VivariumStartConfig
     include/ase/adp/godot/godot_host_start_ops.hpp         # the submit operation names the record points to
     include/ase/adp/godot/godot_host_start_stage_read.hpp  # the reader of the staged bundle

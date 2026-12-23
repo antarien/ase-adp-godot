@@ -29,8 +29,8 @@
  * @usecase     usecase:101611 - animate character motion
  * @actor       SS/PC
  * @created     2026-11-13
- * @modified    2026-12-04
- * @version     00.00.27.00033 [refine]
+ * @modified    2026-12-11
+ * @version     00.00.27.00035 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -47,6 +47,7 @@
 #include <ase/adp/godot/godot_figure_step.hpp>
 #include <ase/adp/godot/godot_figure_ride.hpp>
 #include <ase/adp/godot/godot_figure_way.hpp>
+#include <ase/adp/godot/godot_figure_ahead.hpp>
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
 #include <ase/adp/godot/scene/types.hpp>
 #include <ase/math/math.hpp>
@@ -88,12 +89,12 @@ constexpr const char* kFigureSocket = "FigureSocket";       // name stem of a no
 constexpr const char* kFigureSocketPattern = "FigureSocket*";  // the pattern the frame finds every socket node of a body by
 constexpr const char* kFigureMetaSocketBone = "socket_bone";   // meta of a socket node: the bone it follows, the place the gear port asks for
 constexpr float kFigureStandInRadius = 0.3f;                // stand-in body: radius of the capsule, metres
-constexpr float kFigureStandInHeight = 1.8f;                // stand-in body: height of the capsule, metres, the height of a grown villager
+constexpr float kFigureStandInHeight = 1.78f;               // stand-in body: height of the capsule, metres, the height of the figure file (recipe villager_body build.fit.height_m)
 constexpr float kFigureFrontEdge = 0.18f;                   // stand-in body: edge of the block on its front, metres
-constexpr float kFigureFrontLift = 1.5f;                    // stand-in body: height of the block's centre above the feet, metres
+constexpr float kFigureFrontLift = kFigureStandInHeight * (5.0f / 6.0f);  // stand-in body: height of the block's centre above the feet, metres, five sixths of the height
 constexpr double kFigureAimMinSquared = 1.0e-6;             // eye and aim closer than this (squared metres) give no direction to look along
 constexpr float kFigureHandSide = 0.36f;                    // stand-in body: its hand socket beside the capsule on its right (+x), metres
-constexpr float kFigureHandLift = 0.95f;                    // stand-in body: height of its hand socket above the feet, metres
+constexpr float kFigureHandLift = kFigureStandInHeight * (19.0f / 36.0f);  // stand-in body: height of its hand socket above the feet, metres, 19/36 of the height
 constexpr float kFigureModelTurn = ase::math::PI;           // turn of the figure file around y: glTF faces +z, course 0 of ase-player looks along -z
 constexpr double kFigureWaterRise = 1.0e-3;                 // litres the vessel must gain between two snapshots to count as a draw, above float noise of the port
 
@@ -243,9 +244,10 @@ void add_stand_in(::godot::Node3D* body, const ::godot::Ref<::godot::Material>& 
         // the edge the file was moved by stays on the node, so the view's sole line names the measured value
         body->set_meta(kFigureMetaSole, bottom);
     }
-    // the clip mix spans the gait values of the code port: stand, walk and run as ase-pl-avatar writes them
+    // the clip mix spans the gait values of the code view: stand, walk and run as ase-pl-avatar writes them, and it
+    // ends at the highest point the view carries, the run point, where a rushing figure is drawn with the run clip
     if (codes.known) {
-        (void)add_figure_motion(model, codes.gait_stand, codes.gait_walk, codes.gait_run);
+        (void)add_figure_motion(model, codes.gait_stand, codes.gait_walk, codes.gait_run, codes.gait_run);
     }
     (void)add_socket(model);
     return body;
@@ -312,7 +314,8 @@ void end_figure_warmth(::godot::Node3D* scene) {
 void fill_figures(::godot::Node3D* scene, const std::vector<VivariumFigureView>& figures,
                   const std::vector<VivariumFigureGearView>& gear, const FigureSceneLook& look,
                   const VivariumFigureCodeView& codes, const std::vector<VivariumSurvivalRestView>& rests,
-                  const std::vector<FigureSceneStone>& stones) {
+                  const std::vector<FigureSceneStone>& stones,
+                  const std::unordered_map<uint32_t, FigureStepRing>& rings, double draw_s) {
     // while the file loads no node is built: a node built now would stay the stand-in body once the pack came
     if (scene == nullptr || figure_load_running(look.load)) {
         return;
@@ -346,15 +349,24 @@ void fill_figures(::godot::Node3D* scene, const std::vector<VivariumFigureView>&
         }
         const ::godot::Vector3 place(static_cast<float>(figure.x), static_cast<float>(figure.y),
                                      static_cast<float>(figure.z));
-        // drawn on the way between two fixed steps of the port, so it walks smooth above the step rate (godot_figure_step.hpp)
-        body->set_position(figure_way_place(body, place, figure.vel_x, figure.vel_z, dt, fresh));
+        // drawn between the two fixed states around the draw time, so it walks smooth above the step rate
+        // (godot_figure_step.hpp, PLAN_ASE_TICK T.5); a figure without a ring stands at the newest place of its port
+        const auto ring = rings.find(figure.object_id);
+        const FigureStepRing& figure_ring = ring == rings.end() ? FigureStepRing{} : ring->second;
+        // THE FIGURE THE PLAYER LEADS STANDS WHERE HIS HAND HAS ALREADY TAKEN IT (PLAN_ASE_TICK T.5 point 4): the
+        // figure the player camera follows is drawn at the wall clock from its newest state and its velocity
+        // (godot_figure_ahead.hpp); every other figure keeps the draw clock two fixed steps behind
+        const bool led = codes.known && figure.camera == codes.cam_player;
+        body->set_position(led ? figure_way_lead(body, figure_ring, draw_s, figure.vel_x, figure.vel_z, place)
+                               : figure_way_place(body, figure_ring, draw_s, place));
 
-        // the body turns toward the course of the port by SHA's rate, by a share free of the frame rate; a new figure
-        // stands at it at once
+        // the body stands at the course of the draw time, between the two fixed courses its place is drawn between
+        // (GodotHostResourceManager::get_figures, PLAN_ASE_TICK T.5 point 2); the decaying turn toward the newest
+        // course is gone. The gap from the course drawn last is the turn of this frame, which the turn clip reads.
         const double held = fresh ? figure.course : static_cast<double>(body->get_rotation().y);
         const double gap = course_gap(held, figure.course);
-        const double turned = held + gap * figure_turn_closed(dt, look.motion.turn_rate);
-        body->set_rotation(::godot::Vector3(0.0f, static_cast<float>(turned), 0.0f));
+        (void)dt;
+        body->set_rotation(::godot::Vector3(0.0f, static_cast<float>(figure.course), 0.0f));
 
         // the clips: idle, walk and run by the gait, the turn clip while it turns on the spot (the mockup's weights);
         // the share in motion runs from the code port's stand to its walk, a span ase-pl-avatar sets, never 0 to 1

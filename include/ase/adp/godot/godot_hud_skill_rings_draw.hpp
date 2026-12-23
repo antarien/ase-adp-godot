@@ -38,6 +38,15 @@
  *              (SkillRingsFrame::flat), without a shade and while the shader did not load, track and arc are drawn
  *              flat through UiRing as before.
  *
+ *              BUILT ONLY ANEW WHAT CHANGED (PLAN_ASE_TICK T.7 point 5, AC-AVT-ADP-GODOT-0011 and 0012). The per cent
+ *              of a ring is filled and set only when the text it writes changes; the strips of track and arc are laid
+ *              anew only when a share or the transform onto the screen changes, and a frame that keeps both lays the
+ *              strips laid last onto the shade again. ready() readies the glyphs of the rings, a slice of the frame's
+ *              one budget, before the rings first show and while they show: the data face at the raster of the per
+ *              cent, the per cents as set and the two words; it builds only while the key of the per cents and the
+ *              rasters differs from the key it last readied whole (hud_build_open, godot_hud_build_pure.hpp). The
+ *              window run 1130ze measured the first build of the rings at 35.8 ms in one frame.
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_074
@@ -45,14 +54,15 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.02.00003 [refine]
+ * @modified    2026-12-07
+ * @version     00.00.02.00004 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_hud_build_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_ring.hpp>
 #include <ase/adp/godot/godot_hud_ui_shade.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
@@ -90,6 +100,14 @@ public:
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkillRingsFrame& now, double elapsed, bool still,
               std::string& failed);
 
+    /**
+     * Readies the glyphs of both rings under `frame`, a slice of the frame's one `budget` taken from it: the data face
+     * at the raster of the per cent (UiTextBlock::warm), the per cents as set and the words (UiTextBlock::ready).
+     * Nothing while the per cents and rasters keep the key last readied whole (hud_build_open); VivariumHud calls it
+     * in every frame, before the rings first show and while they show.
+     */
+    void ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget);
+
     /** The share ring `which` (GODOT_RSM_RING_*) shows now: the frame's while its port names an entry, else the last. */
     double shown(uint32_t which) const;
 
@@ -109,8 +127,9 @@ private:
                    ::godot::PackedColorArray& colors, ::godot::PackedVector2Array& uvs,
                    ::godot::PackedInt32Array& indices) const;
 
-    /** Ring `which` at its centre with its share, its per cent and its word; false with the reason. */
-    bool ring(UiPen& canvas, const ::godot::Transform2D& frame, uint32_t which, const UiTextPlace& text,
+    /** Ring `which` at its centre with its share, its per cent and its word; on the shade its strips are laid only
+     *  where `lay` (the shares or the screen changed), else the strips laid last stand. False with the reason. */
+    bool ring(UiPen& canvas, const ::godot::Transform2D& frame, uint32_t which, const UiTextPlace& text, bool lay,
               std::string& failed);
 
     const UiTheme* theme_ = nullptr;
@@ -140,6 +159,10 @@ private:
     ::godot::PackedColorArray colors_;    // the tone of every corner
     ::godot::PackedVector2Array uvs_;     // along and across of every corner
     ::godot::PackedInt32Array indices_;   // two triangles per quad
+    uint64_t strip_key_ = 0;              // the shares and the screen transform the strips were laid for (T.7)
+    bool strip_laid_ = false;             // the strips stand laid for strip_key_ on the shade
+    std::vector<std::string> percent_set_;  // the per cent of each ring as written when it was set last, by GODOT_RSM_RING_*
+    HudBuild build_;                      // the readying of the rings' glyphs, keyed by the per cents and their rasters (T.7)
 };
 
 }  // namespace ase::adp::godot

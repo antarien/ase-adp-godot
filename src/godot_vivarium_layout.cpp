@@ -16,8 +16,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
- * @modified    2026-11-21
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-11
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -30,7 +30,11 @@
 #include <ase/adp/godot/types.hpp>
 #include <ase/math/math.hpp>
 
+#include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/image.hpp>
+#include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/variant/array.hpp>
+#include <godot_cpp/variant/packed_byte_array.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -223,7 +227,39 @@ bool VivariumView::load_bands(const ::godot::Dictionary& layout) {
     return true;
 }
 
+bool VivariumView::load_backdrop(const ::godot::Dictionary& root) {
+    // the file is exported as it is (importer keep, stage_native.py): its bytes are read and decoded here, so the
+    // first frame of the program has its picture without any import
+    ::godot::Dictionary screen;
+    ::godot::String path;
+    if (!read_section(root, "start_screen", screen) || !read_text(screen, "backdrop", path)) {
+        return fail_config("start_screen.backdrop");
+    }
+    const ::godot::PackedByteArray bytes = ::godot::FileAccess::get_file_as_bytes(path);
+    ::godot::Ref<::godot::Image> image;
+    image.instantiate();
+    if (bytes.is_empty() || image->load_webp_from_buffer(bytes) != ::godot::OK) {
+        return fail_config("start_screen.backdrop");
+    }
+    backdrop_ = ::godot::ImageTexture::create_from_image(image);
+    return true;
+}
+
 bool VivariumView::load_texts(const ::godot::Dictionary& root) {
+    // the unit tiles of the loading screen (usecase:101019): the short name of every unit; the colour of every status
+    // comes from the palette of SHA (bind_view_colours, under load_hud)
+    ::godot::Dictionary unit_tiles;
+    ::godot::Dictionary labels;
+    if (!read_section(root, "unit_tiles", unit_tiles) || !read_section(unit_tiles, "labels", labels)) {
+        return fail_config("unit_tiles");
+    }
+    texts_.unit_tiles = GodotTileWords{};
+    const ::godot::Array units = labels.keys();
+    for (int64_t i = 0; i < units.size(); ++i) {
+        const ::godot::String unit = units[i];
+        const ::godot::String label = labels[units[i]];
+        texts_.unit_tiles.labels[unit.utf8().get_data()] = label.utf8().get_data();
+    }
     ::godot::Dictionary texts;
     if (!read_section(root, "texts", texts)) {
         return fail_config("texts");
@@ -260,6 +296,7 @@ bool VivariumView::load_texts(const ::godot::Dictionary& root) {
         {"hold_sky_clock", &texts_.hold_sky_clock},
         {"hold_figure", &texts_.hold_figure},
         {"hold_physics", &texts_.hold_physics},
+        {"hold_units", &texts_.hold_units},
         {"hold_jump", &texts_.hold_jump},
         {"hold_render", &texts_.hold_render},
     };

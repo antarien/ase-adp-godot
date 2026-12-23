@@ -13,8 +13,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-21
- * @modified    2026-12-02
- * @version     00.00.26.00027 [init]
+ * @modified    2026-12-11
+ * @version     00.00.26.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -54,6 +54,11 @@ uint8_t start_hold_step(const StartHoldReading& reading) {
     if (!reading.figures_standing) {
         return GODOT_HOLD_PHYSICS;
     }
+    // the units after everything the view waits for itself: a unit that still loads or warms up would spend its
+    // time in the game's first frames
+    if (!reading.units_ready) {
+        return GODOT_HOLD_UNITS;
+    }
     if (reading.jumping) {
         return GODOT_HOLD_JUMP;
     }
@@ -72,14 +77,14 @@ uint8_t start_hold_shown(uint8_t shown, uint64_t shown_ms, const StartHoldReadin
         return shown;  // the shown step stands its floor before the next one shows
     }
     const uint8_t next = static_cast<uint8_t>(shown + 1u);
-    // the jump is a step of a time jump alone: a boot passes from the physics straight to the quiet frames
+    // the jump is a step of a time jump alone: a boot passes from the units straight to the quiet frames
     return next == GODOT_HOLD_JUMP && missing != GODOT_HOLD_JUMP ? GODOT_HOLD_RENDER : next;
 }
 
 const char* start_hold_name(uint8_t step) {
     // one name per step, in the order of the GODOT_HOLD_* values
     static const char* const names[GODOT_HOLD_STEPS] = {"patches", "brooks", "ground",  "scene", "sky_clock",
-                                                        "figure",  "physics", "jump", "render"};
+                                                        "figure",  "physics", "units",  "jump",  "render"};
     return names[step < GODOT_HOLD_STEPS ? step : GODOT_HOLD_RENDER];
 }
 

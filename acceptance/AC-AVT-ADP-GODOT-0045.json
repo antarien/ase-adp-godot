@@ -1,0 +1,33 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0045",
+  "statement": "Die Status- und Schichtfarben, die der Ladebildschirm mit dem Katalog teilt, haben eine einzige Quelle, die Palette von SHA: die Katalogrouten des Webservers und der Modulkatalog nennen jede Farbe als Token aus colors.ts und tragen keinen eigenen Farbwert.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 12.2: catalog_meta_routes.cpp und modules/ase-catalog/data/catalog.json nennen Tokens.",
+  "usecase": "usecase:100653 - publish the module catalog",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "route_tokens",
+  "given": "the catalog routes of the web server, the module catalog and the colour table of SHA",
+  "when": "every colour field of the layers and of the status chain is read in both files, the routes without their comments",
+  "then": "no file carries a colour value of its own, and every colour field names a token the colour table of SHA defines",
+  "params": {
+    "planted": 0.0
+  },
+  "ranges": {},
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "planted": 1.0
+  },
+  "basis": "wrong counts per file the colour values it carries itself and the colour fields whose word is no token of colors.ts, and one more for a file without colour fields. The counter plants one colour value of its own into each file.",
+  "sources": {
+    "params.planted": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp route_tokens, 0, the files as they stand",
+    "counter.planted": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp route_tokens, 1, one colour value planted per file",
+    "measure.bound": "measured: a count, exact at 0, adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp",
+    "measure.from_s": "measured: the first file, adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0034",
+  "statement": "Die Verbindungslinien des Eingangsmenues folgen ihren verlangten Kurven auf einen Pixel: im Spielerbild gebogene Linien vom Startknopf zu allen vier Schaltern und zwischen den Paaren, im Wolfsbild das Netz aus fuenf Kanten, im Lagerfeuerbild der geschwungene Bogen mit seinem Band und der Linie durch alle fuenf Schalter, jede in Breite, Farbe und Deckkraft des Entwurfs.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 13.5: die Verbindungslinie als wiederverwendbarer Baustein.",
+  "usecase": "usecase:101440 - grow the interface with skills",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "ui_link",
+  "given": "the lines of the three pictures as the layout holds them",
+  "when": "each is laid between its buttons",
+  "then": "every place of it lies within bound_px of the asked curve, whose control place is the middle moved by the bend, and its width, colour and alpha are the asked ones",
+  "params": {
+    "bound_px": 1.0,
+    "a_bend_x": -30.0,
+    "a_bend_y": -20.0,
+    "a_pair_bend_y": 40.0,
+    "arc_base": 800.0,
+    "arc_rise": 70.0,
+    "arc_from": 900.0,
+    "arc_span": 1260.0,
+    "arc_band": 230.0,
+    "energy_alpha": 120.0,
+    "energy_width": 3.0,
+    "straight": 0.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "straight": 1.0
+  },
+  "basis": "wrong is 1 for a line that leaves its curve by more than bound_px or misses its width, colour or alpha. The counter asks for straight lines and a flat arc: every bent line is wrong.",
+  "sources": {
+    "params.bound_px": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.5, to one pixel",
+    "params.a_bend_x": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, picture A",
+    "params.a_bend_y": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, picture A",
+    "params.a_pair_bend_y": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, picture A, the two pairs",
+    "params.arc_base": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, picture C",
+    "params.arc_rise": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, picture C",
+    "params.arc_from": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, picture C",
+    "params.arc_span": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, picture C",
+    "params.arc_band": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, picture C",
+    "params.energy_alpha": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, picture C",
+    "params.energy_width": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, picture C",
+    "params.straight": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp ui_link, 0, the bent lines",
+    "counter.straight": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp ui_link, 1, straight lines",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER AP 13.5, adapter/ase-adp-godot",
+    "measure.from_s": "measured: the first line, adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp"
+  }
+}

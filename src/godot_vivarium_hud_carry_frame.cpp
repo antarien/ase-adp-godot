@@ -22,8 +22,8 @@
  * @register    N0451 (flora.carry.v1), N0452 (flora.stow.v1), N0487 (physics.body.v1 bodies of the tool place and
  *              the ground things), carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-03
- * @version     00.00.22.00023 [init]
+ * @modified    2026-12-09
+ * @version     00.00.22.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -32,6 +32,7 @@
 
 #include <ase/adp/godot/godot_vivarium_hud_carry.hpp>
 #include <ase/adp/godot/hud/drag/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/adp/godot/hud/touch/types.hpp>
 
 #include <ase/math/math.hpp>
@@ -46,13 +47,21 @@ namespace ase::adp::godot {
 
 namespace {
 
-/** The place constant a token names (ranzen, bolsa, belt0, belt1, hand, ground); nullptr for any other word. */
-const char* place_of(const std::string& word) {
-    const char* places[] = {GODOT_HUD_CONTAINER_PACK,        GODOT_HUD_CONTAINER_POUCH, GODOT_HUD_CONTAINER_BELT_FIRST,
-                            GODOT_HUD_CONTAINER_BELT_SECOND, GODOT_HUD_PLACE_HAND,      GODOT_HUD_PLACE_GROUND};
+/**
+ * The place a token names: the constant of ranzen, bolsa, hand and ground, or the entry of `belt` (belt0 to
+ * belt<hud_belt_count - 1>) that spells it; nullptr for any other word.
+ */
+const char* place_of(const std::string& word, const std::vector<std::string>& belt) {
+    const char* places[] = {GODOT_HUD_CONTAINER_PACK, GODOT_HUD_CONTAINER_POUCH, GODOT_HUD_PLACE_HAND,
+                            GODOT_HUD_PLACE_GROUND};
     for (const char* place : places) {
         if (word == place) {
             return place;
+        }
+    }
+    for (const std::string& slot : belt) {
+        if (word == slot) {
+            return slot.c_str();
         }
     }
     return nullptr;
@@ -64,7 +73,7 @@ const char* where_of(const char* place, bool rack) {
     if (word == GODOT_HUD_PLACE_HAND) {
         return GODOT_HUD_WHERE_HAND;
     }
-    if (word == GODOT_HUD_CONTAINER_BELT_FIRST || word == GODOT_HUD_CONTAINER_BELT_SECOND) {
+    if (BeltHolster::is_place(place)) {
         return GODOT_HUD_WHERE_BELT;
     }
     if (word == GODOT_HUD_CONTAINER_PACK) {
@@ -88,6 +97,10 @@ bool text_of(const UiTheme& theme, const std::string& token, std::string& out) {
 
 }  // namespace
 
+const char* VivariumCarryBridge::own_place(const std::string& word) const {
+    return place_of(word, belt_places_);
+}
+
 bool VivariumCarryBridge::load(const UiTheme& theme, std::string& failed) {
     facts_.clear();
     carried_.clear();
@@ -108,6 +121,23 @@ bool VivariumCarryBridge::load(const UiTheme& theme, std::string& failed) {
         if (!theme.measure(rule_keys[index], *rule_values[index])) {
             failed = rule_keys[index];
             return false;
+        }
+    }
+
+    // The belt places, one per slot the belt draws (hud_belt_count, the nearest whole count): built once, reserved
+    // before filling, so every Carried place that names a slot keeps its text for the run. carried_ was cleared
+    // above, so no place points into the names a new count replaces.
+    double belt_count = 0.0;
+    if (!theme.measure("hud_belt_count", belt_count) || belt_count < 1.0) {
+        failed = "hud_belt_count";
+        return false;
+    }
+    const size_t belt_slots = static_cast<size_t>(belt_count + GODOT_HALF);
+    if (belt_places_.size() != belt_slots) {
+        belt_places_.clear();
+        belt_places_.reserve(belt_slots);
+        for (size_t slot = 0; slot < belt_slots; ++slot) {
+            belt_places_.push_back(BeltHolster::place_name(slot));
         }
     }
 
@@ -219,7 +249,7 @@ bool VivariumCarryBridge::load(const UiTheme& theme, std::string& failed) {
             failed = head + "*";
             return false;
         }
-        thing.place = place_of(word);
+        thing.place = own_place(word);
         if (thing.place == nullptr) {
             failed = head + "place";
             return false;
@@ -232,6 +262,10 @@ bool VivariumCarryBridge::load(const UiTheme& theme, std::string& failed) {
         thing.count = static_cast<int64_t>(pieces);
         thing.order = ++next_order_;
         carried_.push_back(thing);
+    }
+    // The start places in the pack and the pouch are a row flow, never the portrait token places (landscape K9).
+    if (!flow(theme, failed)) {
+        return false;
     }
     double tools = 0.0;
     if (!theme.measure("hud_bridge_rack_count", tools)) {
@@ -335,10 +369,7 @@ void VivariumCarryBridge::fill(VivariumHudFrame& now, const ::godot::Vector3& pa
     rack_tools_.clear();
     ground_things_.clear();
     ground_water_.clear();
-    belt_first_ = BagThing{};
-    belt_second_ = BagThing{};
-    bool first = false;
-    bool second = false;
+    belt_things_.clear();
     bool held = false;
     bool pouch_carried = false;
     now.things.clear();
@@ -396,12 +427,8 @@ void VivariumCarryBridge::fill(VivariumHudFrame& now, const ::godot::Vector3& pa
             pack_things_.push_back(bag);
         } else if (same_place(thing.place, GODOT_HUD_CONTAINER_POUCH)) {
             pouch_things_.push_back(bag);
-        } else if (same_place(thing.place, GODOT_HUD_CONTAINER_BELT_FIRST)) {
-            belt_first_ = bag;
-            first = true;
-        } else if (same_place(thing.place, GODOT_HUD_CONTAINER_BELT_SECOND)) {
-            belt_second_ = bag;
-            second = true;
+        } else if (BeltHolster::is_place(thing.place)) {
+            belt_things_.push_back(BeltThing{thing.place, bag});
         } else if (same_place(thing.place, GODOT_HUD_PLACE_HAND)) {
             hand_ = HandThing{thing.key, facts.id, facts.id, facts.stack, static_cast<uint32_t>(thing.count),
                               weight(thing), thing.fill_l + thing.sap_l, facts.cap_l, facts.verbs, level,
@@ -442,8 +469,7 @@ void VivariumCarryBridge::fill(VivariumHudFrame& now, const ::godot::Vector3& pa
     now.window.pouch_things = &pouch_things_;
     now.window.pouch_carried = pouch_carried;
     now.bag_icon.things = &pack_things_;
-    now.belt.first = first ? &belt_first_ : nullptr;
-    now.belt.second = second ? &belt_second_ : nullptr;
+    now.belt.things = &belt_things_;
     now.hand.thing = held ? &hand_ : nullptr;
     const Carried* seeds = find(seed_item_);
     const Carried* spouts = find(spout_item_);

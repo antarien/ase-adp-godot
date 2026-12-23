@@ -26,8 +26,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    R0221 (the split of the view's header)
  * @created     2026-11-25
- * @modified    2026-12-04
- * @version     00.00.28.00032 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.28.00034 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -36,6 +36,7 @@
 
 #include <ase/adp/godot/godot_asset_binding.hpp>
 #include <ase/adp/godot/godot_order_budget.hpp>
+#include <ase/adp/godot/godot_plant_ground_block.hpp>
 #include <ase/adp/godot/godot_plant_scene.hpp>
 #include <ase/adp/godot/godot_vivarium_water_marks.hpp>
 #include <ase/adp/godot/ground/godot_grnd_clip_view.hpp>
@@ -75,9 +76,13 @@ struct VivariumSceneState {
     uint64_t                 scene_bark_ = 0;      // bark generation the tubes were last laid from: only a body that ticked moves it
     uint64_t                 scene_terrain_ = 0;   // terrain generation the ground was last built from
     PlantGroundSurface       ground_surface_;      // the ground as last handed to Godot, the input of its patch (P0690)
+    PlantGroundBlocks        ground_blocks_;       // the gallery ground per block as last laid, the input of its partial rebuild (T.28)
+    PlantGroundBlockWrite    ground_write_;        // what the last write of the blocks did, the numbers of the scene ground line (T.28 point 7)
+    uint64_t                 ground_write_usec_ = 0;  // the main thread's time of that write
     GodotGrndClipState       ground_clip_;         // the raster skin of the ground per drawing level (usecase:101339, T.7b)
     GodotGrndFlatState       ground_flat_;         // the levelling classes drawn as next pass of the finest skin level (usecase:101339, T.25)
     uint64_t                 scene_raster_ = 0;    // revision of the window store of the skin the ground under the water was last laid from
+    const void*              scene_raster_store_ = nullptr;  // that store itself: the host thread's two buffers alternate, each counting its own revision (B2598)
     PlantMeshArrays          water_ground_;        // the skin under every bed, wet pit and glacier chunk, read from the window store (lay_raster_ground, T.7b point 4)
     uint64_t                 water_ground_revision_ = 0;  // counts every lay of water_ground_, the revision its readers follow (P0692)
     VivariumWaterMarks       water_marks_;         // the brook, pit and current generations the water was last laid from
@@ -96,8 +101,8 @@ struct VivariumSceneState {
     float                    bed_z_ = 0.0f;        // the first end, world metres north
     std::vector<VivariumBrookSpec> player_beds_;   // the beds the player laid in this host, marked on the ground like the configured ones
     bool                     flattening_ = false;  // the flatten mode is on: a tap in the scene levels a disc, it selects no place
-    std::vector<PlantGroundDisc> player_flats_;    // the discs the player levelled in this host; their height is the ground's at the centre
-    std::vector<PlantGroundDisc> ground_discs_;    // the discs of the ground state fill_ground laid last: every patch and every player flat
+    std::vector<PlantGroundBlock> player_flats_;   // the blocks the player levelled in this host; their height is the ground's at the centre
+    std::vector<PlantGroundBlock> ground_discs_;   // the blocks of the ground state fill_ground laid last: every patch and every player flat
     std::vector<PlantGroundBed>  ground_beds_;     // the brook beds of the ground state fill_ground laid last, configured and laid
     GodotGrndRstMarks        ground_marks_;        // the marks of the skin this frame, judged on the window store (mark_raster, T.7b point 5)
 };

@@ -18,7 +18,7 @@
  *              fast test that needs no Godot.
  *
  *              THE SCENARIO boot_steps walks one boot frame by frame: every part of the start configuration stands
- *              from parts_ms on (patches, brooks, ground, scene, sky and clock, figure, physics), a jump holds the
+ *              from parts_ms on (patches, brooks, ground, scene, sky and clock, figure, physics, units), a jump holds the
  *              whole run while jump is 1, and each frame of frame_ms asks start_hold_shown for the step the screen
  *              shows, with the milliseconds the previous step stood. It records per frame:
  *
@@ -29,27 +29,34 @@
  *                order    1 in a frame whose new step is not the next boot step of the bar after the one it left
  *                         (the jump step is passed on a boot), else 0
  *
- *              THE SCENARIO host_tick_budget is the unit under AC-AVT-CLIENT-ANDROID-0002 (60 frames each second): it
- *              boots the embedded host on the vivarium bundle of the build, the boot the window runs
- *              (test_godot_host_support.hpp), advances it once per frame of frame_s for seconds, and records per step
- *
- *                tick_ms  last_tick_usec of the step, in milliseconds
- *                over_ms  tick_ms minus budget_ms, at least 0: a step longer than the whole frame budget leaves no
- *                         frame of its second in time, whatever the GPU and the HUD do
+ *              THE STEP OF THE EMBEDDED HOST (AC-AVT-ADP-GODOT-0004, 0010 and the units under AC-AVT-CLIENT-ANDROID-0002
+ *              and 0006): the scenarios host_tick_budget (tick_ms and over_ms of each step against budget_ms),
+ *              host_run_end (abort of each step) and main_wait (the main thread's wall time in the frame call) stand in
+ *              test_godot_acceptance_host.hpp. host_tick_budget leaves in tick_diag the measure lines of the units
+ *              around its last step beyond the budget; a red nominal run of it carries them in its detail
+ *              (register T0715), so the red names the unit whose systems carried the step.
  *
  *              THE STICK IS JUDGED IN A PROGRAM OF ITS OWN: a criterion naming stick_steer, the unit under
  *              AC-AVT-CLIENT-ANDROID-0017, receives player input and is judged by test_godot_acceptance_stick.cpp
  *              under that case into verdict/stick.json (register B2337). This program passes it by, so each verdict
  *              file holds the criteria of one program and neither replaces the rows of the other.
  *
- *              THE SCENARIO host_run_end is the unit under AC-AVT-CLIENT-ANDROID-0006 (the game ends only when its
- *              person, in a test its test, ends it): it boots the embedded host on the vivarium bundle of the build,
- *              the boot the window runs, advances it once per frame of frame_s for seconds, and records per step
- *
- *                abort    0 when the step of the host ended OK, 1 when it ended any other way
- *
  *              A step that kills the process ends this program before its verdict turns green: the verdict stays
  *              red as written before the run, and the crash is red at this unit.
+ *
+ *              THE START WORLD RUN (AC-AVT-ADP-GODOT-0013, 0014 and 0015): the scenarios start_world_hold (the start
+ *              screen lifts in the start world once the focus figure stands), host_lapse_end (the start world jumps
+ *              to the place T.3 aborted and runs past it without an abort) and birch_stage_windows (the birch stands
+ *              in each of its five picture windows) stand in test_godot_acceptance_world.hpp beside window_boot, the
+ *              boot they share with this program.
+ *
+ *              THE BOOT THE WINDOW RUNS (register T0688): the window boots its host with host_thread true
+ *              (godot_vivarium_node.cpp, sown.host_thread), so the passes run on a thread of their own and advance()
+ *              only swaps the handover. That thread wakes itself at the frame the last filed one predicts and is never
+ *              signalled (GodotHostResourceManager::serve_hand, host_wake_due): a paced scenario that leaves it waiting
+ *              between its ticks judges the frame call as the window makes it (register B2456). Every scenario of this program that boots the host passes window_boot to
+ *              environment(), so the one boot of the run carries host_thread as the window's does; a boot without it
+ *              would run the whole pass on the calling thread and judge a host the window never runs.
  *
  *              Every number it reads comes from the criterion, never a value of the adapter: a parameter the
  *              criterion does not name stops the scenario with an empty trace, and the measure fails on it instead
@@ -61,8 +68,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-05
- * @modified    2026-12-05
- * @version     00.00.01.00006 [seed]
+ * @modified    2026-12-11
+ * @version     00.00.01.00014 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -71,7 +78,20 @@
 
 #include <doctest/doctest.h>
 
+#include "test_godot_acceptance_amas.hpp"
+#include "test_godot_acceptance_birch.hpp"
+#include "test_godot_acceptance_chain.hpp"
 #include "test_godot_acceptance_draw.hpp"
+#include "test_godot_acceptance_entry.hpp"
+#include "test_godot_acceptance_figure.hpp"
+#include "test_godot_acceptance_ground.hpp"
+#include "test_godot_acceptance_host.hpp"
+#include "test_godot_acceptance_place.hpp"
+#include "test_godot_acceptance_start_look.hpp"
+#include "test_godot_acceptance_tiles.hpp"
+#include "test_godot_acceptance_ui.hpp"
+#include "test_godot_acceptance_units.hpp"
+#include "test_godot_acceptance_world.hpp"
 #include "test_godot_host_support.hpp"
 
 #include <ase/adp/godot/godot_start_hold.hpp>
@@ -81,11 +101,10 @@
 #include <ase/tests/acceptance_property.hpp>
 #include <ase/tests/acceptance_verdict.hpp>
 
-#include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 #include <string>
-#include <thread>
 #include <vector>
 
 using namespace ase::adp::godot;
@@ -139,6 +158,7 @@ acc::Trace boot_steps(const std::vector<acc::Param>& params) {
         reading.sky_and_clock = standing;
         reading.figure_loading = !standing;
         reading.figures_standing = standing;
+        reading.units_ready = standing;
         reading.jumping = jump;
         const auto stood_ms = static_cast<uint64_t>(std::floor(now_ms - since_ms));
         const uint8_t next = start_hold_shown(shown, shown == GODOT_HOLD_STEPS ? 0u : stood_ms, reading);
@@ -161,127 +181,6 @@ acc::Trace boot_steps(const std::vector<acc::Param>& params) {
     return trace;
 }
 
-/** The names host_tick_budget reads, every one required of the criterion. */
-const std::vector<std::string>& tick_params() {
-    static const std::vector<std::string> names = {"frame_s", "budget_ms", "seconds"};
-    return names;
-}
-
-/** Steps of the embedded host, one per frame, over the boot the window runs; an empty trace when it does not boot. */
-acc::Trace host_tick_budget(const std::vector<acc::Param>& params) {
-    acc::Trace trace;
-    for (const std::string& name : tick_params()) {
-        if (std::isnan(acc::param_of(params, name))) {
-            return trace;
-        }
-    }
-    const float frame_s = acc::param_of(params, "frame_s");
-    const float budget_ms = acc::param_of(params, "budget_ms");
-    const float seconds = acc::param_of(params, "seconds");
-    if (frame_s <= 0.0f || seconds <= 0.0f) {
-        return trace;
-    }
-    test::AdapterEnvironment& env = test::environment();
-    if (env.booted != ase::kernel::HostStatusOk) {
-        return trace;
-    }
-    trace.dt = frame_s;
-    const auto frames = static_cast<uint32_t>(seconds / frame_s);
-    for (uint32_t i = 0u; i < frames; ++i) {
-        if (env.resources.advance(static_cast<double>(frame_s)) != ase::kernel::HostStatusOk) {
-            return acc::Trace{};
-        }
-        const float tick_ms = static_cast<float>(env.resources.last_tick_usec()) / 1000.0f;
-        const float over_ms = tick_ms > budget_ms ? tick_ms - budget_ms : 0.0f;
-        acc::record(trace, "tick_ms", tick_ms);
-        acc::record(trace, "over_ms", over_ms);
-    }
-    return trace;
-}
-
-/** The names host_run_end reads, every one required of the criterion. */
-const std::vector<std::string>& run_end_params() {
-    static const std::vector<std::string> names = {"frame_s", "seconds"};
-    return names;
-}
-
-/**
- * How each step of the embedded host ends over the boot the window runs, one sample per frame: 0 when it ended OK,
- * 1 otherwise. The frame goes to the host as the criterion names it, so a frame the host refuses is an abort the
- * measure sees; an empty trace when the host does not boot.
- */
-acc::Trace host_run_end(const std::vector<acc::Param>& params) {
-    acc::Trace trace;
-    for (const std::string& name : run_end_params()) {
-        if (std::isnan(acc::param_of(params, name))) {
-            return trace;
-        }
-    }
-    const float frame_s = acc::param_of(params, "frame_s");
-    const float seconds = acc::param_of(params, "seconds");
-    if (frame_s == 0.0f || seconds <= 0.0f) {
-        return trace;
-    }
-    test::AdapterEnvironment& env = test::environment();
-    if (env.booted != ase::kernel::HostStatusOk) {
-        return trace;
-    }
-    const float step_s = std::fabs(frame_s);
-    trace.dt = step_s;
-    const auto frames = static_cast<uint32_t>(seconds / step_s);
-    for (uint32_t i = 0u; i < frames; ++i) {
-        const bool ended_ok = env.resources.advance(static_cast<double>(frame_s)) == ase::kernel::HostStatusOk;
-        acc::record(trace, "abort", ended_ok ? 0.0f : 1.0f);
-    }
-    return trace;
-}
-
-/** The names main_wait reads, every one required of the criterion. */
-const std::vector<std::string>& wait_params() {
-    static const std::vector<std::string> names = {"frame_s", "seconds", "stall_us"};
-    return names;
-}
-
-/**
- * AC-AVT-ADP-GODOT-0010 (PLAN_ASE_TICK): the wall time the main thread spends in the frame call
- * of the host manager over the boot the window runs, in microseconds, one sample per frame. The main thread waits
- * for nothing but the swap of the handover in the design (ARCH_ASE_KERNEL_EMBEDDED, Bridge to the Drawing); today
- * advance() runs the pass on the calling thread. stall_us (the counter probe) adds that much wall time inside every
- * measured call. An empty trace when the host does not boot.
- */
-acc::Trace main_wait(const std::vector<acc::Param>& params) {
-    acc::Trace trace;
-    for (const std::string& name : wait_params()) {
-        if (std::isnan(acc::param_of(params, name))) {
-            return trace;
-        }
-    }
-    const float frame_s = acc::param_of(params, "frame_s");
-    const float seconds = acc::param_of(params, "seconds");
-    const float stall_us = acc::param_of(params, "stall_us");
-    if (frame_s <= 0.0f || seconds <= 0.0f) {
-        return trace;
-    }
-    test::AdapterEnvironment& env = test::environment();
-    if (env.booted != ase::kernel::HostStatusOk) {
-        return trace;
-    }
-    trace.dt = frame_s;
-    const auto frames = static_cast<uint32_t>(seconds / frame_s);
-    for (uint32_t i = 0u; i < frames; ++i) {
-        const auto begin = std::chrono::steady_clock::now();
-        if (env.resources.advance(static_cast<double>(frame_s)) != ase::kernel::HostStatusOk) {
-            return acc::Trace{};
-        }
-        if (stall_us > 0.0f) {
-            std::this_thread::sleep_for(std::chrono::microseconds(static_cast<int64_t>(stall_us)));
-        }
-        const auto waited = std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - begin);
-        acc::record(trace, "main_wait_usec", static_cast<float>(waited.count()));
-    }
-    return trace;
-}
-
 /** The scenario test_godot_acceptance_stick.cpp judges into verdict/stick.json; this program passes it by. */
 const char* const STICK_SCENARIO = "stick_steer";
 
@@ -291,10 +190,10 @@ acc::Scenario scenario_named(const std::string& name) {
         return boot_steps;
     }
     if (name == "host_tick_budget") {
-        return host_tick_budget;
+        return test::host_tick_budget;
     }
     if (name == "host_run_end") {
-        return host_run_end;
+        return test::host_run_end;
     }
     if (name == "figure_drawn_pace") {
         return test::figure_drawn_pace;
@@ -306,19 +205,215 @@ acc::Scenario scenario_named(const std::string& name) {
         return test::hud_rebuild;
     }
     if (name == "main_wait") {
-        return main_wait;
+        return test::main_wait;
+    }
+    if (name == "start_world_hold") {
+        return test::start_world_hold;
+    }
+    if (name == "unit_load_ready") {
+        return test::unit_load_ready;
+    }
+    if (name == "start_unit_overdue") {
+        return test::tile_overdue;
+    }
+    if (name == "start_tiles_staggered") {
+        return test::tile_staggered;
+    }
+    if (name == "start_tiles_loaded") {
+        return test::start_tiles_loaded;
+    }
+    if (name == "ground_laid_whole") {
+        return test::ground_laid_whole;
+    }
+    if (name == "start_unit_floor") {
+        return test::tile_floor;
+    }
+    if (name == "start_tiles_reflow") {
+        return test::tile_grid;
+    }
+    if (name == "start_tiles_identity") {
+        return test::tile_colours;
+    }
+    if (name == "start_grey_open") {
+        return test::tile_grey_open;
+    }
+    if (name == "start_backdrop") {
+        return test::tile_backdrop;
+    }
+    if (name == "start_bar_monotone") {
+        return test::tile_bar;
+    }
+    if (name == "host_lapse_end") {
+        return test::host_lapse_end;
+    }
+    if (name == "birch_stage_windows") {
+        return test::birch_stage_windows;
+    }
+    if (name == "hud_landscape_place") {
+        return test::hud_landscape_place;
+    }
+    if (name == "ui_badge") {
+        return test::ui_badge;
+    }
+    if (name == "ui_version_lines") {
+        return test::ui_version_lines;
+    }
+    if (name == "ui_hex_button") {
+        return test::ui_hex_button;
+    }
+    if (name == "ui_link") {
+        return test::ui_link;
+    }
+    if (name == "entry_layout_table") {
+        return test::entry_layout_table;
+    }
+    if (name == "entry_pick_series") {
+        return test::entry_pick_series;
+    }
+    if (name == "entry_surface_files") {
+        return test::entry_surface_files;
+    }
+    if (name == "entry_chain") {
+        return test::entry_chain;
+    }
+    if (name == "entry_reuse") {
+        return test::entry_reuse;
+    }
+    if (name == "start_effects") {
+        return test::start_effects;
+    }
+    if (name == "start_shader_tokens") {
+        return test::start_shader_tokens;
+    }
+    if (name == "route_tokens") {
+        return test::route_tokens;
+    }
+    if (name == "figure_stature") {
+        return test::figure_stature;
+    }
+    if (name == "entry_switches") {
+        return test::entry_switches;
+    }
+    if (name == "entry_inside") {
+        return test::entry_inside;
+    }
+    if (name == "material_params_passed") {
+        return test::material_params_passed;
     }
     return acc::Scenario{};
+}
+
+/**
+ * THE SCOPE OF A HOOK RUN (ARCH_ASE_AUT, section Der Hook-Lauf): the unit hook (tools/ase-forge/ase-harness/lib/
+ * unit_acceptance.py, scope_env) names in ASE_ACCEPTANCE_ONLY what a run judges, in ASE_ACCEPTANCE_SKIP what it leaves
+ * to the other scope and in ASE_ACCEPTANCE_VERDICT_FILE the verdict file of the scope, the form test_physics_acceptance.cpp
+ * reads (RunScope). The drafts of ase-adp-godot run in a scope of their own (state draft, drafts.json), the active
+ * criteria in the fast run (verdict.json): a draft is judged by a test build before it turns active (skill ase-aut)
+ * and never leaves the fast verdict not green. Without the environment a run holds every criterion and writes verdict.json.
+ */
+struct RunScope {
+    std::vector<std::string> only;
+    std::vector<std::string> skip;
+    std::string file = acc::VERDICT_FILE;
+};
+
+/** The comma separated names of `text`; empty for a null or empty text. */
+std::vector<std::string> scope_names(const char* text) {
+    std::vector<std::string> names;
+    std::string name;
+    for (const char* at = text; at != nullptr && *at != '\0'; ++at) {
+        if (*at == ',') {
+            if (!name.empty()) {
+                names.push_back(name);
+            }
+            name.clear();
+        } else {
+            name.push_back(*at);
+        }
+    }
+    if (!name.empty()) {
+        names.push_back(name);
+    }
+    return names;
+}
+
+/** Whether `file` is a plain verdict file name: lower case letters, digits and underscores, ending in .json. */
+bool plain_verdict_name(const std::string& file) {
+    const std::string suffix = ".json";
+    if (file.size() <= suffix.size() || file.compare(file.size() - suffix.size(), suffix.size(), suffix) != 0) {
+        return false;
+    }
+    for (size_t i = 0u; i + suffix.size() < file.size(); ++i) {
+        const char c = file[i];
+        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** The scope the environment of this run names; a file name that is no plain verdict name falls back to verdict.json. */
+RunScope run_scope() {
+    RunScope scope;
+    scope.only = scope_names(std::getenv("ASE_ACCEPTANCE_ONLY"));
+    scope.skip = scope_names(std::getenv("ASE_ACCEPTANCE_SKIP"));
+    const char* file = std::getenv("ASE_ACCEPTANCE_VERDICT_FILE");
+    if (file != nullptr && plain_verdict_name(file)) {
+        scope.file = file;
+    }
+    return scope;
+}
+
+/** Whether `scope` is the draft run of the hook: it names states, and every name it names is the state draft. */
+bool draft_scope(const RunScope& scope) {
+    if (scope.only.empty()) {
+        return false;
+    }
+    for (const std::string& name : scope.only) {
+        if (name != "draft") {
+            return false;
+        }
+    }
+    return true;
+}
+
+/** Whether `criterion` belongs to `scope`: its state or its scenario named, never skipped. */
+bool in_scope(const RunScope& scope, const acc::Criterion& criterion) {
+    for (const std::string& name : scope.skip) {
+        if (name == criterion.state || name == criterion.scenario) {
+            return false;
+        }
+    }
+    if (scope.only.empty()) {
+        return true;
+    }
+    for (const std::string& name : scope.only) {
+        if (name == criterion.state || name == criterion.scenario) {
+            return true;
+        }
+    }
+    return false;
 }
 
 }  // namespace
 
 TEST_CASE("usecase:100364: every acceptance criterion of ase-adp-godot holds, breaks under its counter probe and holds for every draw") {
+    const RunScope scope = run_scope();
     std::vector<acc::Criterion> criteria;
     for (const acc::Criterion& criterion : acc::load_criteria(ASE_ADP_GODOT_ACCEPTANCE_DIR)) {
-        if (criterion.scenario != STICK_SCENARIO) {
+        if (criterion.scenario != STICK_SCENARIO && in_scope(scope, criterion)) {
             criteria.push_back(criterion);
         }
+    }
+    // A DRAFT RUN OF A UNIT WITHOUT A DRAFT (B3436, Vigilus 2026-12-11 23:12): the hook chose the draft scope, and no
+    // criterion of the unit is a draft when this program loads them. The run judges nothing: it writes the whole draft
+    // verdict with its build and no criterion, and ends green. An active scope without a criterion stays red at the
+    // REQUIRE below.
+    if (criteria.empty() && draft_scope(scope)) {
+        const std::string none = acc::write_verdict(ASE_ADP_GODOT_ACCEPTANCE_DIR, "ase-adp-godot", ASE_ACCEPTANCE_BUILD,
+                                                    criteria, {}, scope.file);
+        REQUIRE_MESSAGE(none.empty(), "the draft verdict without a criterion did not land: " << none);
+        return;
     }
     REQUIRE(!criteria.empty());
     // Every criterion gets its outcome, a fault included, so the verdict below names every one of them.
@@ -329,8 +424,8 @@ TEST_CASE("usecase:100364: every acceptance criterion of ase-adp-godot holds, br
     for (acc::Outcome& outcome : unfinished) {
         outcome.fault = "the run did not finish: ended by the ctest timeout or a crash before its verdict";
     }
-    const std::string pending =
-        acc::write_verdict(ASE_ADP_GODOT_ACCEPTANCE_DIR, "ase-adp-godot", ASE_ACCEPTANCE_BUILD, criteria, unfinished);
+    const std::string pending = acc::write_verdict(ASE_ADP_GODOT_ACCEPTANCE_DIR, "ase-adp-godot", ASE_ACCEPTANCE_BUILD,
+                                                   criteria, unfinished, scope.file);
     CHECK_MESSAGE(pending.empty(), "the red verdict before the run did not land: " << pending);
     for (uint32_t i = 0u; i < criteria.size(); ++i) {
         const acc::Criterion& criterion = criteria[i];
@@ -348,6 +443,14 @@ TEST_CASE("usecase:100364: every acceptance criterion of ase-adp-godot holds, br
             continue;
         }
         outcomes[i] = acc::assess(criterion, scenario);
+        // THE UNITS OF A LATE STEP (T0715): a red nominal run of host_tick_budget carries the measure lines of the
+        // units around its last step beyond the budget, keyed by the budget_ms of that run.
+        if (criterion.scenario == "host_tick_budget" && !outcomes[i].nominal.passed) {
+            const auto diag = test::tick_diag().find(std::to_string(acc::param_of(criterion.params, "budget_ms")));
+            if (diag != test::tick_diag().end()) {
+                outcomes[i].nominal.detail += " · " + diag->second;
+            }
+        }
         const acc::Outcome& outcome = outcomes[i];
         MESSAGE(criterion.id << " [" << criterion.state << "] " << criterion.statement << " · nominal: "
                              << outcome.nominal.detail << " · counter: " << outcome.counter.detail << " · draws over "
@@ -364,8 +467,8 @@ TEST_CASE("usecase:100364: every acceptance criterion of ase-adp-godot holds, br
                       criterion.id << " cannot see its fault: the counter probe passed, " << outcome.counter.detail);
         CHECK_MESSAGE(outcome.property_held, criterion.id << " fails for a drawn parameter set, see RapidCheck above");
     }
-    // The verdict for every session after this one: adapter/ase-adp-godot/acceptance/verdict/verdict.json.
-    const std::string written =
-        acc::write_verdict(ASE_ADP_GODOT_ACCEPTANCE_DIR, "ase-adp-godot", ASE_ACCEPTANCE_BUILD, criteria, outcomes);
+    // The verdict for every session after this one: adapter/ase-adp-godot/acceptance/verdict/<scope file>.
+    const std::string written = acc::write_verdict(ASE_ADP_GODOT_ACCEPTANCE_DIR, "ase-adp-godot", ASE_ACCEPTANCE_BUILD,
+                                                   criteria, outcomes, scope.file);
     CHECK_MESSAGE(written.empty(), "the verdict did not land: " << written);
 }

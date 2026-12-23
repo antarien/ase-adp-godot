@@ -22,8 +22,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-22
- * @modified    2026-12-02
- * @version     00.00.22.00024 [refine]
+ * @modified    2026-12-14
+ * @version     00.00.22.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -59,7 +59,7 @@ constexpr const char* GODOT_BUNDLE_KEY_UNIT = "unit";            // index key: u
 constexpr const char* GODOT_BUNDLE_KEY_DATA = "data";            // index key: one data file, relative to the data root
 constexpr uint32_t GODOT_BUNDLE_UNIT_FIELDS = 6u;                // fields of one unit line
 constexpr const char* GODOT_BUNDLE_SEPARATOR = " = ";            // between key and value of an index line
-constexpr const char* GODOT_DATA_COPY_ROOT = "user://bundle";    // where the data files are copied when the stage is no directory on disk
+constexpr const char* GODOT_DATA_COPY_ROOT = "user://bundle";    // data root of every stage: stage_data copies the data files here (D2875)
 
 /**
  * Where the stage of the running build lies: res://native/<os>-<arch>/<config>/, the layout
@@ -152,6 +152,7 @@ constexpr const char* GODOT_SELFTEST_OP_GE = "ge";                   // actual >
 constexpr uint32_t GODOT_SELFTEST_DECIMALS = 4u;                     // decimals of actual and expected in a report line
 constexpr uint32_t GODOT_NUMBER_BYTES = 32u;                         // text of one number in a report line, NUL included
 constexpr int GODOT_LOG_LEVEL_MAX = 5;                               // highest level a host line carries (spdlog critical)
+constexpr int GODOT_LOG_LEVEL_ERROR = 4;                             // spdlog err: from here a line waits until the console holds it (P0866)
 
 /**
  * Measurement mode (PLAN 02.3, acceptance A10): percentiles of the host time (advance + snapshot)
@@ -265,6 +266,16 @@ constexpr double GODOT_WATER_ARRIVED_SHARE = 0.5;  // share of the expected rise
  * host thread at 81 percent of a core beside the main thread at 75 (P0763).
  */
 constexpr int GODOT_HOST_THREAD_NICE = 5;  // nice of the host thread over the main thread's 0: CFS weight 335 against 1024
+
+/**
+ * The host's thread wakes itself (AC-AVT-ADP-GODOT-0010, PLAN_ASE_TICK T.4): the main thread files its frame, its
+ * request and its measure job under the lock and never signals, since waking a waiting thread is a system call inside
+ * the frame (probe b2456_notify_cost_1050: 600 of 600 frames over 0 us against a waiting thread, 3 of 600 against a
+ * working one). The thread sleeps until the next frame the last filed one predicts, its time plus its length.
+ */
+constexpr int64_t GODOT_HOST_WAKE_IDLE_NS = 16700000;  // sleep of the host thread while no frame was filed yet: one frame of view.frame_budget_ms 16.7
+constexpr int64_t GODOT_HOST_WAKE_SLICES = 8;          // a frame later than predicted is looked for again after its length over this many slices
+constexpr uint32_t GODOT_HOST_MARK_DRAIN_CAPACITY = 64u;  // layers one take_changed hands the host thread while it drops the marks of a ground copy the front already drew
 
 /**
  * The start screen of AseVivariumView: it covers the initialisation and lifts when the first frame shows everything.

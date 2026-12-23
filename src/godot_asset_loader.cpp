@@ -35,7 +35,7 @@
  * @actor       Flora Blueprint Keeper (FLORBLUKEE)
  * @created     2026-10-11
  * @modified    2026-11-14
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -379,7 +379,9 @@ bool parse_asset_bytes(const ::godot::Ref<::godot::GLTFDocument>& document, cons
 ::godot::Ref<::godot::StandardMaterial3D> error_material(const VivariumAssetBinding& binding, const std::string& name) {
     ::godot::Ref<::godot::StandardMaterial3D> material;
     material.instantiate();
-    material->set_albedo(::godot::Color::hex(asset_color(binding, name, GODOT_COLOR_ASSET_MISSING)));
+    // a file that stands but does not load shows the signal colour, the colour of the empty name (bind_assets)
+    const uint32_t signal = asset_color(binding, std::string(), 0u);
+    material->set_albedo(::godot::Color::hex(asset_color(binding, name, signal)));
     return material;
 }
 

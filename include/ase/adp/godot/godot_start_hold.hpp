@@ -6,8 +6,8 @@
  * @file        godot_start_hold.hpp
  * @brief       Which step of the initialisation holds the start screen, in the one order of the bar
  * @description The start screen (usecase:100387 view the plant) lifts once the patches are announced, the
- *              brooks carried, the scene built, the sky and the clock known, the figure file loaded, a jump
- *              landed and the quiet frames rendered (VivariumView::follow_initialisation). The step still
+ *              brooks carried, the scene built, the sky and the clock known, the figure file loaded, every
+ *              unit past its first load, a jump landed and the quiet frames rendered (VivariumView::follow_initialisation). The step still
  *              missing first, in the order of VivariumView::initialisation_progress, holds the screen: the log
  *              names it in held_by=, the bar shows its word from texts.hold_* (B0357). That order stands here
  *              once, so the name, the word and the hold of the screen follow from the same choice and a step
@@ -24,8 +24,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-21
- * @modified    2026-12-05
- * @version     00.00.26.00028 [init]
+ * @modified    2026-12-11
+ * @version     00.00.26.00029 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -43,11 +43,13 @@ constexpr uint8_t GODOT_HOLD_SCENE = 3;      // a part of the scene does not sta
 constexpr uint8_t GODOT_HOLD_SKY_CLOCK = 4;  // the sky port or the clock port carried no record yet
 constexpr uint8_t GODOT_HOLD_FIGURE = 5;     // the figure file still loads in the WorkerThreadPool
 constexpr uint8_t GODOT_HOLD_PHYSICS = 6;    // a figure of the body port does not stand on ground ase-physics answered yet
-constexpr uint8_t GODOT_HOLD_JUMP = 7;       // a jump waits for ase-time's verdict on its request number
-constexpr uint8_t GODOT_HOLD_RENDER = 8;     // every part stands; the quiet frames are rendered
-constexpr uint8_t GODOT_HOLD_STEPS = 9;      // number of steps, the length of every table indexed by a step
+constexpr uint8_t GODOT_HOLD_UNITS = 7;      // a loaded unit has not ended its first load and its warm-up yet
+constexpr uint8_t GODOT_HOLD_JUMP = 8;       // a jump waits for ase-time's verdict on its request number
+constexpr uint8_t GODOT_HOLD_RENDER = 9;     // every part stands; the quiet frames are rendered
+constexpr uint8_t GODOT_HOLD_STEPS = 10;     // number of steps, the length of every table indexed by a step
 constexpr double GODOT_INIT_GROUND_STEP = 1.0;   // the ground step of the bar, beside the GODOT_INIT_STEPS of host/types.hpp
 constexpr double GODOT_INIT_PHYSICS_STEP = 1.0;  // the physics step of the bar, beside the GODOT_INIT_STEPS of host/types.hpp
+constexpr double GODOT_INIT_UNITS_STEP = 1.0;    // the units step of the bar, beside the GODOT_INIT_STEPS of host/types.hpp
 constexpr uint64_t GODOT_HOLD_STEP_FLOOR_MS = 10;  // wall-clock ms every step stands in the screen before the next one shows (AC-AVT-CLIENT-ANDROID-0007 step_floor_ms, Betreiberansage 10 ms)
 
 /**
@@ -61,6 +63,7 @@ struct StartHoldReading {
     bool sky_and_clock = false;      // the sky port and the clock port both carried their records
     bool figure_loading = false;     // the figure file still loads (this one holds while true)
     bool figures_standing = false;   // every figure of the body port stands on ground ase-physics answered (HUB_PHYS_STAND_GRND)
+    bool units_ready = false;        // every unit of the bundle reported its first load and its warm-up over
     bool jumping = false;            // a jump is running (this one holds while true)
 };
 
@@ -82,7 +85,7 @@ struct StartHoldReading {
 
 /**
  * The name of a step as the log writes it after held_by= and prev=, and as the time list of the start screen names
- * it: "patches", "brooks", "ground", "scene", "sky_clock", "figure", "physics", "jump", "render"; "render" for a
+ * it: "patches", "brooks", "ground", "scene", "sky_clock", "figure", "physics", "units", "jump", "render"; "render" for a
  * value at or above GODOT_HOLD_STEPS.
  */
 [[nodiscard]] const char* start_hold_name(uint8_t step);

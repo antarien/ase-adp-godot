@@ -14,7 +14,7 @@
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
  * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -22,6 +22,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_tool_rack.hpp>
+#include <ase/adp/godot/godot_hud_ui_link.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/hud/drag/types.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
@@ -269,7 +270,10 @@ bool ToolRack::draw_world(UiPen& canvas, const ::godot::Transform2D& frame, cons
     }
     const ::godot::Vector2 left = foot + at(-k * bar_half_, -k * bar_rise_);
     const ::godot::Vector2 right = foot + at(k * bar_half_, -k * bar_rise_);
-    canvas.draw_line(left, right, bar_, static_cast<float>(bar_line_), true);
+    UiLink beam;
+    beam.set({UiPoint{left.x, left.y}, UiPoint{right.x, right.y}}, static_cast<uint32_t>(bar_.to_rgba32()),
+             static_cast<float>(bar_line_));
+    beam.draw(canvas);
     canvas.draw_circle(left, static_cast<float>(bar_line_ / 2.0), bar_);
     canvas.draw_circle(right, static_cast<float>(bar_line_ / 2.0), bar_);
     canvas.draw_set_transform_matrix(::godot::Transform2D());

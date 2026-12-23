@@ -57,8 +57,8 @@
  * @usecase     usecase:101611 - animate character motion
  * @actor       SS/PC
  * @created     2026-11-13
- * @modified    2026-12-01
- * @version     00.00.26.00027 [refine]
+ * @modified    2026-12-07
+ * @version     00.00.26.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -69,6 +69,7 @@
 #include <ase/adp/godot/godot_figure_hand.hpp>
 #include <ase/adp/godot/godot_figure_load.hpp>
 #include <ase/adp/godot/godot_figure_pose.hpp>
+#include <ase/adp/godot/godot_figure_step.hpp>
 #include <ase/adp/godot/godot_host_figure_view.hpp>
 
 #include <godot_cpp/classes/material.hpp>
@@ -135,12 +136,15 @@ void end_figure_warmth(::godot::Node3D* scene);
  * code record stood the clips are neither set up nor driven. The pose follows the rest port (survival.rest.v1,
  * `rests`, T.11): a figure ase-metabolism says sleeps lies down, one that rests awake sits, on a ring stone of
  * `stones` when the stone lies within the radius of its body, else on the ground; a figure without a rest record
- * stands.
+ * stands. THE PLACE IS DRAWN BETWEEN TWO FIXED STATES (PLAN_ASE_TICK T.5): `rings` holds the three last fixed states
+ * of each figure by object id as the hand-over carried them, and each body stands at their interpolation at the draw
+ * time `draw_s` (godot_figure_way.hpp); a figure without a ring stands at the newest place of its port.
  */
 void fill_figures(::godot::Node3D* scene, const std::vector<VivariumFigureView>& figures,
                   const std::vector<VivariumFigureGearView>& gear, const FigureSceneLook& look,
                   const VivariumFigureCodeView& codes, const std::vector<VivariumSurvivalRestView>& rests,
-                  const std::vector<FigureSceneStone>& stones);
+                  const std::vector<FigureSceneStone>& stones,
+                  const std::unordered_map<uint32_t, FigureStepRing>& rings, double draw_s);
 
 /** The scene's camera at the eye of the player camera, looking at its aim; false while the port carries none. */
 bool aim_figure_camera(::godot::Node3D* scene, const VivariumFigureCameraView& camera);

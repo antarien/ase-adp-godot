@@ -18,8 +18,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-10-26
- * @modified    2026-12-01
- * @version     00.00.25.00025 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.25.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -135,15 +135,16 @@ void code_vertex(const PlantMeshArrays& arrays, uint32_t vertex, uint8_t* place,
 }
 
 /** The mark of the ground at (x, y, z) (mark_ground): `red` 1 on levelled ground, `green` 1 in a brook's bed. */
-void mark_of(const std::vector<PlantGroundDisc>& discs, const std::vector<PlantGroundBed>& beds, float x, float y,
+void mark_of(const std::vector<PlantGroundBlock>& discs, const std::vector<PlantGroundBed>& beds, float x, float y,
              float z, float& red, float& green) {
-    // levelled: inside the disc and at its height - a disc ase-terrain has not levelled yet stays grass
+    // levelled: inside the square of whole levelling tiles (its half side in `half`, laid by fill_ground on the
+    // raster, T.24 point 8) and at its height - an area ase-terrain has not levelled yet stays grass; no round area
     bool levelled = false;
-    for (const PlantGroundDisc& disc : discs) {
+    for (const PlantGroundBlock& disc : discs) {
         const float dx = x - disc.x;
         const float dz = z - disc.z;
-        levelled = levelled || (dx * dx + dz * dz <= disc.radius * disc.radius &&
-                                std::fabs(y - disc.height) <= GODOT_GROUND_LEVEL_TOLERANCE_M);
+        levelled = levelled || (ase::math::abs(dx) <= disc.half && ase::math::abs(dz) <= disc.half &&
+                                ase::math::abs(y - disc.height) <= GODOT_GROUND_LEVEL_TOLERANCE_M);
     }
     // bed: no farther from the line between the two ends than half the width
     bool bed = false;
@@ -170,16 +171,15 @@ void widen(uint32_t vertex, bool& any, uint32_t& first, uint32_t& last) {
 
 /** Appends the reach of every disc of `one` that `other` does not carry, as min x, min z, max x, max z: the ground a
  *  disc that came, went or changed can mark anew. */
-void disc_reach(const std::vector<PlantGroundDisc>& one, const std::vector<PlantGroundDisc>& other,
+void disc_reach(const std::vector<PlantGroundBlock>& one, const std::vector<PlantGroundBlock>& other,
                 std::vector<float>& boxes) {
-    for (const PlantGroundDisc& disc : one) {
+    for (const PlantGroundBlock& disc : one) {
         bool kept = false;
-        for (const PlantGroundDisc& was : other) {
-            kept = kept || (was.x == disc.x && was.z == disc.z && was.radius == disc.radius && was.height == disc.height);
+        for (const PlantGroundBlock& was : other) {
+            kept = kept || (was.x == disc.x && was.z == disc.z && was.half == disc.half && was.height == disc.height);
         }
         if (!kept) {
-            boxes.insert(boxes.end(),
-                         {disc.x - disc.radius, disc.z - disc.radius, disc.x + disc.radius, disc.z + disc.radius});
+            boxes.insert(boxes.end(), {disc.x - disc.half, disc.z - disc.half, disc.x + disc.half, disc.z + disc.half});
         }
     }
 }
@@ -206,7 +206,7 @@ void bed_reach(const std::vector<PlantGroundBed>& one, const std::vector<PlantGr
 
 /** Lays the mark of `vertex` anew (mark_of) and codes it when its colour changed; `changed` says whether it did.
  *  False when the coding failed. */
-bool remark(const std::vector<PlantGroundDisc>& discs, const std::vector<PlantGroundBed>& beds,
+bool remark(const std::vector<PlantGroundBlock>& discs, const std::vector<PlantGroundBed>& beds,
             PlantGroundSurface& surface, uint32_t vertex, bool& changed) {
     changed = false;
     PlantMeshArrays& arrays = surface.arrays;
@@ -226,7 +226,7 @@ bool remark(const std::vector<PlantGroundDisc>& discs, const std::vector<PlantGr
 
 }  // namespace
 
-uint32_t mark_ground(const std::vector<PlantGroundDisc>& discs, const std::vector<PlantGroundBed>& beds,
+uint32_t mark_ground(const std::vector<PlantGroundBlock>& discs, const std::vector<PlantGroundBed>& beds,
                      PlantMeshArrays& out) {
     const std::size_t vertices = out.positions.size() / 3u;
     out.colors.assign(vertices * 4u, 0.0f);
@@ -321,7 +321,7 @@ bool code_ground_streams(PlantGroundSurface& surface, uint32_t vertices) {
 }
 
 bool patch_ground(const std::vector<VivariumTerrainView>& samples, const std::vector<VivariumGroundCellView>& cells,
-                  const std::vector<PlantGroundDisc>& discs, const std::vector<PlantGroundBed>& beds,
+                  const std::vector<PlantGroundBlock>& discs, const std::vector<PlantGroundBed>& beds,
                   PlantGroundSurface& surface) {
     surface.positions = PlantGroundSpan{};
     surface.normals = PlantGroundSpan{};

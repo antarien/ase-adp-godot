@@ -12,14 +12,15 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-30
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-11
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_hud_ui_box.hpp>
 #include <ase/adp/godot/godot_hud_ui_hex_chip.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
@@ -54,11 +55,10 @@ bool read_token(const UiTheme& theme, const char* name, double& out, std::string
 
 ::godot::PackedVector2Array hud_hex_points(const ::godot::Vector2& centre, double radius) {
     ::godot::PackedVector2Array points;
-    const float step = ase::math::TWO_PI / static_cast<float>(GODOT_HEX_CORNERS);
-    for (int32_t corner = 0; corner < GODOT_HEX_CORNERS; ++corner) {
-        const float angle = step * static_cast<float>(corner);
-        points.push_back(centre + ::godot::Vector2(ase::math::cos(angle), ase::math::sin(angle)) *
-                                      static_cast<float>(radius));
+    const UiPoint middle{static_cast<float>(centre.x), static_cast<float>(centre.y)};
+    for (uint32_t corner = 0u; corner < GODOT_UI_HEX_CORNERS; ++corner) {
+        const UiPoint at = ui_hex_corner(middle, static_cast<float>(radius), corner);
+        points.push_back(::godot::Vector2(at.x, at.y));
     }
     return points;
 }
@@ -172,16 +172,9 @@ UiHexChipPicture UiHexChip::picture(const UiHexChipPlace& place) const {
 }
 
 bool hud_hex_contains(const ::godot::Vector2& centre, double radius, const ::godot::Vector2& point) {
-    // Inside a convex polygon with clockwise corners on the canvas: on the inner side of every edge.
-    const ::godot::PackedVector2Array corners = hud_hex_points(centre, radius);
-    for (int32_t corner = 0; corner < GODOT_HEX_CORNERS; ++corner) {
-        const ::godot::Vector2 from = corners[corner];
-        const ::godot::Vector2 to = corners[(corner + 1) % GODOT_HEX_CORNERS];
-        if ((to - from).cross(point - from) < 0.0f) {
-            return false;
-        }
-    }
-    return true;
+    return ui_hex_holds(UiPoint{static_cast<float>(centre.x), static_cast<float>(centre.y)},
+                        static_cast<float>(radius),
+                        UiPoint{static_cast<float>(point.x), static_cast<float>(point.y)});
 }
 
 bool UiHexChip::hit(const UiHexChipPlace& place, const ::godot::Vector2& point) const {

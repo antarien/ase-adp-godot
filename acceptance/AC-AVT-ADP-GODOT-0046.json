@@ -1,0 +1,33 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0046",
+  "statement": "Die Lade-Shader start_sun_rays.gdshader und start_camp_fire.gdshader liegen nach ase npm sha -b Byte fuer Byte in clients/avt-client-android/public/shaders/godot/; keiner schreibt eine Farbzahl, jede Farbe ist ein Uniform ohne Vorgabewert (fire_glow), und das Eingangsmenue setzt jeden dieser Uniforms aus einem Token von colors.json (AVT_LOADER_SHADER_GLOW_ACCENT).",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 12.7 und 12.8: Sonnenstrahlen und Lagerfeuer aus sha-web-shader/godot, Quellcode-Kriterium in ase-adp-godot, rein Unit (Vigilus 2026-12-11 23:28 und 23:42).",
+  "usecase": "usecase:101440 - grow the interface with skills",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "start_shader_tokens",
+  "given": "start_sun_rays.gdshader and start_camp_fire.gdshader in clients/sha-client-web/sha-web-shader/godot/ as StartEffect names them, their delivered files in clients/avt-client-android/public/shaders/godot/, the entry menu of the adapter, which binds and sets both shaders for the start screen, and the delivered colors.json",
+  "when": "each shader is read without its comments and set beside its delivered file, each of its colour uniforms is followed from .set in the entry menu to theme.color and the constant that names its token, and every token of the entry menu is looked up in colors.json",
+  "then": "both shaders stand delivered and unchanged, no shader holds a colour number, no colour uniform holds a colour of its own, every colour uniform is set from a token colors.json carries, and every token of the entry menu stands in colors.json",
+  "params": {
+    "cut": 0.0
+  },
+  "ranges": {},
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "cut": 1.0
+  },
+  "basis": "wrong counts a start shader whose delivered file is missing or differs from the file of SHA, a colour uniform with a default of its own, a colour uniform whose colour does not come through .set, theme.color and a token constant of the entry menu from a token of colors.json, a vec3 or vec4 of three literal numbers in a shader, and a token of the entry menu that colors.json lacks. The counter adds to every shader a colour uniform that carries its own colour number and that no token sets: each shader then counts it three times.",
+  "sources": {
+    "params.cut": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp start_shader_tokens, 0, the shaders as they stand",
+    "counter.cut": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp start_shader_tokens, 1, a colour uniform with its own colour number and no token added to every shader",
+    "measure.bound": "measured: a count, exact at 0, adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp",
+    "measure.from_s": "measured: the first sample, adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp"
+  }
+}

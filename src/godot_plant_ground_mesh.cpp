@@ -19,6 +19,12 @@
  *              A patch is written only once ground_code_holds found the first vertex coded byte for byte as
  *              Godot coded it; otherwise the record stays unpatchable and every change builds the ground anew.
  *
+ *              THE GALLERY GROUND IN BLOCKS (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.28 points 3, 6 and 8,
+ *              usecase:101266 mesh the ground cells): fill_plant_ground_blocks draws the ground as one child mesh
+ *              per block under the ground node. A change of shape lays anew only the blocks rebuild_ground_blocks
+ *              reached, each with its marks, its mix and gallery shares and the ground material; a block that
+ *              draws no cell leaves the scene, and every other child keeps its mesh bit for bit.
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_066
@@ -26,8 +32,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Care View Supplier (CARESUPPLY)
  * @created     2026-11-13
- * @modified    2026-12-01
- * @version     00.00.23.00023 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.23.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -35,18 +41,34 @@
  */
 
 #include <ase/adp/godot/godot_plant_ground.hpp>
+#include <ase/adp/godot/godot_plant_ground_block.hpp>
+#include <ase/adp/godot/godot_plant_look_shader.hpp>
 #include <ase/adp/godot/godot_plant_scene.hpp>
+#include <ase/adp/godot/godot_plant_scene_parts.hpp>
+#include <ase/adp/godot/godot_plant_template_mesh.hpp>
+#include <ase/adp/godot/ground_block/godot_ground_block_scene.hpp>
+#include <ase/adp/godot/ground_block/types.hpp>
+#include <ase/adp/godot/scene/types.hpp>
 
 #include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/mesh.hpp>
+#include <godot_cpp/classes/mesh_instance3d.hpp>
+#include <godot_cpp/classes/node.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
+#include <godot_cpp/classes/shader_material.hpp>
+#include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/core/error_macros.hpp>
+#include <godot_cpp/core/memory.hpp>
 #include <godot_cpp/variant/aabb.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/node_path.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
+#include <godot_cpp/variant/string.hpp>
+#include <godot_cpp/variant/typed_array.hpp>
 #include <godot_cpp/variant/variant.hpp>
 
 #include <cstdint>
+#include <unordered_set>
 #include <utility>
 #include <vector>
 
@@ -163,6 +185,130 @@ void send_ground_patch(const ::godot::Ref<::godot::ArrayMesh>& mesh, const Plant
         box.size.y = surface.high_m - surface.low_m;
         mesh->set_custom_aabb(box);
     }
+}
+
+void fill_plant_ground_blocks(::godot::Node3D* scene, const std::vector<VivariumTerrainView>& samples,
+                              const std::vector<VivariumGroundCellView>& cells,
+                              const std::vector<PlantGroundBlock>& discs, const std::vector<PlantGroundBed>& beds,
+                              float step_m, const ::godot::Ref<::godot::Material>& material,
+                              PlantGroundBlocks& blocks, PlantGroundBlockWrite& write, uint64_t& usec) {
+    write = PlantGroundBlockWrite{};
+    usec = 0u;
+    ::godot::MeshInstance3D* ground = part_of<::godot::MeshInstance3D>(scene, GODOT_PLANT_GROUND);
+    if (ground == nullptr) {
+        return;
+    }
+    const ::godot::Time* ticks = ::godot::Time::get_singleton();
+    const uint64_t start_usec = ticks->get_ticks_usec();
+    // the samples whose cells changed shape since the last build; with no block held yet every sample counts
+    std::unordered_set<uint32_t> moved;
+    if (blocks.surfaces.empty()) {
+        for (const VivariumTerrainView& sample : samples) {
+            moved.insert(sample.object_id);
+        }
+    } else {
+        (void)ground_cells_moved(blocks.cells, cells, moved);
+    }
+    (void)rebuild_ground_blocks(samples, cells, moved, blocks, write);
+    const ::godot::Ref<::godot::ShaderMaterial> shaded = material;
+    if (shaded.is_valid()) {
+        shaded->set_shader_parameter(GODOT_GROUND_GRID_STEP, step_m);
+    }
+    // the ground node draws no mesh of its own any more: it keeps the material and the instance parameters
+    // (mark_plant_stands) its block children are drawn in
+    if (ground->get_mesh().is_valid()) {
+        ground->set_mesh(::godot::Ref<::godot::Mesh>());
+    }
+    ground->set_material_override(material);
+    const auto node_of = [ground](uint64_t key) {
+        const ::godot::String name = ::godot::String(GODOT_GROUND_BLOCK_NODE) + ::godot::String::num_uint64(key);
+        return ::godot::Object::cast_to<::godot::MeshInstance3D>(ground->get_node_or_null(::godot::NodePath(name)));
+    };
+    // a block the rebuild did not reach takes the moved heights in place (P0690); a block the patch refuses - its
+    // child gone, Godot's code not proven, a sample the port no longer carries - is laid anew
+    std::unordered_map<uint64_t, PlantGroundBlockInput> inputs;
+    (void)split_ground_blocks(samples, cells, blocks, inputs);
+    const std::unordered_set<uint64_t> rebuilt(write.laid.begin(), write.laid.end());
+    std::vector<uint64_t> refused;
+    bool moved_place = false;
+    for (auto& held : blocks.surfaces) {
+        if (rebuilt.count(held.first) != 0u) {
+            continue;
+        }
+        ::godot::MeshInstance3D* drawn = node_of(held.first);
+        const ::godot::Ref<::godot::ArrayMesh> mesh = drawn != nullptr ? ::godot::Ref<::godot::ArrayMesh>(drawn->get_mesh())
+                                                                       : ::godot::Ref<::godot::ArrayMesh>();
+        const PlantGroundBlockInput& input = inputs[held.first];
+        PlantGroundSurface& surface = held.second;
+        if (!mesh.is_valid() || !patch_ground(input.samples, input.cells, discs, beds, surface)) {
+            refused.push_back(held.first);
+            continue;
+        }
+        if (surface.positions.end > surface.positions.begin || surface.normals.end > surface.normals.begin ||
+            surface.attributes.end > surface.attributes.begin) {
+            send_ground_patch(mesh, surface);
+            write.patched += 1u;
+        }
+        moved_place = moved_place || surface.positions.end > surface.positions.begin;
+    }
+    for (const uint64_t key : refused) {
+        (void)lay_ground_block(samples, cells, key, blocks, write);
+    }
+    if (!refused.empty()) {
+        (void)split_ground_blocks(samples, cells, blocks, inputs);  // the blocks laid anew pair with their new slots
+    }
+    if (moved_place || !refused.empty()) {
+        blocks.revision += 1u;  // a vertex moved in place or a block laid anew moves the places readers derived (P0692)
+    }
+    // the child of a block that draws no cell any more leaves the scene
+    const ::godot::TypedArray<::godot::Node> standing = ground->get_children();
+    for (int64_t i = 0; i < standing.size(); ++i) {
+        ::godot::Node* child = ::godot::Object::cast_to<::godot::Node>(standing[i]);
+        if (child == nullptr || !child->has_meta(GODOT_GROUND_BLOCK_META)) {
+            continue;
+        }
+        const auto key = static_cast<uint64_t>(static_cast<int64_t>(child->get_meta(GODOT_GROUND_BLOCK_META)));
+        if (blocks.surfaces.count(key) == 0u) {
+            ground->remove_child(child);
+            child->queue_free();
+        }
+    }
+    // every block laid anew gets its marks, its shares, a new mesh and the bytes Godot keeps of it; every other child
+    // keeps its mesh bit for bit (T.28 point 6)
+    for (const uint64_t key : write.laid) {
+        const auto held = blocks.surfaces.find(key);
+        if (held == blocks.surfaces.end()) {
+            continue;
+        }
+        ::godot::MeshInstance3D* drawn = node_of(key);
+        if (drawn == nullptr) {
+            drawn = memnew(::godot::MeshInstance3D);
+            drawn->set_name(::godot::String(GODOT_GROUND_BLOCK_NODE) + ::godot::String::num_uint64(key));
+            drawn->set_meta(GODOT_GROUND_BLOCK_META, static_cast<int64_t>(key));
+            ground->add_child(drawn);
+        }
+        PlantGroundSurface& surface = held->second;
+        const PlantGroundBlockInput& input = inputs[key];
+        surface.cells = input.cells;  // the cells a later patch_ground holds this block's cells against
+        surface.discs = discs;        // the marks of a later patch follow only the discs and beds that changed since
+        surface.beds = beds;
+        (void)mark_ground(discs, beds, surface.arrays);
+        (void)mix_ground(input.samples, surface);  // the shares of the mix port on CUSTOM0, the gallery on CUSTOM1
+        const ::godot::Ref<::godot::ArrayMesh> built = ground_mesh_of(surface.arrays, surface.mix, surface.wall);
+        drawn->set_mesh(built);
+        drawn->set_material_override(material);
+        // a format proven on any block is proven on this one: the hold then codes the streams and reads nothing back
+        const auto format = static_cast<uint64_t>(built->surface_get_format(0));
+        surface.coded_format = format;
+        surface.coded = blocks.coded_formats.count(format) != 0u;
+        hold_ground_surface(built, surface);
+        if (surface.coded) {
+            blocks.coded_formats.insert(format);
+        } else {
+            blocks.coded_formats.erase(format);
+        }
+    }
+    usec = ticks->get_ticks_usec() - start_usec;
 }
 
 }  // namespace ase::adp::godot

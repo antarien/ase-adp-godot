@@ -30,8 +30,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    carrier N0448
  * @created     2026-11-12
- * @modified    2026-12-05
- * @version     00.00.22.00024 [init]
+ * @modified    2026-12-11
+ * @version     00.00.22.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,6 +39,7 @@
  */
 
 #include <ase/adp/godot/godot_host_start_patch.hpp>
+#include <ase/adp/godot/godot_start_tiles.hpp>
 #include <ase/adp/godot/godot_view_layout.hpp>
 
 #include <godot_cpp/variant/rect2.hpp>
@@ -61,7 +62,7 @@ struct VivariumHudVerb {
 };
 
 /**
- * Where things stand on the logical 720 x 1280 surface - read from
+ * Where things stand on the logical surface of logical_size, 2400 x 1080 across - read from
  * res://config/vivarium_start.json, never written into the code. Every rectangle and every text
  * line lies inside ONE of the three bands; load_layout refuses a configuration where one crosses a
  * band edge, because the bands move apart on a taller surface.
@@ -145,8 +146,10 @@ struct VivariumTexts {
     ::godot::String hold_sky_clock;  // sky and game clock not known
     ::godot::String hold_figure;     // the figure file still loading
     ::godot::String hold_physics;    // a figure not yet on ground ase-physics answered
+    ::godot::String hold_units;      // a loaded unit still in its first load or its warm-up
     ::godot::String hold_jump;       // the frame jumped
     ::godot::String hold_render;     // pipelines compiling or the quiet frames not yet counted
+    GodotTileWords  unit_tiles;      // the short names of the units and the badge colours of their status (section unit_tiles)
 };
 
 }  // namespace ase::adp::godot

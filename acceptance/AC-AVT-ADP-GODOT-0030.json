@@ -1,0 +1,56 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0030",
+  "statement": "Das Bild des Startbildschirms fuellt jede Anzeige in seinen eigenen Proportionen, die Ecke unten links bleibt frei fuer Feuer, Figur und Schattenwolf, und jede Farbe der Ansicht steht in der einen Palette.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 12.5: Grundbild ohne Feuer hinter Kacheln, Balken und Texten.",
+  "usecase": "usecase:100387 - view the plant",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "start_backdrop",
+  "given": "the picture the start configuration names, the palette and the surfaces of the Pixel 8 held across, of a 4K window and of a 4:3 tablet",
+  "when": "the picture is laid behind each and the zones and the tiles of tiles units over it",
+  "then": "the picture is delivered, covers every surface and keeps its proportions, nothing stands in the free corner of fire_w by fire_h pixels on the Pixel 8, and the palette holds every colour the view binds",
+  "params": {
+    "picture_w": 2400.0,
+    "picture_h": 1080.0,
+    "phone_w": 2400.0,
+    "phone_h": 1080.0,
+    "wide_w": 3840.0,
+    "wide_h": 2160.0,
+    "tablet_w": 2048.0,
+    "tablet_h": 1536.0,
+    "tiles": 58.0,
+    "steps": 10.0,
+    "fire_w": 1700.0,
+    "fire_h": 280.0,
+    "stretch": 0.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "stretch": 1.0
+  },
+  "basis": "One sample per surface. wrong counts an edge the picture leaves bare, a picture out of its proportions or larger than the cover needs, a zone or tile in the free corner, a colour token the palette does not hold, and a picture nobody delivers. The places judged are start_backdrop_place and start_load_layout, the ones the view draws from. The counter pulls the picture onto the edges of the 4K window and the tablet.",
+  "sources": {
+    "params.picture_w": "measured: clients/sha-client-web/sha-web-resources/generated/avt/loader, the picture without the fire, 2400 by 1080",
+    "params.picture_h": "measured: clients/sha-client-web/sha-web-resources/generated/avt/loader, the picture without the fire, 2400 by 1080",
+    "params.phone_w": "measured: clients/avt-client-android/godot/project.godot window/size/viewport_width 2400, the Pixel 8 held across",
+    "params.phone_h": "measured: clients/avt-client-android/godot/project.godot window/size/viewport_height 1080, the Pixel 8 held across",
+    "params.wide_w": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 9.5, the 4K window, 3840 by 2160",
+    "params.wide_h": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 9.5, the 4K window, 3840 by 2160",
+    "params.tablet_w": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 9.5, the 4:3 tablet, 2048 by 1536",
+    "params.tablet_h": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 9.5, the 4:3 tablet, 2048 by 1536",
+    "params.tiles": "measured: build/unit-acceptance/tree/bundle/avt_bundle.index, 57 units, and ase-adp-godot beside them",
+    "params.steps": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_hold.hpp GODOT_HOLD_STEPS 10",
+    "params.fire_w": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_tiles.hpp, 2400 pixels less the version lines of 640 and their margins, 1736, rounded down to 1700",
+    "params.fire_h": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 12.5, the zone below the sixth row of tiles, which ends at pixel 782 of 1080",
+    "params.stretch": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp tile_backdrop, 0, the place the view draws at",
+    "counter.stretch": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp tile_backdrop, 1, the picture pulled onto the edges",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER AP 12.5, adapter/ase-adp-godot",
+    "measure.from_s": "measured: the first surface, adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp"
+  }
+}

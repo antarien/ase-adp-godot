@@ -27,8 +27,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
- * @modified    2026-12-04
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,6 +44,8 @@
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/scene/types.hpp>
 #include <ase/math/math.hpp>
+
+#include <godot_cpp/classes/display_server.hpp>
 
 #include <cmath>
 #include <cstdint>
@@ -260,7 +262,12 @@ void VivariumView::draw_figure_hud(UiPen& pen) {
                                                         controls.rest_word_hold_s) / controls.rest_word_fade_s));
     controls.rest_word_width = 0.0;
     controls.orbit_word_width = 0.0;
-    if (figure_state_.figure_view_shown_) {
+    // PLAN_ASE_VIVARIUM_LANDSCAPE decision 9: the thumb sticks stand in the lower corners of a touch surface only; on
+    // the PC mouse and keyboard lead the figure and no stick is drawn (DisplayServer answers the touch surface, also
+    // where input_devices/pointing/emulate_touch_from_mouse makes the mouse a thumb)
+    const ::godot::DisplayServer* display = ::godot::DisplayServer::get_singleton();
+    const bool thumbs = display != nullptr && display->is_touchscreen_available();
+    if (figure_state_.figure_view_shown_ && thumbs) {
         pen.draw_set_transform_matrix(hud_state_.hud_frame_);
         if (controls.stick_finger != VivariumFigureControls::NO_FINGER) {
             // the stick under the thumb: its ring where the thumb came down, the knob where it is

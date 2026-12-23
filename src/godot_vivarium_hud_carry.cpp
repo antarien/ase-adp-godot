@@ -19,8 +19,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), N0452 (flora.stow.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-20
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-09
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -95,7 +95,7 @@ std::string VivariumCarryBridge::fits(const Carried& thing, const char* place,
         return "";
     }
     // A holster takes no vessel, nothing longer than the belt allows and nothing beside what it holds.
-    if (same_place(place, GODOT_HUD_CONTAINER_BELT_FIRST) || same_place(place, GODOT_HUD_CONTAINER_BELT_SECOND)) {
+    if (BeltHolster::is_place(place)) {
         if (facts.cap_l > 0.0) {
             return "belt_vessel";
         }
@@ -195,7 +195,9 @@ void VivariumCarryBridge::place_in(Carried& thing, const char* place, const ::go
                                                         static_cast<double>(at.x)));
     const double y = ase::math::max(0.0, ase::math::min(room.content_height() - facts.view_h * k,
                                                         static_cast<double>(at.y)));
-    thing.place = place;
+    // The place the drop named lives in the HUD block that handed it; the thing keeps the bridge's own text of it.
+    const char* own = own_place(place);
+    thing.place = own != nullptr ? own : place;
     thing.at = ::godot::Vector2(static_cast<float>(x), static_cast<float>(y));
     thing.order = ++next_order_;
 }

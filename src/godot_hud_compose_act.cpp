@@ -27,8 +27,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-28
- * @modified    2026-11-29
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-09
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -264,8 +264,7 @@ bool VivariumHud::tap_item(const VivariumHudHit& hit, double clock, const Vivari
         }
         return true;
     }
-    if (mode_ == MODE_RACK || same(found->from, GODOT_HUD_CONTAINER_BELT_FIRST) ||
-        same(found->from, GODOT_HUD_CONTAINER_BELT_SECOND)) {
+    if (mode_ == MODE_RACK || BeltHolster::is_place(found->from)) {
         out.push_back(equip);
         if (!equip_verb(found->id, failed)) {
             return false;

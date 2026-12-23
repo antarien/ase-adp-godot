@@ -19,8 +19,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-09
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -33,8 +33,10 @@
 #include <ase/adp/godot/godot_plant_shader.hpp>
 #include <ase/adp/godot/ground/godot_grnd_clip_grid.hpp>
 #include <ase/adp/godot/ground/godot_grnd_clip_place.hpp>
+#include <ase/adp/godot/ground_mark/types.hpp>
 #include <ase/adp/godot/ground_raster/types.hpp>
 #include <ase/kernel/kernel_host_raster.hpp>
+#include <ase/math/math.hpp>
 
 #include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/image.hpp>
@@ -258,10 +260,10 @@ void mark_level(const ::godot::Ref<::godot::ShaderMaterial>& material, const God
     ::godot::PackedVector3Array discs;
     ::godot::PackedVector4Array beds;
     ::godot::PackedFloat32Array halves;
-    const auto disc_count = static_cast<uint32_t>(marks.discs.size() / GODOT_GRND_MARK_DISC_FLOATS);
+    const auto disc_count = static_cast<uint32_t>(marks.discs.size() / GODOT_GRND_MARK_BLOCK_FLOATS);
     const auto bed_count = static_cast<uint32_t>(marks.halves.size());
-    for (uint32_t d = 0u; d < GODOT_GRND_MARK_DISCS_MAX; ++d) {
-        const size_t at = static_cast<size_t>(d) * GODOT_GRND_MARK_DISC_FLOATS;
+    for (uint32_t d = 0u; d < GODOT_GRND_MARK_BLOCKS_MAX; ++d) {
+        const size_t at = static_cast<size_t>(d) * GODOT_GRND_MARK_BLOCK_FLOATS;
         discs.push_back(d < disc_count ? ::godot::Vector3(marks.discs[at], marks.discs[at + 1u], marks.discs[at + 2u])
                                        : ::godot::Vector3());
     }
@@ -346,6 +348,43 @@ uint32_t draw_ground_clip(::godot::Node3D* scene, GodotGrndRstResourceManager& s
         }
     }
     return written;
+}
+
+void paint_ground_material(GodotGrndClipState& state, const VivariumMatlView& matl) {
+    // THE MATERIAL STATE AS SHADER PARAMETERS (UC-AMAS-29, AC-AVT-ADP-GODOT-0043): every drawn level of the skin gets
+    // the squares and the three tints of the owners on the ground, read from ptg.ground.matl.v1 (the rows HUB_RND_MATL
+    // of ase-render-data, filed by ase-pl-ptg). ground_paint.gdshaderinc paints the first matl_count places.
+    constexpr uint32_t kMatlPlacesMax = 32u;  // matl_place[32], matl_rust[32], matl_humus[32], matl_ore[32]
+    ::godot::PackedVector3Array place;
+    ::godot::PackedFloat32Array rust;   // HUB_RND_MATL_RUST
+    ::godot::PackedFloat32Array humus;  // HUB_RND_MATL_HUMUS
+    ::godot::PackedFloat32Array ore;    // HUB_RND_MATL_ORE
+    const uint32_t count = ase::math::min(static_cast<uint32_t>(matl.spots.size()), kMatlPlacesMax);
+    for (uint32_t m = 0u; m < kMatlPlacesMax; ++m) {
+        if (m < count) {
+            const VivariumMatlSpot& spot = matl.spots[m];
+            place.push_back(::godot::Vector3(static_cast<float>(spot.x), static_cast<float>(spot.z),
+                                             static_cast<float>(spot.half)));
+            rust.push_back(static_cast<float>(spot.rust));
+            humus.push_back(static_cast<float>(spot.humus));
+            ore.push_back(static_cast<float>(spot.ore));
+        } else {
+            place.push_back(::godot::Vector3());
+            rust.push_back(0.0f);
+            humus.push_back(0.0f);
+            ore.push_back(0.0f);
+        }
+    }
+    for (GodotGrndClipLevel& drawn : state.levels) {
+        if (!drawn.material.is_valid()) {
+            continue;
+        }
+        drawn.material->set_shader_parameter("matl_count", static_cast<int64_t>(count));
+        drawn.material->set_shader_parameter("matl_place", place);
+        drawn.material->set_shader_parameter("matl_rust", rust);
+        drawn.material->set_shader_parameter("matl_humus", humus);
+        drawn.material->set_shader_parameter("matl_ore", ore);
+    }
 }
 
 void clear_ground_clip(::godot::Node3D* scene, GodotGrndClipState& state) {

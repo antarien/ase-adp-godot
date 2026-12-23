@@ -38,8 +38,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-11-30
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.22.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -88,6 +88,9 @@ public:
 
     /** Appends the signs of this frame to `out` as pearls, top to bottom, in mockup units. */
     void pearls(std::vector<UiEdgeRailPearl>& out) const;
+
+    /** The height of the system glyph, the lowest pearl: the right rail's pulse stands on it (Vigilus 16:27). */
+    double system_y() const { return system_y_; }
 
     /**
      * The highest centre a point of `radius` may take under `above` (EXT_2 row 10): at least hud_rail_pearl_reach own

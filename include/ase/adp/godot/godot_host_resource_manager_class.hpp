@@ -25,8 +25,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-11-21
- * @modified    2026-12-06
- * @version     00.00.07.00023 [refine]
+ * @modified    2026-12-18
+ * @version     00.00.07.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -77,6 +77,7 @@
  */
 
 #include <ase/adp/godot/godot_cycle_measure.hpp>
+#include <ase/adp/godot/godot_figure_step.hpp>  // FigureStepRing, FigureDrawClock: the fixed states and the draw clock of the figures (PLAN_ASE_TICK T.4, T.5)
 #include <ase/adp/godot/godot_host_bundle_info.hpp>
 #include <ase/adp/godot/godot_host_arc_view.hpp>
 #include <ase/adp/godot/godot_host_clock_view.hpp>
@@ -89,6 +90,7 @@
 #include <ase/adp/godot/godot_host_rack_view.hpp>
 #include <ase/adp/godot/godot_host_seed_view.hpp>
 #include <ase/adp/godot/godot_host_self_test.hpp>
+#include <ase/adp/godot/godot_host_unit_view.hpp>
 #include <ase/adp/godot/godot_host_sky_view.hpp>
 #include <ase/adp/godot/godot_host_start_record.hpp>
 #include <ase/adp/godot/godot_host_stream_view.hpp>
@@ -96,6 +98,7 @@
 #include <ase/adp/godot/godot_host_pit_view.hpp>
 #include <ase/adp/godot/godot_host_groundwater_view.hpp>
 #include <ase/adp/godot/godot_host_sap_view.hpp>
+#include <ase/adp/godot/godot_host_matl_view.hpp>
 #include <ase/adp/godot/godot_host_loose_view.hpp>
 #include <ase/adp/godot/godot_host_template_view.hpp>
 #include <ase/adp/godot/godot_host_terrain_view.hpp>
@@ -108,6 +111,7 @@
 #include <ase/adp/godot/port/ground/types.hpp>
 #include <ase/adp/godot/port/organ/class/types.hpp>
 #include <ase/adp/godot/lod/godot_host_lod_view.hpp>  // VivariumLodView, the level of a graded plant body (usecase:101657)
+#include <ase/adp/godot/jump/godot_host_picture_view.hpp>  // VivariumPictureView, the picture points of a patch the height jump reads (F1958)
 #include <ase/kernel/kernel_embedded_host.hpp>
 #include <ase/kernel/kernel_host_port.hpp>
 #include <ase/kernel/kernel_types.hpp>
@@ -322,6 +326,7 @@ struct VivariumSurvivalSmokeView {
 };
 
 class GodotKnotResourceManager;  // tube/godot_knot_resource_manager.hpp: the knots and feet of the bark tubes (N0543)
+struct GodotConsoleWriter;       // godot_host_resource_manager.cpp: the thread that writes the host's lines to the console (P0866)
 struct GodotHostWorker;          // godot_host_resource_manager.cpp: the thread of the host and the hand it hands over by
 struct GodotHostHandover;        // godot_host_resource_manager.cpp: one finished tick - the views, the answers, the status
 struct GodotHostRequest;         // godot_host_resource_manager.cpp: one submit or one log line a front queued for the thread
@@ -361,6 +366,7 @@ struct GodotHostViews {
     std::unordered_map<uint32_t, double>             caps_;        // patch object id → cap radius in metres of the cap port, last read (usecase:101362 scale the organ templates)
     uint64_t                                         cap_generation_ = 0;  // cap reads since the start that differed from the read before, or cleared it (B1754)
     std::unordered_map<uint32_t, double>             grow_shorts_; // patch object id → growing days the stand lacks to CRESCENDO (PLT_GROW_SHRT_D, forecast port, register D2676); a patch without an entry reaches it
+    std::unordered_map<uint32_t, VivariumPictureView> pictures_;   // patch object id → shoot height of the patch record and the hours of the picture heights of the forecast record (register F1958)
     std::unordered_map<uint32_t, VivariumLodView>    lods_;        // patch object id → graded level of its plant body of the level port, last read (usecase:101657 grade plants by picture height)
     std::unordered_map<uint32_t, VivariumCnpyView>   cnpys_;       // patch object id → canopy of its raster cell of the canopy port, last read (usecase:100387 view the plant)
     VivariumClockView                                clock_;
@@ -369,6 +375,7 @@ struct GodotHostViews {
     VivariumAlmanacView                              almanac_;     // the occurrences of the set the arc's number names (N0448)
     VivariumEventCodeView                            event_codes_; // the codes the calendar numbers kinds and rings with (N0448)
     VivariumSapView                                  sap_;         // the birch's tap and bark vessel, last read (N0457)
+    VivariumMatlView                                 matl_;        // the material state of the ground, last read (UC-AMAS-29)
     VivariumLooseView                                loose_;       // the soil's looseness raster, last read (N0456)
     std::vector<VivariumOrganView>                   organs_[GODOT_ORGAN_COUNT];  // index = GODOT_ORGAN_*
     std::vector<VivariumOrganView>                   no_organs_;  // the answer for an unknown class: always empty
@@ -400,6 +407,7 @@ struct GodotHostViews {
     uint64_t                                         star_generation_ = 0;  // star sets read since the start, never reset
     std::vector<VivariumSeedView>                    seeds_;    // the seed bodies, last read
     std::vector<VivariumRackView>                    racks_;    // the tool rack bodies, last read
+    std::vector<VivariumUnitView>                    units_;    // the first load of every unit of the bundle, last read
     std::vector<VivariumSurvivalBodyView>            survival_bodies_;  // each figure's body of the survival body port, last read
     std::vector<VivariumSurvivalRestView>            survival_rests_;   // each figure's rest of the survival rest port, last read
     std::vector<VivariumSkillView>                   skills_;           // every learning entry of the skill port, last read
@@ -643,11 +651,13 @@ public:
     ase::kernel::HostStatus spawn_figure(uint32_t seat, double x, double z);
     /**
      * Lead the figure with the stick of the left half (07.4): a steer request on the stick port, object id the
-     * figure, with the forward and sideways axis and the levels of the sprint and jump wish. The course the
+     * figure, with the forward and sideways axis and the levels of the sprint, jump and rush wish (rush: the share
+     * of the way from run to rush, PLAN_ASE_VIVARIUM_LANDSCAPE step 3). The course the
      * stick points along is no value of the request: it is the course of the active camera, which ase-camera
      * owns and ase-pl-avatar reads. Which values are valid is the plugin's to check.
      */
-    ase::kernel::HostStatus steer_figure(uint32_t figure, double forward, double strafe, double sprint, double jump);
+    ase::kernel::HostStatus steer_figure(uint32_t figure, double forward, double strafe, double sprint, double jump,
+                                         double rush = 0.0);
     /** Turn the player camera of the figure by a drag of the right half (07.5): radians around and up. */
     ase::kernel::HostStatus turn_figure_camera(uint32_t figure, double yaw_delta, double pitch_delta);
     /**
@@ -729,6 +739,10 @@ public:
     // growth time ends first (PLT_GROW_SHRT_D, register D2676): the stage is unreachable for this individual. Only
     // the grow position carries one; a reachable stage, every other position and an unknown one give NaN.
     [[nodiscard]] double stage_short_d(const VivariumPatchView& patch, uint8_t position) const;
+    // The picture points of the patch (register F1958): the shoot height ase-phytomer measured and the game hours
+    // it answered for the two picture heights of ase-plant, as the last patch and forecast snapshots carried them.
+    // nullptr for a patch neither record has named yet; a value its record did not carry is NaN.
+    [[nodiscard]] const VivariumPictureView* get_picture(uint32_t object_id) const;
     [[nodiscard]] bool has_patch(uint32_t object_id) const;
     /**
      * The cap radius of the fruit body of every patch whose species carries one, in metres, keyed by the patch's
@@ -773,6 +787,12 @@ public:
      * no record, and the HUD's bridge then draws the tap of SHA.
      */
     [[nodiscard]] const VivariumSapView& get_sap() const;
+    /**
+     * The material state of the ground as ptg.ground.matl.v1 showed it (PLAN_ASE_AMAS UC-AMAS-29, AC-AVT-ADP-GODOT-0043):
+     * one square per owner on the ground with its rust share, humus tint and ore tint, read with every snapshot.
+     * known stays false while the port is not offered; the ground then paints no material state.
+     */
+    [[nodiscard]] const VivariumMatlView& get_matl() const;
     /**
      * The looseness raster of the soil as flora.loose.v1 showed it (N0456): one cell per cell of the owner's ase-gis
      * layer, row by row from the south-west cell. Read with every snapshot; `known` stays false while the port is not
@@ -908,6 +928,15 @@ public:
      * rack port.
      */
     [[nodiscard]] const std::vector<VivariumRackView>& get_racks() const;
+    /**
+     * The first load of every unit of the bundle, one view per unit in the order of the bundle index, as the unit port
+     * showed it; read until every one is ready. Empty before the first read and without the port.
+     */
+    [[nodiscard]] const std::vector<VivariumUnitView>& get_units() const;
+    /** true once every unit of the bundle has ended its first load and its warm-up. */
+    [[nodiscard]] bool units_ready() const;
+    /** The share of the units' first load that is over, 0 to 1: each unit counts its phase over the ready one. */
+    [[nodiscard]] double units_share() const;
     /** true when the running host offers both rack ports of the start configuration. */
     [[nodiscard]] bool rack_offered() const;
     /** The body of every figure as the survival body port showed it, read with every snapshot; empty without the port. */
@@ -1008,6 +1037,16 @@ public:
      * frame. Empty while the host offers no body port or no figure stands.
      */
     [[nodiscard]] const std::vector<VivariumFigureView>& get_figures() const;
+    /**
+     * The three last fixed states of the figure `object_id`, each with the simulated time of the state it came from
+     * (PLAN_ASE_TICK T.4 point 3); nullptr for a figure the host never handed with a Kinetic time.
+     */
+    [[nodiscard]] const FigureStepRing* get_figure_ring(uint32_t object_id) const;
+    /**
+     * The draw time of this frame: two fixed steps behind the simulated time of the wall clock, advanced by exactly
+     * the frame time in every advance() (PLAN_ASE_TICK T.5 point 1).
+     */
+    [[nodiscard]] double get_draw_time_s() const;
     /** The player camera as the camera port showed it, read with every snapshot; known false in the fixed view. */
     [[nodiscard]] const VivariumFigureCameraView& get_figure_camera() const;
     /**
@@ -1137,6 +1176,11 @@ public:
      */
     bool measure_cycle_note(CycleMeasure& measure, const std::string& prefix, std::string& line);
     /**
+     * measure_cycle_note for a run that writes a line per step: the line names no memory of the process, whose read
+     * lengthens the tick beside it (godot_cycle_measure_step.hpp).
+     */
+    bool measure_step_note(CycleMeasure& measure, const std::string& prefix, std::string& line);
+    /**
      * The census line of the run (B1076, cycle_measure_pools) written to the host's log as `prefix` + line: the storages
      * that grew since measure_begin() took the census, and the live entities at both points. The census reads the
      * registry, so it runs where the registry lives: with a thread of its own the request is queued to it, like
@@ -1172,6 +1216,7 @@ private:
     ase::kernel::HostStatus read_stars();
     ase::kernel::HostStatus read_seeds();
     ase::kernel::HostStatus read_racks();
+    ase::kernel::HostStatus read_units();
     ase::kernel::HostStatus read_survival_bodies();
     ase::kernel::HostStatus read_survival_rests();
     ase::kernel::HostStatus read_skills();
@@ -1191,9 +1236,11 @@ private:
     ase::kernel::HostStatus read_weather();
     ase::kernel::HostStatus read_arc();
     ase::kernel::HostStatus read_sap();
+    ase::kernel::HostStatus read_matl();
     ase::kernel::HostStatus read_loose();
     ase::kernel::HostStatus read_camp_bodies();
     ase::kernel::HostStatus read_camp_refuels();
+    ase::kernel::HostStatus read_kinetic();  // the Kinetic time, account and dropped seconds of host.kinetic
     ase::kernel::HostStatus read_figures();
     ase::kernel::HostStatus lay_patches();
     ase::kernel::HostStatus lay_ground();
@@ -1216,9 +1263,10 @@ private:
     void deliver_requests(std::vector<GodotHostRequest>& requests);                    // the requests a front queued, in order
     void run_measures(GodotHostWorker& hand, std::vector<GodotHostMeasureJob>& jobs);  // the measure jobs a front queued, in order
     void stop_host_thread();                   // stop, join and drop the thread of a front
-    void adopt(GodotHostHandover& handover);   // front: take what the thread handed over
     void count_lock_wait(int64_t asked_ns);    // front: the wait for worker_->mutex since asked_ns, into the counter
-    [[nodiscard]] std::unique_ptr<GodotHostHandover> hand_over(ase::kernel::HostStatus status);  // back: what a finished tick hands over
+    // back: what a finished tick hands over, filled into `reuse` (a set the front gave back, B3587) or a new set
+    [[nodiscard]] std::unique_ptr<GodotHostHandover> hand_over(ase::kernel::HostStatus status,
+                                                               std::unique_ptr<GodotHostHandover> reuse);
     [[nodiscard]] GodotHostAnswers read_answers() const;   // back: what the main thread may ask of the host
     template <typename Visit>
     void visit_views(GodotHostViews& views, Visit&& visit);  // every view of this manager beside the same view of `views`
@@ -1230,6 +1278,10 @@ private:
     // logging worker writes them, the main thread takes them: atomics, no lock of their own.
     std::atomic<uint64_t>                            sink_usec_{0u};
     std::atomic<uint32_t>                            sink_lines_{0u};
+    // THE CONSOLE WRITER (register P0866), declared before the host for the same reason: the host's logger hands
+    // its lines to it until the host is gone. Started where this manager creates a host, stopped by clear_all once
+    // the host is gone; null before the first host and on a manager that never created one.
+    std::unique_ptr<GodotConsoleWriter>              console_;
     // The main thread's wait for worker_->mutex (count_lock_wait, take_lock_wait): written and taken
     // on the main thread, atomics like the sink's so a writer on another thread stays correct.
     std::atomic<uint64_t>                            lock_wait_usec_{0u};
@@ -1239,12 +1291,14 @@ private:
     VivariumBundleInfo                               bundle_;
     std::vector<std::string>                         manifests_;   // text of each unit's manifest, index order
     std::vector<ase::kernel::KernelHostRecord>       records_;
+    uint64_t                                         soil_seen_ = UINT64_MAX;  // soil records read << 32 | of them on a patch, last noted (B3845)
     uint32_t                                         held_parts_ = 0u;  // part records of the last snapshot whose patch the patch port's last close does not hold yet (B1371 pages each port on its own); a line is noted only when the count changes
     std::unordered_map<uint32_t, VivariumPatchView>  patches_;
     std::unordered_map<uint32_t, uint32_t>           places_;      // place → object id of the last snapshot
     std::unordered_map<uint32_t, double>             caps_;        // patch object id → cap radius in metres of the cap port, last read (usecase:101362 scale the organ templates)
     uint64_t                                         cap_generation_ = 0;  // cap reads since the start that differed from the read before, or cleared it (B1754)
     std::unordered_map<uint32_t, double>             grow_shorts_; // patch object id → growing days the stand lacks to CRESCENDO (PLT_GROW_SHRT_D, forecast port, register D2676); a patch without an entry reaches it
+    std::unordered_map<uint32_t, VivariumPictureView> pictures_;   // patch object id → shoot height of the patch record and the hours of the picture heights of the forecast record (register F1958)
     std::unordered_map<uint32_t, VivariumLodView>    lods_;        // patch object id → graded level of its plant body of the level port, last read (usecase:101657 grade plants by picture height)
     std::unordered_map<uint32_t, VivariumCnpyView>   cnpys_;       // patch object id → canopy of its raster cell of the canopy port, last read (usecase:100387 view the plant)
     VivariumClockView                                clock_;
@@ -1253,6 +1307,7 @@ private:
     VivariumAlmanacView                              almanac_;     // the occurrences of the set the arc's number names (N0448)
     VivariumEventCodeView                            event_codes_; // the codes the calendar numbers kinds and rings with (N0448)
     VivariumSapView                                  sap_;         // the birch's tap and bark vessel, last read (N0457)
+    VivariumMatlView                                 matl_;        // the material state of the ground, last read (UC-AMAS-29)
     VivariumLooseView                                loose_;       // the soil's looseness raster, last read (N0456)
     std::vector<VivariumOrganView>                   organs_[GODOT_ORGAN_COUNT];  // index = GODOT_ORGAN_*
     std::vector<VivariumOrganView>                   no_organs_;  // the answer for an unknown class: always empty
@@ -1286,6 +1341,7 @@ private:
     uint64_t                                         star_generation_ = 0;  // star sets read since the start, never reset
     std::vector<VivariumSeedView>                    seeds_;    // the seed bodies, last read
     std::vector<VivariumRackView>                    racks_;    // the tool rack bodies, last read
+    std::vector<VivariumUnitView>                    units_;    // the first load of every unit of the bundle, last read
     std::vector<VivariumSurvivalBodyView>            survival_bodies_;  // each figure's body of the survival body port, last read
     std::vector<VivariumSurvivalRestView>            survival_rests_;   // each figure's rest of the survival rest port, last read
     std::vector<VivariumSkillView>                   skills_;           // every learning entry of the skill port, last read
@@ -1306,6 +1362,14 @@ private:
     VivariumFigureCodeView                           figure_code_;    // the codes of the code port, last read
     std::vector<VivariumFigureBumpView>              figure_bumps_;   // the bumps of the boundary port, last read
     std::vector<VivariumFigureStandView>             figure_stands_;  // the stands of the stand port, last read
+    // THE STAMP OF THE STATE AND THE FIXED STATES OF THE FIGURES (PLAN_ASE_TICK T.4 point 3). They stand beside the
+    // views, not among them: the ring keeps states across reads, and GodotHostHandover carries them by name.
+    bool                                             kinetic_known_ = false;  // host.kinetic answered a record at the last read
+    double                                           kinetic_sim_s_ = 0.0;    // simulated time of the state the views hold: the Kinetic time after its last fixed step
+    double                                           kinetic_wall_s_ = 0.0;   // simulated time of the wall clock at that read: the Kinetic time plus its account
+    double                                           kinetic_dropped_s_ = 0.0;  // seconds the Kinetic account did not hold since the start (the net, 0 in operation)
+    std::unordered_map<uint32_t, FigureStepRing>     figure_rings_;  // figure object id → its three last fixed states with their simulated time
+    FigureDrawClock                                  draw_clock_;    // a front, or a manager without a thread: the draw clock of the frames
     const char*                                     failure_step_;
     ase::kernel::HostStatus                          failure_status_;
     double                                           elapsed_in_s_ = 0.0;
@@ -1319,6 +1383,9 @@ private:
     std::unique_ptr<ase::kernel::KernelEmbeddedHost> host_;
     std::unique_ptr<GodotHostResourceManager>        back_;     // a front: the manager that boots and ticks the host on the host's thread; lives as long as the front, so every generation counter only grows across boots
     std::unique_ptr<GodotHostWorker>                 worker_;   // a front with a host: the thread and the hand it hands over by; null on a back, without a thread and between hosts
+    // a back: the worker whose thread runs it, for the thread-only rings and counters it lays into every set (camp
+    // turns, figure courses, camera eyes and aims, cap hits; B4053); laid by the front's boot_threaded, null on a front
+    GodotHostWorker*                                 hand_ = nullptr;
     // The ground skin raster (usecase:101339 show the ground around plant, T.7b) is no member of GodotHostViews: the
     // store is never copied with a tick, only the batch of the tiles it changed travels in GodotHostHandover.
     GodotGrndRstReader                               grnd_rst_reader_;  // the revision of the raster port, held where the host ticks

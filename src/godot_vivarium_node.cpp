@@ -39,8 +39,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
- * @modified    2026-12-04
- * @version     00.00.21.00031 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00032 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -52,6 +52,7 @@
 #include <ase/adp/godot/godot_asset_showcase_scene.hpp>
 #include <ase/adp/godot/godot_new_seed.hpp>
 #include <ase/adp/godot/godot_plant_look_shader.hpp>
+#include <ase/adp/godot/godot_start_root.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/cap/godot_plant_cap.hpp>
 #include <ase/adp/godot/host/types.hpp>
@@ -152,19 +153,21 @@ void VivariumView::ready() {
         measurement_.warmup_left = modes_.measure_warmup_seconds;
         measurement_.record_left = modes_.measure_record_seconds;
         // THE START SCREEN HOLDS THE WORLD until the keeper chose how it starts (start_input, operator order
-        // 2026-11-19); a launch that takes no taps boots at once on the switches at rest.
+        // 2026-11-19); a launch that takes no taps boots at once on the switches at rest, without the entry menu.
         if (launched_with(modes_.selftest_argument) || measurement_.active || launched_with(modes_.assets_argument)) {
-            begin_host(start_choice_.chosen());
+            begin_host(entry_.choice().chosen());
         }
         // PLAN_ASE_VIVARIUM_PHASE_03_ASSETS 03.1 point 2: the care view is a 3D scene; it stands once and
         // follow_scene fills it from the ports frame by frame.
         scene_state_.scene_ = build_plant_scene(node_, scene_state_.scene_camera_);
         // 03.2: the materials and organ template files of the stage are read once, here, through the
         // loader the asset showcase shares; a missing one is drawn in the error material
-        scene_state_.scene_look_ = bind_plant_look(scene_state_.assets_, scene_state_.asset_root_, scene_state_.asset_roles_);
+        scene_state_.scene_look_ =
+            bind_plant_look(scene_state_.assets_, scene_state_.asset_root_, scene_state_.asset_roles_, colours_);
         // the caps node of the scene holds the fruit body of every species' cap role from here on (usecase:101362
         // scale the organ templates)
-        stamp_plant_caps(scene_state_.scene_, scene_state_.assets_, scene_state_.asset_root_, scene_state_.asset_roles_);
+        stamp_plant_caps(scene_state_.scene_, scene_state_.assets_, scene_state_.asset_root_, scene_state_.asset_roles_,
+                         colours_);
         // B0482: the least screen width of a bark ring (view.least_ring_px) on the shared bark material, which
         // fill_tube duplicates per plant, so every tube holds a ring narrower than it at this width
         const ::godot::Ref<::godot::ShaderMaterial> bark = scene_state_.scene_look_.bark;
@@ -228,6 +231,8 @@ void VivariumView::boot_host(bool new_seeds) {
     for (uint64_t& held : start_hold_.held_ms) {
         held = 0u;
     }
+    start_hold_.tiles.clear();  // the units of the new host load anew, and the bar starts empty
+    start_hold_.bar = GodotStartBar{};
     garden_return_ = GardenReturn{};
     // sow a new seed (03.1 point 2, V7): the first boot sows the seeds of the start configuration, every
     // Reiniciar a new seed per patch (godot_new_seed.hpp) - a new birch of the same species in another shape.
@@ -375,6 +380,13 @@ void VivariumView::process(double delta) {
     // folded handset - needs a new placement.
     const ::godot::Vector2 visible = node_->get_viewport_rect().size;
     if (visible.x != drawn_surface_.width || visible.y != drawn_surface_.height) {
+        // PLAN_ASE_VIVARIUM_LANDSCAPE step 4: every HUD place is a formula of the surface, and place_hud_tokens
+        // reads the window at load; a surface the HUD was already placed on loads it anew, so the next frame
+        // stands on the places of the new surface. A failing key stands on the error panel (load_config).
+        ::godot::Dictionary root;
+        if (drawn_surface_.width > 0.0f && failure_text_.is_empty() && read_start_root(root)) {
+            (void)load_hud(root);
+        }
         node_->queue_redraw();
     }
     if (!resources_.running() || !failure_text_.is_empty()) {

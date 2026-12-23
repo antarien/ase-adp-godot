@@ -13,8 +13,8 @@
  * @usecase     usecase:101256 - run the vivarium self-test
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-10-10
- * @modified    2026-12-03
- * @version     00.00.22.00024 [refine]
+ * @modified    2026-12-11
+ * @version     00.00.22.00025 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -27,6 +27,7 @@
  */
 
 #include <ase/adp/godot/godot_cycle_measure.hpp>
+#include <ase/adp/godot/godot_cycle_measure_step.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/port/record/types.hpp>
 #include <ase/adp/godot/port/view/bark/types.hpp>
@@ -235,6 +236,19 @@ bool cycle_measure_begin(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost&
 }
 
 bool cycle_measure_line(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& host, std::string& line) {
+    return cycle_measure_line(measure, host, line, true);
+}
+
+bool cycle_measure_line(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& host, std::string& line,
+                        bool memory) {
+    uint64_t pss_kib = 0u;
+    const std::string pss_read =
+        memory ? (read_pss_kib(pss_kib) ? std::to_string(pss_kib) : std::string("unknown")) : std::string();
+    return cycle_measure_line_read(measure, host, line, pss_read);
+}
+
+bool cycle_measure_line_read(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& host, std::string& line,
+                             const std::string& pss_read) {
     line = "cycle=" + std::to_string(measure.cycle + 1u);
 
     // ORGANS: the records of every organ port, per class and per branching order.
@@ -335,8 +349,9 @@ bool cycle_measure_line(CycleMeasure& measure, ase::kernel::KernelEmbeddedHost& 
     line += " time_us" + times + " time_us_cycle=" + std::to_string(cycle_us);
     line += " ent_born" + born + " ent_gone" + gone;
 
-    uint64_t pss_kib = 0u;
-    line += " pss_kib=" + (read_pss_kib(pss_kib) ? std::to_string(pss_kib) : std::string("unknown"));
+    if (!pss_read.empty()) {
+        line += " pss_kib=" + pss_read;
+    }
 
     // ENTITIES: the live count, the laid-out slots and the ceiling of the registry, every cycle, so a
     // count that grows from line to line names its growth before the registry aborts at the ceiling

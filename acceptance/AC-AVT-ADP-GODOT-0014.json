@@ -1,0 +1,40 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0014",
+  "statement": "Der Weltlauf der Startwelt traegt den Zeitraffer der Birke vom Samen bis zum Baum ohne Abbruch: jeder lange Schritt, den der Adapter dem eingebetteten Wirt gibt, endet ordentlich, und kein Schritt beendet den Prozess, auch nicht an der Entitaetsmaske.",
+  "origin": "operator, 2026-12-07 at 16:47 (relayed by Vigilus): der Lauf avt-headless T.3 brach um 15:45 mit SIGABRT ab, EnTT entity_at aus SkyCelStarDltSystem::tick bei erschoepftem Entitaetsraum (data/probes/runs/t3_crash_bt_1546.txt, treegen_t3_1540.txt). Die Pruefung der Kette Samen bis Baum (phytomer, plant, radix, pl-flora) fand kein aktives Kriterium, das einen Absturz eines Weltlaufs als Rot zaehlt. Operator 2026-12-09 at 09:23 (relayed by Vigilus 09:25): the run jumps over the workshop straight to the place T.3 aborted, with no wall time pause, in a few seconds.",
+  "usecase": "usecase:100364 - host the engine embedded",
+  "state": "active",
+  "phase": "red_first",
+  "plan": "PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN T.3",
+  "scenario": "host_lapse_end",
+  "given": "the embedded engine booted on the start world of the vivarium bundle, as the window boots it",
+  "when": "the adapter hands it one long frame of jump_lapses times step_s, the return from the background that lays the clock at the place T.3 aborted and lets the workshop of PLAN_ASE_VIVARIUM_PHASE_09_TREEGEN (lines 920 to 933) grow the birch there in one jump, then after_lapses long frames of step_s each, one after the other with no wall time pause",
+  "then": "every long frame ends OK and the whole run takes at most wall_s of wall time; a frame that ends any other way, kills the process or a run over wall_s is an abort and red",
+  "params": {
+    "step_s": 1200.0,
+    "jump_lapses": 551.0,
+    "after_lapses": 40.0,
+    "wall_s": 10.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "abort",
+    "quantile": 1.0,
+    "bound": 0.0,
+    "from_s": 0.0
+  },
+  "counter": {
+    "step_s": -1200.0
+  },
+  "basis": "A long frame of advance() is the return from the background: ase-time lays its clock forward to the filed position and every module computes the span in its own pass; a far tree that comes near again grows its organs in the workshop in one jump. One frame of 551 lapses lands where T.3 spent the entity space, and 40 lapses more run past it, so the frame that killed T.3 runs inside this run. No frame waits for wall time: the run is bounded by wall_s. A frame that kills the process ends the program before its verdict turns green, so the crash stays red at this unit. The bound is 0: no abort at all. The counter hands the host long frames running backwards, which advance refuses; the measure must see that refusal as an abort.",
+  "sources": {
+    "params.step_s": "measured: clients/avt-client-android/config/vivarium_measure.toml [kin] step_seconds 1200.0, the lapse of T.3",
+    "params.jump_lapses": "measured: data/probes/runs/treegen_t3_1540.txt, entities after lapse 551 (alive 406987 slots 471099) the last line before the abort",
+    "params.after_lapses": "measured: data/probes/runs/treegen_t3_1540.txt, the abort followed lapse 551; 551 plus 40 lapses run past it",
+    "params.wall_s": "Betreiberansage wenige Sekunden Laufzeit ohne Wanduhr-Pausen (2026-12-09 09:23)",
+    "counter.step_s": "measured: kernel/ase-kernel/src/embedded/kernel_embedded_host.cpp advance refuses an elapsed time below 0 with HostStatusInvalidArgument; the lapse of params.step_s running backwards",
+    "measure.quantile": "every long frame of the run and the wall time check, the largest",
+    "measure.bound": "Betreiberansage 0 Abbrueche: kein Schritt beendet den Prozess",
+    "measure.from_s": "measured: the first long frame after the boot"
+  }
+}

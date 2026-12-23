@@ -57,8 +57,8 @@
  * @usecase     usecase:100390 - return to the garden
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-26
- * @modified    2026-12-06
- * @version     00.00.21.00025 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -72,6 +72,7 @@
 #include <ase/adp/godot/hud/log/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/adp/godot/patch/types.hpp>
+#include <ase/adp/godot/jump/types.hpp>  // the words of the height jump and the forecast keys they name (register F1958)
 #include <ase/kernel/kernel_types_port.hpp>
 #include <ase/math/math.hpp>
 
@@ -187,13 +188,37 @@ bool VivariumView::load_debug(const ::godot::Dictionary& root) {
         const bool names_moonrise = entry.has("moonrise");
         const bool names_event = entry.has("event");
         const bool names_weather = entry.has("weather");
+        const bool names_height = entry.has("height");
         const uint32_t named = (names_stage ? 1u : 0u) + (names_hour ? 1u : 0u) + (names_years ? 1u : 0u) +
                                (names_eclipse ? 1u : 0u) + (names_moonrise ? 1u : 0u) + (names_event ? 1u : 0u) +
-                               (names_weather ? 1u : 0u);
+                               (names_weather ? 1u : 0u) + (names_height ? 1u : 0u);
         if (named != 1u) {
-            return fail_config("debug.jumps[]: stage, hour, years, eclipse, moonrise, event or weather");
+            return fail_config("debug.jumps[]: stage, hour, years, eclipse, moonrise, event, weather or height");
         }
-        if (names_weather) {
+        // THE WINTER LEG belongs to a stage jump only (register F1958, the grown tree in winter): once the stage
+        // stands, the clock goes on to the first LUNBREX of GLACIX of ase-calendar's season records.
+        if (entry.has("winter")) {
+            const ::godot::Variant winter_value = entry.get("winter", ::godot::Variant());
+            if (!names_stage || winter_value.get_type() != ::godot::Variant::BOOL) {
+                return fail_config("debug.jumps[].winter");
+            }
+            jump.winter = static_cast<bool>(winter_value);
+        }
+        if (names_height) {
+            // A HEIGHT JUMP names its picture point by its word (young, half), never in metres: the metres are
+            // ase-plant's PLT_CONST_HGT_YOUNG_M and _HALF_M, and the word names the key of the forecast record
+            // under which ase-pl-flora files the game hour ase-phytomer answered for it (register F1958).
+            ::godot::String word;
+            if (!read_text(entry, "height", word)) {
+                return fail_config("debug.jumps[].height");
+            }
+            jump.height_key = word == GODOT_PICTURE_WORD_YOUNG ? GODOT_KEY_YOUNG_AT_H
+                            : word == GODOT_PICTURE_WORD_HALF  ? GODOT_KEY_HALF_AT_H
+                                                               : nullptr;
+            if (jump.height_key == nullptr) {
+                return fail_config("debug.jumps[].height");
+            }
+        } else if (names_weather) {
             // A WEATHER JUMP names a hold case by its word (clear, overcast, blizzard, ...), never its code: the
             // code stands on ase-pl-sky's record of that case (sky.weather.hold.v1), and ase-atmosphere holds the
             // air of the case (seek_weather on sky.weather.v1, B2155). The clock is not moved.

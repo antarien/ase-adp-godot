@@ -8,13 +8,16 @@
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.4, building block GroundReticle of TerrainKit, as the
  *              mockup's drawTerrainOverlay draws it under a ground tool (the ground tool kit, usecase:100389).
  *
- *              THE VERB DECIDES THE RING. The verb in hand names its op (hud_verb_<v>_op). The brush verb
- *              (loosen) works under a ring of hud_verb_<v>_brush_m metres around the brush; a point verb (bed,
- *              measure) shows the small ring of hud_terrain_point_m; the level verb shows no brush but the patch
- *              it levels, the disc of the patch the start configuration laid. The brush ring fills in
- *              DOMAIN_GROUND at hud_terrain_brush_alpha, the patch ring at hud_terrain_patch_alpha, both stroked
- *              in DOMAIN_GROUND at hud_terrain_line_w, each of hud_terrain_brush_steps or hud_terrain_root_steps
- *              points on the ground (UiGround::ring).
+ *              THE VERB DECIDES THE SHAPE (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.29 points 1 and 3: work on the
+ *              levelling raster has no round area). The verb in hand names its op (hud_verb_<v>_op). The brush verb
+ *              (loosen) works on the square block of half side hud_verb_<v>_brush_m about the brush, the block
+ *              TerrainMutCultSystem loosens, and the reticle draws its outline; a point verb (bed, measure) shows
+ *              the small ring of hud_terrain_point_m around its point; the level verb shows no brush but the
+ *              levelling tiles of the patch it levels, every tile the patch of the start configuration touches,
+ *              with a dot of hud_terrain_stab_dot on each of their corners, drawn only once the tile edge came. The
+ *              brush block fills in DOMAIN_GROUND at hud_terrain_brush_alpha, the patch tiles at
+ *              hud_terrain_patch_alpha, both stroked in DOMAIN_GROUND at hud_terrain_line_w, each of
+ *              hud_terrain_brush_steps or hud_terrain_root_steps points on the ground per side or ring.
  *
  *              THE STAB AT A CORNER (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.25 point 5, T.29): flatten, lower and raise
  *              work under no brush. The reticle draws an arrow from the ground under the finger to the nearest
@@ -38,8 +41,8 @@
  * @usecase     usecase:100389 - level the ground
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-10
- * @modified    2026-12-02
- * @version     00.00.21.00023 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -72,7 +75,7 @@ struct GroundReticleFrame {
     double bed_z = 0.0;                // that point, world metres north
     double patch_x = 0.0;              // the patch the level verb levels, centre east
     double patch_z = 0.0;              // its centre north
-    double patch_m = 0.0;              // the radius of its levelled disc, metres
+    double patch_m = 0.0;              // the half side of its levelled area, metres; drawn as its whole levelling tiles
     double tile_m = 0.0;               // the edge of a levelling tile from the ground skin record, metres; 0 before it came
     bool grey = false;                 // the levelling tile under the brush is grey: a stab there sends nothing
 };

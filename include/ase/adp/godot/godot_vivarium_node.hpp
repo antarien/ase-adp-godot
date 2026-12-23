@@ -96,8 +96,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-05
- * @modified    2026-12-06
- * @version     00.00.30.00036 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.30.00037 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -106,12 +106,13 @@
 
 #include <ase/adp/godot/godot_garden_return.hpp>
 #include <ase/adp/godot/godot_host_resource_manager_class.hpp>
+#include <ase/adp/godot/godot_view_colours.hpp>
 #include <ase/adp/godot/godot_view_layout.hpp>
 #include <ase/adp/godot/godot_vivarium_debug.hpp>
 #include <ase/adp/godot/godot_vivarium_figure_state.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_state.hpp>
 #include <ase/adp/godot/godot_vivarium_scene_state.hpp>
-#include <ase/adp/godot/godot_vivarium_start_choice.hpp>
+#include <ase/adp/godot/godot_vivarium_entry_menu.hpp>
 #include <ase/adp/godot/godot_vivarium_start_hold.hpp>
 #include <ase/adp/godot/godot_vivarium_start_mode.hpp>
 #include <ase/adp/godot/godot_vivarium_view_config.hpp>
@@ -127,6 +128,7 @@
 #include <godot_cpp/classes/input_event.hpp>
 #include <godot_cpp/classes/node2d.hpp>
 #include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/classes/texture2d.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/rect2.hpp>
@@ -183,6 +185,7 @@ private:
     bool load_places(const ::godot::Dictionary& root);
     bool load_bands(const ::godot::Dictionary& layout);
     bool load_texts(const ::godot::Dictionary& root);
+    bool load_backdrop(const ::godot::Dictionary& root);  // the picture of the start screen; without it the configuration is refused
     bool load_modes(const ::godot::Dictionary& root);
     bool load_debug(const ::godot::Dictionary& root);
     bool load_debug_date(const ::godot::Dictionary& debug);  // the free date entry (debug.date)
@@ -245,13 +248,23 @@ private:
     void raise_jump_screen();             // a jump begins like a start of the app: the start screen stands again, the clock is measured anew
     void ask_moonrise(VivariumJump& next);  // the jump to ase-ephemeris' forecast of the next moonrise, one write through the seek port
     void follow_moonrise(const ::godot::String& at_words);  // the landing of a moonrise jump: the moons in the camera's frustum noted
+    void ask_height(const VivariumDebugJump& jump, VivariumJump& next);  // the jump to the hour ase-phytomer answered for a picture height of the selected patch, one game day on while none stands (register F1958)
+    [[nodiscard]] bool follow_height(const ::godot::String& at_words);  // the landing of a height jump: its next write, or the shoot height noted; true: the jump goes on
+    [[nodiscard]] bool ask_winter(const ::godot::String& at_words);  // the winter leg of a stage jump whose stage stands: one write through the date port to the first LUNBREX of GLACIX; true: it went out
     void ask_shape(const VivariumDebugRelief& relief);  // the relief of the whole ground the button asks (usecase:6018)
     void follow_debug();                  // the running jump: ended on ase-time's verdict on its request, settled at the run pace
     void follow_hour_length();            // ase-time's hour and day constants from the clock record, and the clock's rate
     void follow_initialisation();         // lifts the start screen once the world stands complete, compiled and rendered
     [[nodiscard]] uint32_t scene_parts_built() const;  // the parts of the scene that stand, of GODOT_INIT_SCENE_PARTS
     [[nodiscard]] double initialisation_progress() const;  // the share of the initialisation done, 0..1
+    void follow_tiles(const StartHoldReading& reading, uint64_t now_ms);  // the tiles of the loaded units in this frame (godot_vivarium_load.cpp)
     void draw_start_screen(const ::godot::Rect2& visible);  // the opaque start screen over the whole surface
+    void draw_load_screen();              // its loading state: spinner, line, bar, client steps and one tile per unit
+    void draw_version_lines();            // its version lines with their status badges, lower right
+    void draw_entry_menu();               // its choice how the world starts: the entry menu (AP 13)
+    void announce_entry_menu();           // the places of its buttons, one log line each per new place
+    [[nodiscard]] float canvas_stretch() const;  // pixels of the screen per unit of the canvas
+    GodotLoadRect use_pixels();           // the canvas in pixels of the screen; the safe area in them
     void announce_window();               // the client window the view opened in, one log line (usecase:101019 start the client window)
     void announce_patches();
     void follow_stages();
@@ -363,6 +376,8 @@ private:
     VivariumStartConfig      start_;           // its read_stage reads below stage_dir_
     VivariumLayout           layout_;
     VivariumTexts            texts_;
+    VivariumColours          colours_;         // every colour of the view, from the palette of SHA (godot_view_colours.hpp)
+    ::godot::Ref<::godot::Texture2D> backdrop_;  // the picture behind the start screen, start_screen.backdrop of the configuration
     VivariumModes            modes_;
     VivariumDebug            debug_;           // the debug buttons, the asked factor and the running jump (modes.debug)
     VivariumHourLength       hour_length_;     // ase-time's clock constants and the measured rate of the clock, read by the jump
@@ -380,8 +395,7 @@ private:
     bool                     selftest_ran_ = false;
     uint32_t                 host_boots_ = 0;   // boot_host calls of this view: restarts = boots - 1
     uint8_t                  start_mode_ = GODOT_START_MODE_NONE;  // the start screen's choice (godot_vivarium_start_mode.hpp)
-    VivariumStartChoice      start_choice_;     // the switches of the start screen, bound with the HUD's theme
-    ::godot::Transform2D     start_frame_;      // mockup units onto the canvas while the start screen stands
+    VivariumEntryMenu        entry_;            // the entry menu and its layout, bound with the HUD's theme
     uint32_t                 run_sowing_ = 0;   // the sowing the running host's seeds came from (sown_seed); a rewind keeps it
     ::godot::Dictionary      identity_;        // build.identity of the staged bundle
     ::godot::String          build_line_;      // drawn under the title

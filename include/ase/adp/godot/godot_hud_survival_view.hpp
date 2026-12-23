@@ -28,8 +28,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-12-01
- * @version     00.00.04.00006 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.04.00007 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -79,6 +79,11 @@ public:
      * The layer rail before its line: the states of `now` set and placed under the signs of `rail` by its pearl
      * chain, each appended to `pearls` (EXT_2 rows 10, 10c); false with the reason.
      */
+    /** The body rail CORPO lays its rows on the heights of the left rail's pearls (its signs and the states of `now`,
+     *  laid as the rail layer lays them) and its pulse on the left rail's system glyph (Vigilus 16:27); false with
+     *  the reason. */
+    bool align_body(const SurvivalViewFrame& now, const UiEdgeRail& rail, std::string& failed);
+
     bool place_states(const SurvivalViewFrame& now, const UiEdgeRail& rail, std::vector<UiEdgeRailPearl>& pearls,
                       std::string& failed);
 

@@ -24,8 +24,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0487 (the stem base as a body its owner reports through its port), carrier N0448
  * @created     2026-10-18
- * @modified    2026-12-04
- * @version     00.00.38.00048 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.38.00051 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -45,9 +45,11 @@
 #include <ase/adp/godot/godot_vivarium_scene_counts.hpp>
 #include <ase/adp/godot/cap/godot_plant_cap.hpp>
 #include <ase/adp/godot/ground/godot_grnd_rst_lay.hpp>
+#include <ase/adp/godot/ground_block/godot_ground_block_scene.hpp>
 #include <ase/adp/godot/lod/godot_plant_level_scene.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/hud/log/types.hpp>
+#include <ase/adp/godot/hud/style/types.hpp>
 #include <ase/adp/godot/patch/types.hpp>
 #include <ase/adp/godot/scene/types.hpp>
 #include <ase/adp/godot/tube/godot_knot_resource_manager.hpp>
@@ -85,6 +87,33 @@ bool same_origins(const std::unordered_map<uint32_t, PlantOrigin>& now,
     return true;
 }
 
+/**
+ * The levelled area of half side `half` about `x`, `z` on whole levelling tiles of edge `tile_m`
+ * (PLAN_ASE_VIVARIUM_PHASE_11_TERR T.24 point 8, T.29 point 1): every tile the area touches, never a disc. The block
+ * of those tiles is laid as squares of the shorter side, from its west or south end on and the last flush with the
+ * other end, so the readers (mark_of on the mesh, the ground_clip shader) test a square each and their union is the
+ * block exactly. Nothing before the edge came (tile_m 0): the skin record carries it.
+ */
+void push_tile_blocks(float x, float z, float half, float height, float tile_m, std::vector<PlantGroundBlock>& out) {
+    if (!(tile_m > 0.0f) || !(half > 0.0f)) {
+        return;
+    }
+    const float west = ase::math::floor((x - half) / tile_m) * tile_m;
+    const float east = ase::math::ceil((x + half) / tile_m) * tile_m;
+    const float south = ase::math::floor((z - half) / tile_m) * tile_m;
+    const float north = ase::math::ceil((z + half) / tile_m) * tile_m;
+    const float side = ase::math::min(east - west, north - south);
+    const bool along_x = east - west >= north - south;
+    const float low = along_x ? west : south;
+    const float high = along_x ? east : north;
+    for (float start = low; start < high; start += side) {
+        const float from = ase::math::min(start, high - side);
+        const float centre = from + side * GODOT_HALF;
+        out.push_back(PlantGroundBlock{along_x ? centre : (west + east) * GODOT_HALF,
+                                       along_x ? (south + north) * GODOT_HALF : centre, side * GODOT_HALF, height});
+    }
+}
+
 }  // namespace
 
 void VivariumView::follow_scene(double elapsed_s) {
@@ -103,14 +132,12 @@ void VivariumView::follow_scene(double elapsed_s) {
         fill_ground();
         const uint64_t fill_usec = ticks->get_ticks_usec() - fill_start_usec;
         // an event: the terrain port changed (a levelling, a carved bed), never once per frame
-        // B1157: the hold of a full build inside fill_usec, and whether it read the streams back from the GPU
+        // T.28 point 7: the blocks built, dropped and written in place, their cells and vertices and the time of the
+        // write inside fill_usec
         note("scene ground " + scene_counts(resources_, scene_state_.scene_) + " fill_usec=" + ::godot::String::num_uint64(fill_usec) +
-             " build_usec=" + ::godot::String::num_uint64(scene_state_.ground_surface_.build_usec) +
-             " mark_usec=" + ::godot::String::num_uint64(scene_state_.ground_surface_.mark_usec) +
-             " mesh_usec=" + ::godot::String::num_uint64(scene_state_.ground_surface_.mesh_usec) +
-             " set_usec=" + ::godot::String::num_uint64(scene_state_.ground_surface_.set_usec) +
-             " hold_usec=" + ::godot::String::num_uint64(scene_state_.ground_surface_.hold_usec) +
-             " held_back=" + (scene_state_.ground_surface_.held_back ? "1" : "0") + " " + measure(GODOT_NO_PLACE));
+             " " + ::godot::String(ground_block_line(scene_state_.ground_write_, scene_state_.ground_write_usec_).c_str()) +
+             " revision=" + ::godot::String::num_uint64(scene_state_.ground_blocks_.revision) + " " +
+             measure(GODOT_NO_PLACE));
     }
     // the waters of the brooks, the pits, the lakes, the sea and the ice, each laid anew only when its port or the
     // ground under it moved (godot_vivarium_scene_water.cpp)
@@ -160,8 +187,10 @@ void VivariumView::follow_scene(double elapsed_s) {
             note("scene organs " + scene_counts(resources_, scene_state_.scene_) + " " + measure(GODOT_NO_PLACE));
         }
         // the edge of the grounded stem base (B0304): the plant moved because the ground under it moved, told
-        // once per placement with the moved count and the last one whole (F1461), never once per stem base
-        if (stood_moved && !scene_state_.scene_origins_.empty()) {
+        // once per placement with the moved count and the last one whole (F1461), never once per stem base; the
+        // return of stem bases after a placement without any is told the same way, so a stem base that lost its
+        // height (y of the patch record, AC-AVT-CLIENT-ANDROID-0005) shows when it stands again
+        if (stood_moved && (!scene_state_.scene_origins_.empty() || scene_state_.scene_stem_moves_ > 0u)) {
             scene_state_.scene_stem_moves_ += 1u;
             note(scene_stem_line(origin_moves(origins, scene_state_.scene_origins_), origins.size(),
                                  scene_state_.scene_stem_moves_));
@@ -356,29 +385,30 @@ void VivariumView::follow_scene(double elapsed_s) {
 }
 
 void VivariumView::fill_ground() {
-    // The state of the ground the shader paints (GODOT_GROUND_SHADER_FILE): the disc of every patch whose
+    // The state of the ground the shader paints (GODOT_GROUND_SHADER_FILE): the levelling tiles of every patch whose
     // record carries its levelled height - a patch not levelled yet marks nothing - and the bed of every
     // brook of the start configuration and of every bed the player laid (godot_vivarium_bed.cpp); the grid
     // at the distance of two height samples.
-    std::vector<PlantGroundDisc> discs;
+    // Every levelled area is laid on whole levelling tiles (push_tile_blocks, T.24 point 8): the tile edge comes with
+    // the skin record of the window store; before it came nothing is marked.
+    const GodotGrndRstResourceManager& skin = resources_.get_ground_raster();
+    const float tile_m = skin.get_tile_m();
+    std::vector<PlantGroundBlock> discs;
     for (const VivariumPatchSpec& spec : start_.patches) {
         const VivariumPatchView* patch = resources_.get_patch_at(spec.place);
         if (patch == nullptr || !std::isfinite(patch->x) || !std::isfinite(patch->y) || !std::isfinite(patch->z)) {
             continue;
         }
-        discs.push_back(PlantGroundDisc{static_cast<float>(patch->x), static_cast<float>(patch->z),
-                                        static_cast<float>(spec.half_m), static_cast<float>(patch->y)});
+        push_tile_blocks(static_cast<float>(patch->x), static_cast<float>(patch->z), static_cast<float>(spec.half_m),
+                         static_cast<float>(patch->y), tile_m, discs);
     }
-    // a disc the player levelled stands at the height of the ground at its centre, read from the window store of the
-    // skin (T.7b point 5); no ground there yet marks nothing
-    const GodotGrndRstResourceManager& skin = resources_.get_ground_raster();
+    // an area the player levelled stands at the height of the ground at its centre, read from the window store of
+    // the skin (T.7b point 5); no ground there yet marks nothing
     const auto chunk_m = static_cast<double>(skin.get_chunk_m());
-    for (const PlantGroundDisc& flat : scene_state_.player_flats_) {
+    for (const PlantGroundBlock& flat : scene_state_.player_flats_) {
         double ground = 0.0;
         if (skin.get_height(static_cast<double>(flat.x), static_cast<double>(flat.z), chunk_m, ground)) {
-            PlantGroundDisc disc = flat;
-            disc.height = static_cast<float>(ground);
-            discs.push_back(disc);
+            push_tile_blocks(flat.x, flat.z, flat.half,static_cast<float>(ground), tile_m, discs);
         }
     }
     std::vector<PlantGroundBed> beds;
@@ -389,8 +419,11 @@ void VivariumView::fill_ground() {
                                           static_cast<float>(brook.half_m)});
         }
     }
-    fill_plant_ground(scene_state_.scene_, resources_.get_terrain(), resources_.get_ground_cells(), discs, beds,
-                      static_cast<float>(start_.ground.step_m), ground_material(), scene_state_.ground_surface_);
+    // the ground per block (T.28 point 3): a change of shape lays anew only the blocks it reaches, a change of
+    // height alone is written into the blocks in place (P0690)
+    fill_plant_ground_blocks(scene_state_.scene_, resources_.get_terrain(), resources_.get_ground_cells(), discs, beds,
+                             static_cast<float>(start_.ground.step_m), ground_material(), scene_state_.ground_blocks_,
+                             scene_state_.ground_write_, scene_state_.ground_write_usec_);
     // the ground state the skin marks every frame on the heights of its window store (follow_ground_skin)
     scene_state_.ground_discs_ = discs;
     scene_state_.ground_beds_ = beds;

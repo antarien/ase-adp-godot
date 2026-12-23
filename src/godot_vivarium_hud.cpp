@@ -31,8 +31,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
- * @modified    2026-12-02
- * @version     00.00.24.00026 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.24.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -118,10 +118,12 @@ bool VivariumView::hud_shown() const {
 }
 
 void VivariumView::place_hud() {
-    // The mockup's frame on the middle band of the placed layout: one mockup unit is hud_state_.hud_unit_ logical pixels.
+    // The mockup's frame on the safe part of the surface (PLAN_ASE_VIVARIUM_LANDSCAPE decision 8): one mockup unit is
+    // hud_state_.hud_unit_ logical pixels times the placement's scale, the frame's origin the top left corner of the
+    // safe part, so cover.surface starts at 0 and every place is a formula of its size (fill_hud).
     const float k = static_cast<float>(static_cast<double>(placement_.scale) * hud_state_.hud_unit_);
     hud_state_.hud_frame_ = ::godot::Transform2D(0.0f, ::godot::Vector2(k, k), 0.0f,
-                                      ::godot::Vector2(placement_.offset_x, placement_.middle_y));
+                                      ::godot::Vector2(drawn_surface_.inset_left, drawn_surface_.inset_top));
     ::godot::Viewport* viewport = node_->get_viewport();
     hud_state_.hud_anchor_.follow(viewport != nullptr ? viewport->get_camera_3d() : nullptr, hud_state_.hud_frame_);
     hud_state_.hud_ground_.follow(resources_.get_ground_raster(), start_.ground);
@@ -147,14 +149,22 @@ bool VivariumView::fill_hud(std::string& failed) {
         failed = "hud frame: no scale";
         return false;
     }
-    hud_state_.hud_now_.cover.head =
-        static_cast<double>(band_offset(layout_.bands, placement_, head_zone.position.y) - placement_.middle_y) / k;
-    hud_state_.hud_now_.cover.hand =
-        static_cast<double>(band_offset(layout_.bands, placement_, hand_zone.position.y) - placement_.middle_y) / k;
+    // S, cover.head and cover.hand (decision 8): S is the safe part of the surface in units, from the frame's origin;
+    // the head band stays at the top (cover.head 0), the hand band holds its foot on the bottom edge, so it moves by
+    // the height the surface has over or under the frame (cover.hand = S.size.y - hud_frame_height: Pixel 8 and the
+    // Linux window 360 - 640 = -280, portrait 0).
+    double frame_h = 0.0;
+    if (!hud_state_.hud_.theme().measure("hud_frame_height", frame_h) || !(frame_h > 0.0)) {
+        failed = "hud_frame_height";
+        return false;
+    }
     const ::godot::Transform2D to_frame = hud_state_.hud_frame_.affine_inverse();
-    const ::godot::Vector2 from = to_frame.xform(::godot::Vector2(0.0f, 0.0f));
-    const ::godot::Vector2 to = to_frame.xform(::godot::Vector2(drawn_surface_.width, drawn_surface_.height));
+    const ::godot::Vector2 from = to_frame.xform(::godot::Vector2(drawn_surface_.inset_left, drawn_surface_.inset_top));
+    const ::godot::Vector2 to = to_frame.xform(::godot::Vector2(drawn_surface_.width - drawn_surface_.inset_right,
+                                                                drawn_surface_.height - drawn_surface_.inset_bottom));
     hud_state_.hud_now_.cover.surface = ::godot::Rect2(from, to - from);
+    hud_state_.hud_now_.cover.head = 0.0;
+    hud_state_.hud_now_.cover.hand = static_cast<double>(hud_state_.hud_now_.cover.surface.size.y) - frame_h;
     if (hud_state_.hud_.mode() != hud_state_.hud_mode_) {
         // A mode the HUD opened since the last drawn frame: draw_hud writes its edge line once the frame of the new
         // mode stands drawn and its places are logged.

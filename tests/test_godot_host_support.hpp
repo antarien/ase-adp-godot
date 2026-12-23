@@ -22,8 +22,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Component System (ECS)
  * @created     2026-10-18
- * @modified    2026-12-05
- * @version     00.00.28.00035 [refine]
+ * @modified    2026-12-07
+ * @version     00.00.28.00036 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -223,6 +223,17 @@ inline const VivariumPatchView& patch_at(GodotHostResourceManager& resources, ui
     const VivariumPatchView* patch = resources.get_patch_at(place);
     REQUIRE(patch != nullptr);
     return *patch;
+}
+
+// THE STAGE OF A PATCH IS PRINTED WITH ITS FOUR FLAGS (D2620): the red tree run of 2026-12-06 14:50 printed
+// seed=false after its first pour and no segment came within the time bound, and the line could not say whether the
+// record carried no stage code (GODOT_CODE_UNKNOWN) or one of the other three. The stage position and the four flags
+// name that, together with the condition the patch record carried.
+inline std::string patch_stage(const VivariumPatchView& patch) {
+    return "object=" + std::to_string(patch.object_id) + " stage=" + std::to_string(static_cast<uint32_t>(patch.stage)) +
+           " seed=" + std::to_string(patch.seed ? 1 : 0) + " sprout=" + std::to_string(patch.sprout ? 1 : 0) +
+           " grow=" + std::to_string(patch.grow ? 1 : 0) + " mature=" + std::to_string(patch.mature ? 1 : 0) +
+           " condition=" + std::to_string(patch.condition) + " cond_known=" + std::to_string(patch.cond_known ? 1 : 0);
 }
 
 // THE FOUR BEDS OF THE BUNDLE ARE FOUND BY THEIR PLACE (usecase:100364): ase-pl-flora also sows the chunks around

@@ -18,7 +18,7 @@
  * @actor       Smartphone App Integration (SMARTAPP)
  * @created     2026-10-18
  * @modified    2026-10-23
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -63,19 +63,21 @@ std::string asset_checksum(const std::string& file, void* user) {
 
 /**
  * The stand-in colours of the stage (operator order of 2026-10-23): every role the view draws keeps its
- * GODOT_COLOR_STAND_IN_* colour of types.hpp - the drawing style of the adapter - under the asset name the
- * stage gives that role, so a missing file is drawn in the colour of what it stands for. A role the stage
- * does not name carries no name to colour.
+ * AVT_ASSET_* colour of the palette of SHA under the asset name the stage gives that role, so a missing file
+ * is drawn in the colour of what it stands for. A role the stage does not name carries no name to colour; the
+ * empty name carries the signal colour of every other name (bind_assets).
  */
-std::unordered_map<std::string, uint32_t> stand_ins_of(const std::unordered_map<std::string, std::string>& roles) {
+std::unordered_map<std::string, uint32_t> stand_ins_of(const std::unordered_map<std::string, std::string>& roles,
+                                                       const VivariumColours& palette) {
     const std::pair<const char*, uint32_t> colours[] = {
-        {GODOT_ROLE_BARK, GODOT_COLOR_STAND_IN_BARK},           {GODOT_ROLE_BARK_BASE, GODOT_COLOR_STAND_IN_BARK_BASE},
-        {GODOT_ROLE_GROUND_MEADOW, GODOT_COLOR_STAND_IN_MEADOW}, {GODOT_ROLE_GROUND_FOREST, GODOT_COLOR_STAND_IN_FOREST},
-        {GODOT_ROLE_LEAF, GODOT_COLOR_STAND_IN_LEAF},           {GODOT_ROLE_MALE, GODOT_COLOR_STAND_IN_MALE},
-        {GODOT_ROLE_FEMALE, GODOT_COLOR_STAND_IN_FEMALE},       {GODOT_ROLE_FRUIT, GODOT_COLOR_STAND_IN_FRUIT},
-        {GODOT_ROLE_NUTLET, GODOT_COLOR_STAND_IN_NUTLET},       {GODOT_ROLE_WOOD, GODOT_COLOR_STAND_IN_WOOD},
+        {GODOT_ROLE_BARK, palette.bark},           {GODOT_ROLE_BARK_BASE, palette.bark_base},
+        {GODOT_ROLE_GROUND_MEADOW, palette.meadow}, {GODOT_ROLE_GROUND_FOREST, palette.forest},
+        {GODOT_ROLE_LEAF, palette.leaf},           {GODOT_ROLE_MALE, palette.male},
+        {GODOT_ROLE_FEMALE, palette.female},       {GODOT_ROLE_FRUIT, palette.fruit},
+        {GODOT_ROLE_NUTLET, palette.seed},         {GODOT_ROLE_WOOD, palette.wood},
     };
     std::unordered_map<std::string, uint32_t> stand_ins;
+    stand_ins[std::string()] = palette.missing;
     for (const auto& [role, colour] : colours) {
         const auto named = roles.find(role);
         if (named != roles.end()) {
@@ -86,7 +88,7 @@ std::unordered_map<std::string, uint32_t> stand_ins_of(const std::unordered_map<
     // templates): each cap role the stage names keeps the stand-in colour of the cap
     for (const auto& [role, name] : roles) {
         if (!cap_species_of(role).empty()) {
-            stand_ins[name] = GODOT_COLOR_STAND_IN_CAP;
+            stand_ins[name] = palette.cap;
         }
     }
     return stand_ins;
@@ -155,7 +157,9 @@ bool VivariumView::load_assets(const ::godot::Dictionary& root) {
     }
     std::vector<VivariumAssetEntry> manifest;
     load_asset_manifest(manifest_path, manifest);
-    scene_state_.assets_ = bind_assets(scene_state_.asset_names_, manifest, stand_ins_of(scene_state_.asset_roles_), &asset_checksum, &scene_state_.asset_root_);
+    scene_state_.assets_ = bind_assets(scene_state_.asset_names_, manifest,
+                                       stand_ins_of(scene_state_.asset_roles_, colours_), &asset_checksum,
+                                       &scene_state_.asset_root_);
     return true;
 }
 

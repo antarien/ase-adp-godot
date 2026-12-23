@@ -47,6 +47,15 @@
  *              hud_bridge_weather_* of SHA and logs the gap once on its edge (godot_vivarium_hud_bridge.cpp,
  *              bridge_weather); the band never asks whether a port delivered.
  *
+ *              BUILT ONLY ANEW WHAT CHANGED (PLAN_ASE_TICK T.7 point 5, AC-AVT-ADP-GODOT-0011 and 0012). The
+ *              temperature and the wind lines are filled and set only when the value they write changes; a frame
+ *              that writes the same text sets nothing. ready() readies the band's glyphs, a slice of the frame's one
+ *              budget, before the band first shows and while it shows: every glyph it can draw at its size (sun, moon,
+ *              wind, debug switch, the day and night glyph of every kind of weather), the face of both lines at their
+ *              rasters and the lines as set; it builds only while the key of the lines and rasters differs from the
+ *              key it last readied whole (hud_build_open, godot_hud_build_pure.hpp). The window run 1130ze measured
+ *              the band's first build at 67.2 ms in one frame.
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_067
@@ -55,14 +64,15 @@
  * @actor       Sky Watch Guide (SKYWATGUI)
  * @register    N0460 (flora.day.v1: light hours, season; flora.phase.v1: phase starts), N0449 (sky.weather.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-30
- * @version     00.00.22.00022 [refine]
+ * @modified    2026-12-07
+ * @version     00.00.22.00023 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_hud_build_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_icon_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
@@ -117,6 +127,15 @@ public:
     /** Draws the band of `now` under `frame`; false with the reason in `failed`. */
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyBandFrame& now,
               std::string& failed);
+
+    /**
+     * Readies the glyphs of the band under `frame`, a slice of the frame's one `budget` taken from it: every glyph the
+     * band can draw at its size (UiIcon::advance), the faces of the temperature and the wind at their rasters
+     * (UiTextBlock::warm) and both lines as set (UiTextBlock::ready). Nothing while the lines and rasters keep the key
+     * last readied whole (hud_build_open); VivariumHud calls it in every frame, before the band first shows and while
+     * it shows.
+     */
+    void ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget);
 
     /** The act at `point` (in the mockup's units): GODOT_HUD_ACT_DEBUG, GODOT_HUD_ACT_SKY or nullptr. */
     const char* hit(const ::godot::Vector2& point) const;
@@ -218,6 +237,11 @@ private:
     UiIcon debug_glyph_;   // texts.hud.band_debug_glyph
     UiTextBlock temp_;    // class d
     UiTextBlock wind_;     // class d
+    std::string temp_set_;  // the temperature as written when temp_ was set last: a new text sets it anew (T.7)
+    std::string wind_set_;  // the wind as written when wind_ was set last
+    HudBuild build_;        // the readying of the band's glyphs, keyed by its lines and their rasters (T.7)
+    uint64_t icons_key_ = 0;    // the rasters the glyphs were readied at: a new scale readies them again
+    uint32_t icons_next_ = 0u;  // the glyphs readied at icons_key_, in the order ready() takes them
 };
 
 }  // namespace ase::adp::godot

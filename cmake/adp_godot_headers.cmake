@@ -16,8 +16,8 @@ ASE ADAPTER BUILD GROUP
 @usecase     usecase:100035 - compile used headers
 @design      DSGN_021
 @created     2026-11-21
-@modified    2026-12-05
-@version     00.00.29.00033 [refine]
+@modified    2026-12-09
+@version     00.00.29.00034 [refine]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -30,6 +30,10 @@ target_sources(ase-adp-godot PRIVATE
     include/ase/adp/godot/godot_vivarium_hud_state.hpp     # VivariumHudState: the HUD, its frame, clock, frame rate and bridges, held by the view as hud_state_ (usecase:101440, R0221)
     include/ase/adp/godot/godot_vivarium_figure_state.hpp  # VivariumFigureState: the figures and the controls that lead one, held as figure_state_ (usecase:100387, R0221)
     include/ase/adp/godot/godot_vivarium_scene_state.hpp   # VivariumSceneState: the asset set and the 3D scene with its ground modes, held as scene_state_ (usecase:100387, R0221)
+    include/ase/adp/godot/godot_start_root.hpp             # read_start_root: res://config/vivarium_start.json parsed into its root dictionary
+    include/ase/adp/godot/godot_plant_ground_block.hpp     # ground_block_key, rebuild_ground_blocks, split_ground_blocks: the blocks of the ground mesh
+    include/ase/adp/godot/ground_block/types.hpp           # the blocks the gallery ground mesh is cut into (PHASE_11_TERR T.2)
+    include/ase/adp/godot/ground_block/godot_ground_block_scene.hpp  # fill_plant_ground_blocks, ground_block_line: the gallery ground drawn per block
     include/ase/adp/godot/godot_vivarium_hud_bridge_read.hpp  # read_bridge_in: one hud_bridge_* token of SHA within its range, shared by the bridge units (usecase:101440, 06.5)
     include/ase/adp/godot/godot_vivarium_view_config.hpp  # VivariumLayout, VivariumModes, VivariumTexts, VivariumHudVerb (usecase:100387 view the plant)
     include/ase/adp/godot/godot_vivarium_request_config.hpp  # read_request_config: the request ports and every submit operation of the start file (usecase:100364 host the engine embedded)
@@ -48,6 +52,18 @@ target_sources(ase-adp-godot PRIVATE
     include/ase/adp/godot/godot_vivarium_watch.hpp  # VivariumMeasurement, VivariumGroundWatch (usecase:100387 view the plant)
     include/ase/adp/godot/godot_vivarium_scene_counts.hpp  # scene_counts, the scene's count line (usecase:100387 view the plant)
     include/ase/adp/godot/godot_vivarium_start_choice.hpp  # VivariumStartChoice: online/offline and new world/last state on the start screen (usecase:100387 view the plant)
+    include/ase/adp/godot/godot_start_effect.hpp           # StartEffect: one shader over a part of a picture of the start screen (usecase:101019 start the client window)
+    include/ase/adp/godot/godot_vivarium_start_switches.hpp  # VivariumStartSwitches: what the buttons of the entry menu switch (usecase:101019 start the client window)
+    include/ase/adp/godot/godot_vivarium_entry_menu.hpp    # VivariumEntryMenu: picture, buttons and version lines before the world loads (usecase:101019 start the client window)
+    include/ase/adp/godot/godot_vivarium_entry_layout.hpp  # EntryLayout: the places of the entry menu from the layout file of SHA (usecase:101019 start the client window)
+    include/ase/adp/godot/godot_vivarium_entry_pick.hpp    # VivariumEntryPick: the picture of a start, never the last one again (usecase:101019 start the client window)
+    include/ase/adp/godot/godot_hud_ui_box.hpp             # UiBox, UiPoint: a place in pixels (usecase:101440 grow the interface with skills)
+    include/ase/adp/godot/godot_hud_ui_badge.hpp           # UiBadge: one status word in its frame (usecase:101440 grow the interface with skills)
+    include/ase/adp/godot/godot_hud_ui_version_lines.hpp   # UiVersionLines: names, versions and their badges (usecase:101440 grow the interface with skills)
+    include/ase/adp/godot/godot_hud_ui_hex_look.hpp        # UiHexPlace, UiHexTones: place and colours of a hexagon (usecase:101440 grow the interface with skills)
+    include/ase/adp/godot/godot_hud_ui_hex_button.hpp      # UiHexButton: a hexagon to tap, with glyph and word (usecase:101440 grow the interface with skills)
+    include/ase/adp/godot/godot_hud_ui_link.hpp            # UiLink: a line through points, as a stroke or a band (usecase:101440 grow the interface with skills)
+    include/ase/adp/godot/godot_hud_ui_faces.hpp           # UiFaces: the weights of one variable font (usecase:101440 grow the interface with skills)
     include/ase/adp/godot/godot_vivarium_start_mode.hpp    # GODOT_START_MODE_*, the four values of VivariumView::start_mode_ (usecase:100387 view the plant)
     include/ase/adp/godot/godot_vivarium_start_hold.hpp    # VivariumStartHold: quiet frames, pipelines and the hold of the start screen (usecase:100387 view the plant)
     include/ase/adp/godot/godot_asset_loader.hpp
@@ -145,6 +161,7 @@ target_sources(ase-adp-godot PRIVATE
     include/ase/adp/godot/godot_hud_bag_window.hpp
     include/ase/adp/godot/godot_hud_belt_holster.hpp
     include/ase/adp/godot/godot_hud_bag_icon.hpp
+    include/ase/adp/godot/godot_hud_place_table.hpp  # place_hud_tokens: every HUD token placed on the surface by its formula and the touch shift (usecase:101440, landscape step 4)
     include/ase/adp/godot/godot_hud_activity_bars_draw.hpp  # ActivityBars (usecase:101305 show skill progress, MIG_ASE_SKILL_RSM B5)
     include/ase/adp/godot/godot_hud_skill_rings_draw.hpp  # SkillRings: the wheels DCD and ACD on the top band of the game HUD (usecase:101305, MIG_ASE_SKILL_RSM B5)
     include/ase/adp/godot/godot_hud_rsm_notice_draw.hpp   # RsmNoticeLane: the learning notices in the upper third (usecase:101440, EXT.3 step 6)

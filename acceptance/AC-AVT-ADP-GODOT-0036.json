@@ -1,0 +1,56 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0036",
+  "statement": "Das Eingangsmenue zeigt nie zweimal nacheinander dasselbe Bild, auch nicht ueber einen Neustart hinweg, und jedes der drei Bilder kommt auf lange Sicht gleich oft.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 13.7: die Auswahl des Bildes.",
+  "usecase": "usecase:101019 - start the client window",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "entry_pick_series",
+  "given": "pictures pictures and the series of the seed",
+  "when": "draws pictures are drawn, the client started anew behind every restart of them",
+  "then": "no picture comes twice in a row and each makes up between share_from and share_to percent of the draws",
+  "params": {
+    "draws": 30000.0,
+    "seed": 20261211.0,
+    "pictures": 3.0,
+    "restart": 1.0,
+    "share_from": 31.0,
+    "share_to": 36.0,
+    "plain": 0.0
+  },
+  "ranges": {
+    "seed": [
+      1.0,
+      16000000.0
+    ],
+    "restart": [
+      1.0,
+      50.0
+    ]
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "plain": 1.0
+  },
+  "basis": "wrong counts the draws that repeat the one before and the pictures whose share lies outside its band. The counter forgets the last picture at every start: every third start repeats it.",
+  "sources": {
+    "params.draws": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.7, at least 30000 draws",
+    "params.seed": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp, any fixed seed",
+    "params.pictures": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13, three pictures",
+    "params.restart": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.D, one picture per start",
+    "params.share_from": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.7",
+    "params.share_to": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.7",
+    "params.plain": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp entry_pick_series, 0, the series as the client draws it",
+    "ranges.seed": "measured: every seed a float carries whole, adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp",
+    "ranges.restart": "measured: from a start per picture to fifty pictures in one, adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp",
+    "counter.plain": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp entry_pick_series, 1, no rule against a repeat",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER AP 13.7, adapter/ase-adp-godot",
+    "measure.from_s": "measured: the one sample of the series, adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp"
+  }
+}

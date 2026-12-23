@@ -12,8 +12,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
- * @modified    2026-12-02
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-09
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -22,7 +22,7 @@
 
 #include <ase/adp/godot/ground/godot_grnd_rst_mark.hpp>
 
-#include <ase/adp/godot/ground_raster/types.hpp>
+#include <ase/adp/godot/ground_mark/types.hpp>
 #include <ase/adp/godot/scene/types.hpp>
 #include <ase/math/math.hpp>
 
@@ -30,7 +30,7 @@
 
 namespace ase::adp::godot {
 
-uint32_t mark_raster(const GodotGrndRstResourceManager& store, const std::vector<PlantGroundDisc>& discs,
+uint32_t mark_raster(const GodotGrndRstResourceManager& store, const std::vector<PlantGroundBlock>& discs,
                      const std::vector<PlantGroundBed>& beds, GodotGrndRstMarks& out) {
     out.discs.clear();
     out.beds.clear();
@@ -38,18 +38,18 @@ uint32_t mark_raster(const GodotGrndRstResourceManager& store, const std::vector
     out.beyond = 0u;
     const auto chunk_m = static_cast<double>(store.get_chunk_m());
     uint32_t levelled = 0u;
-    for (const PlantGroundDisc& disc : discs) {
-        // levelled: the ground the skin draws at the centre stands at the disc's height; no ground there marks nothing
+    for (const PlantGroundBlock& disc : discs) {
+        // levelled: the ground the skin draws at the centre stands at the block's height; no ground there marks nothing
         double ground = 0.0;
         if (!store.get_height(static_cast<double>(disc.x), static_cast<double>(disc.z), chunk_m, ground) ||
             ase::math::abs(static_cast<float>(ground) - disc.height) > GODOT_GROUND_LEVEL_TOLERANCE_M) {
             continue;
         }
-        if (levelled >= GODOT_GRND_MARK_DISCS_MAX) {
+        if (levelled >= GODOT_GRND_MARK_BLOCKS_MAX) {
             out.beyond += 1u;
             continue;
         }
-        out.discs.insert(out.discs.end(), {disc.x, disc.z, disc.radius});
+        out.discs.insert(out.discs.end(), {disc.x, disc.z, disc.half});
         levelled += 1u;
     }
     for (const PlantGroundBed& bed : beds) {

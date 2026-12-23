@@ -14,8 +14,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-03
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -152,21 +152,6 @@ bool BagWindow::bind(const UiTheme& theme, std::string& failed) {
     return true;
 }
 
-void BagWindow::toggle_pack() {
-    pack_open_ = !pack_open_;
-    if (!pack_open_) {
-        pouch_open_ = false;
-    }
-}
-
-void BagWindow::toggle_pouch() {
-    pouch_open_ = !pouch_open_;
-}
-
-void BagWindow::close_pouch() {
-    pouch_open_ = false;
-}
-
 void BagWindow::grab(const char* part, const ::godot::Vector2& point) {
     if (same(part, GODOT_HUD_ACT_PACK_GRIP)) {
         held_ = GODOT_HUD_CONTAINER_PACK;
@@ -279,7 +264,7 @@ bool BagWindow::draw_pack(UiPen& canvas, const ::godot::Transform2D& frame, cons
     pack_body_.assign(1, body);
     pack_drawn_ = true;
 
-    const double foot = y + s.h + s.load_dy;
+    const double foot = y + s.h + s.load_dy, mouth_foot = y + s.h + s.mouth_dy;
     const std::vector<BagThing> none;
     const std::vector<BagThing>& things = now.pack_things != nullptr ? *now.pack_things : none;
     BagContentsView view;
@@ -309,7 +294,7 @@ bool BagWindow::draw_pack(UiPen& canvas, const ::godot::Transform2D& frame, cons
         }
         return say(canvas, frame, data_, mouth,
                    {HudPortValue{"cm", hud_shortest(cap.opening_cm)}, HudPortValue{"asset", cap.asset}},
-                   line_at(x + s.mouth_dx, foot, s.mouth_size, GODOT_TEXT_ANCHOR_START, ink.spec), failed);
+                   line_at(x + s.mouth_dx, mouth_foot, s.mouth_size, GODOT_TEXT_ANCHOR_START, ink.spec), failed);
     }
     return true;
 }

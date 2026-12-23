@@ -1,0 +1,33 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0044",
+  "statement": "Ladebildschirm und Eingangsmenue zeigen Sonnenstrahlen und Lagerfeuer aus den Shadern von SHA: das Menue bindet beide Shader, der Ladebildschirm legt Strahlen und Feuer ueber sein Bild, das Eingangsmenue das Feuer, jedes Bild leert beide, und Kacheln und Hauptbalken folgen den Einheiten am Port hub.unit.v1.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 12.7, 12.8 und 13.8: die Effekte des Startschirms aus StartEffect, und AP 10.3: Kacheln und Balken am Port der Einheiten.",
+  "usecase": "usecase:101440 - grow the interface with skills",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "start_effects",
+  "given": "the sources of the adapter and the Godot shaders of SHA",
+  "when": "each link of the chain from the shader file to the drawn frame is looked up in the code without its comments",
+  "then": "every link stands once or more and both shader files stand in sha-web-shader/godot",
+  "params": {
+    "cut": 0.0
+  },
+  "ranges": {},
+  "measure": {
+    "kind": "percentile",
+    "signal": "missing",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "cut": 1.0
+  },
+  "basis": "missing counts a link of the chain that stands nowhere: the binding of a shader, the laying of the rays or the fire, the clearing per frame, the reading of the unit port into the tiles and the bar, a shader file. The counter reads the code with every link cut out: each one is missing.",
+  "sources": {
+    "params.cut": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp start_effects, 0, the code as it stands",
+    "counter.cut": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp start_effects, 1, every link cut out",
+    "measure.bound": "measured: a count, exact at 0, adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp",
+    "measure.from_s": "measured: the first link, adapter/ase-adp-godot/tests/test_godot_acceptance_chain.hpp"
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0048",
+  "statement": "Jede Kachel des Ladebildschirms traegt den eigenen Kurznamen ihrer Einheit, deren Version und den Status als Abzeichen in der Farbe der Statuskette; die Versionszeilen tragen dieselben Abzeichen und keine Klammern.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, Anforderungen V1 und V2 und AP 9.4. Loest AC-AVT-ADP-GODOT-0027 ab: seit ase-archaeology in vivarium.ase.yaml steht, traegt das Bundle 58 Einheiten, die Zahl der Kacheln ist eine mehr als dort gemessen.",
+  "usecase": "usecase:100387 - view the plant",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "start_tiles_identity",
+  "given": "the units of the vivarium bundle, the VERSION file of each, and the short names and badge colours of the start configuration",
+  "when": "the start screen lays one tile per unit and the adapter, and a version line per status of the chain",
+  "then": "every tile carries a short name no other has, the version and status of its VERSION file and the badge colour asked for that status, and every version line reads name and version with the status as its badge",
+  "params": {
+    "units": 59.0,
+    "nameless": 0.0,
+    "rgb_seed": 15680580.0,
+    "rgb_poc": 16347926.0,
+    "rgb_init": 15381256.0,
+    "rgb_core": 2278750.0,
+    "rgb_feat": 440020.0,
+    "rgb_refine": 9133302.0,
+    "rgb_alpha": 3900150.0,
+    "rgb_beta": 6514417.0,
+    "rgb_stable": 1096065.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "nameless": 1.0
+  },
+  "basis": "One sample per tile and one per status. wrong is 1 for a tile without a short name of its own, with a version not of the four parts the version catalog names (major, minor, patch, build number) or other than the VERSION file holds, with another status, or with another badge colour than the chain asks, and for a version line with another text, badge word or colour. The colours are numbers of the form red times 65536 plus green times 256 plus blue. The counter leaves the units out of build.identity: no tile knows its version.",
+  "sources": {
+    "params.units": "measured: build/unit-acceptance/tree/bundle/avt_bundle.index 2026-12-20 19:05, 58 unit lines with ase-archaeology, and ase-adp-godot beside them",
+    "params.nameless": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_tiles.hpp tile_colours, 0, the identity as the stage writes it",
+    "params.rgb_seed": "measured: docs/ase-docs/tech/deployment/WORK_ASE_VERSION_CATALOG.md line 159, the status chain, seed #ef4444",
+    "params.rgb_poc": "measured: docs/ase-docs/tech/deployment/WORK_ASE_VERSION_CATALOG.md line 160, the status chain, poc #f97316",
+    "params.rgb_init": "measured: docs/ase-docs/tech/deployment/WORK_ASE_VERSION_CATALOG.md line 161, the status chain, init #eab308",
+    "params.rgb_core": "measured: docs/ase-docs/tech/deployment/WORK_ASE_VERSION_CATALOG.md line 162, the status chain, core #22c55e",
+    "params.rgb_feat": "measured: docs/ase-docs/tech/deployment/WORK_ASE_VERSION_CATALOG.md line 163, the status chain, feat #06b6d4",
+    "params.rgb_refine": "measured: docs/ase-docs/tech/deployment/WORK_ASE_VERSION_CATALOG.md line 164, the status chain, refine #8b5cf6",
+    "params.rgb_alpha": "measured: docs/ase-docs/tech/deployment/WORK_ASE_VERSION_CATALOG.md line 165, the status chain, alpha #3b82f6",
+    "params.rgb_beta": "measured: docs/ase-docs/tech/deployment/WORK_ASE_VERSION_CATALOG.md line 166, the status chain, beta #6366f1",
+    "params.rgb_stable": "measured: docs/ase-docs/tech/deployment/WORK_ASE_VERSION_CATALOG.md line 167, the status chain, stable #10b981",
+    "counter.nameless": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_tiles.hpp tile_colours, 1, no unit in build.identity",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER V1 and V2",
+    "measure.from_s": "measured: the first tile"
+  }
+}

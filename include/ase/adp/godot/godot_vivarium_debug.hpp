@@ -31,8 +31,8 @@
  * @usecase     usecase:100390 - return to the garden
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-11-06
- * @modified    2026-12-06
- * @version     00.00.21.00024 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -87,6 +87,8 @@ struct VivariumDebugJump {
     bool            moonrise = false;           // the jump goes to the next rise of a moon into the camera's frame; false: another target
     ::godot::String event;                      // the name of the ase-calendar event kind the jump goes to (fullmoon, eclipse, ...), its code read as the key event_<name> on the code records (flora.event_code.v1); empty: another target
     ::godot::String weather;                    // the name of the weather case ase-atmosphere is to hold (clear, overcast, blizzard, ...), its code the value of the record of that name on the hold port (sky.weather.hold.v1, B2155); empty: another target
+    const char*     height_key = nullptr;       // a height jump: the forecast key of its picture point (GODOT_KEY_YOUNG_AT_H or _HALF_AT_H of jump/types.hpp), named by its word in debug.jumps[].height (register F1958); nullptr: another target
+    bool            winter = false;             // a stage jump that goes on, once its stage stands, to the first LUNBREX of GLACIX of ase-calendar (debug.jumps[].winter, register F1958)
 };
 
 /**
@@ -128,6 +130,9 @@ struct VivariumJump {
     bool     moonrise = false;                  // a moonrise jump: it lands at ase-ephemeris' forecast of the next rise
     bool     event = false;                     // an event jump: it lands at ase-calendar's next occurrence of a kind less its lead
     double   event_code = 0.0;                  // the code of that kind on the calendar's code records (flora.event_code.v1)
+    const char* height_key = nullptr;           // a height jump: the forecast key of its picture point; it lands on the game hour ase-phytomer answered there and searches on by one game day while none stands (register F1958)
+    bool     on_answer = false;                 // the height jump's last write went to the answered hour, so its landing stands
+    bool     winter = false;                    // a stage jump with its winter leg still owed: once the stage stands it goes through the date port to the first LUNBREX of GLACIX
 };
 
 /**

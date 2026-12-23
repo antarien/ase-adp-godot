@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-12-01
- * @modified    2026-12-01
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-09
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -80,9 +80,12 @@ bool RsmNoticeLane::bind(const UiTheme& theme, const ::godot::Dictionary& root, 
                                     "hud_rsm_notice_y",        "hud_rsm_notice_size",      "hud_rsm_notice_min_size",
                                     "hud_rsm_notice_max_w",    "hud_rsm_notice_in_ms",     "hud_rsm_notice_out_ms",
                                     "hud_rsm_notice_rise",     "hud_rsm_notice_overshoot", "hud_rsm_notice_glow",
-                                    "hud_rsm_notice_glow_ms",  "hud_rsm_notice_glow_pad_x", "hud_rsm_notice_glow_pad_y"};
+                                    "hud_rsm_notice_glow_ms",  "hud_rsm_notice_glow_pad_x", "hud_rsm_notice_glow_pad_y",
+                                    "hud_rsm_notice_anchor"};
+    // hud_rsm_notice_anchor (PLAN_ASE_VIVARIUM_LANDSCAPE K7): the binding of text and glow at x, 0 in landscape (the
+    // line runs right from the left edge), 0.5 in portrait (centred)
     double* const slots[] = {&stands_ms, &gap_ms, &x_,         &y_,    &size_,   &min_size_, &max_w_, &in_ms,
-                             &out_ms,    &rise_,  &overshoot_, &glow_, &glow_ms, &pad_x_,    &pad_y_};
+                             &out_ms,    &rise_,  &overshoot_, &glow_, &glow_ms, &pad_x_,    &pad_y_, &anchor_};
     for (size_t i = 0; i < sizeof(slots) / sizeof(slots[0]); ++i) {
         if (!theme.measure(measures[i], *slots[i])) {
             failed = measures[i];
@@ -253,8 +256,8 @@ bool RsmNoticeLane::draw(UiPen& canvas, const ::godot::Transform2D& frame, const
         wide = wide * size / size_;
     }
     const double base = y_ - lift;
-    const double left = x_ - wide * GODOT_TEXT_ANCHOR_MIDDLE - pad_x_;
-    const double right = x_ + wide * (1.0 - GODOT_TEXT_ANCHOR_MIDDLE) + pad_x_;
+    const double left = x_ - wide * anchor_ - pad_x_;
+    const double right = x_ + wide * (1.0 - anchor_) + pad_x_;
     const double top = base - size - pad_y_;
     const double bottom = base + pad_y_;
     if (glow > 0.0) {
@@ -285,7 +288,7 @@ bool RsmNoticeLane::draw(UiPen& canvas, const ::godot::Transform2D& frame, const
     UiTextPlace text;
     text.at = ::godot::Vector2(static_cast<float>(x_), static_cast<float>(base));
     text.size = size;
-    text.anchor = GODOT_TEXT_ANCHOR_MIDDLE;
+    text.anchor = anchor_;
     text.color = ink_;
     text.opacity = opacity;
     text.still = true;  // the lane moves the line itself; the block draws it where it stands this frame

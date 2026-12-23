@@ -11,7 +11,8 @@
  *              skin of the ground (ground_clip.gdshader) and this mesh meet in one colour. This shader hands the paint
  *              what its mesh carries per vertex:
  *              - THE GROUND STATE: the vertex colour mark_ground lays (godot_plant_geometry.hpp) - red where ase-terrain
- *                levelled the disc of a patch, which turns to bare soil, green where a brook's bed runs, which turns to
+ *                levelled the levelling tiles of a patch (T.24 point 8, never a disc), which turns to bare soil, green
+ *                where a brook's bed runs, which turns to
  *                wet gravel.
  *              - THE GROUND MIX: CUSTOM0 carries per vertex the shares of sand, grass and dirt the ground mix port
  *                ptg.ground.mix.v1 named (mix_ground) and 1 in alpha; alpha 0 keeps the cover.
@@ -30,8 +31,8 @@
  * @usecase    usecase:100387 - view the plant
  * @actor      Plant Keeper (PLNTKEEPER)
  * @created     2026-11-11
- * @modified    2026-12-01
- * @version     00.00.01.00004
+ * @modified    2026-12-09
+ * @version     00.00.01.00005
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

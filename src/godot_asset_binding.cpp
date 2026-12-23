@@ -14,7 +14,7 @@
  * @actor       Smartphone App Integration (SMARTAPP)
  * @created     2026-10-09
  * @modified    2026-10-23
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -55,6 +55,11 @@ VivariumAssetBinding bind_assets(const std::vector<std::string>& names,
                                  const std::unordered_map<std::string, uint32_t>& stand_ins, VivariumHashFn hash,
                                  void* user) {
     VivariumAssetBinding binding;
+    // the colour `stand_ins` gives the empty name is the signal colour of every name without one (asset_color)
+    const auto signal = stand_ins.find(std::string());
+    if (signal != stand_ins.end()) {
+        binding.stand_ins[std::string()] = signal->second;
+    }
     std::unordered_map<std::string, bool> seen;
     for (const std::string& name : names) {
         if (seen.count(name) != 0u) {
@@ -92,8 +97,9 @@ uint32_t asset_color(const VivariumAssetBinding& binding, const std::string& nam
     if (binding.files.count(name) != 0u) {
         return bound_color;
     }
-    const auto colour = binding.stand_ins.find(name);
-    return colour == binding.stand_ins.end() ? GODOT_COLOR_ASSET_MISSING : colour->second;
+    auto colour = binding.stand_ins.find(name);
+    colour = colour == binding.stand_ins.end() ? binding.stand_ins.find(std::string()) : colour;
+    return colour == binding.stand_ins.end() ? 0u : colour->second;
 }
 
 }  // namespace ase::adp::godot

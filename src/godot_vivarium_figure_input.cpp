@@ -36,8 +36,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-12-06
- * @version     00.00.21.00023 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -384,6 +384,12 @@ bool VivariumView::figure_input(const ::godot::Ref<::godot::InputEvent>& local) 
              " walk_share=" + ::godot::String::num(controls.walk_share, 3) +
              " run_share=" + ::godot::String::num(controls.run_share, 3));
         return true;
+    }
+    if (controls.orbit_finger == VivariumFigureControls::NO_FINGER && controls.orbit_zone.has_point(point) &&
+        hud_live() && !worldly(hud_state_.hud_.hit(point, hud_state_.hud_now_))) {
+        // PLAN_ASE_VIVARIUM_LANDSCAPE step 4: the orbit zone asks the HUD first, as the stick zone does; a press over a
+        // block the HUD draws above the world goes to the HUD and never turns the camera
+        return false;
     }
     if (controls.orbit_finger == VivariumFigureControls::NO_FINGER && controls.orbit_zone.has_point(point)) {
         controls.orbit_finger = finger;

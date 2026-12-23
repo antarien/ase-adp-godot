@@ -1,0 +1,59 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0031",
+  "statement": "Das Reifegrad-Abzeichen traegt fuer jeden der neun Zustaende der Statuskette sein Wort in Grossbuchstaben, als Grund jeden Farbkanal seiner Statusfarbe ganzzahlig durch vier geteilt und auf beiden Bildschirmen die verlangten Masse von Schrift, Hoehe, Innenabstand, Eckenradius und Rand.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 13.2: das Abzeichen als wiederverwendbarer Baustein.",
+  "usecase": "usecase:101440 - grow the interface with skills",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "ui_badge",
+  "given": "the nine states of the maturity chain with the colours of the palette, and the layout of both screens",
+  "when": "the badge of each state is laid with a word that is word pixels wide",
+  "then": "its ground is every channel of its colour divided by divisor, its word stands in capitals, and its face, height, pad, corners and frame are the asked ones, wide times as large on the second screen",
+  "params": {
+    "refine_ground": 2234173.0,
+    "divisor": 4.0,
+    "weight": 700.0,
+    "size": 15.0,
+    "height": 28.0,
+    "pad": 8.0,
+    "radius": 5.0,
+    "edge": 2.0,
+    "wide": 1.6,
+    "word": 54.0,
+    "whole": 0.0
+  },
+  "ranges": {
+    "word": [
+      9.0,
+      200.0
+    ]
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "whole": 1.0
+  },
+  "basis": "wrong is 1 for a state whose badge misses its ground, its word or one of its measures. refine_ground is 0x22173D, the ground of the state refine. The counter takes the whole colour as the ground: every badge is wrong.",
+  "sources": {
+    "params.refine_ground": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.2, the ground of refine, 22173D as a number",
+    "params.divisor": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.A, every channel divided by 4",
+    "params.weight": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.2, Fira Code Bold",
+    "params.size": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.2",
+    "params.height": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.2",
+    "params.pad": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.2",
+    "params.radius": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.2",
+    "params.edge": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdAP 13.2",
+    "params.wide": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_PREP_LOADER.mdsection 13.C, 3840 x 2160 is 1.6 times the Pixel 8",
+    "params.word": "measured: six letters of Fira Code at size 15, adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp",
+    "params.whole": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp ui_badge, 0, the badge as it is drawn",
+    "ranges.word": "measured: from one letter to a word of twenty, adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp",
+    "counter.whole": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp ui_badge, 1, the whole colour as ground",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER AP 13.2, adapter/ase-adp-godot",
+    "measure.from_s": "measured: the first state, adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp"
+  }
+}

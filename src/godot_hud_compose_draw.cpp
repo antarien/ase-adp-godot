@@ -13,6 +13,12 @@
  *              top band's frame, the hand, the belt, the bag icon and the toast on the bottom band's. This unit also
  *              answers where a thing was last drawn, in the middle band's units, which is where a drag takes it up.
  *
+ *              THE TOP BAND BUILDS ONLY WHAT CHANGED (PLAN_ASE_TICK T.7 point 5, AC-AVT-ADP-GODOT-0011 and 0012): the
+ *              arc readout, the band and the skill rings ready their glyphs in every frame, under the start screen,
+ *              in the arrival and while they show, from the frame's one budget and before the inventory's holders
+ *              take what they left; each builds only while its data differ from what it last built whole
+ *              (hud_build_open, godot_hud_build_pure.hpp), so the frame a part first shows finds its glyphs rastered.
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_067, DSGN_080
@@ -21,8 +27,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-03
- * @version     00.00.27.00032 [refine]
+ * @modified    2026-12-07
+ * @version     00.00.27.00033 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -108,8 +114,22 @@ bool VivariumHud::draw(UiPen& canvas, const ::godot::Transform2D& frame, Vivariu
     // what the hand left of the same budget, in the order the layer shows them; the bag icon, the bars and the toast
     // on the bottom band's frame as draw_inventory draws them, the windows on the middle band's. The step's share is
     // the readying of the whole layer.
+    // THE TOP BAND READIES FIRST, IN EVERY FRAME (PLAN_ASE_TICK T.7 point 5): the window run 1130ze built the arc in
+    // 186.3 ms, the band in 67.2 ms and the skill rings in 35.8 ms in the frame each first showed, and the window
+    // run of 2026-12-05 carried 239.6 ms of HUD in the second of fps=45, all of it in these three. Each part readies
+    // its glyphs on the top band's frame, where its layer draws it, a slice of the frame's one budget, and only while
+    // its data differ from what it last readied whole (hud_build_open); the inventory's holders take what the three
+    // left. While the inventory layer draws, the hand readies inside its own draw (HandSlot::draw) and the three take
+    // the frame's budget alone. Each readying writes its own share.
+    int64_t budget = shows(LAYER_ARRIVE) ? trail_.spare() : hand_.warm_glyphs();
+    const ::godot::Transform2D head = head_frame(frame);
+    arc_.ready(canvas, head, budget);
+    share(HudDrawStep::ARC_WARM);
+    band_.ready(canvas, head, budget);
+    share(HudDrawStep::BAND_WARM);
+    rings_.ready(canvas, head, budget);
+    share(HudDrawStep::SKILL_WARM);
     if (!shows(LAYER_INVENTORY)) {
-        int64_t budget = shows(LAYER_ARRIVE) ? trail_.spare() : hand_.warm_glyphs();
         const ::godot::Transform2D hand = hand_frame(frame);
         hand_.ready(canvas, hand, budget);
         bag_icon_.ready(canvas, hand, budget);
@@ -213,7 +233,8 @@ bool VivariumHud::draw_layer(UiPen& canvas, const ::godot::Transform2D& frame, c
     }
     if (layer == LAYER_BODY) {
         const SurvivalViewFrame body = survival(now);
-        if (!survival_.draw_body(canvas, frame, body, failed)) {
+        // CORPO's bounds stand on the left rail's first pearl and system glyph, its rows evenly between (Jan 16:55)
+        if (!survival_.align_body(body, rail_, failed) || !survival_.draw_body(canvas, frame, body, failed)) {
             return false;
         }
         // THE TALLY OF CORPO IS CORPO (EXT_2 T02): R6 judges the rail CORPO by its own drawn rectangle. The water

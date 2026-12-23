@@ -5,15 +5,16 @@
  *
  * @file        godot_view_layout.hpp
  * @brief       Places the three bands of the Vivarium layout on a surface of any aspect ratio
- * @description The start configuration lays the view out on its logical size (720 x 1280) in
- *              three vertical bands: header, patches with their info lines, buttons with the note.
- *              A handset of the Android market has another aspect ratio and insets for camera
- *              cut-out and system bars, and Godot's expand aspect hands the view the whole visible
- *              surface. This placement maps the bands onto the safe part of that surface: the top
- *              band to its top, the bottom band to its bottom, the middle band into the middle of
- *              the space between, the column centred horizontally. A safe part smaller than the
- *              logical size scales everything down evenly; a larger one never magnifies - the
- *              spare space is distributed between the bands.
+ * @description The start configuration lays the view out on its logical size (2400 x 1080, the
+ *              Pixel 8 held across, PLAN_ASE_VIVARIUM_LANDSCAPE decision 7) in three bands: header,
+ *              patches with their info lines, buttons with the note. A handset or a desktop window
+ *              has another aspect ratio and insets for camera cut-out and system bars, and Godot's
+ *              expand aspect hands the view the whole visible surface. This placement maps the
+ *              bands onto the safe part of that surface (decision 8): the scale is its short side
+ *              over the short side of the layout, magnified or reduced alike; the long side takes
+ *              what it is long, centred; what a window taller than wide spares in height goes to
+ *              the bands, the top band to the top, the bottom band to the bottom, the middle band
+ *              into the middle of the space between.
  *
  *              NO GODOT TYPE: plain numbers in, plain numbers out, so the host tests check every
  *              aspect ratio without a Godot process.
@@ -24,8 +25,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-06
- * @modified    2026-10-12
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

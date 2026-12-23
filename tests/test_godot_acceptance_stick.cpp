@@ -12,14 +12,15 @@
  *              receives player input, the host hosts the engine, and a head names one case (register B2337).
  *
  *              THE SCENARIO stick_steer is the unit under AC-AVT-CLIENT-ANDROID-0017 (the stick leads the figure like
- *              W and Shift): it holds the thumb straight up on a stick of one unit radius at five shares, one per
- *              fifth of seconds - at the origin, at half of dead_zone of the full walk, at walk_share, at run_share
- *              and back at the origin once lifted - and asks stick_wish of godot_stick_wish.hpp, the rule
+ *              W and Shift): it holds the thumb straight up on a stick of one unit radius at six shares, one per
+ *              sixth of seconds - at the origin, at half of dead_zone of the full walk, at walk_share, at run_share,
+ *              at the whole stick and back at the origin once lifted - and asks stick_wish of godot_stick_wish.hpp, the rule
  *              VivariumView::steer_figure_input runs, for the wish. It records per held share
  *
- *                wish_off the largest distance of forward, strafe and sprint from the wish of that share: 0 at the
- *                         origin and under the dead zone, forward 1 and sprint 0 at walk_share, forward 1 and
- *                         sprint 1 at run_share
+ *                wish_off the largest distance of forward, strafe, sprint and rush from the wish of that share: 0 at
+ *                         the origin and under the dead zone, forward 1 and sprint 0 at walk_share, forward 1,
+ *                         sprint 1 and rush 0 at run_share, forward 1, sprint 1 and rush 1 at the whole stick (the
+ *                         rush, PLAN_ASE_VIVARIUM_LANDSCAPE step 3, AC-AVT-PLAYER-0004)
  *
  *              ITS VERDICT IS A FILE OF ITS OWN, verdict/stick.json beside verdict.json of the host program, written
  *              through the file name of write_verdict() as the standard test writes standard.json: two programs
@@ -36,8 +37,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-12-05
- * @modified    2026-12-05
- * @version     00.00.01.00001 [seed]
+ * @modified    2026-12-10
+ * @version     00.00.01.00002 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -75,11 +76,12 @@ const std::vector<std::string>& stick_params() {
     return names;
 }
 
-/** One held share of the thumb and the wish it asks: forward and sprint, strafe always 0 straight up. */
+/** One held share of the thumb and the wish it asks: forward, sprint and rush, strafe always 0 straight up. */
 struct HeldShare {
     double share = 0.0;    // deflection of the thumb, share of the stick radius
     double forward = 0.0;  // the forward wish of that share
     double sprint = 0.0;   // the sprint of that share
+    double rush = 0.0;     // the rush of that share
 };
 
 /** The thumb held straight up at the shares of the stick run, the wish of each read from stick_wish of the adapter. */
@@ -100,17 +102,19 @@ acc::Trace stick_steer(const std::vector<acc::Param>& params) {
     // one unit of radius: a share of the radius is the offset of the thumb itself, up on the screen negative
     const double radius = GODOT_STICK_FULL;
     const std::vector<HeldShare> held = {
-        {0.0, 0.0, 0.0},                                         // the thumb rests on the origin
-        {0.5 * dead_zone * walk_share, 0.0, 0.0},                // half of the dead zone: no walk
-        {walk_share, GODOT_STICK_FULL, 0.0},                     // the full walk, no run
-        {run_share, GODOT_STICK_FULL, GODOT_STICK_FULL},         // the full run
-        {0.0, 0.0, 0.0},                                         // lifted: the stick back on its origin
+        {0.0, 0.0, 0.0, 0.0},                                                  // the thumb rests on the origin
+        {0.5 * dead_zone * walk_share, 0.0, 0.0, 0.0},                         // half of the dead zone: no walk
+        {walk_share, GODOT_STICK_FULL, 0.0, 0.0},                              // the full walk, no run
+        {run_share, GODOT_STICK_FULL, GODOT_STICK_FULL, 0.0},                  // the full run, no rush
+        {GODOT_STICK_FULL, GODOT_STICK_FULL, GODOT_STICK_FULL, GODOT_STICK_FULL},  // the whole stick: the full rush
+        {0.0, 0.0, 0.0, 0.0},                                                  // lifted: the stick back on its origin
     };
     trace.dt = seconds / static_cast<float>(held.size());
     for (const HeldShare& step : held) {
         const StickWish wish = stick_wish(0.0, -step.share * radius, radius, walk_share, run_share);
         const double off = std::fmax(std::fabs(wish.forward - step.forward),
-                                     std::fmax(std::fabs(wish.strafe), std::fabs(wish.sprint - step.sprint)));
+                                     std::fmax(std::fabs(wish.strafe), std::fmax(std::fabs(wish.sprint - step.sprint),
+                                                                                 std::fabs(wish.rush - step.rush))));
         acc::record(trace, "wish_off", static_cast<float>(off));
     }
     return trace;

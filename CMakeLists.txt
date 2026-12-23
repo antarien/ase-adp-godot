@@ -25,7 +25,7 @@ ASE GODOT ADAPTER BUILD CONFIGURATION
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-10-05
-@modified    2026-12-06
+@modified    2026-12-15
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -70,24 +70,9 @@ endforeach()
 add_library(ase-adp-godot-host STATIC
     src/godot_host_resource_manager.cpp
     src/godot_host_record.cpp        # the value under a key of a port record (usecase:101344 carry host records to app)
-    src/godot_hud_arc_pure.cpp       # the turn of a ring, the fade of its ends and the names of the calendar's codes, without a Godot type (usecase:101440 grow the interface with skills, EXT.6)
-    src/godot_hud_ui_pen_disc_pure.cpp  # the triangles of an antialiased disc and ring as Godot lays them, without a Godot type (usecase:101440 grow the interface with skills, B1754)
-    src/godot_hud_spine_pure.cpp     # where the plant card's values end beside the body rail, without a Godot type (usecase:101440 grow the interface with skills, B0937)
-    src/godot_hud_figure_focus_pure.cpp  # whether the reach square of the seat's figure meets the frame, without a Godot type (usecase:101554 receive player input, B1827)
-    src/godot_hud_figure_zoom_pure.cpp  # the zoom rail's pieces around its knob and the fade of its metres, without a Godot type (usecase:101440 grow the interface with skills, EXT_2 17b, 17d)
-    src/godot_hud_prune_marks_pure.cpp  # the cut mark nearest to the finger where two hit circles overlap, without a Godot type (usecase:100365 prune a branch, EXT_2 135)
-    src/godot_vivarium_hud_carry_spoil_pure.cpp  # which carried thing of the led figure takes which piece's spoil, without a Godot type (usecase:101440, EXT_2 19g)
-    src/godot_hud_survival_band_pure.cpp  # which ends of a body value's band the comfort and danger records give, without a Godot type (usecase:101440, EXT_2 11)
-    src/godot_vivarium_jump_eclipse_pure.cpp  # whether an eclipse jump stands, searches on or ends, without a Godot type (usecase:101120 clock the growth cycle, D2256)
-    src/godot_vivarium_hud_water_places_pure.cpp  # where the water marks stand: along the brooks and at every vessel with water, without a Godot type (usecase:101440, EXT_2 13f, 133)
-    src/godot_vivarium_hud_stab_pure.cpp  # which ground a lower or raise acts on: the held one at the same place, without a Godot type (usecase:101440, B0941)
-    src/godot_vivarium_hud_weather_pure.cpp  # the kind the place set names the weather group by and the weather line at each change, without a Godot type (usecase:101440, B1372)
     src/godot_vivarium_hud_place_set.cpp     # place_change_notes: a place set as the lines that came and went, without a Godot type (usecase:101440, B1448)
     src/godot_hud_sign_brook_tell.cpp        # brook_tell: the brook line told when its cause key changes, without a Godot type (usecase:101440, Phase 13 LOG)
     src/godot_vivarium_camp_hull.cpp         # camp_hull_frame: the hull corners one camp frame files, never more than the port queue holds (usecase:5436, B1467)
-    src/godot_hud_flag_pure.cpp      # the bar of a flag as long as its widest measured line plus the inner margin, without a Godot type (usecase:101440, EXT_2 R2.2)
-    src/godot_hud_ui_warm_pure.cpp   # what one frame readies of a waiting line and the held clock of a waiting layer, without a Godot type (usecase:101440, P0777)
-    src/godot_hud_hand_verbs_pure.cpp  # the angle of each verb chip on its arc above the hand, without a Godot type (usecase:101440, EXT_2 U.10 P-d)
     src/godot_organ_records.cpp     # organ, bark, tile, sway and instance records as views (usecase:100974 lay out organ records)
     src/godot_terrain_samples.cpp    # terrain records as ground samples (usecase:100971 lay out terrain samples)
     src/godot_view_layout.cpp
@@ -109,6 +94,7 @@ add_library(ase-adp-godot-host STATIC
     src/ground/godot_grnd_clip_place.cpp  # where every ring of the ground skin stands around the figure's chunk and what it leaves open (usecase:101339 show the ground around plant, T.7b)
     src/ground/godot_grnd_rst_pick.cpp  # the first place a ray meets the ground skin, from the heights of the window store (usecase:101339 show the ground around plant, T.7b)
     src/ground/godot_grnd_rst_mark.cpp  # the levelled discs and brook beds the skin shader paints, judged on the window store (usecase:101339 show the ground around plant, T.7b)
+    src/ground/godot_grnd_rst_laid.cpp  # how far the ground around the figure is laid, the ground step of the start screen (usecase:101339 show the ground around plant)
     src/ground/godot_grnd_rst_lay.cpp  # the skin under the water, the glaciers and the brook sign, laid from the window store (usecase:101339 show the ground around plant, T.7b point 4)
     src/godot_plant_ground.cpp       # the ground mesh and the marks of its shader (usecase:101339 show the ground around plant, 03.8)
     src/godot_plant_ground_build.cpp # the vertices of every terrain sample and the triangles of every ground cell (usecase:101339, P0760)
@@ -126,7 +112,12 @@ add_library(ase-adp-godot-host STATIC
     src/godot_patch_focus.cpp        # the focused patch and the camera's near view onto it (usecase:100386 select a patch, 03.1)
     src/godot_new_seed.cpp           # the seed of every sowing, a new one with every Reiniciar (usecase:100388 sow a new seed, 03.1)
     src/godot_client_window.cpp      # whether the client window opened and its log line (usecase:101019 start the client window)
+    src/godot_host_bundle_order.cpp  # the units of the bundle in the load order of the kernel (usecase:100364 host the engine embedded)
+    src/godot_start_tiles.cpp        # the unit tiles of the start screen: grid, shown state, badge colour (usecase:100387 view the plant)
+    src/godot_start_bar.cpp          # the one bar of the start screen: never back, never by leaps, full as it lifts (usecase:100387 view the plant)
     src/godot_start_hold.cpp         # the step that holds the start screen, in the one order of the bar (usecase:100387 view the plant, B0357)
+    src/godot_vivarium_entry_layout.cpp  # the places of the entry menu on a screen, from its layout of SHA (usecase:101019 start the client window)
+    src/godot_vivarium_entry_pick.cpp    # the picture of the entry menu, never the last one again (usecase:101019 start the client window)
     src/godot_asset_binding.cpp
     src/godot_asset_showcase.cpp     # the plan of the asset showcase (PLAN_ASE_VIVARIUM_PHASE_04_PIPELINE 04.7)
     src/godot_hud_context_resolver.cpp  # the brain of the HUD: mode, layers, fan, signs, offers, level (usecase:101440 grow the interface with skills, 06.2)
@@ -142,54 +133,20 @@ add_library(ase-adp-godot-host STATIC
     src/godot_figure_step.cpp           # the way a figure is drawn on between two fixed steps, its turn free of the frame rate (usecase:101588 move player figure over ground, B0943)
     src/stroke/godot_stroke_mesh.cpp    # the round-joined mesh of ui_stroke as plain numbers, held against its bound by a host test (usecase:101440, P0692, T0357)
 
-    #[[
-    L5 RE-EXPORT HEADERS
-    godot_host_resource_manager.hpp is the collector of the views the resource manager keeps: pragma
-    once, the includes of the fifteen sub-headers it was cut into, no content of its own (WRFL_ASE_TIER_WIPE,
-    the header ratchet, rule 6). No translation unit of the tree includes it, and that is its purpose:
-    every reader includes the sub-header of the types it uses (rule 4), the collector stands for a
-    consumer that takes the views as a whole. Form after core/ase-websocket/CMakeLists.txt.
-    godot_hud_ui_pen.hpp is the collector of the HUD pen in the same form (usecase:101440 grow the interface
-    with skills, P0722): its name, its measures and its class, each a sub-header of its own, and every reader
-    includes the sub-header of its purpose, never the collector.
-    hud/types.hpp is the collector of the thirteen purpose headers the HUD constants were dedicated into
-    (usecase:100387 view the plant, header ratchet): it holds no constant of its own, and every reader includes
-    the narrowest purpose header, never the collector.
-    port/types.hpp is the collector of the six purpose headers the port keys of ase-pl-flora were cut into
-    (usecase:100387 view the plant, A1839): plant, clock, organ, record, view and ground; it holds no constant
-    of its own, and every reader includes the header of its purpose, never the collector.
-    ]]
-    include/ase/adp/godot/godot_host_resource_manager.hpp
-    include/ase/adp/godot/godot_hud_ui_pen.hpp
-    include/ase/adp/godot/hud/types.hpp
-    include/ase/adp/godot/port/types.hpp
     include/ase/adp/godot/godot_host_resource_manager_class.hpp  # the class and the survival body view, apart from the view types (wipe_guard ratchet)
     include/ase/adp/godot/godot_host_bundle_info.hpp    # the bundle info of a boot
+    include/ase/adp/godot/godot_host_bundle_order.hpp   # the units of the bundle in the load order of the kernel (usecase:100364 host the engine embedded)
     include/ase/adp/godot/godot_host_camp_view.hpp      # the camp body and refuel views (usecase:5436 kindle fire)
     include/ase/adp/godot/godot_host_clock_view.hpp     # the clock view of the host
     include/ase/adp/godot/godot_host_arc_view.hpp       # the sky arc views of the host: flora.arc.v1, flora.almanac.v1, flora.event_code.v1 (usecase:101440, EXT.6)
-    include/ase/adp/godot/godot_hud_arc_pure.hpp        # the turn, the fade and the code names of the sky arc without a Godot type (usecase:101440, EXT.6)
-    include/ase/adp/godot/godot_hud_spine_pure.hpp      # where the plant card's values end beside the body rail without a Godot type (usecase:101440, B0937)
-    include/ase/adp/godot/godot_hud_figure_focus_pure.hpp  # whether the reach square of the seat's figure meets the frame without a Godot type (usecase:101554, B1827)
-    include/ase/adp/godot/godot_hud_figure_zoom_pure.hpp  # the zoom rail's pieces around its knob and the fade of its metres without a Godot type (usecase:101440, EXT_2 17b, 17d)
-    include/ase/adp/godot/godot_hud_prune_marks_pure.hpp  # the cut mark nearest to the finger where two hit circles overlap without a Godot type (usecase:100365, EXT_2 135)
-    include/ase/adp/godot/godot_vivarium_hud_carry_spoil_pure.hpp  # which carried thing of the led figure takes which piece's spoil without a Godot type (usecase:101440, EXT_2 19g)
-    include/ase/adp/godot/godot_hud_survival_band_pure.hpp  # which ends of a body value's band the comfort and danger records give without a Godot type (usecase:101440, EXT_2 11)
-    include/ase/adp/godot/godot_vivarium_jump_eclipse_pure.hpp  # whether an eclipse jump stands, searches on or ends without a Godot type (usecase:101120, D2256)
-    include/ase/adp/godot/godot_vivarium_hud_water_places_pure.hpp  # where the water marks stand along the brooks and at every vessel with water without a Godot type (usecase:101440, EXT_2 13f, 133)
-    include/ase/adp/godot/godot_vivarium_hud_stab_pure.hpp  # which ground a lower or raise acts on without a Godot type (usecase:101440, B0941)
-    include/ase/adp/godot/godot_vivarium_hud_weather_pure.hpp  # WeatherSeen, weather_kind, weather_line without a Godot type (usecase:101440, B1372)
-    include/ase/adp/godot/godot_hud_flag_pure.hpp  # the bar of a flag as long as its widest measured line plus the inner margin without a Godot type (usecase:101440, EXT_2 R2.2)
-    include/ase/adp/godot/godot_hud_ui_warm_pure.hpp  # warm_take and warm_held: the readying budget and the held clock without a Godot type (usecase:101440, P0777)
-    include/ase/adp/godot/godot_hud_hand_verbs_pure.hpp  # hand_verb_angle: the angle of each verb chip above the hand without a Godot type (usecase:101440, EXT_2 U.10 P-d)
     include/ase/adp/godot/arc/types.hpp                 # the keys of the three arc ports and the names the arc's units share (usecase:101440, EXT.6)
     include/ase/adp/godot/godot_host_figure_view.hpp    # the figure view (PLAN_ASE_VIVARIUM_PHASE_07_FIGURE)
     include/ase/adp/godot/godot_host_fire_view.hpp      # the fire view of ase-survival
-    include/ase/adp/godot/godot_host_organ_view.hpp     # the organ view
     include/ase/adp/godot/godot_host_patch_view.hpp     # the patch view
     include/ase/adp/godot/godot_host_rack_view.hpp      # the rack view
     include/ase/adp/godot/godot_host_seed_view.hpp      # the seed view
     include/ase/adp/godot/godot_host_self_test.hpp      # the self-test view
+    include/ase/adp/godot/godot_host_unit_view.hpp      # the first load of every loaded unit
     include/ase/adp/godot/godot_host_sky_view.hpp       # the sky and star view
     include/ase/adp/godot/godot_host_stream_view.hpp    # the stream view
     include/ase/adp/godot/godot_host_current_view.hpp   # the river current view
@@ -217,16 +174,13 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/leaf/types.hpp
     include/ase/adp/godot/lineage/types.hpp
     include/ase/adp/godot/godot_host_organ_view_organ.hpp     # one organ record of the host, cut by purpose from godot_host_organ_view.hpp (usecase:100364, A1839)
-    include/ase/adp/godot/godot_host_organ_view_instance.hpp  # collector of the instance record of the host, dedicated (usecase:100364, A1839)
     include/ase/adp/godot/godot_host_instance_view.hpp        # one instance record of the host, the one purpose of godot_host_organ_view_instance.hpp (usecase:100364, A1839)
     include/ase/adp/godot/port/plant/types.hpp   # patch records and lay requests, cut by purpose from port/types.hpp (usecase:100387, A1839)
     include/ase/adp/godot/port/clock/types.hpp   # clock, date, day, phase and season records and the SURA line (usecase:100387, A1839)
-    include/ase/adp/godot/port/organ/types.hpp   # collector of the organ classes, the words of their ports and the read cadence (usecase:100387, A1839)
     include/ase/adp/godot/port/organ/class/types.hpp  # organ classes and the classes the view draws (usecase:100387, A1839)
     include/ase/adp/godot/port/organ/word/types.hpp   # words that name the organ and instance ports (usecase:100387, A1839)
     include/ase/adp/godot/port/organ/read/types.hpp   # schedule of the organ rows and the reads after a run (usecase:100387, A1839)
     include/ase/adp/godot/port/record/types.hpp  # organ, view, tile, sway and instance record keys (usecase:100387, A1839)
-    include/ase/adp/godot/port/view/types.hpp    # collector of the values the organ view lays an organ out with (usecase:100387, A1839)
     include/ase/adp/godot/port/view/instance/types.hpp  # width of one instance record (usecase:100387, A1839)
     include/ase/adp/godot/port/view/default/types.hpp   # tile and sway of an organ without its record (usecase:100387, A1839)
     include/ase/adp/godot/port/view/bark/types.hpp      # key of the bark share on a segment record (usecase:100387, A1839)
@@ -243,7 +197,6 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_hud_ui_pen_decl.hpp   # the name UiPen for a header that passes the pen on by reference (usecase:101440, P0722)
     include/ase/adp/godot/godot_hud_ui_shade_rule.hpp # whether the bars and rings draw through their shader or flat, without a Godot type (usecase:101440, D2782)
     include/ase/adp/godot/godot_hud_ui_pen_class.hpp  # the class UiPen for a unit that draws with the pen (usecase:101440, P0722)
-    include/ase/adp/godot/godot_hud_ui_pen_disc_pure.hpp # the triangles of an antialiased disc and ring, callable by the host test (usecase:101440)
     include/ase/adp/godot/godot_hud_ui_pen_discs.hpp  # UiPenDiscs: one kept mesh per disc and ring size the pen draws (usecase:101440)
     include/ase/adp/godot/godot_hud_ui_pen_rims.hpp   # UiPenRims: the kept drawn-in pieces of every opaque outline the pen fills (usecase:101440, B1754)
     include/ase/adp/godot/glyph/types.hpp     # a HUD glyph's oversampling and design size at the text server, cut from godot_hud_ui_icon.hpp (usecase:101440, P0722)
@@ -282,12 +235,15 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/ground/godot_ground_tops.hpp  # GroundTops and GroundSightLine without a Godot type (usecase:101650 show the river water, P0733)
     include/ase/adp/godot/ground/godot_grnd_rst_resource_manager.hpp  # GodotGrndRstResourceManager, the raster tiles per drawing level without a Godot type (usecase:101339 show the ground around plant, T.7b)
     include/ase/adp/godot/ground/godot_grnd_clip_grid.hpp  # GodotGrndClipGrid, the node numbers and triangles of one level without a Godot type (usecase:101339 show the ground around plant, T.7b)
-    include/ase/adp/godot/ground/godot_grnd_rst_reader.hpp  # GodotGrndRstReader, the revision of the raster port and its read buffers (usecase:101339 show the ground around plant, T.7b)
+    include/ase/adp/godot/ground/godot_grnd_rst_reader.hpp  # collector of the batch and the reader of the raster port (usecase:101339 show the ground around plant, T.7b)
+    include/ase/adp/godot/ground/godot_grnd_rst_batch.hpp  # GodotGrndRstBatch and append_grnd_rst_batch, the changed tiles of a tick without a Godot type (usecase:101339 show the ground around plant, T.7b)
+    include/ase/adp/godot/ground/godot_grnd_rst_reader_class.hpp  # GodotGrndRstReader, the revision of the raster port and its read buffers (usecase:101339 show the ground around plant, T.7b)
     include/ase/adp/godot/ground/godot_grnd_mic_reader.hpp  # GodotGrndMicReader, the micro parts of the finest level per chunk (usecase:101339 show the ground around plant, P.6 point 7)
     include/ase/adp/godot/ground_micro/types.hpp  # the parts per chunk edge and the level of the micro parts (usecase:101339 show the ground around plant, P.6 point 7)
     include/ase/adp/godot/ground/godot_grnd_clip_place.hpp  # GodotGrndClipPlace, the place of every ring around the figure's chunk without a Godot type (usecase:101339 show the ground around plant, T.7b)
     include/ase/adp/godot/ground/godot_grnd_rst_pick.hpp  # pick_raster, the ray and its hit on the ground skin without a Godot type (usecase:101339 show the ground around plant, T.7b)
     include/ase/adp/godot/ground/godot_grnd_rst_mark.hpp  # mark_raster and GodotGrndRstMarks, the marks of the ground state without a Godot type (usecase:101339 show the ground around plant, T.7b)
+    include/ase/adp/godot/ground/godot_grnd_rst_laid.hpp  # ground_laid_share, the laid share of the ground skin without a Godot type (usecase:101339 show the ground around plant)
     include/ase/adp/godot/ground/godot_grnd_rst_lay.hpp  # lay_raster_ground and water_ground_boxes, the skin under the water without a Godot type (usecase:101339 show the ground around plant, T.7b point 4)
     include/ase/adp/godot/ground_lay/types.hpp  # the normal unit and strides of the skin under the water (usecase:101339 show the ground around plant, T.7b point 4)
     include/ase/adp/godot/ground/godot_grnd_clip_view.hpp  # GodotGrndClipState and draw_ground_clip, the ring meshes and height textures of the ground skin (usecase:101339 show the ground around plant, T.7b)
@@ -302,11 +258,14 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_scene_exposure.hpp
     include/ase/adp/godot/godot_order_budget.hpp
     include/ase/adp/godot/godot_cycle_measure.hpp
+    include/ase/adp/godot/godot_cycle_measure_step.hpp  # the line of a measured step, without the memory of the process (usecase:101256 run the vivarium self-test)
     include/ase/adp/godot/godot_garden_return.hpp
     include/ase/adp/godot/godot_patch_focus.hpp
     include/ase/adp/godot/godot_new_seed.hpp
     include/ase/adp/godot/godot_client_window.hpp
+    include/ase/adp/godot/godot_start_bar.hpp    # the one bar of the start screen (usecase:100387 view the plant)
     include/ase/adp/godot/godot_start_hold.hpp
+    include/ase/adp/godot/godot_start_tiles.hpp  # one tile per loaded unit on the start screen (usecase:100387 view the plant)
     include/ase/adp/godot/godot_hud_context_resolver.hpp
     include/ase/adp/godot/godot_hud_context_every.hpp  # context_every without a Godot type, callable by the host tests (usecase:101440, PHASE_06_HUD_EXT_2 U.0)
     include/ase/adp/godot/godot_hud_frame_rate.hpp    # HudFrameRate without a Godot type, callable by the host tests (usecase:101440 grow the interface with skills)
@@ -325,9 +284,18 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_asset_binding.hpp
     include/ase/adp/godot/godot_asset_showcase.hpp
     include/ase/adp/godot/types.hpp
+    include/ase/adp/godot/godot_hud_place_formula.hpp  # the place formula of the HUD tokens and the surface it reads, without a Godot type
+    include/ase/adp/godot/godot_view_colours.hpp       # every colour the view draws with, each read from the one palette of SHA
+    include/ase/adp/godot/godot_view_colours_bind.hpp  # fills the colours of the view from the palette the theme of the HUD holds
+    include/ase/adp/godot/godot_figure_rig_pose.hpp    # the state machine at the root of the figure mix: gait mix and camp poses
+    include/ase/adp/godot/godot_figure_ahead.hpp       # draws the led figure at the wall clock, ahead of the draw clock of the others
+    include/ase/adp/godot/godot_host_matl_view.hpp     # one square on the ground per owner, with its rust share, humus tint and ore tint
+    include/ase/adp/godot/ground_mark/types.hpp        # the marks the skin shader paints: levelled blocks and brook beds
 )
 add_library(ase::adp::godot-host ALIAS ase-adp-godot-host)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/adp_godot_host_start.cmake)  # the start configuration headers (header ratchet)
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/adp_godot_host_collect.cmake)  # the nine collector headers and their reasoning
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/adp_godot_host_pure.cmake)  # the units without a Godot type, read by the host tests
 
 target_include_directories(ase-adp-godot-host
     PUBLIC
@@ -382,9 +350,15 @@ add_library(ase-adp-godot SHARED
     src/godot_vivarium_date.cpp         # VivariumView: the free date entry of the debug mode, any SURA date ahead or back (usecase:101120)
     src/godot_vivarium_date_type.cpp    # VivariumView: the typed date entry, a field picked and its value typed key by key (usecase:101120)
     src/godot_vivarium_moonrise.cpp     # VivariumView: the debug jump to the next rise of a moon into the fixed view (usecase:100390)
+    src/godot_vivarium_jump_grow.cpp    # VivariumView: the height jump to a picture point and the winter leg of a stage jump (usecase:101120, F1958)
     src/godot_vivarium_rewind.cpp       # VivariumView: the free date entry's jump behind the clock, a rewound host and the seek ahead (usecase:101120)
     src/godot_vivarium_draw.cpp        # VivariumView: placement on the visible surface and the canvas
     src/godot_vivarium_start.cpp       # VivariumView: the start screen, its progress bar and the versions from build.identity (B0357, usecase:100387)
+    src/godot_vivarium_start_choice.cpp # VivariumStartChoice: the five buttons that choose how the world starts (usecase:100387 view the plant)
+    src/godot_start_effect.cpp  # StartEffect: the shaders over the pictures of the start screen (usecase:101019 start the client window)
+    src/godot_vivarium_entry_menu.cpp  # VivariumEntryMenu: the entry menu before the loading screen (usecase:101019 start the client window)
+    src/godot_view_colours.cpp         # every colour of the view, read from the palette of SHA (usecase:100387 view the plant)
+    src/godot_vivarium_load.cpp        # VivariumView: the loading state of the start screen, one tile per unit and the bar (usecase:100387 view the plant)
     src/godot_vivarium_scene.cpp        # VivariumView: what a frame fills of the 3D scene (03.1)
     src/godot_vivarium_scene_counts.cpp # VivariumView: the scene's count line for the window acceptance (D1647)
     src/godot_vivarium_scene_water.cpp  # VivariumView::fill_scene_water: the waters of the scene, each on a move of its port (usecase:100399 carry brook water)
@@ -412,6 +386,7 @@ add_library(ase-adp-godot SHARED
     src/godot_vivarium_hud_trail.cpp    # VivariumTrailBridge: the mockup's S.log while flora.trail.v1 files no event (usecase:100390, 06.4)
     src/godot_vivarium_hud_carry.cpp    # VivariumCarryBridge: the mockup's carry rules and acts while flora.stow.v1 judges no move (usecase:101440, 06.7-06.9)
     src/godot_vivarium_hud_carry_frame.cpp  # VivariumCarryBridge: the mockup's inventory read from SHA into the HUD's frame (usecase:101440, 06.7-06.9)
+    src/godot_vivarium_hud_carry_flow.cpp   # VivariumCarryBridge::flow: the row flow of the bag things' start places (usecase:101440, landscape K9)
     src/godot_vivarium_hud_carry_plant.cpp  # VivariumCarryBridge: dig the planting hole, lay the seed in, cover it, sowTap (usecase:100388 sow a new seed, B0292)
     src/godot_vivarium_hud_carry_spoil.cpp  # VivariumCarryBridge: the spoil ase-entropy lays on each carried piece of food (usecase:101440, EXT_2 19g)
     src/godot_vivarium_hud_verb.cpp         # VivariumView::send_hud_verb: a terrain verb through its port, the planting hole of the spade (usecase:100388, B0292)
@@ -462,6 +437,7 @@ add_library(ase-adp-godot SHARED
     src/godot_figure_load.cpp   # the figure file parsed and packed by a task of the WorkerThreadPool (usecase:101611 animate character motion, 07.9)
     src/godot_camp_load.cpp     # the camp exports parsed by a task of the WorkerThreadPool into makes, hulls and meshes (usecase:5436 kindle fire, T.1)
     src/godot_figure_rig.cpp    # the clip mix of the figure file and the eye height of its skeleton (usecase:101611 animate character motion, 07.6)
+    src/godot_figure_rig_pose.cpp  # the pose machine at the root of the figure mix, the seats and the sleep at the camp fire (usecase:2157 go to Sleep, T.11)
     src/godot_figure_hand.cpp   # the tool a figure carries below its hand socket, from the gear port (usecase:101625 carry a tool in hand, 07.10)
     src/godot_figure_glass.cpp  # the red glass pane where a walking body bumps the chunk edge, from the boundary port (usecase:101612 keep figure in loaded area, 07.13)
     src/godot_plant_shader.cpp  # every shader of that scene, loaded from its file under shaders/ (usecase:100387 view the plant)

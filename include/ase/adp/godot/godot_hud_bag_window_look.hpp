@@ -25,8 +25,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-10
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -53,6 +53,8 @@ struct BagWindowPackSize {
     double close_hit_dx = 0.0, close_hit_dy = 0.0, close_hit_w = 0.0, close_hit_h = 0.0;
     double content_dx = 0.0, content_dy = 0.0;
     double load_dx = 0.0, load_dy = 0.0, load_size = 0.0, mouth_dx = 0.0, mouth_size = 0.0, drop_rise = 0.0;
+    double window_gap = 0.0;  // hud_bag_window_gap: a further open bag opens left beside this one by its side plus this
+    double mouth_dy = 0.0;  // hud_bag_mouth_dy: the opening line's own place from the bottom edge (load line apart)
 };
 
 /** The drawing measures of the pouch (hud_pouch_*). */

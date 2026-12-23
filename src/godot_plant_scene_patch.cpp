@@ -22,8 +22,8 @@
  * @usecase     usecase:101362 - scale the organ templates
  * @actor       Organ Transform Shaper (ORGATRASHA)
  * @created     2026-11-24
- * @modified    2026-12-03
- * @version     00.00.02.00004 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.02.00005 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -78,7 +78,7 @@ void fill_plant_seeds(::godot::Node3D* scene, const GodotHostResourceManager& re
             continue;
         }
         // all three axes in the frame of the stem foot, the height too: ase-physics lands the seed on the ground
-        // its contact measures at the terrain sample, over the levelled disc too, so a hole dug into the disc
+        // its contact measures at the terrain sample, over the levelled tiles too, so a hole dug into them
         // takes the seed down (D2315); the view adds no ground height of its own (D2312)
         const float at[3] = {static_cast<float>(origin->second.x + seed.x), static_cast<float>(origin->second.y + seed.y),
                              static_cast<float>(origin->second.z + seed.z)};
@@ -93,7 +93,7 @@ void fill_plant_seeds(::godot::Node3D* scene, const GodotHostResourceManager& re
 }
 
 void stamp_plant_caps(::godot::Node3D* scene, const VivariumAssetBinding& binding, const ::godot::String& asset_root,
-                      const std::unordered_map<std::string, std::string>& roles) {
+                      const std::unordered_map<std::string, std::string>& roles, const VivariumColours& colours) {
     ::godot::Node3D* caps = part_of<::godot::Node3D>(scene, GODOT_PLANT_CAPS);
     if (caps == nullptr) {
         return;
@@ -106,7 +106,7 @@ void stamp_plant_caps(::godot::Node3D* scene, const VivariumAssetBinding& bindin
         if (species.empty()) {
             continue;
         }
-        const PlantSceneTemplate cap = bind_plant_cap(binding, asset_root, roles, species);
+        const PlantSceneTemplate cap = bind_plant_cap(binding, asset_root, roles, species, colours);
         ::godot::MultiMeshInstance3D* child = add_part<::godot::MultiMeshInstance3D>(caps, cap_node_of(species).c_str());
         fill_instances(child, cap.shape, std::vector<float>(), nullptr, cap.material, nullptr);
     }

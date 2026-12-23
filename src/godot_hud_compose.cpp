@@ -17,8 +17,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-03
- * @version     00.00.25.00026 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.25.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -271,7 +271,7 @@ bool VivariumHud::resolve(VivariumHudFrame& frame, std::string& failed) {
     // EXT_2 row 19: the row of the inventory stands only while something lies in hand, belt, pack or pouch or a thing
     // on the ground can be taken (flora.carry.v1 through the carry bridge); a skill in its time under condition (the
     // TUC share of the learning entries the skill rings read) keeps the bars up.
-    const bool holds = frame.hand.thing != nullptr || frame.belt.first != nullptr || frame.belt.second != nullptr ||
+    const bool holds = frame.hand.thing != nullptr || (frame.belt.things != nullptr && !frame.belt.things->empty()) ||
                        (frame.window.pack_things != nullptr && !frame.window.pack_things->empty()) ||
                        (frame.window.pouch_things != nullptr && !frame.window.pouch_things->empty());
     const bool takeable = frame.world.things != nullptr && !frame.world.things->empty();
@@ -287,7 +287,7 @@ void VivariumHud::fill(VivariumHudFrame& now) const {
     const bool refused = drag_.refused();
     const std::string dragged = drag_.dragged();
     const VivariumHudThing* held = hand_thing(now);
-    const bool on_belt = same(hot, GODOT_HUD_CONTAINER_BELT_FIRST) || same(hot, GODOT_HUD_CONTAINER_BELT_SECOND);
+    const bool on_belt = BeltHolster::is_place(hot);
 
     now.signs.shown = shown_;
     now.fan.tools = shown_.fan;

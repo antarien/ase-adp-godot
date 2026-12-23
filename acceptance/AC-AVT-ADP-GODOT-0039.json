@@ -1,0 +1,33 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0039",
+  "statement": "Das Eingangsmenue oeffnet mit OFFLINE und RETOMAR gewaehlt, und COMECAR startet dann den letzten Stand; NOVO und RETOMAR stehen nur bei OFFLINE samt ihren Linien da und nehmen nur dann einen Tipp an; jede Wahl startet den Modus, den sie zeigt.",
+  "origin": "Betreiberansage vom 2026-12-11: das Eingangsmenue ist eine reine Umstellung der Grafik, beim Oeffnen sind wie bisher beide rechten Schalter vorausgewaehlt, Offline und letzter Stand.",
+  "usecase": "usecase:101019 - start the client window",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "entry_switches",
+  "given": "the entry menu as it opens, in each of the three pictures on both surfaces",
+  "when": "it is left as it stands, and NOVO, RETOMAR, ONLINE, a hidden button and OFFLINE are tapped one after another",
+  "then": "every step shows the chosen button of each row, the second row and its lines only offline, and the start button starts the mode shown: the last state, a new world or online",
+  "params": {
+    "turned": 0.0
+  },
+  "ranges": {},
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "turned": 1.0
+  },
+  "basis": "wrong is 1 for a step whose lit buttons, shown buttons, lines or started mode are not the asked ones. The counter opens the menu on the left button of both rows, online and a new world.",
+  "sources": {
+    "params.turned": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp entry_switches, 0, the menu as it opens",
+    "counter.turned": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp entry_switches, 1, the left button of both rows",
+    "measure.bound": "measured: a count, exact at 0, adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp",
+    "measure.from_s": "measured: the first step, adapter/ase-adp-godot/tests/test_godot_acceptance_entry.hpp"
+  }
+}

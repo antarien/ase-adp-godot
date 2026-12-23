@@ -1,0 +1,43 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0033",
+  "statement": "Jeder Sechseckschalter des Eingangsmenues nimmt einen Tipp genau in seinem Sechseck an und keinen daneben; OFFLINE und RETOMAR stehen aktiv, ONLINE und NOVO inaktiv, COMECAR primaer, jeder Zustand in seinen eigenen Farben der Palette.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 13.4: der Sechseckschalter als wiederverwendbarer Baustein.",
+  "usecase": "usecase:101440 - grow the interface with skills",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "ui_hex_button",
+  "given": "the five buttons of each of the three pictures with the states and colours of the layout",
+  "when": "each is tapped at taps places around it, off of its radius inside and outside its edge",
+  "then": "it holds every tap inside its hexagon and none outside it, stands in the asked state, names a colour of the palette for its face, frame, glyph and word, and no unlit state looks like a lit one",
+  "params": {
+    "taps": 720.0,
+    "off": 0.02,
+    "round": 0.0
+  },
+  "ranges": {
+    "off": [
+      0.005,
+      0.2
+    ]
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "round": 1.0
+  },
+  "basis": "wrong is 1 for a button with a wrong answer to a tap, a wrong state or a colour the palette does not hold. The counter judges a tap by the circle through the corners: it takes taps beside every edge.",
+  "sources": {
+    "params.taps": "measured: two places per degree, adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp",
+    "params.off": "measured: 2 % of the radius, two pixels at a radius of 92, adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp",
+    "params.round": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp ui_hex_button, 0, the hexagon",
+    "ranges.off": "measured: from half a pixel beside the edge to a fifth of the radius, adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp",
+    "counter.round": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp ui_hex_button, 1, the circle through the corners",
+    "measure.bound": "measured: a count, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER AP 13.4, adapter/ase-adp-godot",
+    "measure.from_s": "measured: the first button, adapter/ase-adp-godot/tests/test_godot_acceptance_ui.hpp"
+  }
+}

@@ -3,7 +3,8 @@
  *
  * @file        godot_hud_sky_band.cpp
  * @brief       The band at the top of the care view: clock, battery, the day's chain, weather, date, season, debug
- * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.4, see godot_hud_sky_band.hpp.
+ * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.4; the lines keyed by the values they write and the glyphs
+ *              readied ahead of their show (PLAN_ASE_TICK T.7 point 5), see godot_hud_sky_band.hpp.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -13,8 +14,8 @@
  * @actor       Sky Watch Guide (SKYWATGUI)
  * @register    N0460 (flora.day.v1: light hours, season; flora.phase.v1: phase starts), N0449 (sky.weather.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-03
- * @version     00.00.23.00025 [refine]
+ * @modified    2026-12-07
+ * @version     00.00.23.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -24,6 +25,7 @@
 #include <ase/adp/godot/godot_hud_sky_band.hpp>
 #include <ase/adp/godot/godot_hud_ui_pen_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_hex_chip.hpp>
+#include <ase/adp/godot/godot_hud_ui_raster.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
 #include <ase/adp/godot/hud/ring/types.hpp>
 #include <ase/adp/godot/hud/style/types.hpp>
@@ -151,7 +153,58 @@ bool SkyBand::bind(const UiTheme& theme, std::string& failed) {
     // Store deployments too (EXT_2 row 6, Jan 27.11. 18:44). The release preset alone names the custom feature.
     debug_kept_ = !::godot::OS::get_singleton()->has_feature(GODOT_FEATURE_RELEASE);
 
+    temp_set_.clear();
+    wind_set_.clear();
+    build_ = HudBuild();
+    icons_key_ = 0u;
+    icons_next_ = 0u;
     return temp_.bind_data(theme, failed) && wind_.bind_data(theme, failed);
+}
+
+void SkyBand::ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget) {
+    // THE BAND READIES BEFORE IT SHOWS AND AGAIN ONLY FOR CHANGED LINES (T.7 point 5): the window run 1130ze built the
+    // band in its first frame, 67.2 ms, and draw_band stood at 66.6 ms in the second of fps=45 of 2026-12-05. As
+    // HandSlot::ready does for the hand, every glyph the band can draw is asked for its advance at its raster first,
+    // one unit each (UiIcon::advance shapes and rasters it there once per size); then the faces of both lines are
+    // warmed at their rasters (the digits and the theme's alphabet, so a new temperature finds its glyphs rastered)
+    // and the lines as set are readied whole. The key names the lines and their rasters; while it stands readied,
+    // nothing runs.
+    const ::godot::Transform2D device = canvas.screen() * frame;
+    const int64_t temp_raster = hud_raster(device, temp_size_);
+    const int64_t wind_raster = hud_raster(device, wind_text_size_);
+    uint64_t key = hud_build_text(hud_build_text(0u, temp_set_), wind_set_);
+    key = hud_build_number(hud_build_number(key, temp_raster), wind_raster);
+    if (!hud_build_open(build_, key)) {
+        return;
+    }
+    const int64_t before = budget;
+    std::vector<std::pair<const UiIcon*, double>> icons = {
+        {&sun_, sun_size_}, {&moon_, sun_size_}, {&wind_glyph_, wind_size_}, {&debug_glyph_, debug_size_}};
+    for (const SkyBandWeatherGlyph& glyph : weather_) {
+        icons.push_back({&glyph.day, weather_size_});
+        icons.push_back({&glyph.night, weather_size_});
+    }
+    uint64_t scale = 0u;
+    for (const std::pair<const UiIcon*, double>& icon : icons) {
+        scale = hud_build_number(scale, hud_raster(device, icon.second));
+    }
+    if (scale != icons_key_) {
+        icons_key_ = scale;  // a new scale of the band: every glyph is readied again at its new raster
+        icons_next_ = 0u;
+    }
+    while (icons_next_ < icons.size() && budget > 0) {
+        const std::pair<const UiIcon*, double>& icon = icons[icons_next_];
+        (void)icon.first->advance(static_cast<double>(hud_raster(device, icon.second)));
+        --budget;
+        ++icons_next_;
+    }
+    temp_.warm(canvas, frame, temp_size_, budget);
+    wind_.warm(canvas, frame, wind_text_size_, budget);
+    bool lines = temp_.ready(canvas, frame, temp_size_, budget);
+    lines = wind_.ready(canvas, frame, wind_text_size_, budget) && lines;
+    hud_build_spend(build_, before - budget);
+    // a warm that still had budget after it ended its pass: the faces stand warm at both rasters
+    hud_build_close(build_, icons_next_ >= icons.size() && lines && budget > 0);
 }
 
 std::string SkyBand::decimal(double value) const {
@@ -272,9 +325,14 @@ bool SkyBand::draw_weather(UiPen& canvas, const ::godot::Transform2D& frame, con
     UiTextPlace temp_text;
     const bool temp_seen = now.level >= level_temp_;
     if (temp_seen) {
-        std::vector<HudRun> runs = temp_words_;
-        if (!fill_words(runs, {HudPortValue{"t", decimal(now.temperature)}}, failed) || !temp_.set(runs, failed)) {
-            return false;
+        // THE LINE IS SET ONLY FOR A NEW TEXT (T.7 point 5): a frame that writes the same temperature fills nothing
+        const std::string temp_shown = decimal(now.temperature);
+        if (temp_shown != temp_set_) {
+            std::vector<HudRun> runs = temp_words_;
+            if (!fill_words(runs, {HudPortValue{"t", temp_shown}}, failed) || !temp_.set(runs, failed)) {
+                return false;
+            }
+            temp_set_ = temp_shown;
         }
         temp_text.at = ::godot::Vector2(static_cast<float>(temp_x_), static_cast<float>(temp_y_));
         temp_text.size = temp_size_;
@@ -297,9 +355,12 @@ bool SkyBand::draw_weather(UiPen& canvas, const ::godot::Transform2D& frame, con
 
     // Line two: the wind's words end at the same edge on the line below, its glyph left of them the same way.
     if (now.level >= level_wind_) {
-        std::vector<HudRun> runs = wind_words_;
-        if (!fill_words(runs, {HudPortValue{"wind", wind_shown}}, failed) || !wind_.set(runs, failed)) {
-            return false;
+        if (wind_shown != wind_set_) {  // set only for a new text, as the temperature (T.7 point 5)
+            std::vector<HudRun> runs = wind_words_;
+            if (!fill_words(runs, {HudPortValue{"wind", wind_shown}}, failed) || !wind_.set(runs, failed)) {
+                return false;
+            }
+            wind_set_ = wind_shown;
         }
         UiTextPlace text;
         text.at = ::godot::Vector2(static_cast<float>(wind_text_x_), static_cast<float>(wind_text_y_));

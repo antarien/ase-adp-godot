@@ -23,8 +23,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-12
- * @modified    2026-12-05
- * @version     00.00.22.00027 [init]
+ * @modified    2026-12-09
+ * @version     00.00.22.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -33,8 +33,10 @@
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_config_read.hpp>
+#include <ase/adp/godot/godot_view_colours_bind.hpp>
 #include <ase/adp/godot/ground/godot_grnd_flat_view.hpp>
 #include <ase/adp/godot/hud/hand/types.hpp>
+#include <ase/math/math.hpp>
 
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/variant/array.hpp>
@@ -54,6 +56,10 @@ bool VivariumView::load_hud(const ::godot::Dictionary& root) {
     // B7); bound BEFORE the HUD loads, since its load binds the fan and the signs. Both live in hud_state_ together.
     hud_state_.hud_.bind_activities(hud_state_.hud_activities_);
     if (!hud_state_.hud_.load(root, failed)) {
+        return fail_config(("hud " + failed).c_str());
+    }
+    // every colour of the view and of the status badges, from the palette of SHA the theme has just read
+    if (!bind_view_colours(hud_state_.hud_.theme(), colours_, texts_.unit_tiles.colours, failed)) {
         return fail_config(("hud " + failed).c_str());
     }
     // the language the words of this start are read in, hud.language or the word after modes.language (row E15)
@@ -89,12 +95,16 @@ bool VivariumView::load_hud(const ::godot::Dictionary& root) {
     if (!hud_state_.frame_rate_.bind(hud_state_.hud_.theme(), scene_state_.order_budget_.frame_budget_ms, failed)) {
         return fail_config(("hud " + failed).c_str());
     }
-    // The mockup's units onto the logical surface: hud_frame_width of them span its width.
+    // The mockup's units onto the logical surface (PLAN_ASE_VIVARIUM_LANDSCAPE decision 8): only the short side is
+    // fixed, hud_frame_width (360) units span it; the long side holds as many units as it is long (the frame's width
+    // on the surface is the surface width over the unit, cover.surface in fill_hud). Pixel 8 and the Linux window,
+    // 2400 x 1080: 3 logical pixels per unit, 800 x 360 units.
     double frame_w = 0.0;
-    if (!hud_state_.hud_.theme().measure("hud_frame_width", frame_w) || !(frame_w > 0.0) || !(layout_.size.x > 0.0f)) {
+    const double short_side = static_cast<double>(ase::math::min(layout_.size.x, layout_.size.y));
+    if (!hud_state_.hud_.theme().measure("hud_frame_width", frame_w) || !(frame_w > 0.0) || !(short_side > 0.0)) {
         return fail_config("hud_frame_width");
     }
-    hud_state_.hud_unit_ = static_cast<double>(layout_.size.x) / frame_w;
+    hud_state_.hud_unit_ = short_side / frame_w;
 
     // What each ground tool does: its operation, and the brush of the tools that still work under one.
     ::godot::Dictionary hud;
@@ -115,9 +125,9 @@ bool VivariumView::load_hud(const ::godot::Dictionary& root) {
     }
     read_hud_still();
     std::string carry_failed;
-    // The start screen's choice (operator order 2026-11-19): its chips, words and measures are SHA's like the HUD's.
-    if (!start_choice_.bind(hud_state_.hud_.theme(), carry_failed)) {
-        return fail_config(("hud " + carry_failed).c_str());
+    // The entry menu (PLAN_ASE_VIVARIUM_PREP_LOADER AP 13): layout, colours, words and glyphs are SHA's like the HUD's.
+    if (!entry_.bind(root, hud_state_.hud_.theme(), carry_failed)) {
+        return fail_config(("entry menu " + carry_failed).c_str());
     }
     if (!hud_state_.hud_carry_.load(hud_state_.hud_.theme(), carry_failed)) {
         return fail_config(carry_failed.c_str());  // the mockup's inventory: a hud_bridge_* token SHA does not state

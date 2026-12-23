@@ -27,8 +27,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-11
- * @modified    2026-12-03
- * @version     00.00.25.00027 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.25.00029 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -145,6 +145,9 @@ void hand_on(::godot::GeometryInstance3D* node, const char* name, bool known, fl
     parent->add_child(scene);
 
     ::godot::Camera3D* eye = add_part<::godot::Camera3D>(scene, GODOT_PLANT_CAMERA);
+    // PLAN_ASE_VIVARIUM_LANDSCAPE step 3: the field of view is vertical and held on the short side (KEEP_HEIGHT),
+    // view.camera_fov_deg 42; a wider window shows more to both sides, never less above and below
+    eye->set_keep_aspect_mode(::godot::Camera3D::KEEP_HEIGHT);
     eye->set_fov(camera.fov_deg);
     eye->set_current(true);
 
@@ -174,7 +177,7 @@ void aim_plant_camera(::godot::Node3D* scene, const PlantSceneCamera& camera, co
 }
 
 void fill_plant_ground(::godot::Node3D* scene, const std::vector<VivariumTerrainView>& samples,
-                       const std::vector<VivariumGroundCellView>& cells, const std::vector<PlantGroundDisc>& discs,
+                       const std::vector<VivariumGroundCellView>& cells, const std::vector<PlantGroundBlock>& discs,
                        const std::vector<PlantGroundBed>& beds, float step_m,
                        const ::godot::Ref<::godot::Material>& material, PlantGroundSurface& surface) {
     ::godot::MeshInstance3D* node = part_of<::godot::MeshInstance3D>(scene, GODOT_PLANT_GROUND);
@@ -362,8 +365,13 @@ void fill_plant_organs(::godot::Node3D* scene, const GodotHostResourceManager& r
 
 void mark_plant_stands(::godot::Node3D* scene, const std::unordered_map<uint32_t, PlantStand>& stands,
                        const PlantStand& ground) {
-    hand_on(part_of<::godot::MeshInstance3D>(scene, GODOT_PLANT_GROUND), GODOT_SHADER_SOIL_REL, ground.soil_known,
-            ground.soil_rel);
+    ::godot::MeshInstance3D* ground_node = part_of<::godot::MeshInstance3D>(scene, GODOT_PLANT_GROUND);
+    hand_on(ground_node, GODOT_SHADER_SOIL_REL, ground.soil_known, ground.soil_rel);
+    // the ground is drawn by its block children (T.28 point 3): an instance parameter reaches only the node it is set on
+    for (int32_t i = 0; ground_node != nullptr && i < ground_node->get_child_count(); ++i) {
+        hand_on(::godot::Object::cast_to<::godot::GeometryInstance3D>(ground_node->get_child(i)), GODOT_SHADER_SOIL_REL,
+                ground.soil_known, ground.soil_rel);
+    }
     ::godot::Node3D* bodies = part_of<::godot::Node3D>(scene, GODOT_PLANT_BODIES);
     if (bodies == nullptr) {
         return;

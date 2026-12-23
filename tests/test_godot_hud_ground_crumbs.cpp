@@ -18,8 +18,8 @@
  * @usecase     usecase:101339 - show the ground around plant
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-30
- * @modified    2026-12-06
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-09
+ * @version     00.00.01.00004 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -116,4 +116,59 @@ TEST_CASE("N08: no ellipse over the picture - paint takes no canvas and calls no
     CHECK_FALSE(holds(header, "CanvasItem"));
     // the positive control: the reading finds a word that stands in the source
     CHECK(holds(paint, "GroundCrumbs::paint"));
+}
+
+TEST_CASE("T.29 point 1: a loosen stroke works on the square block of the raster, never on a round area") {
+    const std::string bridge = adapter_text("src/godot_vivarium_hud_loose.cpp");
+    const std::string reticle = adapter_text("src/godot_hud_ground_reticle.cpp");
+    REQUIRE_FALSE(bridge.empty());
+    REQUIRE_FALSE(reticle.empty());
+    // the bridge loosens every point within the half side along both axes, alike, as TerrainMutCultSystem does
+    CHECK(holds(bridge, "void VivariumLooseBridge::loosen(double x, double z, double half_m)"));
+    CHECK(holds(bridge, "ase::math::abs(dx) > half_m"));
+    CHECK(holds(bridge, "ase::math::abs(dz) > half_m"));
+    CHECK(holds(bridge, "point = ase::math::min(1.0, point + gain_);"));
+    // no distance in the plane and no fall-off with it
+    CHECK_FALSE(holds(bridge, "dx * dx + dz * dz) / "));
+    CHECK_FALSE(holds(bridge, "reach * reach"));
+    // the reticle draws the block's outline for the brush verb, the ring stays the mark of a point verb
+    CHECK(holds(reticle, "block_outline(*now.ground, *now.anchor, now.brush_x, now.brush_z, reach, steps, points)"));
+    CHECK(holds(reticle, "const bool point_verb = code == GODOT_HUD_VERB_OP_BED || code == GODOT_HUD_VERB_OP_MEASURE;"));
+    // the terrain owner of the same stroke loosens the same block: the half side along both axes
+    const std::string owner = root_text("modules/ase-terrain/src/mutation/terrain_mut_cult_sys.cpp");
+    REQUIRE_FALSE(owner.empty());
+    CHECK(holds(owner, "gap <= blck.half"));
+}
+
+TEST_CASE("T.24 point 8: levelled ground is marked on whole levelling tiles, the skin shader tests a square") {
+    const std::string scene = adapter_text("src/godot_vivarium_scene.cpp");
+    const std::string shader = root_text("clients/sha-client-web/sha-web-shader/godot/ground_clip.gdshader");
+    REQUIRE_FALSE(scene.empty());
+    REQUIRE_FALSE(shader.empty());
+    // fill_ground lays every patch and every area the player levelled on whole tiles of the skin record's edge
+    CHECK(holds(scene, "const float tile_m = skin.get_tile_m();"));
+    CHECK(holds(scene, "push_tile_blocks(static_cast<float>(patch->x), static_cast<float>(patch->z)"));
+    CHECK(holds(scene, "push_tile_blocks(flat.x, flat.z, flat.half, static_cast<float>(ground), tile_m, discs);"));
+    CHECK(holds(scene, "ase::math::floor((x - half) / tile_m) * tile_m"));
+    CHECK(holds(scene, "ase::math::ceil((x + half) / tile_m) * tile_m"));
+    // the skin shader marks a square, never a disc
+    CHECK(holds(shader, "soil = max(soil, step(max(off.x, off.y), mark_disc[d].z));"));
+    CHECK_FALSE(holds(shader, "step(dot(off, off), mark_disc[d].z * mark_disc[d].z)"));
+}
+
+TEST_CASE("T.25a point 5: a levelling raster shader missing from the package leaves the ground bare and raises the panel") {
+    const std::string view = adapter_text("src/ground/godot_grnd_flat_view.cpp");
+    const std::string skin = adapter_text("src/ground/godot_vivarium_ground_skin.cpp");
+    REQUIRE_FALSE(view.empty());
+    REQUIRE_FALSE(skin.empty());
+    // draw_ground_flat hangs no pass without a shader: the ground stays as the skin draws it, no stand-in shader
+    const size_t guard = view.find("if (state.material->get_shader().is_null()) {");
+    const size_t pass = view.find("skin.material->set_next_pass(state.material);");
+    REQUIRE(guard != std::string::npos);
+    REQUIRE(pass != std::string::npos);
+    CHECK(guard < pass);
+    CHECK(view.find("hide(clip, state);", guard) < pass);
+    // the view names the file on its error panel, once
+    CHECK(holds(skin, "flat->get_shader().is_null() && failure_text_.is_empty()"));
+    CHECK(holds(skin, "fail_hud(std::string(\"levelling raster shader missing \") + GODOT_GROUND_FLAT_SHADER_FILE);"));
 }

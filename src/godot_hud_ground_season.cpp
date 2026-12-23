@@ -13,8 +13,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0460 (flora.day.v1: the season), N0449 (sky.weather.v1: the snow), carrier N0448
  * @created     2026-11-12
- * @modified    2026-11-22
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -91,7 +91,7 @@ bool GroundSeason::shade(const GroundSeasonFrame& now, GroundSeasonShade& out, s
         failed = "GroundSeason: the frame carries no pixels per mockup unit";
         return false;
     }
-    // THE GROUND IS THE WORLD'S UNDER AN OPEN SKY: its cover, the bare soil of a levelled disc and the bed stand as
+    // THE GROUND IS THE WORLD'S UNDER AN OPEN SKY: its cover, the bare soil of levelled tiles and the bed stand as
     // the soils paint them. The season's colour, the darkened rows and the haze toward the horizon lie over it only
     // in murky weather, the mockup's overcast(): rain, drizzle, snow, fog and a clouded sky. No kind, no haze
     bool murky = false;
@@ -106,7 +106,7 @@ bool GroundSeason::shade(const GroundSeasonFrame& now, GroundSeasonShade& out, s
     ::godot::Color season = seasons_[static_cast<size_t>(now.season)];
     if (now.weather != nullptr && std::strcmp(now.weather, GODOT_HUD_WEATHER_SNOW) == 0) {
         season = season.lerp(snow_, static_cast<float>(snow_share_));
-        // m.html groundCol whitens every row of the ground, so the same snow lies on the bare soil of a levelled disc
+        // m.html groundCol whitens every row of the ground, so the same snow lies on the bare soil of levelled tiles
         // and on the banks; the bed of the brook stays under its water
         out.snow = ::godot::Color(snow_.r, snow_.g, snow_.b, static_cast<float>(snow_share_));
     }

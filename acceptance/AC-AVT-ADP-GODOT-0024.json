@@ -1,0 +1,42 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0024",
+  "statement": "Der Boden gilt dem Ladebildschirm erst als gelegt, wenn jedes Feld jedes Sichtfensters seine Kachel traegt, nie schon mit der ersten Kachel.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_PREP_LOADER, AP 2: die Abfrage des Bodenschritts hob ab der ersten Kachel; das Gelaende ist erst fertig, wenn alle Ringe stehen und im Client gerastert sind.",
+  "usecase": "usecase:100387 - view the plant",
+  "state": "active",
+  "phase": "red_first",
+  "plan": "PLAN_ASE_VIVARIUM_LANDSCAPE",
+  "scenario": "ground_laid_whole",
+  "given": "the tile store of the ground skin with the windows of two drawing levels, reach chunks and one chunk more around the middle",
+  "when": "the tiles of both windows land one after another, the finest level first",
+  "then": "the share of laid ground reaches 1 with the last tile and not before",
+  "params": {
+    "reach": 1.0,
+    "first_tile": 0.0
+  },
+  "ranges": {
+    "reach": [
+      0.0,
+      5.0
+    ]
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "counter": {
+    "first_tile": 1.0
+  },
+  "basis": "wrong is 1 after a tile at which the ground counts as laid although a chunk of a window still lacks its tile, or does not count as laid although none lacks; else 0. Before the first tile it is judged too. The tiles are counted, so 0 is exact. The counter first_tile 1 lets the first tile of the finest level count as the whole ground.",
+  "sources": {
+    "params.reach": "measured: adapter/ase-adp-godot/tests/test_godot_grnd_rst_store.cpp, the windows of its cases reach 1 chunk",
+    "params.first_tile": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_ground.hpp ground_laid_whole, 0, the share of the store",
+    "ranges.reach": "measured: modules/ase-hub/data/hub_constants.json TER_CONST_STRM_VIEW_DIST 4 and one ring of preload beside it, 5 chunks; the coarser of the two windows reaches one chunk further than the finer",
+    "counter.first_tile": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_ground.hpp ground_laid_whole, 1, the first tile counts",
+    "measure.bound": "measured: a count of tiles, exact at 0; PLAN_ASE_VIVARIUM_PREP_LOADER AP 2 starts the game only behind the whole load",
+    "measure.from_s": "measured: the first sample, before any tile"
+  }
+}

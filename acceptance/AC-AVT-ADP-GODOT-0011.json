@@ -51,6 +51,5 @@
         "ranges.frame_s": "Bilder von 1/120 s bis 0,125 s"
     },
     "phase": "red_first",
-    "plan": "PLAN_ASE_TICK T.1",
-    "source": "adapter/ase-adp-godot/src/godot_hud_compose_draw.cpp"
+    "plan": "PLAN_ASE_TICK T.1"
 }

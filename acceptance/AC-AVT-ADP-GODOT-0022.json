@@ -1,0 +1,34 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0022",
+  "statement": "Auf jedem Bildschirm im Querformat steht die rechte Survival-Leiste (E15) auf den Hoehen der SINAIS-Leiste ueber dem Handband, die Zoomschiene (E17) darunter auf derselben Senkrechten bis hoechstens zum unteren Rand, Fokusleiste (E25) und Ablage (E26) enden ueber dem Handband, und die Debug-Schublade (E41) steht mit dem Fuss auf dem unteren Rand unter dem Kopfband.",
+  "origin": "Betreiberansage 2026-12-09 (docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md U4 nach Jan 14:12, Lagekorrektur K1 Jan 14:15 bis 14:18, Jan 14:17 zum Zoomregler, R393; Klaerung im Status-Absatz 2026-12-10 07:30); geschrieben 2026-12-10 von Vigilus im Auftrag des Betreibers (TUV-41, Schritt 4).",
+  "usecase": "usecase:101396 - assure engine component quality",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_LANDSCAPE step 4",
+  "scenario": "hud_landscape_place",
+  "given": "the tokens of clients/sha-client-web/sha-web-styles/src/theme.css and the rows of clients/avt-client-android/config/vivarium_hud_place.json, laid with the place formula the window takes; without Godot",
+  "when": "the HUD is laid on 1440 x 1080, 1920 x 1080, 2400 x 1080 and 3200 x 1440 and on the portrait build 720 x 1280",
+  "then": "place_miss stays at most 0.001 units on every screen: hud_survival_rail_top/_bottom equal hud_rail_top/_bottom and the bottom stays above the hand band (548 + cover.hand); hud_figure_zoom_top stands at or below hud_rail_system_y, hud_figure_zoom_top + hud_figure_zoom_length at most the surface height, hud_figure_zoom_x - hud_survival_rail_x as in portrait; hud_focus_row_y + hud_focus_row_step, hud_rack_dim_y + hud_rack_dim_h and hud_rack_row_y + hud_rack_hit_h at most the hand band; hud_debug_drawer_y + hud_debug_drawer_h equal the surface height and hud_debug_drawer_y at least 168",
+  "params": {
+    "rule": 7.0,
+    "portrait": 0.0
+  },
+  "counter": {
+    "portrait": 1.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "place_miss",
+    "bound": 0.001,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "basis": "place_miss is the largest distance in units by which a place on the screen misses the place rule U4 with K1 and Jan 14:17 asks (an equality off, or an end over its edge). The counter lays the portrait build on every screen: the rack shade reaches 546 and the drawer foot 640 over the hand band and the lower edge, and the rule turns red.",
+  "sources": {
+    "params.portrait": "measured: 0 lays the HUD for each screen held across; adapter/ase-adp-godot/tests/test_godot_acceptance_place.hpp kPlaceWindows 1440 x 1080 (4:3), 1920 x 1080 (16:9), 2400 x 1080 (Pixel 8, 20:9), 3200 x 1440 (20:9)",
+    "counter.portrait": "measured: 1 lays the portrait build (720 x 1280, the frame 360 x 640 of hud_frame_width and hud_frame_height in clients/sha-client-web/sha-web-styles/src/theme.css) on every screen, the HUD before docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md",
+    "measure.bound": "measured: 0.001 units, a third of a thousandth of a pixel at 3 px per unit on the Pixel 8; the plan numbers stand to three decimals (5,942 in docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md U5), the formula adds only float rounding of 1e-13",
+    "measure.from_s": "measured: one sample per screen, every sample judged",
+    "params.rule": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md U4, K1, R393 and the status of 2026-12-10 07:30; adapter/ase-adp-godot/tests/test_godot_acceptance_place.hpp place_rule_miss case 7; the hand band 548 + cover.hand and the head band 168 from the plan, Regeln der Querformat-Spalte"
+  }
+}

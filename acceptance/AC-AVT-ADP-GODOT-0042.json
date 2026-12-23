@@ -1,0 +1,36 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0042",
+  "statement": "Die Spielerfigur ist 1,78 m hoch, von den Sohlen bis zum Scheitel, mit hoechstens 0,02 m Abweichung: das Rezept villager_body nennt diese Hoehe als Anpassung der ganzen Figur, der Bau der Figurdatei fuehrt die Anpassung aus und prueft die geschriebene Datei gegen sie, und der Platzhalterkoerper der Szene steht auf derselben Hoehe.",
+  "origin": "Plan PLAN_ASE_VIVARIUM_LANDSCAPE, Schritt 3.2 und Kriterium Q4: Figurhoehe 1,78 m plus oder minus 0,02 m; die Hoehe der Quelle ist 2,0746 m.",
+  "usecase": "usecase:101611 - animate character motion",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_LANDSCAPE",
+  "scenario": "figure_stature",
+  "given": "the recipe villager_body, the build script of the figure file and the figure scene of the adapter",
+  "when": "the height of the fit, the room it keeps, the height of the stand-in body and the steps of the build are read from the sources",
+  "then": "the fit and the stand-in name height_m within tolerance_m, the fit keeps no wider room than tolerance_m, and the build carries out the fit and holds the written file against it",
+  "params": {
+    "height_m": 1.78,
+    "tolerance_m": 0.02
+  },
+  "ranges": {},
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0,
+    "from_s": 0,
+    "quantile": 1
+  },
+  "counter": {
+    "height_m": 2.0746
+  },
+  "basis": "wrong counts a height outside height_m plus or minus tolerance_m in the recipe and in the stand-in, a fit room wider than tolerance_m and a missing step of the build. The counter holds the same sources against the height of the source character as it stands without the fit, 2,0746 m: the recipe and the stand-in name 1,78 m and fail it.",
+  "sources": {
+    "params.height_m": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md Schritt 3.2 und Q4, 1,78 m",
+    "params.tolerance_m": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md Q4, plus oder minus 0,02 m",
+    "counter.height_m": "measured: Vyuras.glb, level 0 from the boot soles at -0.0350 m to the hair crown at 2.0396 m, 2.0746 m (the height the adapter measures on the unfitted node)",
+    "measure.bound": "measured: a count, exact at 0, adapter/ase-adp-godot/tests/test_godot_acceptance_figure.hpp",
+    "measure.from_s": "measured: the first place that names the height, adapter/ase-adp-godot/tests/test_godot_acceptance_figure.hpp"
+  }
+}
+

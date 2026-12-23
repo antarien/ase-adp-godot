@@ -16,8 +16,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-09
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -258,6 +258,7 @@ bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, bool all, std::string&
         return false;
     }
     shown_ = 0;
+    rows_ = 0;
     all_ = all;
     const double full = level_full_;
     // heat: v.temp.stress > onset ? (v.temp.v < comfort_low ? sky : cut) : life, v.toFixed(1)+'°'; its bar is the
@@ -338,6 +339,7 @@ bool SurvivalBodyRail::set(const SurvivalBodyFrame& body, bool all, std::string&
         row->open = open;
         opened_ = opened_ || open || row->closing;
         shown_ += row->shown ? 1 : 0;
+        rows_ += 1u;
     }
     return true;
 }
@@ -355,12 +357,32 @@ bool SurvivalBodyRail::hit_row(const ::godot::Vector2& point, int32_t& index) co
     return false;
 }
 
+void SurvivalBodyRail::align(const std::vector<double>& left, double pulse) {
+    left_at_ = left;
+    pulse_at_ = pulse;
+}
+
+double SurvivalBodyRail::row_at(size_t place) const {
+    // THE ROWS STAND EVENLY BETWEEN TWO BOUNDS (Jan 16:41 to 16:55, Vigilus 16:54 and 16:58): the first glyph on
+    // hud_survival_rail_row_y, the height of the left rail's first pearl, and the pulse rows_ steps of
+    // hud_survival_rail_row_step below it, on the height of the left rail's system glyph (rule P; the step is their
+    // distance over the rows). The shown glyphs share that span in equal steps and the pulse takes the place after the
+    // last; the left rail's middle pearls carry meaning of their own and never place a row here
+    // (align): the upper bound is the left rail's first pearl, the lower its system glyph, read this frame; without a
+    // left rail the place table holds both, the first glyph on row_y_ and the pulse rows_ steps below it
+    const bool left = !left_at_.empty();
+    const double top = left ? left_at_.front() : row_y_;
+    const double bottom = left ? pulse_at_ : row_y_ + row_step_ * static_cast<double>(rows_);
+    const double parts = static_cast<double>(shown_ > 0u ? shown_ : 1u);
+    return top + (bottom - top) * static_cast<double>(place) / parts;
+}
+
 bool SurvivalBodyRail::row_place(size_t index, ::godot::Rect2& place) const {
     // rect x=track_left y=row-hit_h/2 width=hit_w height=hit_h: centred on the row's y.
     if (index >= shown_) {
         return false;
     }
-    const double y = row_y_ + row_step_ * static_cast<double>(index);
+    const double y = row_at(index);
     const double half = hit_h_ * GODOT_HALF;
     place = ::godot::Rect2(static_cast<float>(track_left_), static_cast<float>(y - half), static_cast<float>(hit_w_),
                            static_cast<float>(hit_h_));

@@ -39,6 +39,16 @@
  *              THE FLANK. `debug arc next kind= body= in_h= in_d=` is written on every change of the shown line,
  *              `debug arc fan by=` each time the unlit fan lights up.
  *
+ *              BUILT ONLY ANEW WHAT CHANGED (PLAN_ASE_TICK T.7 point 5, AC-AVT-ADP-GODOT-0011 and 0012). Each line
+ *              keeps the text it was set to under the key of the data it was set from: the date under the period and
+ *              the six numbers of the date record, the next line under the kind, body, days and hours of the event;
+ *              a frame whose data keep their key sets nothing, and the fan's middles are measured anew only for a
+ *              changed date line. ready() readies the glyphs of the face of both lines at their rasters, the lines
+ *              as set and the four fan words, a slice of the frame's one budget, before the readout first shows and
+ *              while it shows; it builds only while the key of its lines and rasters differs from the key it last
+ *              readied whole (hud_build_open, godot_hud_build_pure.hpp). The window run 1130ze measured the first
+ *              build of the arc at 186.3 ms in one frame.
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @design      DSGN_067
@@ -47,8 +57,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-25
- * @modified    2026-11-29
- * @version     00.00.27.00027 [init]
+ * @modified    2026-12-07
+ * @version     00.00.27.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -57,6 +67,7 @@
 
 #include <ase/adp/godot/godot_hud_arc_frame.hpp>
 #include <ase/adp/godot/godot_hud_arc_sign.hpp>
+#include <ase/adp/godot/godot_hud_build_pure.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
 #include <ase/adp/godot/godot_hud_ui_word_fill.hpp>
@@ -80,6 +91,14 @@ public:
     /** Draws both lines of `now` under `frame`; false with the reason in `failed`. */
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const SkyArcFrame& now, std::vector<std::string>& flank,
               std::string& failed);
+
+    /**
+     * Readies the glyphs of the readout under `frame`, a slice of the frame's one `budget` taken from it: the faces of
+     * the date and the next line at their rasters (UiTextBlock::warm), both lines as set and the four fan words
+     * (UiTextBlock::ready). Nothing while the lines and rasters keep the key last readied whole (hud_build_open);
+     * VivariumHud calls it in every frame, before the arc first shows and while it shows.
+     */
+    void ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget);
 
     /** Appends the boxes of the date, the next line, the fan's lines and its words as last drawn (mockup units,
      *  unshifted by the band), parts a world sign never covers. */
@@ -117,6 +136,11 @@ private:
     UiTextBlock next_;          // class t
     std::string date_line_;     // the date line as set
     std::string next_line_;     // the next line as set
+    uint64_t date_key_ = 0;     // the key of the period and the six numbers the date line was set from
+    bool date_keyed_ = false;   // date_key_ names the date line as set
+    uint64_t next_key_ = 0;     // the key of the kind, body, days and hours the next line was set from
+    bool next_keyed_ = false;   // next_key_ names the next line as set
+    HudBuild build_;            // the readying of the lines' glyphs, keyed by the lines and their rasters (T.7)
     std::vector<::godot::Rect2> drawn_;  // the boxes of the readout as last drawn
     ::godot::Color next_tone_;  // the tone of the shown event's kind
     ::godot::Color ink_;        // OVERLAY_INK

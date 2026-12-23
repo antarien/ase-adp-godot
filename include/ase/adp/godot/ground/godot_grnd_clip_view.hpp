@@ -25,7 +25,7 @@
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-11-29
  * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -40,6 +40,8 @@
 #include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/texture2d_array.hpp>
+
+#include <ase/adp/godot/godot_host_matl_view.hpp>
 
 #include <cstdint>
 #include <vector>
@@ -102,6 +104,14 @@ struct GodotGrndClipState {
 uint32_t draw_ground_clip(::godot::Node3D* scene, GodotGrndRstResourceManager& store, int32_t centre_x,
                           int32_t centre_z, double chunk_m, const ::godot::Ref<::godot::Material>& paint,
                           const GodotGrndRstMarks& marks, GodotGrndClipState& state);
+
+/**
+ * Hand the material state of the ground (PLAN_ASE_AMAS UC-AMAS-29, AC-AVT-ADP-GODOT-0043) to the material of every
+ * drawn level of the skin: matl_count owners, each with its square matl_place (x, z, half) and its three tints
+ * HUB_RND_MATL_RUST, HUB_RND_MATL_HUMUS and HUB_RND_MATL_ORE as matl_rust, matl_humus and matl_ore, at most the 32
+ * places the shader holds. The values go over as the port ptg.ground.matl.v1 carried them; the adapter computes none.
+ */
+void paint_ground_material(GodotGrndClipState& state, const VivariumMatlView& matl);
 
 /** Remove every node of the skin from `scene` and forget its arrays: a new host lays the skin anew. */
 void clear_ground_clip(::godot::Node3D* scene, GodotGrndClipState& state);

@@ -27,7 +27,7 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-10-18
  * @modified    2026-10-18
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -35,6 +35,7 @@
  */
 
 #include <ase/adp/godot/godot_asset_binding.hpp>
+#include <ase/adp/godot/godot_view_colours.hpp>
 #include <ase/adp/godot/patch/types.hpp>
 
 #include <godot_cpp/classes/material.hpp>
@@ -72,9 +73,11 @@ struct PlantSceneLook {
  * Binds the look of the scene: per role of the stage (`roles`, role → asset name of
  * config/vivarium_assets.json) the material or the template its file carries (bound_material,
  * bound_template). A role the stage does not name, or whose file is missing, is drawn in the error
- * material; a missing template file as the port template that stands in for it.
+ * material; a missing template file as the port template that stands in for it. The ground and the marks of
+ * a wilted and a dead stand take `colours`, the palette of SHA.
  */
 PlantSceneLook bind_plant_look(const VivariumAssetBinding& binding, const ::godot::String& asset_root,
-                               const std::unordered_map<std::string, std::string>& roles);
+                               const std::unordered_map<std::string, std::string>& roles,
+                               const VivariumColours& colours);
 
 }  // namespace ase::adp::godot

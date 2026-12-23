@@ -55,7 +55,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-12-03
- * @version     00.00.03.00005 [refine]
+ * @version     00.00.03.00006 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -157,10 +157,13 @@ private:
 
     ActivityBarsLayout layout_;                 // hud_bars_x, _base, _w, _gap, _unit, _h, _hit_pad: the strip beside the slots
     ActivityBarsLayout band_layout_;            // hud_band_bars_*: the bars on the whole band, the slots hidden
+    uint32_t band_places_ = 0;                  // the places of the band row: floor((hud_frame_width − 2 · x + gap) / (w + gap))
     double dim_ = 0.0;                          // hud_bars_dim_alpha: the cover of a bar whose action is not lit
     double line_ = 0.0;                         // hud_line: the edge of a lit bar
     ::godot::Vector2 text_at_;                  // hud_bars_text_x, hud_bars_text_y: the baseline of the lit sum
     ::godot::Vector2 band_text_at_;             // hud_band_bars_text_x, _text_y: the lit sum over the bars of the band
+    ::godot::Vector2 band_text_off_;            // the lit sum over its bar: hud_band_bars_text_x − x beside its left
+                                                // edge, hud_band_bars_text_y − (base − h) over its top (Jan 15:57)
     double text_size_ = 0.0;                    // hud_bars_text_size
     double decimals_ = 0.0;                     // hud_bars_text_decimals: the lit sum counted in units
     double decimals_m3_ = 0.0;                  // hud_bars_text_decimals_m3: the lit sum in cubic metres

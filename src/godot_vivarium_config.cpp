@@ -28,8 +28,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-18
- * @modified    2026-12-03
- * @version     00.00.22.00025 [refine]
+ * @modified    2026-12-09
+ * @version     00.00.22.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -38,6 +38,7 @@
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_config_read.hpp>
+#include <ase/adp/godot/godot_start_root.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/patch/types.hpp>
@@ -98,17 +99,25 @@ bool read_stage_file(const char* name, std::string& out, void* user) {
 
 }  // namespace
 
-bool VivariumView::load_config() {
+bool read_start_root(::godot::Dictionary& root) {
     const ::godot::String text = ::godot::FileAccess::get_file_as_string(GODOT_CONFIG_PATH);
     if (text.is_empty()) {
-        return fail_config(GODOT_CONFIG_PATH);
+        return false;
     }
     const ::godot::Variant parsed = ::godot::JSON::parse_string(text);
     if (parsed.get_type() != ::godot::Variant::DICTIONARY) {
+        return false;
+    }
+    root = parsed;
+    return true;
+}
+
+bool VivariumView::load_config() {
+    ::godot::Dictionary root;
+    if (!read_start_root(root)) {
         return fail_config(GODOT_CONFIG_PATH);
     }
-    const ::godot::Dictionary root = parsed;
-    if (!load_host_config(root) || !load_layout(root) || !load_texts(root) || !load_modes(root) ||
+    if (!load_host_config(root) || !load_layout(root) || !load_texts(root) || !load_backdrop(root) || !load_modes(root) ||
         !load_debug(root) || !load_view(root) || !load_hud(root)) {
         return false;  // the failing key stands on the error panel already (load_hud after load_view)
     }

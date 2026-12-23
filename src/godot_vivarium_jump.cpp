@@ -63,8 +63,8 @@
  * @usecase     usecase:100390 - return to the garden
  * @actor       Growth Clock Controller (GROWCLOCON), Plant Keeper (PLNTKEEPER)
  * @created     2026-11-07
- * @modified    2026-12-06
- * @version     00.00.22.00027 [init]
+ * @modified    2026-12-09
+ * @version     00.00.22.00028 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -75,6 +75,7 @@
 #include <ase/adp/godot/godot_hud_arc_pure.hpp>
 #include <ase/adp/godot/godot_vivarium_jump_eclipse_pure.hpp>
 #include <ase/adp/godot/godot_vivarium_node.hpp>
+#include <ase/adp/godot/jump/godot_vivarium_jump_grow_pure.hpp>  // winter_leg_step: whether the winter leg landed in GLACIX (F1958)
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/hud/log/types.hpp>
 #include <ase/adp/godot/patch/types.hpp>
@@ -101,6 +102,8 @@ void VivariumView::raise_jump_screen() {
     for (uint64_t& held : start_hold_.held_ms) {
         held = 0u;
     }
+    start_hold_.bar = GodotStartBar{};  // the bar runs anew; the units stay loaded, so their tiles stand
+    start_hold_.bar.after_jump = true;  // and the client steps carry it (initialisation_progress)
     hour_length_.last_elapsed_s = -1.0;
     hour_length_.last_day = -1.0;
     hour_length_.last_hour = -1.0;
@@ -169,6 +172,11 @@ void VivariumView::ask_jump(const VivariumDebugJump& jump, uint32_t index) {
         note("debug jump button=" + ::godot::String::num_uint64(index) + " result=unmeasured");
         return;
     }
+    if (jump.height_key != nullptr) {
+        ask_height(jump, next);  // a picture height of the selected patch (godot_vivarium_jump_grow.cpp, F1958)
+        return;
+    }
+    next.winter = jump.winter;  // a stage jump that goes on to the next winter once its stage stands (F1958)
     if (jump.stage != GODOT_STAGE_NONE) {
         // A STAGE JUMP watches the selected patch and lands on ase-plant's forecast of the stage, an absolute
         // game hour. Whether it lies ahead of the clock is ase-time's verdict, never the view's.
@@ -181,6 +189,12 @@ void VivariumView::ask_jump(const VivariumDebugJump& jump, uint32_t index) {
         }
         if (patch->stage != GODOT_CODE_UNKNOWN && patch->stage >= jump.stage) {
             note("debug jump " + stage_word + " result=reached " + measure(selected_place_));
+            next.stage = jump.stage;
+            next.place = selected_place_;
+            debug_.jump = next;
+            if (!next.winter || !ask_winter(" " + measure(selected_place_))) {
+                debug_.jump = VivariumJump{};
+            }
             return;
         }
         // The forecast of the target position, by the key of the stage record it is read under (usecase:101635).
@@ -369,7 +383,10 @@ void VivariumView::follow_debug() {
                                      " day=" + ::godot::String::num(clock.day, 0);
     if (date) {
         // THE LANDING OF A DATE JUMP: ase-calendar shows the date computed from the new time.
-        note(::godot::String("debug jump reached ") + (jump.entry ? "entry" : "years") +
+        // A winter leg keeps its stage and notes whether the clock stands in GLACIX (F1958)
+        const bool winter = jump.stage != GODOT_STAGE_NONE;
+        note(::godot::String("debug jump reached ") + (winter ? "winter" : (jump.entry ? "entry" : "years")) +
+             (winter ? (winter_leg_step(clock).standing ? " glacix=1" : " glacix=0") : "") +
              " direction=" + (jump.ahead ? "ahead" : "back") + at_words + " " + measure(selected_place_));
     } else if (jump.stage != GODOT_STAGE_NONE) {
         // THE LANDING OF A STAGE JUMP: the stage the patch shows at ase-plant's forecast hour. A stage not
@@ -409,6 +426,13 @@ void VivariumView::follow_debug() {
             reached ? "reached" : (patch->dead ? "missed reason=dead" : "missed");
         note("debug jump " + outcome + " stage=" + ::godot::String::num_uint64(jump.stage) +
              " shown=" + ::godot::String::num_uint64(patch->stage) + at_words + " " + measure(jump.place));
+        if (reached && jump.winter && ask_winter(at_words)) {
+            return;  // the winter leg went out through the date port; its landing is a date landing
+        }
+    } else if (jump.height_key != nullptr) {
+        if (follow_height(at_words)) {
+            return;  // a search write went out, or the patch record follows (godot_vivarium_jump_grow.cpp)
+        }
     } else if (jump.eclipse_low != GODOT_ECLIPSE_NONE) {
         // THE LANDING OF AN ECLIPSE JUMP: the eclipse record ase-ephemeris shows at its predicted maximum.
         const VivariumSkyView& sky = resources_.get_sky();
