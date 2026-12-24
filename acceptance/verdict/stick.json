@@ -59,7 +59,7 @@
   }
  ],
  "guard": {
-  "at_unix": 1798109673,
+  "at_unix": 1798111034,
   "by": "unit_acceptance_guard",
   "checks_only": [],
   "foreign": [],
@@ -72,18 +72,17 @@
  "source": {
   "head": "374895495ae90c603b3d0da1e02c1208d54920c1",
   "paths": {
-   "modules/ase-render-data/include/ase/render-data/resource/render_data_grnd_rst_inp_resource_manager.hpp": "569ab45c0b69e7eb5359b67390efa322f3a5b9ca50a9e354fd10da02a333aa39",
-   "modules/ase-render-data/src/resource/render_data_grnd_rst_inp_resource_manager.cpp": "3c847e93f8dd45deecffbb38558b1e0f1ae5e24c1d94c94f2e07ab819ae6c0ae"
+   "modules/ase-spatial/src/index/spatial_idx_wrld_sys.cpp": "411091a768ce988213a286eea579bc2824a9774c915e24eca70217745443326d"
   },
   "settled": true,
-  "taken_unix": 1798109624.3116941,
+  "taken_unix": 1798110982.2148194,
   "unit": "adapter/ase-adp-godot",
   "unit_built": [
    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   ],
-  "unit_digest": "d2a884ab52c0aacf45286a935dd235e1f5463860413fb2a2e7acdeea44b26f5d",
-  "unit_head": "a0476474e4122f419ba5c3581c31d7562626397c"
+  "unit_digest": "b648452c0f27f2f24d5eb9e2109982887aca2f29a06abbdb69d835a3708215aa",
+  "unit_head": "37d75f75a1fb4d30347e44a457530fc013a99263"
  },
- "written_unix": 1798109673
+ "written_unix": 1798111033
 }
