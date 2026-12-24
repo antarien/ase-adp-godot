@@ -68,8 +68,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-05
- * @modified    2026-12-11
- * @version     00.00.01.00015 [seed]
+ * @modified    2026-12-24
+ * @version     00.00.01.00016 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -227,6 +227,9 @@ acc::Scenario scenario_named(const std::string& name) {
     }
     if (name == "start_unit_floor") {
         return test::tile_floor;
+    }
+    if (name == "start_tiles_whole_pixels") {
+        return test::tile_whole_pixels;
     }
     if (name == "start_tiles_reflow") {
         return test::tile_grid;

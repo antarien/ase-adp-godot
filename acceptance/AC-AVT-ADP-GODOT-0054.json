@@ -1,0 +1,55 @@
+{
+  "id": "AC-AVT-ADP-GODOT-0054",
+  "statement": "Jede Seite jeder Kachel des Ladebildschirms und ihr Rahmen decken ganze Bildpunkte, auch in einem Fenster, in dem das Raster schrumpft, damit alle Kacheln hineinpassen: keine Rahmenlinie faellt weg, und keine Kachel rueckt dafuer um mehr als einen halben Bildpunkt.",
+  "origin": "PLAN_ASE_VIVARIUM_PREP_LOADER 10.5: auf den Bildern von v00.157.43.07893 (Fenster 1920 x 864, geschrumpftes Raster) fehlten Rahmenlinien der Kacheln; bisher nur im Hostlauf mit dem echten Buendel gemessen (register M0191).",
+  "usecase": "usecase:101695 - lay out the loading tiles",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_PREP_LOADER",
+  "scenario": "start_tiles_whole_pixels",
+  "given": "the start screen with one tile per unit and the adapter in a window of share of the screen of the Pixel 8 held across",
+  "when": "the view asks for the place and the frame each tile is drawn with",
+  "then": "every side of every tile lies on a whole pixel at most half a pixel from where the grid laid it, and the frame is at least one whole pixel wide",
+  "params": {
+    "tiles": 59.0,
+    "steps": 10.0,
+    "screen_w": 2400.0,
+    "screen_h": 1080.0,
+    "share": 0.8,
+    "edge_px": 1.0,
+    "tol_px": 0.001,
+    "shift_px": 0.5,
+    "snap": 1.0
+  },
+  "ranges": {
+    "share": [
+      0.4,
+      1.0
+    ]
+  },
+  "counter": {
+    "snap": 0.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "wrong",
+    "bound": 0.0,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "basis": "wrong counts the tiles drawn with a side further than tol_px from a whole pixel or moved by more than shift_px, plus 1 for a frame under one pixel or of no whole number of pixels. A count, so 0 is exact; the float sides carry tol_px. The counter snap 0 draws the tiles where the shrunk grid lays them, the state of the pictures of v00.157.43.07893.",
+  "sources": {
+    "params.tiles": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0026.json params.tiles 59, the units of the bundle and the adapter's own tile",
+    "params.steps": "measured: adapter/ase-adp-godot/include/ase/adp/godot/godot_start_hold.hpp GODOT_HOLD_STEPS 10",
+    "params.screen_w": "measured: clients/avt-client-android/godot/project.godot window/size/viewport_width 2400",
+    "params.screen_h": "measured: clients/avt-client-android/godot/project.godot window/size/viewport_height 1080",
+    "params.share": "measured: adapter/ase-adp-godot/tests/test_godot_host_unitload.cpp case 10.5, 0.8, the window 1920 x 864 of the pictures of v00.157.43.07893",
+    "params.edge_px": "measured: adapter/ase-adp-godot/tests/test_godot_host_unitload.cpp case 10.5, start_tile_edge(1.0, scale), a frame of 1 pixel",
+    "params.tol_px": "measured: adapter/ase-adp-godot/tests/test_godot_host_unitload.cpp case 10.5, 0.001 pixel, the rounding of a float side",
+    "params.shift_px": "measured: adapter/ase-adp-godot/tests/test_godot_host_unitload.cpp case 10.5, 0.5 pixel, the way to the next whole pixel",
+    "params.snap": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp tile_whole_pixels, 1, the tiles as the view draws them",
+    "ranges.share": "measured: adapter/ase-adp-godot/tests/test_godot_host_unitload.cpp case 10.5, the windows from 0.4 to 1.0 of the screen",
+    "counter.snap": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp tile_whole_pixels, 0, the tiles where the grid lays them",
+    "measure.bound": "measured: adapter/ase-adp-godot/tests/test_godot_host_unitload.cpp case 10.5, 0 tiles drawn between pixels",
+    "measure.from_s": "measured: adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp tile_whole_pixels, the one sample"
+  }
+}

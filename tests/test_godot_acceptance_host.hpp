@@ -45,8 +45,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-09
- * @modified    2026-12-23
- * @version     00.00.01.00011 [feat]
+ * @modified    2026-12-24
+ * @version     00.00.01.00012 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -57,11 +57,11 @@
 #include "test_godot_acceptance_log.hpp"
 #include "test_godot_acceptance_sample.hpp"
 #include "test_godot_acceptance_world.hpp"
-#include "test_godot_host_steal.hpp"
 #include "test_godot_host_support.hpp"
 
 #include <fstream>
 
+#include <ase/tests/acceptance_core_time.hpp>
 #include <ase/tests/acceptance_criterion.hpp>
 #include <ase/tests/acceptance_measure.hpp>
 
@@ -228,7 +228,7 @@ inline host_acc::Trace host_tick_budget(const std::vector<host_acc::Param>& para
     const int64_t swap_free_start = swap_free_kib();
     const uint64_t faults_start = major_faults_process();
     step_sample_begin();
-    std::vector<StolenSample> stolen = {stolen_sample()};   // one before the run, one after each frame
+    std::vector<host_acc::StolenSample> stolen = {host_acc::stolen_sample()};  // one before the run, one after each frame
     auto due = std::chrono::steady_clock::now();
     for (uint32_t i = 0u; i < frames; ++i) {
         if (host_acc::stopped(trace)) {
@@ -245,11 +245,11 @@ inline host_acc::Trace host_tick_budget(const std::vector<host_acc::Param>& para
         }
         const float tick_ms = static_cast<float>(env.resources.last_tick_usec()) / 1000.0f;
         // the criterion judges the whole time of the step; the time the hypervisor took in the frames it spans is a
-        // reading beside it (stolen_between, test_godot_host_steal.hpp), never taken off
-        stolen.push_back(stolen_sample());
+        // reading beside it (stolen_between, acceptance_core_time.hpp), never taken off
+        stolen.push_back(host_acc::stolen_sample());
         const size_t spanned = static_cast<size_t>(std::ceil(tick_ms / (frame_s * 1000.0f))) + 1u;
         const size_t from = stolen.size() > spanned ? stolen.size() - 1u - spanned : 0u;
-        const float stolen_ms = static_cast<float>(stolen_between(stolen[from], stolen.back()) * 1000.0);
+        const float stolen_ms = static_cast<float>(host_acc::stolen_between(stolen[from], stolen.back()) * 1000.0);
         const float over_ms = tick_ms > budget_ms ? tick_ms - budget_ms : 0.0f;
         host_acc::record(trace, "stolen_ms", stolen_ms);
         host_acc::record(trace, "tick_ms", tick_ms);

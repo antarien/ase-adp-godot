@@ -22,6 +22,9 @@
  *                start_backdrop   the picture behind three real surfaces; wrong counts an uncovered edge, a picture
  *                                 out of its proportions, a zone in the free corner of the fire, a colour the palette
  *                                 does not hold and a picture the configuration names and nobody delivers.
+ *                start_tiles_whole_pixels  the tiles as drawn in a window of a drawn size; wrong counts the tiles with a
+ *                                 side between two pixels or moved by more than half of one, and a frame that is no
+ *                                 whole number of pixels or under one.
  *
  *              Every number comes from the criterion; a parameter it does not name stops the scenario with an empty
  *              trace. test_godot_acceptance.cpp names the scenarios in scenario_named.
@@ -32,8 +35,8 @@
  * @usecase     usecase:100387 - view the plant
  * @actor       Plant Keeper (PLNTKEEPER)
  * @created     2026-12-11
- * @modified    2026-12-21
- * @version     00.00.01.00001 [feat]
+ * @modified    2026-12-24
+ * @version     00.00.01.00002 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -332,6 +335,47 @@ inline tile_acc::Trace tile_backdrop(const std::vector<tile_acc::Param>& params)
         }
         tile_acc::record(trace, "wrong", static_cast<float>(wrong));
     }
+    return trace;
+}
+
+/** True where a side of `place` lies between two pixels, further than tol_px from the next whole one. */
+inline bool tile_between_pixels(const GodotLoadRect& place, float tol_px) {
+    bool between = false;
+    for (const float side : {place.left, place.top, place.left + place.width, place.top + place.height}) {
+        between = between || std::fabs(side - std::round(side)) > tol_px;
+    }
+    return between;
+}
+
+/**
+ * start_tiles_whole_pixels: the screen of `tiles` units in a window of `share` of screen_w by screen_h, each tile drawn
+ * where start_tile_snapped puts it and framed as wide as start_tile_edge says. snap 0 (the counter probe) draws the
+ * tiles where the grid lays them, in the window in which the grid shrinks to fit.
+ */
+inline tile_acc::Trace tile_whole_pixels(const std::vector<tile_acc::Param>& params) {
+    tile_acc::Trace trace;
+    if (!tile_params(params, {"tiles", "steps", "screen_w", "screen_h", "share", "edge_px", "tol_px", "shift_px", "snap"})) {
+        return trace;
+    }
+    trace.dt = 1.0f;
+    const float share = tile_acc::param_of(params, "share");
+    const float tol_px = tile_acc::param_of(params, "tol_px");
+    const float shift_px = tile_acc::param_of(params, "shift_px") + tol_px;
+    const bool snap = tile_acc::param_of(params, "snap") > 0.5f;
+    const auto tiles = static_cast<uint32_t>(tile_acc::param_of(params, "tiles"));
+    const GodotLoadRect safe{0.0f, 0.0f, tile_acc::param_of(params, "screen_w") * share,
+                             tile_acc::param_of(params, "screen_h") * share};
+    const GodotLoadLayout layout = start_load_layout(safe, tiles, static_cast<uint32_t>(tile_acc::param_of(params, "steps")),
+                                                     entry_versions_line(safe.width, safe.height));
+    const float edge = start_tile_edge(tile_acc::param_of(params, "edge_px"), layout.grid.scale);
+    uint32_t wrong = edge < 1.0f || std::fabs(edge - std::round(edge)) > tol_px ? 1u : 0u;
+    for (uint32_t i = 0u; i < tiles; ++i) {
+        const GodotLoadRect laid = start_tile_place(layout, i);
+        const GodotLoadRect drawn = snap ? start_tile_snapped(laid) : laid;
+        const bool moved = std::fabs(drawn.left - laid.left) > shift_px || std::fabs(drawn.top - laid.top) > shift_px;
+        wrong += moved || tile_between_pixels(drawn, tol_px) ? 1u : 0u;
+    }
+    tile_acc::record(trace, "wrong", static_cast<float>(wrong));
     return trace;
 }
 
