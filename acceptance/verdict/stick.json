@@ -2,11 +2,11 @@
  "build": "/mnt/code/SRC/GITHUB/ase/build/unit-acceptance/tree",
  "criteria": [
   {
-   "counter_aborted": true,
+   "counter_aborted": false,
    "counter_broke": true,
-   "counter_detail": "early abort: sample 0.0138408 beyond 0.001 at sample 2 (0.333333 s); the run stopped there and did not run to its end",
-   "counter_reached_s": 0.3333333432674408,
-   "counter_reached_samples": 2,
+   "counter_detail": "quantile 0.0138408 beyond 0.001; 1 of 6 samples over the bound, excess 0.0128408 in all, 95th 0.0138408",
+   "counter_reached_s": 0.0,
+   "counter_reached_samples": 0,
    "drawn_ranges": 2,
    "fault": "",
    "file": "AC-AVT-ADP-GODOT-0003.json",
@@ -58,31 +58,41 @@
    "statement": "Der Ausschlag des Sticks unter dem Daumen wird zum Laufwunsch der Figur: am Gehanteil des Stickradius ist der Wunsch genau ein voller Gehschritt ohne Rennen, am Laufanteil ist das Laufen voll und das Rennen noch null, am ganzen Stick sind Laufen und Rennen voll (eigene Gangart ueber dem Laufen, PLAN_ASE_VIVARIUM_LANDSCAPE Schritt 3, AC-AVT-PLAYER-0004), unter der Totzone gibt es keinen Wunsch, und hebt sich der Daumen, ist der Wunsch null."
   }
  ],
+ "guard": {
+  "at_unix": 1798124512,
+  "by": "unit_acceptance_guard",
+  "checks_only": [],
+  "foreign": [],
+  "held": [],
+  "state": "green"
+ },
  "module": "ase-adp-godot",
  "red": [],
- "root_commit": "4257349e91862fca3fd9e3b8d4d8a92e188f0e79",
+ "root_commit": "aeca09f58b826793d4f53be8ba70bed6c46f1053",
  "source": {
-  "head": "4257349e91862fca3fd9e3b8d4d8a92e188f0e79",
+  "head": "aeca09f58b826793d4f53be8ba70bed6c46f1053",
   "paths": {
-   "core/ase-ecs/include/ase/ecs/journal_bulk.hpp": "b30e87c8cf70da3d3c79146c952fb9f9462f431a4d7a16bacf09005ad5f48ca5",
-   "kernel/ase-kernel/tests/test_kernel_acceptance.cpp": "3cc99460d7f25cc1f5a1d164e30c4dfc633328d6b1e1a7ff2208ef3a41b6a07a",
-   "modules/ase-bdi/include/ase/bdi/components/state/bdi_sta_vis_move_held_comp.hpp": "79448e73d72e55cd06d7665713d35cc280f7b21ff88cae98bb0dddca956caf0b",
-   "modules/ase-bdi/include/ase/bdi/systems/sync/bdi_vis_dir_syn_sys.hpp": "774c6595c5144512f94ea5c9786b57d6ada0a6a92844a2f258f8fffd4e71efc9",
-   "modules/ase-bdi/include/ase/bdi/types/moved/types.hpp": "5138c3d09716d3337c4a94648fba790d6e8a8f14107f8c8d44c0f5aadda054d4",
+   "clients/avt-client-android/tests/avt_headless_env.cpp": "9583d6b1b8a6faf8df1700497b698518842a263fa9956eeb96bd89c311c959da",
+   "core/ase-ecs/include/ase/ecs/registry.hpp": "e4bb81ffdeb0e415fd7ec153405809526a3b6532fd8ed5f9881950ab89d64297",
+   "kernel/ase-kernel/include/ase/kernel/kernel_embedded_host.hpp": "2f28abd0fc4c571d2ad393e3696d88c7b5db87a166af594889e80effc381fbb5",
+   "kernel/ase-kernel/src/embedded/kernel_embedded_host.cpp": "01b74b7104f8598baccb42be9927c7f606592ca64fe6689d49b875bdcfde64a5",
+   "modules/ase-bdi/src/belief/bdi_bel_idx_sys.cpp": "7b3243589c5d48a5b969c8901e2043ee2106fa85cc3cc8a0c222529d8f879b50",
    "modules/ase-bdi/src/sync/bdi_vis_dir_syn_sys.cpp": "c992ff1873d6157b636e0dfefd27464183c42d38344c11b408550fe6e7845acb",
-   "modules/ase-gis/src/raster/gis_qry_flat_vtx_calc_sys.cpp": "b3fea8cc1ffb9e647471545671b45c1a4922d1825a42200e6da096428993ff9e",
-   "modules/ase-kormus/src/sync/kormus_hub_watr_sync_sys.cpp": "f8ff46813732541f00ff7c82a1e79fee55b8e09bac217350c6d9bf5ce51f09cf",
-   "modules/ase-perception/src/query/perception_qry_req_sys.cpp": "e8dd1bec38d42f2c4baf515cdacf273c8331e37c7d7b6dc5546ec5abb0315f92",
-   "modules/ase-terrain/src/hub/terrain_hub_mcro_pub_sys.cpp": "a800d974df014f703af143ecc17b4c1b0f872d6fd0979380a7e898c1b69bedb6"
+   "modules/ase-combat/src/sync/cmb_spt_syn_sys.cpp": "ef135e91f6d2225aa50b9bc043700a74c219fbcb86c9b6f7e2c7a1caef22f83c",
+   "modules/ase-hub/data/hub_constants.json": "de64b3c1b5a2b4d5c640d5062013790362fe0c1330936921c80653b37624c267",
+   "modules/ase-hub/include/ase/hub/hub_resource_manager.hpp": "667f22fd9466740a650c319674deb75f4d85e53ee83b47a2682add4820333484",
+   "modules/ase-hub/src/hub/api.cpp": "c85a1c77d65ce260617ae1fdacafc493739f73dc93abf9fb89ed7db43f5ddeba",
+   "modules/ase-hub/src/resource_manager/hub_resource_manager.cpp": "51e4ace8053adf508f4f42b519077208237a1d40af9f3362ef69dddc7bb48a73"
   },
-  "settled": false,
-  "taken_unix": 1798122732.553635,
+  "settled": true,
+  "taken_unix": 1798124447.6930125,
   "unit": "adapter/ase-adp-godot",
-  "unit_digest": "a7b160e629de8d6163183834a9ded2b77de8b5021c4c556ef522b0b8491b0e3a",
-  "unit_dirty": {
-   "adapter/ase-adp-godot/acceptance/verdict/stick.json": "10bd410dc6ea44291f4d60d8e537465d2818fa7fe67149bbd283206868b976eb"
-  },
-  "unit_head": "5da67745560507465863c90b181efc8b5173b5f4"
+  "unit_built": [
+   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  ],
+  "unit_digest": "98187f25ee3c1117ecc265825f7fc64ab95a1a7a6300388bf2e2e6daa2fe7ba3",
+  "unit_head": "bfefbcf0aa0d130e08bac97b12ab440d229f75f3"
  },
- "written_unix": 1798122797
+ "written_unix": 1798124511
 }

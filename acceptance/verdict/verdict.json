@@ -484,8 +484,8 @@
    "file": "AC-AVT-ADP-GODOT-0013.json",
    "id": "AC-AVT-ADP-GODOT-0013",
    "nominal_aborted": false,
-   "nominal_detail": "seconds until the threshold 15.8984 within 30",
-   "nominal_measured": 15.898399353027344,
+   "nominal_detail": "seconds until the threshold 15.8483 within 30",
+   "nominal_measured": 15.848299980163574,
    "nominal_passed": true,
    "nominal_reached_s": 0.0,
    "nominal_reached_samples": 0,
@@ -2272,8 +2272,8 @@
    "file": "AC-AVT-ADP-GODOT-0049.json",
    "id": "AC-AVT-ADP-GODOT-0049",
    "nominal_aborted": false,
-   "nominal_detail": "seconds until the threshold 18.5537 within 47",
-   "nominal_measured": 18.553699493408203,
+   "nominal_detail": "seconds until the threshold 18.537 within 47",
+   "nominal_measured": 18.536998748779297,
    "nominal_passed": true,
    "nominal_reached_s": 0.0,
    "nominal_reached_samples": 0,
@@ -2503,7 +2503,7 @@
   }
  ],
  "guard": {
-  "at_unix": 1798122580,
+  "at_unix": 1798124407,
   "by": "unit_acceptance_guard",
   "checks_only": [],
   "foreign": [],
@@ -2513,27 +2513,28 @@
  "module": "ase-adp-godot",
  "parts": 5,
  "red": [],
- "root_commit": "de7f7fd193df64c058259771fcfb332c6556310c",
+ "root_commit": "59c64a492a591e0f1f88f524a277c8b0a79d62d2",
  "source": {
-  "head": "de7f7fd193df64c058259771fcfb332c6556310c",
+  "head": "59c64a492a591e0f1f88f524a277c8b0a79d62d2",
   "paths": {
-   "core/ase-ecs/include/ase/ecs/journal_bulk.hpp": "b30e87c8cf70da3d3c79146c952fb9f9462f431a4d7a16bacf09005ad5f48ca5",
-   "kernel/ase-kernel/tests/test_kernel_acceptance.cpp": "3cc99460d7f25cc1f5a1d164e30c4dfc633328d6b1e1a7ff2208ef3a41b6a07a",
-   "modules/ase-bdi/include/ase/bdi/components/state/bdi_sta_vis_move_held_comp.hpp": "79448e73d72e55cd06d7665713d35cc280f7b21ff88cae98bb0dddca956caf0b",
-   "modules/ase-bdi/include/ase/bdi/systems/sync/bdi_vis_dir_syn_sys.hpp": "774c6595c5144512f94ea5c9786b57d6ada0a6a92844a2f258f8fffd4e71efc9",
-   "modules/ase-bdi/include/ase/bdi/types/moved/types.hpp": "5138c3d09716d3337c4a94648fba790d6e8a8f14107f8c8d44c0f5aadda054d4",
+   "clients/avt-client-android/tests/avt_headless_env.cpp": "9583d6b1b8a6faf8df1700497b698518842a263fa9956eeb96bd89c311c959da",
+   "core/ase-ecs/include/ase/ecs/registry.hpp": "e4bb81ffdeb0e415fd7ec153405809526a3b6532fd8ed5f9881950ab89d64297",
+   "kernel/ase-kernel/include/ase/kernel/kernel_embedded_host.hpp": "2f28abd0fc4c571d2ad393e3696d88c7b5db87a166af594889e80effc381fbb5",
+   "kernel/ase-kernel/src/embedded/kernel_embedded_host.cpp": "01b74b7104f8598baccb42be9927c7f606592ca64fe6689d49b875bdcfde64a5",
+   "modules/ase-bdi/src/belief/bdi_bel_idx_sys.cpp": "97b7669101c4ba9e35196a675c9ff0044358873ba0d708e3a769fb79d5cdc804",
    "modules/ase-bdi/src/sync/bdi_vis_dir_syn_sys.cpp": "c992ff1873d6157b636e0dfefd27464183c42d38344c11b408550fe6e7845acb",
-   "modules/ase-gis/src/raster/gis_qry_flat_vtx_calc_sys.cpp": "b3fea8cc1ffb9e647471545671b45c1a4922d1825a42200e6da096428993ff9e",
-   "modules/ase-kormus/src/sync/kormus_hub_watr_sync_sys.cpp": "f8ff46813732541f00ff7c82a1e79fee55b8e09bac217350c6d9bf5ce51f09cf",
-   "modules/ase-perception/src/query/perception_qry_req_sys.cpp": "e8dd1bec38d42f2c4baf515cdacf273c8331e37c7d7b6dc5546ec5abb0315f92",
-   "modules/ase-terrain/src/hub/terrain_hub_mcro_pub_sys.cpp": "a800d974df014f703af143ecc17b4c1b0f872d6fd0979380a7e898c1b69bedb6"
+   "modules/ase-combat/src/sync/cmb_spt_syn_sys.cpp": "ef135e91f6d2225aa50b9bc043700a74c219fbcb86c9b6f7e2c7a1caef22f83c",
+   "modules/ase-hub/data/hub_constants.json": "de64b3c1b5a2b4d5c640d5062013790362fe0c1330936921c80653b37624c267",
+   "modules/ase-hub/include/ase/hub/hub_resource_manager.hpp": "667f22fd9466740a650c319674deb75f4d85e53ee83b47a2682add4820333484",
+   "modules/ase-hub/src/hub/api.cpp": "c85a1c77d65ce260617ae1fdacafc493739f73dc93abf9fb89ed7db43f5ddeba",
+   "modules/ase-hub/src/resource_manager/hub_resource_manager.cpp": "51e4ace8053adf508f4f42b519077208237a1d40af9f3362ef69dddc7bb48a73"
   },
   "settled": false,
-  "taken_unix": 1798122249.2507126,
+  "taken_unix": 1798124066.7553174,
   "unit": "adapter/ase-adp-godot",
-  "unit_digest": "48477f01c960585aa4566195833c2f55ed4a87e589d282b0c8ceae95f21e1bb0",
+  "unit_digest": "bb0e6b377bdb624df2cf40404ec36c066a79870344c912ce0ee062b6be235aa8",
   "unit_dirty": {},
-  "unit_head": "a489ee960861ec86689ef79faa7825aa288d295f"
+  "unit_head": "bfefbcf0aa0d130e08bac97b12ab440d229f75f3"
  },
- "written_unix": 1798122456
+ "written_unix": 1798124283
 }
