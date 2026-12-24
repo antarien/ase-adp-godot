@@ -59,7 +59,7 @@
   }
  ],
  "guard": {
-  "at_unix": 1798112273,
+  "at_unix": 1798120244,
   "by": "unit_acceptance_guard",
   "checks_only": [],
   "foreign": [],
@@ -68,21 +68,22 @@
  },
  "module": "ase-adp-godot",
  "red": [],
- "root_commit": "9abf2e2e60a09853fee55e9c340e81fbd3945c02",
+ "root_commit": "07d92c56171a3dc10d296b6e5feba8c9106396af",
  "source": {
-  "head": "9abf2e2e60a09853fee55e9c340e81fbd3945c02",
+  "head": "07d92c56171a3dc10d296b6e5feba8c9106396af",
   "paths": {
-   "modules/ase-combat/src/sync/cmb_spt_syn_sys.cpp": "7083791074d450c3aaf5d9b7ee973486b6218f4d6f51b8af73168000df8fd1d1"
+   "modules/ase-hub/src/network/hub_row_rls_pnd_sys.cpp": "c3295b109e620fd61bea27e9bcd539567fde6c2f0677ef08e83012b7b3490710",
+   "modules/ase-terrain/src/hub/terrain_hub_smpl_pub_sys.cpp": "d646f89822f606e7090e425a6021126ce51a3d94a526073b258047a55ed094a4"
   },
-  "settled": false,
-  "taken_unix": 1798112145.3779283,
+  "settled": true,
+  "taken_unix": 1798120169.3728058,
   "unit": "adapter/ase-adp-godot",
   "unit_built": [
    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   ],
-  "unit_digest": "ca6e38cba420d237ae1e2c825c6fd6a1964a05c0609428811538ebd10b57aa1e",
-  "unit_head": "7c41cb19d3c334469096907d63c5519473e09543"
+  "unit_digest": "129891975e549010d1663d9152e818c9858bf3b1a930a64cb88647de921467a8",
+  "unit_head": "0b3ca2056379fac0d0e141a8d65c8b2c27ef017f"
  },
- "written_unix": 1798112272
+ "written_unix": 1798120242
 }
