@@ -59,7 +59,7 @@
   }
  ],
  "guard": {
-  "at_unix": 1798130716,
+  "at_unix": 1798133095,
   "by": "unit_acceptance_guard",
   "checks_only": [],
   "foreign": [],
@@ -68,35 +68,33 @@
  },
  "module": "ase-adp-godot",
  "red": [],
- "root_commit": "80bc52ebae48bea0e16f9bb7973786f3024dead3",
+ "root_commit": "461d848f0dcb807c09436521c898794e00a225be",
  "source": {
-  "head": "80bc52ebae48bea0e16f9bb7973786f3024dead3",
+  "head": "461d848f0dcb807c09436521c898794e00a225be",
   "paths": {
-   "adapter/ase-adp-godot/tests/test_godot_acceptance_host.hpp": "b16dd1d977795c0bcdc0d38899eda93e70e598ee8eceb3a1a3af9bf54ec3f2cb",
-   "core/ase-ecs/include/ase/ecs/journal_bulk.hpp": "1da2f2872a7ebb408dae54f5e230f20b92f50c4b1b6f71c844934046eaa7cc1a",
-   "core/ase-ecs/src/app.cpp": "f0d8d4fdb87bd67e80f03b6d693c9889b598abaff90dd7cb77986f5513bacdb2",
-   "core/ase-ecs/tests/test_ecs_acceptance.cpp": "46454a5d07d6be06081901b47852ba0f06f8f22a471f228d65dc80e86d08dbef",
-   "core/ase-log/acceptance/AC-AVT-LOG-0001.json": "7f7a10199d78e810ce17eb88fad15c5b634fa094d749cf8f33774dfd9f313c82",
-   "kernel/ase-kernel/tests/test_kernel_acceptance.cpp": "9ed2b746823b942e5f3f992da1a01a4c5ad51bc42a08da9d6ffe826c9423997d",
-   "modules/ase-archaeology/acceptance/AC-AVT-ARCHAEOLOGY-0001.json": "286ef2dea329567bd4b0534614e3b94acc475e2be277b54cbec3acd35331a28e",
-   "modules/ase-archaeology/acceptance/AC-AVT-ARCHAEOLOGY-0002.json": "1607eab8f384c9c6f3703f60af366ce613ccfe1f54a9de9de790d65a2027d906",
-   "modules/ase-archaeology/acceptance/AC-AVT-ARCHAEOLOGY-0003.json": "c281fd88f54219e898ef5827c17904fe9c28f5c174a44c0e39fe1b3e099f0a1d",
-   "modules/ase-bdi/include/ase/bdi/components/state/bdi_sta_sig_gen_comp.hpp": "ead1a3b47f9e5d7a0db0fe4040fa21b86d40a47f04adf3900bb8c57a74e95779",
-   "modules/ase-bdi/src/sync/bdi_sig_syn_sys.cpp": "5c670f50aa9ba64e29f938ac3a31bf6bab39b38b30eb4b5ce67789fa1642c7aa",
-   "modules/ase-perception/src/sync/perception_scnt_prey_syn_sys.cpp": "1a80e743629f31a09abf0658ceb7498291994a8f672d1e403f9c6a84b4a9ede7",
-   "modules/ase-plant/src/sync/plant_hub_size_sync_sys.cpp": "45a1b44ddb27ad944a2d6c7ffeaa82733e03d71bac5b9ffd719f7f228a6827f0",
-   "shared/ase-tests/include/ase/tests/acceptance_core_time.hpp": "dccffac6fa7bbeb14fc77522092eb24e545331a52b1d7beaf73434d5c4174305",
-   "shared/ase-tests/tests/test_tests_acceptance.cpp": "817082ac448d7984198de58ec29f697792e067afd22eda1f33d9a02843ebd05b"
+   "adapter/ase-adp-godot/tests/test_godot_acceptance.cpp": "6962371ab96ff3687560d66424a259bf1268ae17814e7beee63456b2ad566515",
+   "adapter/ase-adp-godot/tests/test_godot_acceptance_host.hpp": "5a73b147d871320b292cb8f11b1c2f34837cb79f4dfb071e4c56babbc3b17090",
+   "core/ase-ecs/src/app.cpp": "2b595c73fd5d40042404d69235f700946ed20768c01703d5a882d8ee55b8c19a",
+   "modules/ase-gis/acceptance/AC-AVT-GIS-0321.json": "9cde9b1f3eb3d92738d2299d9d8b86891de6a2d4d60851b56e6dbb51cd4923c6",
+   "modules/ase-gis/acceptance/AC-AVT-GIS-0322.json": "23f035991e0ac7626721bb9b63f4a456757321b4b169371303e83e14815968ac",
+   "modules/ase-gis/src/hub/gis_enrc_hub_wrt_sys.cpp": "2c0dd212c12a80d0a3b30fb845ff70846d665d15c712444b9c67d17bb318feb9",
+   "modules/ase-gis/src/hub/gis_qry_soil_hub_wrt_sys.cpp": "dbfad8c1d1c31180dc3229e9481a533308facf040d58b6e2529ccbe65ded89b2",
+   "modules/ase-gis/src/hub/gis_qry_sun_hub_wrt_sys.cpp": "3123e4b335e0b632950b11100d22b1c0939e689226fb601f00a2b240472cb3a2",
+   "modules/ase-gis/src/raster/gis_rstr_enrc_sphr_rslt_sys.cpp": "e74c62b07fe80d1321eb413e8f5703a26b1e44fcc0a8e1260aa9ac50dddfe927",
+   "modules/ase-gis/src/raster/gis_rstr_enrc_sphr_src_sys.cpp": "5da74ba01f35a7db8d0a795831b5184f3bc41bde81c6a1990d5a1846458455c1",
+   "modules/ase-gis/tests/test_gis_acceptance.cpp": "d7c4deeb77c35fb3cdd9be2a03bea3a5b0fe8ae927d9bc390cfe00984fa9418a",
+   "modules/ase-gis/tests/test_gis_acceptance_emit.hpp": "f36c5aa9c65244222d5a0bba7f6deac4fff3606ab960ddeac98499a16c7806e3",
+   "modules/ase-gis/tests/test_gis_acceptance_share.hpp": "54bb082fef71b179430ebf512c73db48d17f26eece0b640dd41519c1368df19a"
   },
   "settled": true,
-  "taken_unix": 1798130603.7693305,
+  "taken_unix": 1798133035.1817517,
   "unit": "adapter/ase-adp-godot",
   "unit_built": [
-   "7c82e6a7c24af69a4f1e2b360d62280fa2288b43bdd0f7fbc2cb558eb2d867ac",
-   "4df13b3c0cf04e34989e7ed583d73fc85ca11c3693895326328e0c89d77c30e7"
+   "fc6bd083248befc977c2792938dec43ea4bcfe82d5b161358088b58fac8b1274",
+   "fc6bd083248befc977c2792938dec43ea4bcfe82d5b161358088b58fac8b1274"
   ],
-  "unit_digest": "a4ec2c0ecc52dbdc1ad40207ff91239fef0231c10f2578b78d7653f01947a7bf",
-  "unit_head": "f31193fef5cb249696d828720884d4062783e8ef"
+  "unit_digest": "16301b5e83aab96c40a006414b55829006cd3d664b4f9e609018ecdcb941f4a7",
+  "unit_head": "1d067b02a3a8192ac07d92d194e5c76df5f5889e"
  },
- "written_unix": 1798130715
+ "written_unix": 1798133093
 }

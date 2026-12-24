@@ -2,101 +2,66 @@
  "build": "/mnt/code/SRC/GITHUB/ase/build/unit-acceptance/tree",
  "criteria": [
   {
-   "counter_aborted": true,
-   "counter_broke": true,
-   "counter_detail": "early abort: sample 1 beyond 0 at sample 1 (1 s); the run stopped there and did not run to its end",
-   "counter_reached_s": 1.0,
-   "counter_reached_samples": 1,
+   "counter_aborted": false,
+   "counter_broke": false,
+   "counter_detail": "",
+   "counter_reached_s": 0.0,
+   "counter_reached_samples": 0,
    "drawn_ranges": 0,
-   "fault": "",
+   "fault": "nominal case not judged: the scenario recorded no signal window_miss",
    "file": "AC-AVT-ADP-GODOT-0015.json",
    "id": "AC-AVT-ADP-GODOT-0015",
-   "nominal_aborted": true,
-   "nominal_detail": "early abort: sample 1 beyond 0 at sample 1 (1 s); the run stopped there and did not run to its end",
-   "nominal_measured": 1.0,
+   "nominal_aborted": false,
+   "nominal_detail": "the scenario recorded no signal window_miss",
+   "nominal_measured": null,
    "nominal_passed": false,
-   "nominal_reached_s": 1.0,
-   "nominal_reached_samples": 1,
-   "nominal_spread": {
-    "complete": false,
-    "excess_sum": 6.0,
-    "judged": 6,
-    "max": 1.0,
-    "over": 6,
-    "p50": 1.0,
-    "p95": 1.0,
-    "p99": 1.0,
-    "worst": [
-     [
-      5,
-      1.0
-     ],
-     [
-      4,
-      1.0
-     ],
-     [
-      3,
-      1.0
-     ],
-     [
-      2,
-      1.0
-     ],
-     [
-      1,
-      1.0
-     ]
-    ]
-   },
+   "nominal_reached_s": 0.0,
+   "nominal_reached_samples": 0,
    "property_detail": "",
    "property_held": true,
    "reached": true,
-   "red": false,
+   "red": true,
    "source": "",
    "state": "draft",
    "statement": "Der Adapter stellt die Uhr der Startwelt nacheinander auf die fuenf Bildpunkte der Birke und legt an jedem das Bild der Birke ab, die dort steht, vom Keimling ueber die junge und die halbwuechsige bis zur grossen Birke im Sommerlaub und kahl im Winter, benannt mit Hoehe, Laub, Jahr und Jahreszeit; kein Bild wartet auf die Wanduhr, und der ganze Lauf braucht nur wenige Sekunden. Dass die Birke an jedem Punkt in ihrem Wuchsfenster steht, urteilt AC-AVT-PHYTOMER-0021 in der Einheit, die das Wachstum rechnet; dieses Kriterium bestaetigt es am Bild. Gebunden an Darstellung und Rechenbudget: geloest wird diese Anforderung nie durch Aenderungen an Takt, Schrittlaenge oder Physik, der Physiktakt von 1/30 s bleibt unveraendert."
   }
  ],
  "module": "ase-adp-godot",
- "red": [],
- "root_commit": "80bc52ebae48bea0e16f9bb7973786f3024dead3",
+ "red": [
+  "AC-AVT-ADP-GODOT-0015"
+ ],
+ "root_commit": "461d848f0dcb807c09436521c898794e00a225be",
  "source": {
-  "head": "80bc52ebae48bea0e16f9bb7973786f3024dead3",
+  "head": "461d848f0dcb807c09436521c898794e00a225be",
   "paths": {
-   "adapter/ase-adp-godot/tests/test_godot_acceptance_host.hpp": "b16dd1d977795c0bcdc0d38899eda93e70e598ee8eceb3a1a3af9bf54ec3f2cb",
-   "core/ase-ecs/include/ase/ecs/journal_bulk.hpp": "1da2f2872a7ebb408dae54f5e230f20b92f50c4b1b6f71c844934046eaa7cc1a",
-   "core/ase-ecs/src/app.cpp": "f0d8d4fdb87bd67e80f03b6d693c9889b598abaff90dd7cb77986f5513bacdb2",
-   "core/ase-ecs/tests/test_ecs_acceptance.cpp": "46454a5d07d6be06081901b47852ba0f06f8f22a471f228d65dc80e86d08dbef",
-   "core/ase-log/acceptance/AC-AVT-LOG-0001.json": "429f80ced404e5d0de80e20d22002420138b6d2d19114db524ac32ed4cfb54ce",
-   "kernel/ase-kernel/tests/test_kernel_acceptance.cpp": "9ed2b746823b942e5f3f992da1a01a4c5ad51bc42a08da9d6ffe826c9423997d",
-   "modules/ase-archaeology/acceptance/AC-AVT-ARCHAEOLOGY-0001.json": "490b3c41e6fe08ddc35943639c95d23ae07536c88f5f4a33df2204c304686be1",
-   "modules/ase-archaeology/acceptance/AC-AVT-ARCHAEOLOGY-0002.json": "4aa76a8944802041cb37fdda0c077095f994ecb6ff4a9841679101bf405c3a88",
-   "modules/ase-archaeology/acceptance/AC-AVT-ARCHAEOLOGY-0003.json": "42024703d5532f5bff9044d42767427d5cfdcf33047ff2be9d5d74e547bf1128",
-   "modules/ase-bdi/include/ase/bdi/components/state/bdi_sta_sig_gen_comp.hpp": "ead1a3b47f9e5d7a0db0fe4040fa21b86d40a47f04adf3900bb8c57a74e95779",
-   "modules/ase-bdi/src/sync/bdi_sig_syn_sys.cpp": "5c670f50aa9ba64e29f938ac3a31bf6bab39b38b30eb4b5ce67789fa1642c7aa",
-   "modules/ase-perception/src/sync/perception_scnt_prey_syn_sys.cpp": "1a80e743629f31a09abf0658ceb7498291994a8f672d1e403f9c6a84b4a9ede7",
-   "modules/ase-plant/src/sync/plant_hub_size_sync_sys.cpp": "45a1b44ddb27ad944a2d6c7ffeaa82733e03d71bac5b9ffd719f7f228a6827f0",
-   "shared/ase-tests/include/ase/tests/acceptance_core_time.hpp": "dccffac6fa7bbeb14fc77522092eb24e545331a52b1d7beaf73434d5c4174305",
-   "shared/ase-tests/tests/test_tests_acceptance.cpp": "817082ac448d7984198de58ec29f697792e067afd22eda1f33d9a02843ebd05b"
+   "adapter/ase-adp-godot/tests/test_godot_acceptance.cpp": "6962371ab96ff3687560d66424a259bf1268ae17814e7beee63456b2ad566515",
+   "adapter/ase-adp-godot/tests/test_godot_acceptance_host.hpp": "5a73b147d871320b292cb8f11b1c2f34837cb79f4dfb071e4c56babbc3b17090",
+   "core/ase-ecs/src/app.cpp": "2b595c73fd5d40042404d69235f700946ed20768c01703d5a882d8ee55b8c19a",
+   "modules/ase-gis/acceptance/AC-AVT-GIS-0321.json": "9cde9b1f3eb3d92738d2299d9d8b86891de6a2d4d60851b56e6dbb51cd4923c6",
+   "modules/ase-gis/acceptance/AC-AVT-GIS-0322.json": "23f035991e0ac7626721bb9b63f4a456757321b4b169371303e83e14815968ac",
+   "modules/ase-gis/src/hub/gis_enrc_hub_wrt_sys.cpp": "2c0dd212c12a80d0a3b30fb845ff70846d665d15c712444b9c67d17bb318feb9",
+   "modules/ase-gis/src/hub/gis_qry_soil_hub_wrt_sys.cpp": "dbfad8c1d1c31180dc3229e9481a533308facf040d58b6e2529ccbe65ded89b2",
+   "modules/ase-gis/src/hub/gis_qry_sun_hub_wrt_sys.cpp": "3123e4b335e0b632950b11100d22b1c0939e689226fb601f00a2b240472cb3a2",
+   "modules/ase-gis/src/raster/gis_rstr_enrc_sphr_rslt_sys.cpp": "e74c62b07fe80d1321eb413e8f5703a26b1e44fcc0a8e1260aa9ac50dddfe927",
+   "modules/ase-gis/src/raster/gis_rstr_enrc_sphr_src_sys.cpp": "5da74ba01f35a7db8d0a795831b5184f3bc41bde81c6a1990d5a1846458455c1",
+   "modules/ase-gis/tests/test_gis_acceptance.cpp": "d7c4deeb77c35fb3cdd9be2a03bea3a5b0fe8ae927d9bc390cfe00984fa9418a",
+   "modules/ase-gis/tests/test_gis_acceptance_emit.hpp": "f36c5aa9c65244222d5a0bba7f6deac4fff3606ab960ddeac98499a16c7806e3",
+   "modules/ase-gis/tests/test_gis_acceptance_share.hpp": "54bb082fef71b179430ebf512c73db48d17f26eece0b640dd41519c1368df19a"
   },
   "settled": true,
-  "taken_unix": 1798129089.0002427,
+  "taken_unix": 1798133271.1654367,
   "unit": "adapter/ase-adp-godot",
-  "unit_digest": "776a2024888414b9afeee9057a2ef29c94d43402b99d89ad22288970a0a15b4d",
+  "unit_digest": "66abb6a88c5acd84e165faf8b418f30d43973532ee0d2f3770ff3ddbb756e224",
   "unit_dirty": {
-   "adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0054.json": "c57d93667d08529ac9d06e1690f4a4c74df2a458cb1e5607a5bd376385e87c5f",
-   "adapter/ase-adp-godot/acceptance/verdict/budget.json": "66313bba23b99ae0497e5b8bdb4dfd54fcc32da49ead40329835efdf78e99221",
-   "adapter/ase-adp-godot/acceptance/verdict/consistency.json": "6ba3d86e031d7231c3b92bb4e108e14f4c56c0015df6210abccf5425256100b8",
-   "adapter/ase-adp-godot/acceptance/verdict/drafts.json": "0ba2e1cd3734d28f4c65ddb58e2ba4dfd3b1df2e24c4aea007146df49fdf51bf",
-   "adapter/ase-adp-godot/acceptance/verdict/stick.json": "efd964b3d1fbe55ba8b5ed83cdf718a83b423a9d865e53a7b45a6c61b3207c1e",
-   "adapter/ase-adp-godot/acceptance/verdict/verdict.json": "10ec22ee1fc079c06242be6193ff6475e03a99a2f079b16ee0d071c8e80d76d2",
-   "adapter/ase-adp-godot/tests/test_godot_acceptance.cpp": "65e9abe7e7b840e58f74a1dc2cc0c5b6010c07cd0a0d7b9633bd3b4d921b93c7",
-   "adapter/ase-adp-godot/tests/test_godot_acceptance_host.hpp": "b16dd1d977795c0bcdc0d38899eda93e70e598ee8eceb3a1a3af9bf54ec3f2cb",
-   "adapter/ase-adp-godot/tests/test_godot_acceptance_start_look.hpp": "946c61243ea10972ea1c4cc53dcdadba69d72ef15ec2b0a30c0b53d0123d59be",
-   "adapter/ase-adp-godot/tests/test_godot_host_steal.hpp": "missing"
+   "adapter/ase-adp-godot/acceptance/verdict/birch_stage_0.png": "c64c8c8aa9cfd87701052cc76a1ab745982642c8347ba6dc46fac9762a5f88b2",
+   "adapter/ase-adp-godot/acceptance/verdict/budget.json": "3fc88119210ba6888eb5abb563ddd52020585b4905c361077dc04dcbdd595dc0",
+   "adapter/ase-adp-godot/acceptance/verdict/drafts.json": "dc6a31069f4bf9b58f6c066134800069ec7b54f9ae956de0364fbbe094a95d43",
+   "adapter/ase-adp-godot/acceptance/verdict/stick.json": "f8138ea2178aed8015ed411e7c1e613e1bed51950762c87b1e666e477f5cfdc3",
+   "adapter/ase-adp-godot/acceptance/verdict/verdict.json": "35be31bd5f1e0c64dfb392e85763eb40a9009a09188bbc63250006480f2d01ad",
+   "adapter/ase-adp-godot/tests/test_godot_acceptance.cpp": "6962371ab96ff3687560d66424a259bf1268ae17814e7beee63456b2ad566515",
+   "adapter/ase-adp-godot/tests/test_godot_acceptance_host.hpp": "5a73b147d871320b292cb8f11b1c2f34837cb79f4dfb071e4c56babbc3b17090"
   },
-  "unit_head": "f31193fef5cb249696d828720884d4062783e8ef"
+  "unit_head": "1d067b02a3a8192ac07d92d194e5c76df5f5889e"
  },
- "written_unix": 1798129474
+ "written_unix": 1798133722
 }

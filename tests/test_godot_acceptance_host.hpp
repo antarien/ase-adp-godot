@@ -46,7 +46,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-09
  * @modified    2026-12-24
- * @version     00.00.01.00012 [feat]
+ * @version     00.00.01.00013 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -342,6 +342,26 @@ inline host_acc::Trace host_run_end(const std::vector<host_acc::Param>& params) 
     return trace;
 }
 
+/** Per stall_us of a run of main_wait: what its longest call was made of, which the program appends to a red row. */
+inline std::map<std::string, std::string>& wait_diag() {
+    static std::map<std::string, std::string> diag;
+    return diag;
+}
+
+/**
+ * What the longest frame call was made of: its wall time, the part the main thread ran on its core, the part it did
+ * not (another thread, an interrupt or the hypervisor held the core, or the thread slept), its switches and its page
+ * faults. The readings lie outside the measured call, so the time on the core reads slightly high and the time off
+ * it never too high. The cause is named beside the sample and never taken off it (ARCH_ASE_AUT).
+ */
+inline std::string wait_cause(uint32_t frame, int64_t wall_ns, const CallReading& call) {
+    const int64_t off_ns = wall_ns > call.cpu_ns ? wall_ns - call.cpu_ns : 0;
+    return "longest call: frame " + std::to_string(frame) + ", " + std::to_string(wall_ns) + " ns, of it " +
+           std::to_string(off_ns) + " ns off the core, " + std::to_string(call.cpu_ns) +
+           " ns on it with the readings, " + std::to_string(call.nivcsw) + " time(s) pushed off the core, " +
+           std::to_string(call.nvcsw) + " time(s) gone to sleep, " + std::to_string(call.minflt) + " page fault(s)";
+}
+
 /** The names main_wait reads, every one required of the criterion. */
 inline const std::vector<std::string>& wait_params() {
     static const std::vector<std::string> names = {"frame_s", "seconds", "stall_us"};
@@ -415,6 +435,7 @@ inline host_acc::Trace main_wait(const std::vector<host_acc::Param>& params) {
     }
     const double scenario_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - scenario_from).count();
     const std::string landed = core_landed_line("main_wait_core", core_from);
+    wait_diag()[std::to_string(stall_us)] = wait_cause(top_frame, top_ns, top_call) + "; " + landed;
     // the scenario of back-to-back calls lasts well under a millisecond: microseconds, so its wall time reads above 0
     std::printf("main_wait frames=%u first_ns=%lld top_ns=%lld top_frame=%u top_cpu_ns=%lld top_minflt=%lld top_nvcsw=%lld "
                 "top_nivcsw=%lld scenario_s=%.6f\n%s\n", frames,

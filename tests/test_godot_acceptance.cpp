@@ -69,7 +69,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-05
  * @modified    2026-12-24
- * @version     00.00.01.00016 [seed]
+ * @version     00.00.01.00017 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -451,6 +451,13 @@ TEST_CASE("usecase:100364: every acceptance criterion of ase-adp-godot holds, br
         if (criterion.scenario == "host_tick_budget" && !outcomes[i].nominal.passed) {
             const auto diag = test::tick_diag().find(std::to_string(acc::param_of(criterion.params, "budget_ms")));
             if (diag != test::tick_diag().end()) {
+                outcomes[i].nominal.detail += " · " + diag->second;
+            }
+        }
+        // THE CAUSE OF A LONG FRAME CALL (B4830): a red main_wait names what its longest call was made of.
+        if (criterion.scenario == "main_wait" && !outcomes[i].nominal.passed) {
+            const auto diag = test::wait_diag().find(std::to_string(acc::param_of(criterion.params, "stall_us")));
+            if (diag != test::wait_diag().end()) {
                 outcomes[i].nominal.detail += " · " + diag->second;
             }
         }
