@@ -59,7 +59,7 @@
   }
  ],
  "guard": {
-  "at_unix": 1798111034,
+  "at_unix": 1798112273,
   "by": "unit_acceptance_guard",
   "checks_only": [],
   "foreign": [],
@@ -68,21 +68,21 @@
  },
  "module": "ase-adp-godot",
  "red": [],
- "root_commit": "374895495ae90c603b3d0da1e02c1208d54920c1",
+ "root_commit": "9abf2e2e60a09853fee55e9c340e81fbd3945c02",
  "source": {
-  "head": "374895495ae90c603b3d0da1e02c1208d54920c1",
+  "head": "9abf2e2e60a09853fee55e9c340e81fbd3945c02",
   "paths": {
-   "modules/ase-spatial/src/index/spatial_idx_wrld_sys.cpp": "411091a768ce988213a286eea579bc2824a9774c915e24eca70217745443326d"
+   "modules/ase-combat/src/sync/cmb_spt_syn_sys.cpp": "7083791074d450c3aaf5d9b7ee973486b6218f4d6f51b8af73168000df8fd1d1"
   },
-  "settled": true,
-  "taken_unix": 1798110982.2148194,
+  "settled": false,
+  "taken_unix": 1798112145.3779283,
   "unit": "adapter/ase-adp-godot",
   "unit_built": [
    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
    "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   ],
-  "unit_digest": "b648452c0f27f2f24d5eb9e2109982887aca2f29a06abbdb69d835a3708215aa",
-  "unit_head": "37d75f75a1fb4d30347e44a457530fc013a99263"
+  "unit_digest": "ca6e38cba420d237ae1e2c825c6fd6a1964a05c0609428811538ebd10b57aa1e",
+  "unit_head": "7c41cb19d3c334469096907d63c5519473e09543"
  },
- "written_unix": 1798111033
+ "written_unix": 1798112272
 }
