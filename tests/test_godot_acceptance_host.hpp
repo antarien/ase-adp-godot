@@ -45,8 +45,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-09
- * @modified    2026-12-18
- * @version     00.00.01.00010 [feat]
+ * @modified    2026-12-23
+ * @version     00.00.01.00011 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -388,7 +388,11 @@ inline host_acc::Trace main_wait(const std::vector<host_acc::Param>& params) {
     int64_t first_ns = -1;
     int64_t top_ns = -1;
     uint32_t top_frame = 0u;
+    // THE LONGEST CALL NAMES WHAT IT WAS (2026-12-23): the run of 22:03 broke at frame 221 with 5871 ns, no switch and
+    // no interrupt on the core, one page fault somewhere in the scenario, and no line tied that fault to the frame.
+    CallReading top_call;
     for (uint32_t i = 0u; i < frames; ++i) {
+        const CallReading call_from = call_reading();
         const auto begin = std::chrono::steady_clock::now();
         if (env.resources.advance(static_cast<double>(frame_s)) != ase::kernel::HostStatusOk) {
             return host_acc::Trace{};
@@ -397,18 +401,26 @@ inline host_acc::Trace main_wait(const std::vector<host_acc::Param>& params) {
             std::this_thread::sleep_for(std::chrono::microseconds(static_cast<int64_t>(stall_us)));
         }
         const auto end = std::chrono::steady_clock::now();
+        const CallReading call_to = call_reading();
         const auto waited = std::chrono::duration_cast<std::chrono::microseconds>(end - begin);
         const int64_t waited_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin).count();
         first_ns = first_ns < 0 ? waited_ns : first_ns;
         top_frame = waited_ns > top_ns ? i : top_frame;
-        top_ns = waited_ns > top_ns ? waited_ns : top_ns;
+        if (waited_ns > top_ns) {
+            top_call = CallReading{call_to.cpu_ns - call_from.cpu_ns, call_to.minflt - call_from.minflt,
+                                   call_to.nvcsw - call_from.nvcsw, call_to.nivcsw - call_from.nivcsw};
+        }
+        top_ns =waited_ns > top_ns ? waited_ns : top_ns;
         host_acc::record(trace, "main_wait_usec", static_cast<float>(waited.count()));
     }
     const double scenario_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - scenario_from).count();
     const std::string landed = core_landed_line("main_wait_core", core_from);
     // the scenario of back-to-back calls lasts well under a millisecond: microseconds, so its wall time reads above 0
-    std::printf("main_wait frames=%u first_ns=%lld top_ns=%lld top_frame=%u scenario_s=%.6f\n%s\n", frames,
-                static_cast<long long>(first_ns), static_cast<long long>(top_ns), top_frame, scenario_s,
+    std::printf("main_wait frames=%u first_ns=%lld top_ns=%lld top_frame=%u top_cpu_ns=%lld top_minflt=%lld top_nvcsw=%lld "
+                "top_nivcsw=%lld scenario_s=%.6f\n%s\n", frames,
+                static_cast<long long>(first_ns), static_cast<long long>(top_ns), top_frame,
+                static_cast<long long>(top_call.cpu_ns), static_cast<long long>(top_call.minflt),
+                static_cast<long long>(top_call.nvcsw), static_cast<long long>(top_call.nivcsw), scenario_s,
                 landed.c_str());
     return trace;
 }

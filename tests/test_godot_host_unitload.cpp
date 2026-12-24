@@ -33,8 +33,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-11
- * @modified    2026-12-22
- * @version     00.00.00.00002 [refine]
+ * @modified    2026-12-23
+ * @version     00.00.00.00003 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -76,6 +76,11 @@ namespace {
 // s - the hold period of the loading screen within which every unit of the bundle reports ready
 // (params.seconds of adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0023.json)
 constexpr double kHoldSeconds = 30.0;
+// s - the frame the hold period is walked in (params.frame_s of the same criterion): the load passes of the case are
+// those of the app at its frame, never those of the 0.25 s frames of the other host cases (register T0785; host run of
+// 2026-12-22 23:35: 120 frames of 0.25 s held 54 of 58 units READY, ase-pl-flora filing its flat questions at
+// PLT_CONST_FLAT_ROWS_PER_LOAD_PASS per pass)
+constexpr double kHoldFrameSeconds = 0.0167;
 // ms per second, for the clock of the tiles that walks the frame length
 constexpr double kMsPerSecond = 1000.0;
 // tiles of the loading screen: the 58 units of vivarium.ase.yaml (PLAN_ASE_VIVARIUM_PREP_LOADER, "jede der 58
@@ -220,8 +225,8 @@ TEST_CASE("10.3: the bundle loads under the screen - every unit on the port, the
     CHECK(required > 0u);
     CHECK(behind == required);
 
-    const auto bound = static_cast<uint32_t>(kHoldSeconds / test::kTestFrameSeconds);
-    const auto frame_ms = static_cast<uint64_t>(test::kTestFrameSeconds * kMsPerSecond);
+    const auto bound = static_cast<uint32_t>(kHoldSeconds / kHoldFrameSeconds);
+    const auto frame_ms = static_cast<uint64_t>(kHoldFrameSeconds * kMsPerSecond);
     std::map<uint32_t, uint32_t> phase_of;
     double share_before = 0.0;
     uint32_t share_falls = 0u;
@@ -233,7 +238,7 @@ TEST_CASE("10.3: the bundle loads under the screen - every unit on the port, the
     bool done = false;
     // after the last READY the tiles still stand GODOT_TILE_FLOOR_MS before they turn done: a few frames more
     while (!done && frame < bound) {
-        advance_frames(resources, 1u);
+        REQUIRE(resources.advance(kHoldFrameSeconds) == ase::kernel::HostStatusOk);
         ++frame;
         now_ms += frame_ms;
         const std::vector<VivariumUnitView>& units = resources.get_units();

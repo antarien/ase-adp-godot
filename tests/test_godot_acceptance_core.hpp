@@ -25,8 +25,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-17
- * @modified    2026-12-17
- * @version     00.00.01.00001 [feat]
+ * @modified    2026-12-23
+ * @version     00.00.01.00002 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,12 +44,44 @@
 #if defined(__linux__)
 #include <sched.h>         // sched_getcpu: the core the thread runs on
 #include <sys/resource.h>  // getrusage RUSAGE_THREAD: faults and switches of the calling thread
+#include <time.h>          // clock_gettime CLOCK_THREAD_CPUTIME_ID: the time of the calling thread on its core
 #endif
 
 namespace ase::adp::godot::test {
 
 /** One reading of the calling thread and its core: the core, faults, switches and interrupts by name. */
 using CoreReading = std::map<std::string, int64_t>;
+
+/**
+ * What one call cost the calling thread: its time on the core, its switches and its page faults. Read outside the timed
+ * call and without an allocation. cpu_ns holds the reading itself (some hundred nanoseconds); the kernel books interrupt
+ * and stolen time outside it, so a long call with a short cpu_ns and no switch was taken by the machine, a voluntary
+ * switch is a wait of the call, and a long cpu_ns is the work of the call or the page fault beside it.
+ */
+struct CallReading {
+    int64_t cpu_ns = 0;
+    int64_t minflt = 0;
+    int64_t nvcsw = 0;
+    int64_t nivcsw = 0;
+};
+
+/** The time on the core, the switches and the page faults of the calling thread so far. */
+inline CallReading call_reading() {
+    CallReading reading;
+#if defined(__linux__)
+    rusage usage{};
+    if (getrusage(RUSAGE_THREAD, &usage) == 0) {
+        reading.minflt = usage.ru_minflt;
+        reading.nvcsw = usage.ru_nvcsw;
+        reading.nivcsw = usage.ru_nivcsw;
+    }
+    timespec spent{};
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &spent) == 0) {
+        reading.cpu_ns = static_cast<int64_t>(spent.tv_sec) * 1000000000 + spent.tv_nsec;
+    }
+#endif
+    return reading;
+}
 
 /** The interrupts one core took so far, by name; empty when the file or the core column is missing. */
 inline void core_interrupts(int cpu, CoreReading& reading) {
