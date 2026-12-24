@@ -2272,8 +2272,8 @@
    "file": "AC-AVT-ADP-GODOT-0049.json",
    "id": "AC-AVT-ADP-GODOT-0049",
    "nominal_aborted": false,
-   "nominal_detail": "seconds until the threshold 18.537 within 47",
-   "nominal_measured": 18.536998748779297,
+   "nominal_detail": "seconds until the threshold 18.5537 within 47",
+   "nominal_measured": 18.553699493408203,
    "nominal_passed": true,
    "nominal_reached_s": 0.0,
    "nominal_reached_samples": 0,
@@ -2503,7 +2503,7 @@
   }
  ],
  "guard": {
-  "at_unix": 1798103583,
+  "at_unix": 1798105082,
   "by": "unit_acceptance_guard",
   "checks_only": [],
   "foreign": [],
@@ -2517,16 +2517,17 @@
  "source": {
   "head": "89b6d330014a92cb3a9d2f59230db00d76612955",
   "paths": {
+   "modules/ase-hub/include/ase/hub/row_fill.hpp": "2dfc7274f6883117b053ffb8b87c6bb18659062a9bef523a7fdf321359916365",
    "modules/ase-hub/src/hub/api.cpp": "b09b5277e6fbe17a3b716aeb6337f5b0e4fedad1948aa437ec6f5be0ad411dc6",
-   "modules/ase-perception/src/query/perception_qry_req_sys.cpp": "86b15983a6ed3df403d3db20d21490574af81cbb4ddc2d8717ecc28c08d70914",
-   "modules/ase-spatial/src/hub/spatial_hub_qry_fin_sys.cpp": "98f67015add0ba22d56b4edd25c7b8e94fb39df020437bf8f8f1cc29429ec568",
+   "modules/ase-render-data/src/hub/render_data_hub_tern_sync_sys.cpp": "a0579a227e0ac82759b2da97be818a4631bf17261aa51d5d427b34c7cb85395f",
    "modules/ase-terrain/src/hub/terrain_hub_mic_blk_pub_sys.cpp": "80fcba207b18a5844b3963dcac9926030910279a9e4553e1ce5a7cf096eb7faf",
-   "modules/ase-terrain/src/hub/terrain_hub_smpl_pub_sys.cpp": "b038c2ab80a4d7d9c8cdda3bdae156f7eb67e6776853a8d6aeee07c8c5c2c191"
+   "plugins/ase-pl-ptg/include/ase/pl/ptg/types.hpp": "04619d68cc9ed6f696eefe986c7f29d1aeacb63b8787697c3735745b50649329",
+   "plugins/ase-pl-ptg/src/host/ptg_host_cpct_idx_sys.cpp": "d453f1e5dbac1e6bfa3168faf10f9bfdfa885bd85d57a1edef549f0302607117"
   },
   "settled": false,
-  "taken_unix": 1798103283.6271853,
+  "taken_unix": 1798104801.8361661,
   "unit": "adapter/ase-adp-godot",
-  "unit_digest": "0e01afbdabb8b0f91e5f486a031bfe565f62201c906b417d1c82cf7d4aae15a4",
+  "unit_digest": "344c9618268aa54834966d4f39a0cd514183006580b7c649f012531a52b599e2",
   "unit_dirty": {
    "adapter/ase-adp-godot/acceptance/verdict/birch_stage_1.png": "c64c8c8aa9cfd87701052cc76a1ab745982642c8347ba6dc46fac9762a5f88b2",
    "adapter/ase-adp-godot/acceptance/verdict/birch_stage_2.png": "69301e6c22da46fd138c7723e1616e20e4fe51389bb14c159c6d0b1761be9b3f",
@@ -2535,7 +2536,7 @@
    "adapter/ase-adp-godot/acceptance/verdict/bm3.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/bm4.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/bm5.json": "missing",
-   "adapter/ase-adp-godot/acceptance/verdict/budget.json": "c8d3d13e68b3e9fecd1e49e4bc6fdaa503887c460add20f74273fd59c3c40e68",
+   "adapter/ase-adp-godot/acceptance/verdict/budget.json": "d592fdf066faa21ecf09ab7c1250e28d4f93db554668f9a4af041e1455579e5f",
    "adapter/ase-adp-godot/acceptance/verdict/chg1.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/chg2.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/chg3.json": "missing",
@@ -2543,7 +2544,7 @@
    "adapter/ase-adp-godot/acceptance/verdict/chgb1.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/chgb2.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/chgb3.json": "missing",
-   "adapter/ase-adp-godot/acceptance/verdict/consistency.json": "908c2ba0d196b2f2c97fc5ec766c410bb8cbd88df8344f01398d328b05bc28ea",
+   "adapter/ase-adp-godot/acceptance/verdict/consistency.json": "a373221bfbfd5bbfa0926c6f1e012a5d697eaa88df61516a7a7e030a992942bd",
    "adapter/ase-adp-godot/acceptance/verdict/ctl1.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/ctl2.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/ctl3.json": "missing",
@@ -2557,7 +2558,7 @@
    "adapter/ase-adp-godot/acceptance/verdict/dl1.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/dp1.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/dp2.json": "missing",
-   "adapter/ase-adp-godot/acceptance/verdict/drafts.json": "d026710da50b49d21a15667daa911f6f4a94f457529df19a392ff37caffcdebb",
+   "adapter/ase-adp-godot/acceptance/verdict/drafts.json": "4af1de0ad4da34e7408c80aec6aedc20ef2f6786681ac5f113427620073c5faa",
    "adapter/ase-adp-godot/acceptance/verdict/ds1.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/ds4.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/ds5.json": "missing",
@@ -2679,9 +2680,9 @@
    "adapter/ase-adp-godot/acceptance/verdict/rv3.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/rv4.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/rv5.json": "missing",
-   "adapter/ase-adp-godot/acceptance/verdict/stick.json": "350339995cbaacbb4e5299e375bf30dd4bfe81793af5e469463e5e7600f1eedb",
+   "adapter/ase-adp-godot/acceptance/verdict/stick.json": "79c04d525dd9b32bdbc4579b29f7018631697d566d3357425a0a2c99acf99ef7",
    "adapter/ase-adp-godot/acceptance/verdict/th1.json": "missing",
-   "adapter/ase-adp-godot/acceptance/verdict/verdict.json": "04c96c0636cd0f6b12e4ffef02cddf711c5115443c27478b327de0c643ddc6c4",
+   "adapter/ase-adp-godot/acceptance/verdict/verdict.json": "e2719fa8ec1bc4b5972c735d239f7aba0b6033a1b7345522136d94d896f23bb8",
    "adapter/ase-adp-godot/acceptance/verdict/vg_dx1.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/vg_dx2.json": "missing",
    "adapter/ase-adp-godot/acceptance/verdict/vg_dx3.json": "missing",
@@ -3342,5 +3343,5 @@
   },
   "unit_head": "ed655cc76222e98f93e371022d06cb53438e74a3"
  },
- "written_unix": 1798103459
+ "written_unix": 1798104959
 }
