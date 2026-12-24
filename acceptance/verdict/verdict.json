@@ -484,8 +484,8 @@
    "file": "AC-AVT-ADP-GODOT-0013.json",
    "id": "AC-AVT-ADP-GODOT-0013",
    "nominal_aborted": false,
-   "nominal_detail": "seconds until the threshold 15.865 within 30",
-   "nominal_measured": 15.864999771118164,
+   "nominal_detail": "seconds until the threshold 15.8984 within 30",
+   "nominal_measured": 15.898399353027344,
    "nominal_passed": true,
    "nominal_reached_s": 0.0,
    "nominal_reached_samples": 0,
@@ -2272,8 +2272,8 @@
    "file": "AC-AVT-ADP-GODOT-0049.json",
    "id": "AC-AVT-ADP-GODOT-0049",
    "nominal_aborted": false,
-   "nominal_detail": "seconds until the threshold 18.537 within 47",
-   "nominal_measured": 18.536998748779297,
+   "nominal_detail": "seconds until the threshold 18.5537 within 47",
+   "nominal_measured": 18.553699493408203,
    "nominal_passed": true,
    "nominal_reached_s": 0.0,
    "nominal_reached_samples": 0,
@@ -2503,7 +2503,7 @@
   }
  ],
  "guard": {
-  "at_unix": 1798109975,
+  "at_unix": 1798111452,
   "by": "unit_acceptance_guard",
   "checks_only": [],
   "foreign": [],
@@ -2517,22 +2517,14 @@
  "source": {
   "head": "374895495ae90c603b3d0da1e02c1208d54920c1",
   "paths": {
-   "modules/ase-render-data/include/ase/render-data/resource/render_data_grnd_rst_inp_resource_manager.hpp": "569ab45c0b69e7eb5359b67390efa322f3a5b9ca50a9e354fd10da02a333aa39",
-   "modules/ase-render-data/src/resource/render_data_grnd_rst_inp_resource_manager.cpp": "3c847e93f8dd45deecffbb38558b1e0f1ae5e24c1d94c94f2e07ab819ae6c0ae"
+   "modules/ase-combat/src/sync/cmb_spt_syn_sys.cpp": "7083791074d450c3aaf5d9b7ee973486b6218f4d6f51b8af73168000df8fd1d1"
   },
-  "settled": false,
-  "taken_unix": 1798109671.7405715,
+  "settled": true,
+  "taken_unix": 1798111141.3015645,
   "unit": "adapter/ase-adp-godot",
-  "unit_digest": "b9e497d51ed8a5b4544c7cf5ea7411b06c1edd37e4ec0ae427b5f98e46ae566c",
-  "unit_dirty": {
-   "adapter/ase-adp-godot/acceptance/verdict/birch_stage_0.png": "c64c8c8aa9cfd87701052cc76a1ab745982642c8347ba6dc46fac9762a5f88b2",
-   "adapter/ase-adp-godot/acceptance/verdict/budget.json": "8ed3a6d6e11c7499e0f067a84dc64d36e6a47cffec9dab9585541dd56583a977",
-   "adapter/ase-adp-godot/acceptance/verdict/consistency.json": "db983a591c90fc6a6225e409bacd8eb9b554ebd569ee1b748f619ab3b8fa84d5",
-   "adapter/ase-adp-godot/acceptance/verdict/drafts.json": "f561e06b7160f3404bb3f00c81c0bad8bc8920bd17ea8292dd57318ef155320d",
-   "adapter/ase-adp-godot/acceptance/verdict/stick.json": "6433c58baff7820be78739769118fbdaead0e9b1e05c18d8da423f96a715c699",
-   "adapter/ase-adp-godot/acceptance/verdict/verdict.json": "7ca8023e0e9939675e75cd9b11c0ac584c595a13b5e70528a441c9d09774a61c"
-  },
-  "unit_head": "a0476474e4122f419ba5c3581c31d7562626397c"
+  "unit_digest": "e3acdca38751e64db5229865fa0c1ac4b4165b27bb1ac8db89c6fa78513a8f47",
+  "unit_dirty": {},
+  "unit_head": "6c28cd6450926726535d8231a38428471b12b3a3"
  },
- "written_unix": 1798109851
+ "written_unix": 1798111328
 }
