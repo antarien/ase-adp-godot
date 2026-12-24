@@ -2,11 +2,11 @@
  "build": "/mnt/code/SRC/GITHUB/ase/build/unit-acceptance/tree",
  "criteria": [
   {
-   "counter_aborted": false,
+   "counter_aborted": true,
    "counter_broke": true,
-   "counter_detail": "quantile 0.0138408 beyond 0.001; 1 of 6 samples over the bound, excess 0.0128408 in all, 95th 0.0138408",
-   "counter_reached_s": 0.0,
-   "counter_reached_samples": 0,
+   "counter_detail": "early abort: sample 0.0138408 beyond 0.001 at sample 2 (0.333333 s); the run stopped there and did not run to its end",
+   "counter_reached_s": 0.3333333432674408,
+   "counter_reached_samples": 2,
    "drawn_ranges": 2,
    "fault": "",
    "file": "AC-AVT-ADP-GODOT-0003.json",
@@ -58,43 +58,21 @@
    "statement": "Der Ausschlag des Sticks unter dem Daumen wird zum Laufwunsch der Figur: am Gehanteil des Stickradius ist der Wunsch genau ein voller Gehschritt ohne Rennen, am Laufanteil ist das Laufen voll und das Rennen noch null, am ganzen Stick sind Laufen und Rennen voll (eigene Gangart ueber dem Laufen, PLAN_ASE_VIVARIUM_LANDSCAPE Schritt 3, AC-AVT-PLAYER-0004), unter der Totzone gibt es keinen Wunsch, und hebt sich der Daumen, ist der Wunsch null."
   }
  ],
- "guard": {
-  "at_unix": 1798133095,
-  "by": "unit_acceptance_guard",
-  "checks_only": [],
-  "foreign": [],
-  "held": [],
-  "state": "green"
- },
  "module": "ase-adp-godot",
  "red": [],
- "root_commit": "461d848f0dcb807c09436521c898794e00a225be",
+ "root_commit": "c1d0631e996674dacbb4b7ff248a909ef94afe65",
  "source": {
-  "head": "461d848f0dcb807c09436521c898794e00a225be",
+  "head": "c1d0631e996674dacbb4b7ff248a909ef94afe65",
   "paths": {
-   "adapter/ase-adp-godot/tests/test_godot_acceptance.cpp": "6962371ab96ff3687560d66424a259bf1268ae17814e7beee63456b2ad566515",
-   "adapter/ase-adp-godot/tests/test_godot_acceptance_host.hpp": "5a73b147d871320b292cb8f11b1c2f34837cb79f4dfb071e4c56babbc3b17090",
-   "core/ase-ecs/src/app.cpp": "2b595c73fd5d40042404d69235f700946ed20768c01703d5a882d8ee55b8c19a",
-   "modules/ase-gis/acceptance/AC-AVT-GIS-0321.json": "9cde9b1f3eb3d92738d2299d9d8b86891de6a2d4d60851b56e6dbb51cd4923c6",
-   "modules/ase-gis/acceptance/AC-AVT-GIS-0322.json": "23f035991e0ac7626721bb9b63f4a456757321b4b169371303e83e14815968ac",
-   "modules/ase-gis/src/hub/gis_enrc_hub_wrt_sys.cpp": "2c0dd212c12a80d0a3b30fb845ff70846d665d15c712444b9c67d17bb318feb9",
-   "modules/ase-gis/src/hub/gis_qry_soil_hub_wrt_sys.cpp": "dbfad8c1d1c31180dc3229e9481a533308facf040d58b6e2529ccbe65ded89b2",
-   "modules/ase-gis/src/hub/gis_qry_sun_hub_wrt_sys.cpp": "3123e4b335e0b632950b11100d22b1c0939e689226fb601f00a2b240472cb3a2",
-   "modules/ase-gis/src/raster/gis_rstr_enrc_sphr_rslt_sys.cpp": "e74c62b07fe80d1321eb413e8f5703a26b1e44fcc0a8e1260aa9ac50dddfe927",
-   "modules/ase-gis/src/raster/gis_rstr_enrc_sphr_src_sys.cpp": "5da74ba01f35a7db8d0a795831b5184f3bc41bde81c6a1990d5a1846458455c1",
-   "modules/ase-gis/tests/test_gis_acceptance.cpp": "d7c4deeb77c35fb3cdd9be2a03bea3a5b0fe8ae927d9bc390cfe00984fa9418a",
-   "modules/ase-gis/tests/test_gis_acceptance_emit.hpp": "f36c5aa9c65244222d5a0bba7f6deac4fff3606ab960ddeac98499a16c7806e3",
-   "modules/ase-gis/tests/test_gis_acceptance_share.hpp": "54bb082fef71b179430ebf512c73db48d17f26eece0b640dd41519c1368df19a"
+   "modules/ase-bdi/src/sync/bdi_sig_syn_sys.cpp": "7d11e58a019f9daa57bf417b57685fb8a0aa4b4c31312bcb87109151505ed304",
+   "modules/ase-hub/data/hub_constants.json": "29c2978c9f89fdac89315c47c858eae2a7dd21f0053d6d7ee2fe79344feabcd4"
   },
   "settled": true,
-  "taken_unix": 1798133035.1817517,
+  "taken_unix": 1798135125.1017706,
   "unit": "adapter/ase-adp-godot",
-  "unit_built": [
-   "fc6bd083248befc977c2792938dec43ea4bcfe82d5b161358088b58fac8b1274",
-   "fc6bd083248befc977c2792938dec43ea4bcfe82d5b161358088b58fac8b1274"
-  ],
-  "unit_digest": "16301b5e83aab96c40a006414b55829006cd3d664b4f9e609018ecdcb941f4a7",
-  "unit_head": "1d067b02a3a8192ac07d92d194e5c76df5f5889e"
+  "unit_digest": "2656971423f92929f6ac49be42103306e44e2d9c686eaa6aecd190d5235f8ef8",
+  "unit_dirty": {},
+  "unit_head": "65748728e420ac9a460b5e5e5f136da30191020c"
  },
- "written_unix": 1798133093
+ "written_unix": 1798135186
 }
