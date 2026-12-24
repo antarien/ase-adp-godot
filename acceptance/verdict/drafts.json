@@ -60,25 +60,26 @@
  ],
  "module": "ase-adp-godot",
  "red": [],
- "root_commit": "89b6d330014a92cb3a9d2f59230db00d76612955",
+ "root_commit": "374895495ae90c603b3d0da1e02c1208d54920c1",
  "source": {
-  "head": "89b6d330014a92cb3a9d2f59230db00d76612955",
+  "head": "374895495ae90c603b3d0da1e02c1208d54920c1",
   "paths": {
-   "modules/ase-hub/include/ase/hub/row_fill.hpp": "2dfc7274f6883117b053ffb8b87c6bb18659062a9bef523a7fdf321359916365",
-   "modules/ase-hub/src/hub/api.cpp": "b09b5277e6fbe17a3b716aeb6337f5b0e4fedad1948aa437ec6f5be0ad411dc6",
-   "modules/ase-render-data/src/hub/render_data_hub_tern_sync_sys.cpp": "a0579a227e0ac82759b2da97be818a4631bf17261aa51d5d427b34c7cb85395f",
-   "modules/ase-terrain/src/hub/terrain_hub_mic_blk_pub_sys.cpp": "80fcba207b18a5844b3963dcac9926030910279a9e4553e1ce5a7cf096eb7faf",
-   "plugins/ase-pl-ptg/include/ase/pl/ptg/types.hpp": "04619d68cc9ed6f696eefe986c7f29d1aeacb63b8787697c3735745b50649329",
-   "plugins/ase-pl-ptg/src/host/ptg_host_cpct_idx_sys.cpp": "d453f1e5dbac1e6bfa3168faf10f9bfdfa885bd85d57a1edef549f0302607117"
+   "modules/ase-render-data/include/ase/render-data/resource/render_data_grnd_rst_inp_resource_manager.hpp": "569ab45c0b69e7eb5359b67390efa322f3a5b9ca50a9e354fd10da02a333aa39",
+   "modules/ase-render-data/src/resource/render_data_grnd_rst_inp_resource_manager.cpp": "3c847e93f8dd45deecffbb38558b1e0f1ae5e24c1d94c94f2e07ab819ae6c0ae"
   },
   "settled": false,
-  "taken_unix": 1798105084.2165532,
+  "taken_unix": 1798109671.7405715,
   "unit": "adapter/ase-adp-godot",
-  "unit_digest": "e0495b1182f869ba6f2a97b434e635d747f858c5dd7ff50d8727f9e8edf56c35",
+  "unit_digest": "b9e497d51ed8a5b4544c7cf5ea7411b06c1edd37e4ec0ae427b5f98e46ae566c",
   "unit_dirty": {
-   "adapter/ase-adp-godot/acceptance/verdict/verdict.json": "15efe2061c98b85f26b350ba2732cc27ed6fa7baedc2ed1aa96d42828484a789"
+   "adapter/ase-adp-godot/acceptance/verdict/birch_stage_0.png": "c64c8c8aa9cfd87701052cc76a1ab745982642c8347ba6dc46fac9762a5f88b2",
+   "adapter/ase-adp-godot/acceptance/verdict/budget.json": "8ed3a6d6e11c7499e0f067a84dc64d36e6a47cffec9dab9585541dd56583a977",
+   "adapter/ase-adp-godot/acceptance/verdict/consistency.json": "db983a591c90fc6a6225e409bacd8eb9b554ebd569ee1b748f619ab3b8fa84d5",
+   "adapter/ase-adp-godot/acceptance/verdict/drafts.json": "f561e06b7160f3404bb3f00c81c0bad8bc8920bd17ea8292dd57318ef155320d",
+   "adapter/ase-adp-godot/acceptance/verdict/stick.json": "6433c58baff7820be78739769118fbdaead0e9b1e05c18d8da423f96a715c699",
+   "adapter/ase-adp-godot/acceptance/verdict/verdict.json": "7ca8023e0e9939675e75cd9b11c0ac584c595a13b5e70528a441c9d09774a61c"
   },
-  "unit_head": "27c82003807d828201e52aff22d791f30afd2994"
+  "unit_head": "a0476474e4122f419ba5c3581c31d7562626397c"
  },
- "written_unix": 1798105293
+ "written_unix": 1798110014
 }

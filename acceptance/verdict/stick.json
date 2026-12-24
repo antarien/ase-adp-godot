@@ -59,7 +59,7 @@
   }
  ],
  "guard": {
-  "at_unix": 1798104866,
+  "at_unix": 1798109673,
   "by": "unit_acceptance_guard",
   "checks_only": [],
   "foreign": [],
@@ -68,26 +68,22 @@
  },
  "module": "ase-adp-godot",
  "red": [],
- "root_commit": "89b6d330014a92cb3a9d2f59230db00d76612955",
+ "root_commit": "374895495ae90c603b3d0da1e02c1208d54920c1",
  "source": {
-  "head": "89b6d330014a92cb3a9d2f59230db00d76612955",
+  "head": "374895495ae90c603b3d0da1e02c1208d54920c1",
   "paths": {
-   "modules/ase-hub/include/ase/hub/row_fill.hpp": "2dfc7274f6883117b053ffb8b87c6bb18659062a9bef523a7fdf321359916365",
-   "modules/ase-hub/src/hub/api.cpp": "b09b5277e6fbe17a3b716aeb6337f5b0e4fedad1948aa437ec6f5be0ad411dc6",
-   "modules/ase-render-data/src/hub/render_data_hub_tern_sync_sys.cpp": "a0579a227e0ac82759b2da97be818a4631bf17261aa51d5d427b34c7cb85395f",
-   "modules/ase-terrain/src/hub/terrain_hub_mic_blk_pub_sys.cpp": "80fcba207b18a5844b3963dcac9926030910279a9e4553e1ce5a7cf096eb7faf",
-   "plugins/ase-pl-ptg/include/ase/pl/ptg/types.hpp": "04619d68cc9ed6f696eefe986c7f29d1aeacb63b8787697c3735745b50649329",
-   "plugins/ase-pl-ptg/src/host/ptg_host_cpct_idx_sys.cpp": "d453f1e5dbac1e6bfa3168faf10f9bfdfa885bd85d57a1edef549f0302607117"
+   "modules/ase-render-data/include/ase/render-data/resource/render_data_grnd_rst_inp_resource_manager.hpp": "569ab45c0b69e7eb5359b67390efa322f3a5b9ca50a9e354fd10da02a333aa39",
+   "modules/ase-render-data/src/resource/render_data_grnd_rst_inp_resource_manager.cpp": "3c847e93f8dd45deecffbb38558b1e0f1ae5e24c1d94c94f2e07ab819ae6c0ae"
   },
   "settled": true,
-  "taken_unix": 1798104751.220646,
+  "taken_unix": 1798109624.3116941,
   "unit": "adapter/ase-adp-godot",
   "unit_built": [
-   "e4072d85244ffcc1e37ed8b60e3faa216c9fe11fe2ceb112352d354c8b288247",
-   "e4072d85244ffcc1e37ed8b60e3faa216c9fe11fe2ceb112352d354c8b288247"
+   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   ],
-  "unit_digest": "f068e859562acd1003d613798e238511f4a3f158e35e43d59269b96197c9ab92",
-  "unit_head": "ed655cc76222e98f93e371022d06cb53438e74a3"
+  "unit_digest": "d2a884ab52c0aacf45286a935dd235e1f5463860413fb2a2e7acdeea44b26f5d",
+  "unit_head": "a0476474e4122f419ba5c3581c31d7562626397c"
  },
- "written_unix": 1798104864
+ "written_unix": 1798109673
 }
