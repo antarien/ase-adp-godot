@@ -2,11 +2,11 @@
  "build": "/mnt/code/SRC/GITHUB/ase/build/unit-acceptance/tree",
  "criteria": [
   {
-   "counter_aborted": false,
+   "counter_aborted": true,
    "counter_broke": true,
-   "counter_detail": "quantile 0.0138408 beyond 0.001; 1 of 6 samples over the bound, excess 0.0128408 in all, 95th 0.0138408",
-   "counter_reached_s": 0.0,
-   "counter_reached_samples": 0,
+   "counter_detail": "early abort: sample 0.0138408 beyond 0.001 at sample 2 (0.333333 s); the run stopped there and did not run to its end",
+   "counter_reached_s": 0.3333333432674408,
+   "counter_reached_samples": 2,
    "drawn_ranges": 2,
    "fault": "",
    "file": "AC-AVT-ADP-GODOT-0003.json",
@@ -58,32 +58,31 @@
    "statement": "Der Ausschlag des Sticks unter dem Daumen wird zum Laufwunsch der Figur: am Gehanteil des Stickradius ist der Wunsch genau ein voller Gehschritt ohne Rennen, am Laufanteil ist das Laufen voll und das Rennen noch null, am ganzen Stick sind Laufen und Rennen voll (eigene Gangart ueber dem Laufen, PLAN_ASE_VIVARIUM_LANDSCAPE Schritt 3, AC-AVT-PLAYER-0004), unter der Totzone gibt es keinen Wunsch, und hebt sich der Daumen, ist der Wunsch null."
   }
  ],
- "guard": {
-  "at_unix": 1798120244,
-  "by": "unit_acceptance_guard",
-  "checks_only": [],
-  "foreign": [],
-  "held": [],
-  "state": "green"
- },
  "module": "ase-adp-godot",
  "red": [],
- "root_commit": "07d92c56171a3dc10d296b6e5feba8c9106396af",
+ "root_commit": "4257349e91862fca3fd9e3b8d4d8a92e188f0e79",
  "source": {
-  "head": "07d92c56171a3dc10d296b6e5feba8c9106396af",
+  "head": "4257349e91862fca3fd9e3b8d4d8a92e188f0e79",
   "paths": {
-   "modules/ase-hub/src/network/hub_row_rls_pnd_sys.cpp": "c3295b109e620fd61bea27e9bcd539567fde6c2f0677ef08e83012b7b3490710",
-   "modules/ase-terrain/src/hub/terrain_hub_smpl_pub_sys.cpp": "d646f89822f606e7090e425a6021126ce51a3d94a526073b258047a55ed094a4"
+   "core/ase-ecs/include/ase/ecs/journal_bulk.hpp": "b30e87c8cf70da3d3c79146c952fb9f9462f431a4d7a16bacf09005ad5f48ca5",
+   "kernel/ase-kernel/tests/test_kernel_acceptance.cpp": "3cc99460d7f25cc1f5a1d164e30c4dfc633328d6b1e1a7ff2208ef3a41b6a07a",
+   "modules/ase-bdi/include/ase/bdi/components/state/bdi_sta_vis_move_held_comp.hpp": "79448e73d72e55cd06d7665713d35cc280f7b21ff88cae98bb0dddca956caf0b",
+   "modules/ase-bdi/include/ase/bdi/systems/sync/bdi_vis_dir_syn_sys.hpp": "774c6595c5144512f94ea5c9786b57d6ada0a6a92844a2f258f8fffd4e71efc9",
+   "modules/ase-bdi/include/ase/bdi/types/moved/types.hpp": "5138c3d09716d3337c4a94648fba790d6e8a8f14107f8c8d44c0f5aadda054d4",
+   "modules/ase-bdi/src/sync/bdi_vis_dir_syn_sys.cpp": "c992ff1873d6157b636e0dfefd27464183c42d38344c11b408550fe6e7845acb",
+   "modules/ase-gis/src/raster/gis_qry_flat_vtx_calc_sys.cpp": "b3fea8cc1ffb9e647471545671b45c1a4922d1825a42200e6da096428993ff9e",
+   "modules/ase-kormus/src/sync/kormus_hub_watr_sync_sys.cpp": "f8ff46813732541f00ff7c82a1e79fee55b8e09bac217350c6d9bf5ce51f09cf",
+   "modules/ase-perception/src/query/perception_qry_req_sys.cpp": "e8dd1bec38d42f2c4baf515cdacf273c8331e37c7d7b6dc5546ec5abb0315f92",
+   "modules/ase-terrain/src/hub/terrain_hub_mcro_pub_sys.cpp": "a800d974df014f703af143ecc17b4c1b0f872d6fd0979380a7e898c1b69bedb6"
   },
-  "settled": true,
-  "taken_unix": 1798120169.3728058,
+  "settled": false,
+  "taken_unix": 1798122732.553635,
   "unit": "adapter/ase-adp-godot",
-  "unit_built": [
-   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-  ],
-  "unit_digest": "129891975e549010d1663d9152e818c9858bf3b1a930a64cb88647de921467a8",
-  "unit_head": "0b3ca2056379fac0d0e141a8d65c8b2c27ef017f"
+  "unit_digest": "a7b160e629de8d6163183834a9ded2b77de8b5021c4c556ef522b0b8491b0e3a",
+  "unit_dirty": {
+   "adapter/ase-adp-godot/acceptance/verdict/stick.json": "10bd410dc6ea44291f4d60d8e537465d2818fa7fe67149bbd283206868b976eb"
+  },
+  "unit_head": "5da67745560507465863c90b181efc8b5173b5f4"
  },
- "written_unix": 1798120242
+ "written_unix": 1798122797
 }
