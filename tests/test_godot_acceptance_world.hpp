@@ -42,8 +42,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-07
- * @modified    2026-12-22
- * @version     00.00.01.00014 [refine]
+ * @modified    2026-12-24
+ * @version     00.00.01.00015 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -65,7 +65,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <map>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <vector>
 
@@ -80,6 +84,42 @@ namespace world_acc = ase::tests::acceptance;
 inline void window_boot(VivariumStartConfig& config) {
     config.host_thread = true;
     config.start_fresh = true;
+}
+
+/** Per scenario and value of its counter parameter: what the last run of the start world ended on, for the verdict. */
+inline std::map<std::string, std::string>& start_diag() {
+    static std::map<std::string, std::string> diag;
+    return diag;
+}
+
+/** The time the living threads of this program computed and the time they stood ready without a core, in seconds. */
+struct ThreadShare {
+    double ran_s = 0.0;
+    double waited_s = 0.0;
+};
+
+/** Reads ThreadShare from /proc/self/task/<id>/schedstat (nanoseconds on a core, nanoseconds in the run queue). */
+inline ThreadShare thread_share() {
+    ThreadShare share;
+    std::error_code fault;
+    for (const auto& task : std::filesystem::directory_iterator("/proc/self/task", fault)) {
+        std::ifstream file(task.path() / "schedstat");
+        double ran_ns = 0.0;
+        double waited_ns = 0.0;
+        if (file >> ran_ns >> waited_ns) {
+            share.ran_s += ran_ns / 1.0e9;
+            share.waited_s += waited_ns / 1.0e9;
+        }
+    }
+    return share;
+}
+
+/** What the machine gave the threads since `from`: a red start world on a crowded machine shows a long wait here, one
+ *  that waits for the code shows none (register B4804). */
+inline std::string share_line(const ThreadShare& from) {
+    const ThreadShare now = thread_share();
+    return "the threads computed " + std::to_string(now.ran_s - from.ran_s) + " s and waited " +
+           std::to_string(now.waited_s - from.waited_s) + " s for a core";
 }
 
 /** The names start_world_hold reads, every one required of the criterion. */
@@ -132,6 +172,7 @@ inline world_acc::Trace start_world_hold(const std::vector<world_acc::Param>& pa
     const auto frame = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
         std::chrono::duration<double>(static_cast<double>(frame_s)));
     auto due = std::chrono::steady_clock::now();
+    const ThreadShare share_from = thread_share();
     uint8_t holding = GODOT_HOLD_PATCHES;  // the step that holds the screen, named at the end of the run
     double laid = 0.0;
     std::vector<float> ready_at;  // seconds of the run at which each unit's first load was over, negative before
@@ -178,6 +219,19 @@ inline world_acc::Trace start_world_hold(const std::vector<world_acc::Param>& pa
         std::this_thread::sleep_until(due);
     }
     std::printf("start_world_hold: ends on step %s, ground laid %.3f\n", start_hold_name(holding), laid);
+    {
+        const std::vector<VivariumUnitView>& units = env.resources.get_units();
+        std::size_t ready = 0u;
+        std::string pending;
+        for (std::size_t u = 0u; u < units.size() && u < ready_at.size(); ++u) {
+            ready += ready_at[u] >= 0.0f ? 1u : 0u;
+            pending += ready_at[u] < 0.0f ? " " + env.resources.get_bundle().units[u].unit : "";
+        }
+        start_diag()["start_world_hold" + std::to_string(world_acc::param_of(params, "figure_hidden"))] =
+            std::string("ends on step ") + start_hold_name(holding) + ", ground laid " + std::to_string(laid) + ", " +
+            std::to_string(ready) + " of " + std::to_string(units.size()) + " units ready" +
+            (pending.empty() ? "" : ", not ready:" + pending) + "; " + share_line(share_from);
+    }
     // THE PARTS OF THE STEP scene (register B4533, AC-AVT-ADP-GODOT-0013): a run that ends on scene after every unit
     // was ready names which of the three generations and the focus bed at place 0 it still waits for
     {

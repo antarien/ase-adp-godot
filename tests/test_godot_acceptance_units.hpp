@@ -20,8 +20,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-11
- * @modified    2026-12-12
- * @version     00.00.01.00001 [feat]
+ * @modified    2026-12-24
+ * @version     00.00.01.00002 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -184,6 +184,7 @@ inline world_acc::Trace start_tiles_loaded(const std::vector<world_acc::Param>& 
     const auto frames = static_cast<uint32_t>(seconds / frame_s);
     const auto frame = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
         std::chrono::duration<double>(static_cast<double>(frame_s)));
+    const ThreadShare share_from = thread_share();
     const auto began = std::chrono::steady_clock::now();
     auto due = began;
     uint64_t show_ms = 0u;
@@ -224,6 +225,10 @@ inline world_acc::Trace start_tiles_loaded(const std::vector<world_acc::Param>& 
     }
     std::printf("start_tiles_loaded: %u of %zu tiles done, %u faded in side by side at most%s%s\n", start_tiles_ready(tiles),
                 tiles.size(), together, ahead ? ", a tile lit ahead of its unit" : "", grey.c_str());
+    start_diag()["start_tiles_loaded" + std::to_string(world_acc::param_of(params, "withheld"))] =
+        std::to_string(start_tiles_ready(tiles)) + " of " + std::to_string(tiles.size()) + " tiles done, " +
+        std::to_string(together) + " faded in side by side at most" + (ahead ? ", a tile lit ahead of its unit" : "") +
+        grey + "; " + share_line(share_from);
     return trace;
 }
 

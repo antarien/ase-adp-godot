@@ -14,7 +14,7 @@
  * @actor       Vivarium Steward (VIVARIUSTE)
  * @created     2026-10-10
  * @modified    2026-12-11
- * @version     00.00.22.00025 [refine]
+ * @version     00.00.22.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -31,6 +31,7 @@
 #include <ase/adp/godot/host/types.hpp>
 #include <ase/adp/godot/port/record/types.hpp>
 #include <ase/adp/godot/port/view/bark/types.hpp>
+#include <ase/kernel/kernel_host_census.hpp>
 #include <ase/kernel/kernel_host_workshop.hpp>
 
 #include <ase/fileio/text_reader.hpp>
@@ -49,7 +50,7 @@ namespace {
 // storage the rows cannot hold (more than the facade offers) is counted in `total` and missing from the rows.
 bool pool_census(const ase::kernel::KernelEmbeddedHost& host, std::vector<std::string>& names,
                  std::vector<uint64_t>& sizes, uint32_t& total) {
-    const uint32_t rows = ase::kernel::KernelEmbeddedHost::HostStorageCensusMax;
+    const uint32_t rows = ase::kernel::HostStorageCensusMax;
     const std::unique_ptr<char[][ase::kernel::HostNameBytes]> text =
         std::make_unique<char[][ase::kernel::HostNameBytes]>(rows);
     std::vector<uint64_t> counts(rows, 0u);
@@ -403,7 +404,7 @@ bool cycle_measure_line_read(CycleMeasure& measure, ase::kernel::KernelEmbeddedH
             !pool_census(host, pool_names, pool_sizes, pool_total)) {
             line += " tiers refused";
         } else {
-            const bool all_named = pool_total <= ase::kernel::KernelEmbeddedHost::HostStorageCensusMax;
+            const bool all_named = pool_total <= ase::kernel::HostStorageCensusMax;
             line += " tiers";
             for (std::size_t tier = 0u; tier < measure.tier_words.size(); ++tier) {
                 const auto found = std::find(pool_names.begin(), pool_names.end(), measure.tier_storages[tier]);

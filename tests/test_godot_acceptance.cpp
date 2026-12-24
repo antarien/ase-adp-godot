@@ -69,7 +69,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-05
  * @modified    2026-12-11
- * @version     00.00.01.00014 [seed]
+ * @version     00.00.01.00015 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -448,6 +448,18 @@ TEST_CASE("usecase:100364: every acceptance criterion of ase-adp-godot holds, br
         if (criterion.scenario == "host_tick_budget" && !outcomes[i].nominal.passed) {
             const auto diag = test::tick_diag().find(std::to_string(acc::param_of(criterion.params, "budget_ms")));
             if (diag != test::tick_diag().end()) {
+                outcomes[i].nominal.detail += " · " + diag->second;
+            }
+        }
+        // THE STEP A RED START ENDED ON (register B4804): "the signal never reached its threshold" named neither the
+        // part the screen waited for nor whether the machine gave the threads their cores.
+        const char* start_param = criterion.scenario == "start_world_hold"     ? "figure_hidden"
+                                  : criterion.scenario == "start_tiles_loaded" ? "withheld"
+                                                                               : nullptr;
+        if (start_param != nullptr && !outcomes[i].nominal.passed) {
+            const auto diag = test::start_diag().find(
+                criterion.scenario + std::to_string(acc::param_of(criterion.params, start_param)));
+            if (diag != test::start_diag().end()) {
                 outcomes[i].nominal.detail += " · " + diag->second;
             }
         }

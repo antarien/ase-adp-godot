@@ -9,8 +9,8 @@
       "counter_reached_samples": 0,
       "drawn_ranges": 0,
       "fault": "the run did not finish: ended by the ctest timeout or a crash before its verdict",
-      "file": "AC-AVT-ADP-GODOT-0008.json",
-      "id": "AC-AVT-ADP-GODOT-0008",
+      "file": "AC-AVT-ADP-GODOT-0007.json",
+      "id": "AC-AVT-ADP-GODOT-0007",
       "nominal_aborted": false,
       "nominal_detail": "",
       "nominal_measured": 0.0,
@@ -23,7 +23,7 @@
       "red": true,
       "source": "",
       "state": "active",
-      "statement": "Keine gezeichnete Lage einer gehenden Figur weicht von der Interpolation zwischen den zwei festen Zustaenden ab, zwischen denen ihre Zeichenzeit liegt, bei Bildern von 1/120 s bis 0,125 s und Durchgaengen jeder Laenge unter einem Schritt. Gebunden an Darstellung, Interpolation und Rechenbudget; Takt, Schrittlaenge und Physik werden dafuer nie veraendert."
+      "statement": "Die Zeichenzeit steht fest zwei Schritte hinter der simulierten Zeit der Wanduhr und rueckt je Bild genau um die Bildzeit vor; das gilt fuer Figur, Kamera, Lager und jeden bewegten Koerper der Uebergabe. Gebunden an Darstellung, Interpolation und Rechenbudget; Takt, Schrittlaenge und Physik werden dafuer nie veraendert."
     },
     {
       "counter_aborted": false,
@@ -33,8 +33,8 @@
       "counter_reached_samples": 0,
       "drawn_ranges": 0,
       "fault": "the run did not finish: ended by the ctest timeout or a crash before its verdict",
-      "file": "AC-AVT-ADP-GODOT-0013.json",
-      "id": "AC-AVT-ADP-GODOT-0013",
+      "file": "AC-AVT-ADP-GODOT-0011.json",
+      "id": "AC-AVT-ADP-GODOT-0011",
       "nominal_aborted": false,
       "nominal_detail": "",
       "nominal_measured": 0.0,
@@ -47,7 +47,7 @@
       "red": true,
       "source": "",
       "state": "active",
-      "statement": "In der Startwelt hebt sich der Startbildschirm, sobald die Fokusfigur steht: die vier Beete sind angekuendigt, Baeche, Boden, Szene mit der fokussierten Birke, Himmel und Uhr stehen, die Figuren stehen auf dem Boden, den ase-physics beantwortet hat, und keine Stufe des Startbalkens haelt ihn ueber die Haltefrist hinaus."
+      "statement": "Die Teile draw_arc_readout, draw_band und draw_skill des HUD-Aufbaus (godot_hud_compose_*.cpp) bauen in einem Bild nur neu, was sich seit dem letzten Aufbau geaendert hat. Gebunden an Darstellung, Interpolation und Rechenbudget, nicht an die Physik: geloest wird diese Anforderung nie durch Aenderungen an Takt, Schrittlaenge oder Physik; die Physik rechnet fest in Schritten von 1/30 s (AC-AVT-PHYSICS-0016, AC-AVT-PHYSICS-0017)."
     },
     {
       "counter_aborted": false,
@@ -57,8 +57,8 @@
       "counter_reached_samples": 0,
       "drawn_ranges": 0,
       "fault": "the run did not finish: ended by the ctest timeout or a crash before its verdict",
-      "file": "AC-AVT-ADP-GODOT-0018.json",
-      "id": "AC-AVT-ADP-GODOT-0018",
+      "file": "AC-AVT-ADP-GODOT-0019.json",
+      "id": "AC-AVT-ADP-GODOT-0019",
       "nominal_aborted": false,
       "nominal_detail": "",
       "nominal_measured": 0.0,
@@ -71,7 +71,7 @@
       "red": true,
       "source": "",
       "state": "active",
-      "statement": "Die Elemente am rechten Rand des HUD (E10, E11, E15, E17, E25, E36, E37, E39, E41, E57, E58, E60) stehen auf jedem Bildschirm im Querformat im selben Abstand zum rechten Rand wie im Hochformat."
+      "statement": "Auf jedem Touch-Bildschirm im Querformat steht die Stickzone (E19) in der linken und die Drehzone (E20) in der rechten unteren Ecke, mit dem Fuss auf dem unteren Rand, und beide behalten ihre Groesse 180 x 201,3 aus dem Hochformat."
     },
     {
       "counter_aborted": false,
@@ -105,8 +105,8 @@
       "counter_reached_samples": 0,
       "drawn_ranges": 0,
       "fault": "the run did not finish: ended by the ctest timeout or a crash before its verdict",
-      "file": "AC-AVT-ADP-GODOT-0028.json",
-      "id": "AC-AVT-ADP-GODOT-0028",
+      "file": "AC-AVT-ADP-GODOT-0027.json",
+      "id": "AC-AVT-ADP-GODOT-0027",
       "nominal_aborted": false,
       "nominal_detail": "",
       "nominal_measured": 0.0,
@@ -119,7 +119,7 @@
       "red": true,
       "source": "",
       "state": "active",
-      "statement": "Der Balken des Ladebildschirms faellt nie zurueck, steigt je Bild hoechstens um seine Rate, steht nie vor der letzten Bedingung der Hebung auf 100 Prozent und laeuft danach voll. Gebunden an Darstellung, Interpolation und Rechenbudget: geloest wird diese Anforderung nie durch Aenderungen an Takt, Schrittlaenge oder Physik."
+      "statement": "Jede Kachel des Ladebildschirms traegt den eigenen Kurznamen ihrer Einheit, deren Version und den Status als Abzeichen in der Farbe der Statuskette; die Versionszeilen tragen dieselben Abzeichen und keine Klammern."
     },
     {
       "counter_aborted": false,
@@ -129,8 +129,8 @@
       "counter_reached_samples": 0,
       "drawn_ranges": 0,
       "fault": "the run did not finish: ended by the ctest timeout or a crash before its verdict",
-      "file": "AC-AVT-ADP-GODOT-0033.json",
-      "id": "AC-AVT-ADP-GODOT-0033",
+      "file": "AC-AVT-ADP-GODOT-0031.json",
+      "id": "AC-AVT-ADP-GODOT-0031",
       "nominal_aborted": false,
       "nominal_detail": "",
       "nominal_measured": 0.0,
@@ -143,7 +143,7 @@
       "red": true,
       "source": "",
       "state": "active",
-      "statement": "Jeder Sechseckschalter des Eingangsmenues nimmt einen Tipp genau in seinem Sechseck an und keinen daneben; OFFLINE und RETOMAR stehen aktiv, ONLINE und NOVO inaktiv, COMECAR primaer, jeder Zustand in seinen eigenen Farben der Palette."
+      "statement": "Das Reifegrad-Abzeichen traegt fuer jeden der neun Zustaende der Statuskette sein Wort in Grossbuchstaben, als Grund jeden Farbkanal seiner Statusfarbe ganzzahlig durch vier geteilt und auf beiden Bildschirmen die verlangten Masse von Schrift, Hoehe, Innenabstand, Eckenradius und Rand."
     },
     {
       "counter_aborted": false,
@@ -153,8 +153,8 @@
       "counter_reached_samples": 0,
       "drawn_ranges": 0,
       "fault": "the run did not finish: ended by the ctest timeout or a crash before its verdict",
-      "file": "AC-AVT-ADP-GODOT-0038.json",
-      "id": "AC-AVT-ADP-GODOT-0038",
+      "file": "AC-AVT-ADP-GODOT-0035.json",
+      "id": "AC-AVT-ADP-GODOT-0035",
       "nominal_aborted": false,
       "nominal_detail": "",
       "nominal_measured": 0.0,
@@ -167,7 +167,31 @@
       "red": true,
       "source": "",
       "state": "active",
-      "statement": "Kein Teil des Eingangsmenues ragt ueber den Bildrand: kein Sechseck, kein Titel, keine Versionszeile, kein Abzeichen und keine Verbindungslinie, in allen drei Bildern auf dem Querbild des Pixel 8 und auf dem 4K-Vollbild."
+      "statement": "Die fuenf Schalter und der Titel des Eingangsmenues stehen in allen drei Bildern auf dem Querbild des Pixel 8 und auf dem 4K-Vollbild genau an den Orten und in den Groessen des Entwurfs."
+    },
+    {
+      "counter_aborted": false,
+      "counter_broke": false,
+      "counter_detail": "",
+      "counter_reached_s": 0.0,
+      "counter_reached_samples": 0,
+      "drawn_ranges": 0,
+      "fault": "the run did not finish: ended by the ctest timeout or a crash before its verdict",
+      "file": "AC-AVT-ADP-GODOT-0039.json",
+      "id": "AC-AVT-ADP-GODOT-0039",
+      "nominal_aborted": false,
+      "nominal_detail": "",
+      "nominal_measured": 0.0,
+      "nominal_passed": false,
+      "nominal_reached_s": 0.0,
+      "nominal_reached_samples": 0,
+      "property_detail": "",
+      "property_held": true,
+      "reached": true,
+      "red": true,
+      "source": "",
+      "state": "active",
+      "statement": "Das Eingangsmenue oeffnet mit OFFLINE und RETOMAR gewaehlt, und COMECAR startet dann den letzten Stand; NOVO und RETOMAR stehen nur bei OFFLINE samt ihren Linien da und nehmen nur dann einen Tipp an; jede Wahl startet den Modus, den sie zeigt."
     },
     {
       "counter_aborted": false,
@@ -201,8 +225,8 @@
       "counter_reached_samples": 0,
       "drawn_ranges": 0,
       "fault": "the run did not finish: ended by the ctest timeout or a crash before its verdict",
-      "file": "AC-AVT-ADP-GODOT-0048.json",
-      "id": "AC-AVT-ADP-GODOT-0048",
+      "file": "AC-AVT-ADP-GODOT-0047.json",
+      "id": "AC-AVT-ADP-GODOT-0047",
       "nominal_aborted": false,
       "nominal_detail": "",
       "nominal_measured": 0.0,
@@ -215,7 +239,7 @@
       "red": true,
       "source": "",
       "state": "active",
-      "statement": "Jede Kachel des Ladebildschirms traegt den eigenen Kurznamen ihrer Einheit, deren Version und den Status als Abzeichen in der Farbe der Statuskette; die Versionszeilen tragen dieselben Abzeichen und keine Klammern."
+      "statement": "Die Kacheln des Ladebildschirms haben auf jedem Geraet dieselbe Groesse; mehr Flaeche zeigt mehr Spalten, und keine Kachel und keine Zone ist beschnitten oder verdeckt."
     },
     {
       "counter_aborted": false,
@@ -225,8 +249,8 @@
       "counter_reached_samples": 0,
       "drawn_ranges": 0,
       "fault": "the run did not finish: ended by the ctest timeout or a crash before its verdict",
-      "file": "AC-AVT-ADP-GODOT-0053.json",
-      "id": "AC-AVT-ADP-GODOT-0053",
+      "file": "AC-AVT-ADP-GODOT-0051.json",
+      "id": "AC-AVT-ADP-GODOT-0051",
       "nominal_aborted": false,
       "nominal_detail": "",
       "nominal_measured": 0.0,
@@ -239,22 +263,23 @@
       "red": true,
       "source": "",
       "state": "active",
-      "statement": "Jede Kachel des Ladebildschirms traegt den eigenen Kurznamen ihrer Einheit, deren Version und den Status als Abzeichen in der Farbe der Statuskette; die Versionszeilen tragen dieselben Abzeichen und keine Klammern."
+      "statement": "Die Kacheln des Ladebildschirms leuchten in der Reihenfolge auf, in der ihre Einheiten zu laden beginnen: die erste steht eine Sekunde allein, danach folgen die naechsten versetzt, hoechstens vier blenden zugleich ein, nie zwei im selben Augenblick und keine vor ihrer Einheit; keine wird ohne Grund zurueckgehalten, und der Balken zeigt nie mehr als den Anteil der leuchtenden Kacheln."
     }
   ],
   "module": "ase-adp-godot",
   "red": [
-    "AC-AVT-ADP-GODOT-0008",
-    "AC-AVT-ADP-GODOT-0013",
-    "AC-AVT-ADP-GODOT-0018",
+    "AC-AVT-ADP-GODOT-0007",
+    "AC-AVT-ADP-GODOT-0011",
+    "AC-AVT-ADP-GODOT-0019",
     "AC-AVT-ADP-GODOT-0023",
-    "AC-AVT-ADP-GODOT-0028",
-    "AC-AVT-ADP-GODOT-0033",
-    "AC-AVT-ADP-GODOT-0038",
+    "AC-AVT-ADP-GODOT-0027",
+    "AC-AVT-ADP-GODOT-0031",
+    "AC-AVT-ADP-GODOT-0035",
+    "AC-AVT-ADP-GODOT-0039",
     "AC-AVT-ADP-GODOT-0043",
-    "AC-AVT-ADP-GODOT-0048",
-    "AC-AVT-ADP-GODOT-0053"
+    "AC-AVT-ADP-GODOT-0047",
+    "AC-AVT-ADP-GODOT-0051"
   ],
-  "root_commit": "9abf2e2e60a09853fee55e9c340e81fbd3945c02",
-  "written_unix": 1798112534
+  "root_commit": "b539857796f454c079bd83fdc559ca3cfb7bb37d",
+  "written_unix": 1798114697
 }

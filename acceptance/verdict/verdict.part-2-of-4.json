@@ -2,28 +2,60 @@
   "build": "/mnt/code/SRC/GITHUB/ase/build/unit-acceptance/tree",
   "criteria": [
     {
-      "counter_aborted": false,
+      "counter_aborted": true,
       "counter_broke": true,
-      "counter_detail": "the signal never reached its threshold",
-      "counter_reached_s": 0.0,
-      "counter_reached_samples": 0,
+      "counter_detail": "early abort: sample 179984 beyond 0.1 at sample 2 (0.0334 s); the run stopped there and did not run to its end",
+      "counter_reached_s": 0.033400002866983414,
+      "counter_reached_samples": 2,
       "drawn_ranges": 2,
       "fault": "",
-      "file": "AC-AVT-ADP-GODOT-0001.json",
-      "id": "AC-AVT-ADP-GODOT-0001",
+      "file": "AC-AVT-ADP-GODOT-0002.json",
+      "id": "AC-AVT-ADP-GODOT-0002",
       "nominal_aborted": false,
-      "nominal_detail": "seconds until the threshold 0.1169 within 180",
-      "nominal_measured": 0.1169000118970871,
+      "nominal_detail": "quantile 0 within 0.1; 0 of 10778 samples over the bound, excess 0 in all, 95th 0",
+      "nominal_measured": 0.0,
       "nominal_passed": true,
       "nominal_reached_s": 0.0,
       "nominal_reached_samples": 0,
+      "nominal_spread": {
+        "complete": true,
+        "excess_sum": 0.0,
+        "judged": 10778,
+        "max": 0.0,
+        "over": 0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "worst": [
+          [
+            3599,
+            0.0
+          ],
+          [
+            3598,
+            0.0
+          ],
+          [
+            3597,
+            0.0
+          ],
+          [
+            3596,
+            0.0
+          ],
+          [
+            3595,
+            0.0
+          ]
+        ]
+      },
       "property_detail": "",
       "property_held": true,
       "reached": true,
       "red": false,
       "source": "",
       "state": "active",
-      "statement": "Steht jeder Teil der Startkonfiguration, laeuft der Ladebildschirm des Adapters bis zum Schritt render durch, dessen ruhige Bilder ihn heben: kein Schritt bleibt haengen, spaetestens nach der Obergrenze des Starts im Fenster."
+      "statement": "Der Ladebildschirm des Adapters zeigt jeden Ladeschritt mindestens 10 ms, bevor er zum naechsten geht, auch einen Schritt, dessen Teil schon stand."
     },
     {
       "counter_aborted": true,
@@ -84,15 +116,15 @@
     {
       "counter_aborted": true,
       "counter_broke": true,
-      "counter_detail": "early abort: sample 1 beyond 0 at sample 2 (0.0333333 s); the run stopped there and did not run to its end",
-      "counter_reached_s": 0.03333333507180214,
-      "counter_reached_samples": 2,
-      "drawn_ranges": 1,
+      "counter_detail": "early abort: sample 1 beyond 0 at sample 1 (1200 s); the run stopped there and did not run to its end",
+      "counter_reached_s": 1200.0,
+      "counter_reached_samples": 1,
+      "drawn_ranges": 0,
       "fault": "",
-      "file": "AC-AVT-ADP-GODOT-0011.json",
-      "id": "AC-AVT-ADP-GODOT-0011",
+      "file": "AC-AVT-ADP-GODOT-0014.json",
+      "id": "AC-AVT-ADP-GODOT-0014",
       "nominal_aborted": false,
-      "nominal_detail": "quantile 0 within 0; 0 of 7200 samples over the bound, excess 0 in all, 95th 0",
+      "nominal_detail": "quantile 0 within 0; 0 of 42 samples over the bound, excess 0 in all, 95th 0",
       "nominal_measured": 0.0,
       "nominal_passed": true,
       "nominal_reached_s": 0.0,
@@ -100,7 +132,7 @@
       "nominal_spread": {
         "complete": true,
         "excess_sum": 0.0,
-        "judged": 7200,
+        "judged": 42,
         "max": 0.0,
         "over": 0,
         "p50": 0.0,
@@ -108,23 +140,23 @@
         "p99": 0.0,
         "worst": [
           [
-            2392,
+            20,
             0.0
           ],
           [
-            2393,
+            19,
             0.0
           ],
           [
-            2394,
+            18,
             0.0
           ],
           [
-            2395,
+            17,
             0.0
           ],
           [
-            2396,
+            16,
             0.0
           ]
         ]
@@ -135,18 +167,18 @@
       "red": false,
       "source": "",
       "state": "active",
-      "statement": "Die Teile draw_arc_readout, draw_band und draw_skill des HUD-Aufbaus (godot_hud_compose_*.cpp) bauen in einem Bild nur neu, was sich seit dem letzten Aufbau geaendert hat. Gebunden an Darstellung, Interpolation und Rechenbudget, nicht an die Physik: geloest wird diese Anforderung nie durch Aenderungen an Takt, Schrittlaenge oder Physik; die Physik rechnet fest in Schritten von 1/30 s (AC-AVT-PHYSICS-0016, AC-AVT-PHYSICS-0017)."
+      "statement": "Der Weltlauf der Startwelt traegt den Zeitraffer der Birke vom Samen bis zum Baum ohne Abbruch: jeder lange Schritt, den der Adapter dem eingebetteten Wirt gibt, endet ordentlich, und kein Schritt beendet den Prozess, auch nicht an der Entitaetsmaske."
     },
     {
       "counter_aborted": true,
       "counter_broke": true,
-      "counter_detail": "early abort: sample 93.625 beyond 0.001 at sample 1 (1 s); the run stopped there and did not run to its end",
+      "counter_detail": "early abort: sample 120 beyond 0.001 at sample 1 (1 s); the run stopped there and did not run to its end",
       "counter_reached_s": 1.0,
       "counter_reached_samples": 1,
       "drawn_ranges": 0,
       "fault": "",
-      "file": "AC-AVT-ADP-GODOT-0016.json",
-      "id": "AC-AVT-ADP-GODOT-0016",
+      "file": "AC-AVT-ADP-GODOT-0018.json",
+      "id": "AC-AVT-ADP-GODOT-0018",
       "nominal_aborted": false,
       "nominal_detail": "quantile 0 within 0.001; 0 of 4 samples over the bound, excess 0 in all, 95th 0",
       "nominal_measured": 0.0,
@@ -187,21 +219,21 @@
       "red": false,
       "source": "",
       "state": "active",
-      "statement": "Kein Element des HUD aendert auf einem Bildschirm im Querformat Breite, Radius oder Schriftgroesse gegenueber dem Hochformat, ausser den Strichen, den Activity Bars (E29), der Slot-Gruppe mit ihren Werkzeugen (K8) und den Taschenfenstern (K9)."
+      "statement": "Die Elemente am rechten Rand des HUD (E10, E11, E15, E17, E25, E36, E37, E39, E41, E57, E58, E60) stehen auf jedem Bildschirm im Querformat im selben Abstand zum rechten Rand wie im Hochformat."
     },
     {
       "counter_aborted": true,
       "counter_broke": true,
-      "counter_detail": "early abort: sample 184 beyond 0.001 at sample 1 (1 s); the run stopped there and did not run to its end",
+      "counter_detail": "early abort: sample 280 beyond 0.001 at sample 1 (1 s); the run stopped there and did not run to its end",
       "counter_reached_s": 1.0,
       "counter_reached_samples": 1,
       "drawn_ranges": 0,
       "fault": "",
-      "file": "AC-AVT-ADP-GODOT-0021.json",
-      "id": "AC-AVT-ADP-GODOT-0021",
+      "file": "AC-AVT-ADP-GODOT-0022.json",
+      "id": "AC-AVT-ADP-GODOT-0022",
       "nominal_aborted": false,
-      "nominal_detail": "quantile 8e-05 within 0.001; 0 of 4 samples over the bound, excess 0 in all, 95th 8e-05",
-      "nominal_measured": 7.999999797903001e-05,
+      "nominal_detail": "quantile 0 within 0.001; 0 of 4 samples over the bound, excess 0 in all, 95th 0",
+      "nominal_measured": 0.0,
       "nominal_passed": true,
       "nominal_reached_s": 0.0,
       "nominal_reached_samples": 0,
@@ -209,27 +241,27 @@
         "complete": true,
         "excess_sum": 0.0,
         "judged": 4,
-        "max": 7.999999797903001e-05,
+        "max": 0.0,
         "over": 0,
-        "p50": 7.999999797903001e-05,
-        "p95": 7.999999797903001e-05,
-        "p99": 7.999999797903001e-05,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
         "worst": [
           [
             3,
-            7.999999797903001e-05
+            0.0
           ],
           [
             2,
-            7.999999797903001e-05
+            0.0
           ],
           [
             1,
-            7.999999797903001e-05
+            0.0
           ],
           [
             0,
-            7.999999797903001e-05
+            0.0
           ]
         ]
       },
@@ -239,7 +271,7 @@
       "red": false,
       "source": "",
       "state": "active",
-      "statement": "Die Taschenfenster Inventar (E28) und Beutel (E27) sind auf jedem Bildschirm im Querformat Quadrate von 7/18 der Flaechenhoehe, 140 x 140, und werden nie auf die Breite gezogen."
+      "statement": "Auf jedem Bildschirm im Querformat steht die rechte Survival-Leiste (E15) auf den Hoehen der SINAIS-Leiste ueber dem Handband, die Zoomschiene (E17) darunter auf derselben Senkrechten bis hoechstens zum unteren Rand, Fokusleiste (E25) und Ablage (E26) enden ueber dem Handband, und die Debug-Schublade (E41) steht mit dem Fuss auf dem unteren Rand unter dem Kopfband."
     },
     {
       "counter_aborted": true,
@@ -292,15 +324,15 @@
     {
       "counter_aborted": true,
       "counter_broke": true,
-      "counter_detail": "early abort: sample 1 beyond 0 at sample 1 (1 s); the run stopped there and did not run to its end",
-      "counter_reached_s": 1.0,
-      "counter_reached_samples": 1,
-      "drawn_ranges": 1,
+      "counter_detail": "early abort: sample 1 beyond 0 at sample 2 (2 s); the run stopped there and did not run to its end",
+      "counter_reached_s": 2.0,
+      "counter_reached_samples": 2,
+      "drawn_ranges": 0,
       "fault": "",
-      "file": "AC-AVT-ADP-GODOT-0031.json",
-      "id": "AC-AVT-ADP-GODOT-0031",
+      "file": "AC-AVT-ADP-GODOT-0030.json",
+      "id": "AC-AVT-ADP-GODOT-0030",
       "nominal_aborted": false,
-      "nominal_detail": "quantile 0 within 0; 0 of 18 samples over the bound, excess 0 in all, 95th 0",
+      "nominal_detail": "quantile 0 within 0; 0 of 3 samples over the bound, excess 0 in all, 95th 0",
       "nominal_measured": 0.0,
       "nominal_passed": true,
       "nominal_reached_s": 0.0,
@@ -308,69 +340,21 @@
       "nominal_spread": {
         "complete": true,
         "excess_sum": 0.0,
-        "judged": 18,
+        "judged": 3,
         "max": 0.0,
         "over": 0,
         "p50": 0.0,
         "p95": 0.0,
         "p99": 0.0,
         "worst": [
-          [
-            1,
-            0.0
-          ],
           [
             2,
             0.0
           ],
           [
-            3,
+            1,
             0.0
           ],
-          [
-            4,
-            0.0
-          ],
-          [
-            5,
-            0.0
-          ]
-        ]
-      },
-      "property_detail": "",
-      "property_held": true,
-      "reached": true,
-      "red": false,
-      "source": "",
-      "state": "active",
-      "statement": "Das Reifegrad-Abzeichen traegt fuer jeden der neun Zustaende der Statuskette sein Wort in Grossbuchstaben, als Grund jeden Farbkanal seiner Statusfarbe ganzzahlig durch vier geteilt und auf beiden Bildschirmen die verlangten Masse von Schrift, Hoehe, Innenabstand, Eckenradius und Rand."
-    },
-    {
-      "counter_aborted": true,
-      "counter_broke": true,
-      "counter_detail": "early abort: sample 10017 beyond 0 at sample 1 (1 s); the run stopped there and did not run to its end",
-      "counter_reached_s": 1.0,
-      "counter_reached_samples": 1,
-      "drawn_ranges": 2,
-      "fault": "",
-      "file": "AC-AVT-ADP-GODOT-0036.json",
-      "id": "AC-AVT-ADP-GODOT-0036",
-      "nominal_aborted": false,
-      "nominal_detail": "quantile 0 within 0; 0 of 1 samples over the bound, excess 0 in all, 95th 0",
-      "nominal_measured": 0.0,
-      "nominal_passed": true,
-      "nominal_reached_s": 0.0,
-      "nominal_reached_samples": 0,
-      "nominal_spread": {
-        "complete": true,
-        "excess_sum": 0.0,
-        "judged": 1,
-        "max": 0.0,
-        "over": 0,
-        "p50": 0.0,
-        "p95": 0.0,
-        "p99": 0.0,
-        "worst": [
           [
             0,
             0.0
@@ -383,20 +367,20 @@
       "red": false,
       "source": "",
       "state": "active",
-      "statement": "Das Eingangsmenue zeigt nie zweimal nacheinander dasselbe Bild, auch nicht ueber einen Neustart hinweg, und jedes der drei Bilder kommt auf lange Sicht gleich oft."
+      "statement": "Das Bild des Startbildschirms fuellt jede Anzeige in seinen eigenen Proportionen, die Ecke unten links bleibt frei fuer Feuer, Figur und Schattenwolf, und jede Farbe der Ansicht steht in der einen Palette."
     },
     {
       "counter_aborted": true,
       "counter_broke": true,
-      "counter_detail": "early abort: sample 2 beyond 0 at sample 1 (1 s); the run stopped there and did not run to its end",
+      "counter_detail": "early abort: sample 1 beyond 0 at sample 1 (1 s); the run stopped there and did not run to its end",
       "counter_reached_s": 1.0,
       "counter_reached_samples": 1,
       "drawn_ranges": 0,
       "fault": "",
-      "file": "AC-AVT-ADP-GODOT-0041.json",
-      "id": "AC-AVT-ADP-GODOT-0041",
+      "file": "AC-AVT-ADP-GODOT-0034.json",
+      "id": "AC-AVT-ADP-GODOT-0034",
       "nominal_aborted": false,
-      "nominal_detail": "quantile 0 within 0; 0 of 4 samples over the bound, excess 0 in all, 95th 0",
+      "nominal_detail": "quantile 0 within 0; 0 of 12 samples over the bound, excess 0 in all, 95th 0",
       "nominal_measured": 0.0,
       "nominal_passed": true,
       "nominal_reached_s": 0.0,
@@ -404,7 +388,7 @@
       "nominal_spread": {
         "complete": true,
         "excess_sum": 0.0,
-        "judged": 4,
+        "judged": 12,
         "max": 0.0,
         "over": 0,
         "p50": 0.0,
@@ -412,9 +396,117 @@
         "p99": 0.0,
         "worst": [
           [
-            3,
+            11,
             0.0
           ],
+          [
+            10,
+            0.0
+          ],
+          [
+            9,
+            0.0
+          ],
+          [
+            8,
+            0.0
+          ],
+          [
+            7,
+            0.0
+          ]
+        ]
+      },
+      "property_detail": "",
+      "property_held": true,
+      "reached": true,
+      "red": false,
+      "source": "",
+      "state": "active",
+      "statement": "Die Verbindungslinien des Eingangsmenues folgen ihren verlangten Kurven auf einen Pixel: im Spielerbild gebogene Linien vom Startknopf zu allen vier Schaltern und zwischen den Paaren, im Wolfsbild das Netz aus fuenf Kanten, im Lagerfeuerbild der geschwungene Bogen mit seinem Band und der Linie durch alle fuenf Schalter, jede in Breite, Farbe und Deckkraft des Entwurfs."
+    },
+    {
+      "counter_aborted": true,
+      "counter_broke": true,
+      "counter_detail": "early abort: sample 1 beyond 0 at sample 2 (2 s); the run stopped there and did not run to its end",
+      "counter_reached_s": 2.0,
+      "counter_reached_samples": 2,
+      "drawn_ranges": 1,
+      "fault": "",
+      "file": "AC-AVT-ADP-GODOT-0038.json",
+      "id": "AC-AVT-ADP-GODOT-0038",
+      "nominal_aborted": false,
+      "nominal_detail": "quantile 0 within 0; 0 of 96 samples over the bound, excess 0 in all, 95th 0",
+      "nominal_measured": 0.0,
+      "nominal_passed": true,
+      "nominal_reached_s": 0.0,
+      "nominal_reached_samples": 0,
+      "nominal_spread": {
+        "complete": true,
+        "excess_sum": 0.0,
+        "judged": 96,
+        "max": 0.0,
+        "over": 0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "worst": [
+          [
+            25,
+            0.0
+          ],
+          [
+            26,
+            0.0
+          ],
+          [
+            27,
+            0.0
+          ],
+          [
+            28,
+            0.0
+          ],
+          [
+            29,
+            0.0
+          ]
+        ]
+      },
+      "property_detail": "",
+      "property_held": true,
+      "reached": true,
+      "red": false,
+      "source": "",
+      "state": "active",
+      "statement": "Kein Teil des Eingangsmenues ragt ueber den Bildrand: kein Sechseck, kein Titel, keine Versionszeile, kein Abzeichen und keine Verbindungslinie, in allen drei Bildern auf dem Querbild des Pixel 8 und auf dem 4K-Vollbild."
+    },
+    {
+      "counter_aborted": true,
+      "counter_broke": true,
+      "counter_detail": "early abort: sample 1 beyond 0 at sample 1 (1 s); the run stopped there and did not run to its end",
+      "counter_reached_s": 1.0,
+      "counter_reached_samples": 1,
+      "drawn_ranges": 0,
+      "fault": "",
+      "file": "AC-AVT-ADP-GODOT-0042.json",
+      "id": "AC-AVT-ADP-GODOT-0042",
+      "nominal_aborted": false,
+      "nominal_detail": "quantile 0 within 0; 0 of 3 samples over the bound, excess 0 in all, 95th 0",
+      "nominal_measured": 0.0,
+      "nominal_passed": true,
+      "nominal_reached_s": 0.0,
+      "nominal_reached_samples": 0,
+      "nominal_spread": {
+        "complete": true,
+        "excess_sum": 0.0,
+        "judged": 3,
+        "max": 0.0,
+        "over": 0,
+        "p50": 0.0,
+        "p95": 0.0,
+        "p99": 0.0,
+        "worst": [
           [
             2,
             0.0
@@ -435,7 +527,7 @@
       "red": false,
       "source": "",
       "state": "active",
-      "statement": "Abzeichen, Sechseckschalter, Verbindungslinie und Versionszeilen sind Bausteine des ganzen Spiels: jeder hat mindestens zwei Verwender, mindestens einen davon ausserhalb des Eingangsmenues, und keiner nennt das Eingangsmenue."
+      "statement": "Die Spielerfigur ist 1,78 m hoch, von den Sohlen bis zum Scheitel, mit hoechstens 0,02 m Abweichung: das Rezept villager_body nennt diese Hoehe als Anpassung der ganzen Figur, der Bau der Figurdatei fuehrt die Anpassung aus und prueft die geschriebene Datei gegen sie, und der Platzhalterkoerper der Szene steht auf derselben Hoehe."
     },
     {
       "counter_aborted": true,
@@ -496,15 +588,15 @@
     {
       "counter_aborted": true,
       "counter_broke": true,
-      "counter_detail": "early abort: sample 1 beyond 0 at sample 102 (1.7034 s); the run stopped there and did not run to its end",
-      "counter_reached_s": 1.7034001350402832,
-      "counter_reached_samples": 102,
-      "drawn_ranges": 3,
+      "counter_detail": "early abort: sample 1 beyond 0 at sample 1797 (30.0099 s); the run stopped there and did not run to its end",
+      "counter_reached_s": 30.009902954101563,
+      "counter_reached_samples": 1797,
+      "drawn_ranges": 1,
       "fault": "",
-      "file": "AC-AVT-ADP-GODOT-0051.json",
-      "id": "AC-AVT-ADP-GODOT-0051",
+      "file": "AC-AVT-ADP-GODOT-0050.json",
+      "id": "AC-AVT-ADP-GODOT-0050",
       "nominal_aborted": false,
-      "nominal_detail": "quantile 0 within 0; 0 of 21529 samples over the bound, excess 0 in all, 95th 0",
+      "nominal_detail": "quantile 0 within 0; 0 of 1916 samples over the bound, excess 0 in all, 95th 0",
       "nominal_measured": 0.0,
       "nominal_passed": true,
       "nominal_reached_s": 0.0,
@@ -512,7 +604,7 @@
       "nominal_spread": {
         "complete": true,
         "excess_sum": 0.0,
-        "judged": 21529,
+        "judged": 1916,
         "max": 0.0,
         "over": 0,
         "p50": 0.0,
@@ -520,23 +612,23 @@
         "p99": 0.0,
         "worst": [
           [
-            7170,
+            630,
             0.0
           ],
           [
-            7171,
+            631,
             0.0
           ],
           [
-            7172,
+            632,
             0.0
           ],
           [
-            7173,
+            633,
             0.0
           ],
           [
-            7174,
+            634,
             0.0
           ]
         ]
@@ -547,11 +639,11 @@
       "red": false,
       "source": "",
       "state": "active",
-      "statement": "Die Kacheln des Ladebildschirms leuchten in der Reihenfolge auf, in der ihre Einheiten zu laden beginnen: die erste steht eine Sekunde allein, danach folgen die naechsten versetzt, hoechstens vier blenden zugleich ein, nie zwei im selben Augenblick und keine vor ihrer Einheit; keine wird ohne Grund zurueckgehalten, und der Balken zeigt nie mehr als den Anteil der leuchtenden Kacheln."
+      "statement": "Eine Einheit, die nicht laedt, wird mit ihrem Namen als Fehler gemeldet, sobald die Haltefrist des Ladebildschirms von 30 s um ist; vorher wird keine gemeldet und danach keine andere."
     }
   ],
   "module": "ase-adp-godot",
   "red": [],
-  "root_commit": "9abf2e2e60a09853fee55e9c340e81fbd3945c02",
-  "written_unix": 1798112538
+  "root_commit": "b539857796f454c079bd83fdc559ca3cfb7bb37d",
+  "written_unix": 1798114700
 }
