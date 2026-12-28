@@ -1,0 +1,32 @@
+{
+  "id": "AC-AVT-ADP-GODOT-UXD-0200",
+  "statement": "Im Querformat liegt kein HUD-Element auf einem anderen, das im selben Bild gezeichnet wird: weder bei leerer Hand, bei einer Meldung, bei gehaltenem Werkzeug, beim Giessen mit Regenhinweis noch bei gezeigten Activity Bars; das gilt auch fuer Zoomleiste und letztes CORPO-Zeichen, SINAIS und jeden Slot.",
+  "origin": "Betreiberansage 2026-12-28 04:28: ein eigenes Kriterium dafuer, dass sich keine zwei Elemente der Anzeige ueberdecken.",
+  "usecase": "usecase:101396 - assure engine component quality",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_LANDSCAPE step 4",
+  "scenario": "hud_overlap",
+  "given": "the drawn box of every element that stands without a tap, laid from the token values and place rows of the tree; without Godot",
+  "when": "the HUD is laid on 1440 x 1080, 1920 x 1080, 2400 x 1080 and 3200 x 1440 in five states of the hand band",
+  "then": "overlap_depth, the deepest overlap of two elements of one picture, stays at most 0.334 units on every screen",
+  "params": {
+    "fault": 0.0
+  },
+  "counter": {
+    "fault": 1.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "overlap_depth",
+    "bound": 0.334,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "basis": "Two elements count only when they share a state; elements that never show together may lie on one place. Windows and rows that open on a tap and tap areas lie over others by the plan's own decision and are left out. The resting thumb ring and cross are judged by AC-AVT-ADP-GODOT-UXD-0201 and 0202. A text box runs from the cap height to the baseline. The counter moves the hand band by the height difference to the portrait frame a second time, as the run of 2026-12-27 drew it: it lands on the head band and the criterion turns red.",
+  "sources": {
+    "params.fault": "measured: 0 judges the tree as it stands; adapter/ase-adp-godot/tests/test_godot_acceptance_overlap.hpp hud_overlap",
+    "counter.fault": "measured: 1 moves the hand band by cover.hand (-280 units) once more, the fault of the run clients/avt-client-android/build/acceptance/figure-20261227-205357",
+    "measure.bound": "measured: 0.334 units, one pixel at 3 pixels per unit on 2400 x 1080; clients/sha-client-web/sha-web-styles/src/theme.css hud_frame_width",
+    "measure.from_s": "measured: one sample per screen, every sample judged; adapter/ase-adp-godot/tests/test_godot_acceptance_place.hpp kPlaceWindows"
+  }
+}
