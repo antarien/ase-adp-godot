@@ -1,0 +1,36 @@
+{
+  "id": "AC-AVT-ADP-GODOT-UXD-0051",
+  "statement": "Die Fahne eines Zeichens der Welt (E51) bleibt im Querformat in ihrem freien Rechteck: links ab 28 Einheiten, rechts bis 24 vor dem rechten Rand (776 auf dem Pixel 8), oben ab Hoehe 168, unten bis Hoehe 268.",
+  "origin": "Betreiberansage 2026-12-28 04:38: ein Kriterium je Element der Anzeige mit exaktem Sollplatz und eigener Gegenprobe.",
+  "usecase": "usecase:101396 - assure engine component quality",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_LANDSCAPE step 4",
+  "scenario": "hud_element_place",
+  "given": "the parts of element E51 with their targets, the token values and place rows of the tree; without Godot",
+  "when": "the HUD is laid on 1440 x 1080, 1920 x 1080, 2400 x 1080 and 3200 x 1440 and every move the drawing adds is applied",
+  "then": "place_miss, the largest distance of a drawn part to its target, stays at most 0.334 units on every screen",
+  "params": {
+    "element": 51.0,
+    "moves": 0.0,
+    "shift": 0.0
+  },
+  "counter": {
+    "shift": 1.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "place_miss",
+    "bound": 0.334,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "basis": "The sign itself follows its thing in the world; the plan fixes the rectangle its flag may stand in. The counter lays every edge one unit off and takes the smallest miss, so it breaks only when each edge notices.",
+  "sources": {
+    "params.element": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md, row E51; targets in adapter/ase-adp-godot/tests/test_godot_acceptance_uxd_rows.hpp",
+    "params.moves": "measured: 0 judges the tree as it stands; adapter/ase-adp-godot/tests/test_godot_acceptance_uxd.hpp",
+    "params.shift": "measured: 0 judges the tree as it stands; adapter/ase-adp-godot/tests/test_godot_acceptance_uxd.hpp",
+    "counter.shift": "measured: 1 unit, three times the bound; adapter/ase-adp-godot/tests/test_godot_acceptance_uxd.hpp",
+    "measure.bound": "measured: 0.334 units, one pixel at 3 pixels per unit on 2400 x 1080; clients/sha-client-web/sha-web-styles/src/theme.css hud_frame_width",
+    "measure.from_s": "measured: one sample per screen; adapter/ase-adp-godot/tests/test_godot_acceptance_place.hpp kPlaceWindows"
+  }
+}

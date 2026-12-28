@@ -5,8 +5,9 @@
  * @brief       VivariumHudPlaces: where a tap lands on VivariumHud, the rects hit() and hit_world() ask
  * @description PLAN_ASE_VIVARIUM_PHASE_06_HUD package 06.5, see godot_hud_compose_place.hpp. Each place is the rect
  *              a block gives for its hit, taken only while the layer or the hit area of the resolved mode shows it,
- *              and shifted onto the band draw() put the block on: the sky band and the debug switch by cover_.head,
- *              the bag icon and the hand by cover_.hand; every other place stays on the middle band. The parts a
+ *              and shifted onto the band draw() put the block on: the sky band and the debug switch by cover_.head;
+ *              every other place, the bottom band's too, stays as its block answers it, because the place tokens of
+ *              the bag icon, the hand, the belt and the bars already carry cover.hand (anchor U). The parts a
  *              world sign never covers, static_places and context_places, gather in
  *              godot_hud_compose_place_taken.cpp from these answers and the boxes the blocks drew.
  *
@@ -18,8 +19,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-12
- * @modified    2026-12-01
- * @version     00.00.23.00025 [refine]
+ * @modified    2026-12-28
+ * @version     00.00.23.00026 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -172,39 +173,28 @@ void VivariumHudPlaces::arc_place(const VivariumHud& hud, ::godot::Rect2& arc, :
 
 void VivariumHudPlaces::bottom_places(const VivariumHud& hud, ::godot::Rect2& bag, bool& bag_hidden,
                                       HandThingPlace& hand, bool& hand_hidden) {
-    // The bag icon and the hand stand on the bottom band, cover_.hand below the middle one (hit() asks there).
-    const float band = static_cast<float>(hud.cover_.hand);
+    // The bag icon and the hand stand on the bottom band: their tokens carry its place (hit() asks there).
     // While the bars hold the whole band, the slots stand hidden and hit() asks them no more (operator order 2026-11-25).
     const bool slots = hud.bars_.band() != GODOT_RSM_BAND_BARS;
     bag_hidden = !hud.bag_icon_.place(bag) || !hud.shows(VivariumHud::LAYER_INVENTORY) || !slots;
-    bag.position.y += band;
     hand = hud.hand_.place();
     hand_hidden = hand.key.empty() || !hud.shows(VivariumHud::LAYER_INVENTORY) || !slots;
-    hand.box.position.y += band;
-    hand.stow.position.y += band;
-    for (std::pair<std::string, ::godot::Rect2>& verb : hand.verbs) {
-        verb.second.position.y += band;
-    }
 }
 
 void VivariumHudPlaces::bars_places(const VivariumHud& hud, std::vector<ActivityBarPlace>& out) {
-    // The bars stand on the bottom band right of the hand, cover_.hand below the middle one, as hit() asks them.
+    // The bars stand on the bottom band, their tokens carry its place, as hit() asks them.
     out.clear();
     if (!hud.shows(VivariumHud::LAYER_INVENTORY)) {
         return;
     }
     hud.bars_.bars(out);
-    for (ActivityBarPlace& bar : out) {
-        bar.y += static_cast<double>(hud.cover_.hand);
-    }
 }
 
 void VivariumHudPlaces::band_place(const VivariumHud& hud, ::godot::Rect2& out, bool& hidden, uint32_t& shows) {
-    // The band switch stands on the bottom band in the gap of the dividers over the hand, cover_.hand below the
-    // middle one, as hit() asks it; it stands while there is a bar to turn to.
+    // The band switch stands on the bottom band in the gap of the dividers over the hand, where its token places
+    // it, as hit() asks it; it stands while there is a bar to turn to.
     shows = hud.bars_.band();
     hidden = !hud.shows(VivariumHud::LAYER_INVENTORY) || !hud.bars_.switch_place(out);
-    out.position.y += static_cast<float>(hud.cover_.hand);
 }
 
 void VivariumHudPlaces::fan_places(const VivariumHud& hud, std::vector<ActionFanPlace>& out) {

@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0452 (flora.stow.v1), N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-15
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-28
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -148,9 +148,9 @@ bool DragLayer::aim(const DragLayerFrame& now, std::string& failed) {
 
     // dropTarget: the windows, the hand, the belt, the bag icon, then the world above the ground line.
     target_ = DragTarget();
-    // The hand, the belt and the bag icon stand on the bottom band, hand_band below the frame the finger is read
-    // in; the windows and the world stand on the middle band.
-    const ::godot::Vector2 at_hand = finger_ - ::godot::Vector2(0.0f, static_cast<float>(now.hand_band));
+    // The hand, the belt and the bag icon stand on the bottom band in the frame the finger is read in: their tokens
+    // carry cover.hand (anchor U); the windows and the world stand on the middle band.
+    const ::godot::Vector2& at_hand = finger_;
     const BagWindowDrop drop = now.window->over(finger_);
     if (drop.container != nullptr && drop.def != nullptr) {
         const double k = scale_in(*drop.def, *drawing, thing_.length_cm);

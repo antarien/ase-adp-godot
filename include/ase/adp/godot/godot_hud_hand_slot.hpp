@@ -46,8 +46,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-03
- * @version     00.00.23.00025 [refine]
+ * @modified    2026-12-28
+ * @version     00.00.23.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -143,6 +143,12 @@ public:
     /** The CPU time of the parts of the last draw (P0692). */
     const HandSlotCost& cost() const { return cost_; }
 
+    /**
+     * The lane of the resting thumbs on this surface, `on` false: the belt, the bars and the survival marks clear the
+     * discs with it (hand_lane_clear, hand_lane_drop), in every state and before the hand draws.
+     */
+    HandLane thumbs() const;
+
 private:
     /** The look of the item `id`, read once; nullptr with the reason in `failed`. */
     const HandItemLook* look(const std::string& id, std::string& failed);
@@ -169,6 +175,11 @@ private:
     double count_dx_ = 0.0, count_size_ = 0.0;                                       // hud_hand_count_*
     double divider_y_ = 0.0, left_from_ = 0.0, left_to_ = 0.0, right_from_ = 0.0, right_to_ = 0.0;
     double divider_line_ = 0.0;
+    double stick_zone_x_ = 0.0, stick_zone_w_ = 0.0, orbit_zone_x_ = 0.0;  // hud_figure_*_zone_*: where E30 ends on touch
+    double stick_rest_y_ = 0.0, orbit_rest_y_ = 0.0, stick_radius_ = 0.0;  // hud_figure_*: the thumbs the lines clear
+    double cross_reach_ = 0.0;                                              // hud_figure_orbit_cross_reach: the cross's band
+    double stick_rest_x_ = 0.0, orbit_rest_x_ = 0.0;                       // hud_figure_*_rest_x: the discs' centres
+    HandLane lane_;                                                         // this frame's lane (hand_lane_x)
     double title_x_ = 0.0, title_y_ = 0.0, title_size_ = 0.0;                        // hud_hand_title_*
     double hint_line_y_ = 0.0, hint_line_size_ = 0.0, case_y_ = 0.0, case_size_ = 0.0;
     double reading_x_ = 0.0, label_y_ = 0.0, label_size_ = 0.0, value_y_ = 0.0, value_size_ = 0.0;

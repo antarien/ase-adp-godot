@@ -25,7 +25,7 @@ ASE GODOT ADAPTER BUILD CONFIGURATION
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-10-05
-@modified    2026-12-15
+@modified    2026-12-28
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -70,6 +70,7 @@ endforeach()
 add_library(ase-adp-godot-host STATIC
     src/godot_host_resource_manager.cpp
     src/godot_host_record.cpp        # the value under a key of a port record (usecase:101344 carry host records to app)
+    src/godot_hud_hand_lane.cpp              # hand_lane_x: a held thing's line clear of the resting thumbs on touch, without a Godot type (usecase:101440, PLAN_ASE_VIVARIUM_LANDSCAPE E35, E36, E39)
     src/godot_vivarium_hud_place_set.cpp     # place_change_notes: a place set as the lines that came and went, without a Godot type (usecase:101440, B1448)
     src/godot_hud_sign_brook_tell.cpp        # brook_tell: the brook line told when its cause key changes, without a Godot type (usecase:101440, Phase 13 LOG)
     src/godot_vivarium_camp_hull.cpp         # camp_hull_frame: the hull corners one camp frame files, never more than the port queue holds (usecase:5436, B1467)
@@ -134,6 +135,13 @@ add_library(ase-adp-godot-host STATIC
     src/stroke/godot_stroke_mesh.cpp    # the round-joined mesh of ui_stroke as plain numbers, held against its bound by a host test (usecase:101440, P0692, T0357)
 
     include/ase/adp/godot/godot_host_resource_manager_class.hpp  # the class and the survival body view, apart from the view types (wipe_guard ratchet)
+    include/ase/adp/godot/godot_host_views_class.hpp    # collector of what the host thread hands the main thread each tick (F2273)
+    include/ase/adp/godot/godot_host_answers.hpp        # GodotHostAnswers, what the host thread answers between its ticks
+    include/ase/adp/godot/godot_host_call_stages.hpp    # GodotHostCallStages, the stages of the last advance() call
+    include/ase/adp/godot/godot_host_thread_decl.hpp    # forward declarations of the host thread types
+    include/ase/adp/godot/godot_host_views_set.hpp      # GodotHostViews, the set of views of one tick, camp views declared only
+    include/ase/adp/godot/godot_host_survival_view_class.hpp  # body, rest, food, comfort, bad ends and smoke of each figure from the survival ports
+    include/ase/adp/godot/godot_host_skill_view_class.hpp     # learning entries, skill events, perception stages, slices and sessions from the skill ports
     include/ase/adp/godot/godot_host_bundle_info.hpp    # the bundle info of a boot
     include/ase/adp/godot/godot_host_bundle_order.hpp   # the units of the bundle in the load order of the kernel (usecase:100364 host the engine embedded)
     include/ase/adp/godot/godot_host_camp_view.hpp      # the camp body and refuel views (usecase:5436 kindle fire)
@@ -177,6 +185,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/godot_host_instance_view.hpp        # one instance record of the host, the one purpose of godot_host_organ_view_instance.hpp (usecase:100364, A1839)
     include/ase/adp/godot/port/plant/types.hpp   # patch records and lay requests, cut by purpose from port/types.hpp (usecase:100387, A1839)
     include/ase/adp/godot/port/clock/types.hpp   # clock, date, day, phase and season records and the SURA line (usecase:100387, A1839)
+    include/ase/adp/godot/port/skill/types.hpp   # the value keys of the skill ports of ase-pl-avatar (usecase:100387)
     include/ase/adp/godot/port/organ/class/types.hpp  # organ classes and the classes the view draws (usecase:100387, A1839)
     include/ase/adp/godot/port/organ/word/types.hpp   # words that name the organ and instance ports (usecase:100387, A1839)
     include/ase/adp/godot/port/organ/read/types.hpp   # schedule of the organ rows and the reads after a run (usecase:100387, A1839)
@@ -211,6 +220,7 @@ add_library(ase-adp-godot-host STATIC
     include/ase/adp/godot/stroke/types.hpp    # the corner and index counts that bound the stroke mesh's arrays (usecase:101440, P0692)
     include/ase/adp/godot/stroke/godot_stroke_mesh.hpp  # stroke_run, stroke_bound, stroke_lay: the stroke mesh without a Godot type (usecase:101440, T0357)
     include/ase/adp/godot/godot_vivarium_hud_place_line.hpp  # place_line, drawn_line, place_part: the one format of the place and drawn lines, cut from godot_vivarium_hud_place.cpp (usecase:101440, 06.11)
+    include/ase/adp/godot/godot_hud_hand_lane.hpp            # HandLane, hand_lane_x: a held thing's line clear of the resting thumbs (usecase:101440, PLAN_ASE_VIVARIUM_LANDSCAPE E35)
     include/ase/adp/godot/godot_vivarium_hud_place_set.hpp   # place_change_notes: a place set as the lines that came and went (usecase:101440, B1448)
     include/ase/adp/godot/godot_hud_sign_brook_tell.hpp      # brook_tell, BrookTold: the brook line told by its cause key (usecase:101440, Phase 13 LOG)
     include/ase/adp/godot/godot_vivarium_camp_hull.hpp       # camp_hull_frame: the hull corners of one camp frame (usecase:5436, B1467)
@@ -296,6 +306,7 @@ add_library(ase::adp::godot-host ALIAS ase-adp-godot-host)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/adp_godot_host_start.cmake)  # the start configuration headers (header ratchet)
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/adp_godot_host_collect.cmake)  # the nine collector headers and their reasoning
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/adp_godot_host_pure.cmake)  # the units without a Godot type, read by the host tests
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/adp_godot_host_parts.cmake)  # the part sources of GodotHostResourceManager (P2115)
 
 target_include_directories(ase-adp-godot-host
     PUBLIC

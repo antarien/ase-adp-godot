@@ -68,8 +68,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-05
- * @modified    2026-12-24
- * @version     00.00.01.00017 [seed]
+ * @modified    2026-12-28
+ * @version     00.00.01.00020 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -85,8 +85,12 @@
 #include "test_godot_acceptance_entry.hpp"
 #include "test_godot_acceptance_figure.hpp"
 #include "test_godot_acceptance_ground.hpp"
+#include "test_godot_acceptance_held.hpp"
 #include "test_godot_acceptance_host.hpp"
+#include "test_godot_acceptance_overlap.hpp"
 #include "test_godot_acceptance_place.hpp"
+#include "test_godot_acceptance_uxd.hpp"
+#include "test_godot_acceptance_scope.hpp"
 #include "test_godot_acceptance_start_look.hpp"
 #include "test_godot_acceptance_tiles.hpp"
 #include "test_godot_acceptance_ui.hpp"
@@ -255,6 +259,21 @@ acc::Scenario scenario_named(const std::string& name) {
     if (name == "hud_landscape_place") {
         return test::hud_landscape_place;
     }
+    if (name == "hud_element_place") {
+        return test::hud_element_place;
+    }
+    if (name == "hud_tap_place") {
+        return test::hud_tap_place;
+    }
+    if (name == "hud_overlap") {
+        return test::hud_overlap;
+    }
+    if (name == "hud_thumb_clear") {
+        return test::hud_thumb_clear;
+    }
+    if (name == "hud_held_clear") {
+        return test::hud_held_clear;
+    }
     if (name == "ui_badge") {
         return test::ui_badge;
     }
@@ -306,102 +325,23 @@ acc::Scenario scenario_named(const std::string& name) {
     return acc::Scenario{};
 }
 
-/**
- * THE SCOPE OF A HOOK RUN (ARCH_ASE_AUT, section Der Hook-Lauf): the unit hook (tools/ase-forge/ase-harness/lib/
- * unit_acceptance.py, scope_env) names in ASE_ACCEPTANCE_ONLY what a run judges, in ASE_ACCEPTANCE_SKIP what it leaves
- * to the other scope and in ASE_ACCEPTANCE_VERDICT_FILE the verdict file of the scope, the form test_physics_acceptance.cpp
- * reads (RunScope). The drafts of ase-adp-godot run in a scope of their own (state draft, drafts.json), the active
- * criteria in the fast run (verdict.json): a draft is judged by a test build before it turns active (skill ase-aut)
- * and never leaves the fast verdict not green. Without the environment a run holds every criterion and writes verdict.json.
- */
-struct RunScope {
-    std::vector<std::string> only;
-    std::vector<std::string> skip;
-    std::string file = acc::VERDICT_FILE;
-};
-
-/** The comma separated names of `text`; empty for a null or empty text. */
-std::vector<std::string> scope_names(const char* text) {
-    std::vector<std::string> names;
-    std::string name;
-    for (const char* at = text; at != nullptr && *at != '\0'; ++at) {
-        if (*at == ',') {
-            if (!name.empty()) {
-                names.push_back(name);
-            }
-            name.clear();
-        } else {
-            name.push_back(*at);
-        }
-    }
-    if (!name.empty()) {
-        names.push_back(name);
-    }
-    return names;
-}
-
-/** Whether `file` is a plain verdict file name: lower case letters, digits and underscores, ending in .json. */
-bool plain_verdict_name(const std::string& file) {
-    const std::string suffix = ".json";
-    if (file.size() <= suffix.size() || file.compare(file.size() - suffix.size(), suffix.size(), suffix) != 0) {
-        return false;
-    }
-    for (size_t i = 0u; i + suffix.size() < file.size(); ++i) {
-        const char c = file[i];
-        if (!((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_')) {
-            return false;
-        }
-    }
-    return true;
-}
-
-/** The scope the environment of this run names; a file name that is no plain verdict name falls back to verdict.json. */
-RunScope run_scope() {
-    RunScope scope;
-    scope.only = scope_names(std::getenv("ASE_ACCEPTANCE_ONLY"));
-    scope.skip = scope_names(std::getenv("ASE_ACCEPTANCE_SKIP"));
-    const char* file = std::getenv("ASE_ACCEPTANCE_VERDICT_FILE");
-    if (file != nullptr && plain_verdict_name(file)) {
-        scope.file = file;
-    }
-    return scope;
-}
-
-/** Whether `scope` is the draft run of the hook: it names states, and every name it names is the state draft. */
-bool draft_scope(const RunScope& scope) {
-    if (scope.only.empty()) {
-        return false;
-    }
-    for (const std::string& name : scope.only) {
-        if (name != "draft") {
-            return false;
-        }
-    }
-    return true;
-}
-
-/** Whether `criterion` belongs to `scope`: its state or its scenario named, never skipped. */
-bool in_scope(const RunScope& scope, const acc::Criterion& criterion) {
-    for (const std::string& name : scope.skip) {
-        if (name == criterion.state || name == criterion.scenario) {
-            return false;
-        }
-    }
-    if (scope.only.empty()) {
-        return true;
-    }
-    for (const std::string& name : scope.only) {
-        if (name == criterion.state || name == criterion.scenario) {
-            return true;
-        }
-    }
-    return false;
-}
-
 }  // namespace
 
+TEST_CASE("usecase:101440: a divider and held lines that give no way to a thumb lie in its place") {
+    // AC-AVT-ADP-GODOT-UXD-0201 and 0202 with both at their token places: the divider alone enters by 39.4 units
+    double frame_w = 0.0;
+    double frame_h = 0.0;
+    REQUIRE(test::place_token("hud_frame_width", frame_w));
+    REQUIRE(test::place_token("hud_frame_height", frame_h));
+    for (const bool stick : {true, false}) {
+        double depth = 0.0;
+        REQUIRE(test::thumb_depth(stick, false, test::kPlaceWindows[0], frame_w, frame_h, depth, false));
+        CHECK(depth == doctest::Approx(39.4).epsilon(0.001));
+    }
+}
+
 TEST_CASE("usecase:100364: every acceptance criterion of ase-adp-godot holds, breaks under its counter probe and holds for every draw") {
-    const RunScope scope = run_scope();
+    const test::RunScope scope = test::run_scope();  // what the unit hook hands this run (test_godot_acceptance_scope.hpp)
     std::vector<acc::Criterion> criteria;
     for (const acc::Criterion& criterion : acc::load_criteria(ASE_ADP_GODOT_ACCEPTANCE_DIR)) {
         if (criterion.scenario != STICK_SCENARIO && in_scope(scope, criterion)) {
@@ -465,7 +405,9 @@ TEST_CASE("usecase:100364: every acceptance criterion of ase-adp-godot holds, br
         // part the screen waited for nor whether the machine gave the threads their cores.
         const char* start_param = criterion.scenario == "start_world_hold"     ? "figure_hidden"
                                   : criterion.scenario == "start_tiles_loaded" ? "withheld"
-                                                                               : nullptr;
+                                  : criterion.scenario == "birch_stage_windows" ? "skip_point"
+                                  : criterion.scenario == "unit_load_ready"     ? "units_hidden"
+                                                                                : nullptr;
         if (start_param != nullptr && !outcomes[i].nominal.passed) {
             const auto diag = test::start_diag().find(
                 criterion.scenario + std::to_string(acc::param_of(criterion.params, start_param)));

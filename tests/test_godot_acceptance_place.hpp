@@ -22,8 +22,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-12-10
- * @modified    2026-12-10
- * @version     00.00.01.00003 [seed]
+ * @modified    2026-12-28
+ * @version     00.00.01.00004 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -253,9 +253,11 @@ inline const char* const kPlaceMiddle[] = {"hud_arc_cx",       "hud_arc_hit_x", 
                                            "hud_arc_readout_x", "hud_year_x",      "hud_sys_x",
                                            "hud_band_switch_x", "hud_hand_x",      "hud_arrive_play_x",
                                            "hud_hand_divider_left_to", "hud_hand_divider_right_from"};
-// U3: the elements on the right edge E10, E11, E15, E17, E36, E37, E39, E41 fold, E57, E58, E60, E25 value column.
+// U3: the elements on the right edge E10, E11, E15, E17 tap, E36, E37, E39, E41 fold, E57, E58, E60, E25 value column.
+// The drawn line of E17 is no row here: held across it stands on the axis of the survival rail above it (operator
+// 2026-12-28), which portrait does not do (348 beside 350). Rule 7 alone judges that axis: one fault, one red.
 inline const char* const kPlaceRight[] = {"hud_band_debug_x",     "hud_skill_ring_x",      "hud_survival_rail_x",
-                                          "hud_figure_zoom_x",    "hud_figure_zoom_hit_x", "hud_hand_reading_x",
+                                          "hud_figure_zoom_hit_x", "hud_hand_reading_x",
                                           "hud_hand_put_away_x",  "hud_hand_root_text_x",  "hud_debug_fold_x",
                                           "hud_forecast_source_x", "hud_sheet_close_x",    "hud_survival_air_glyph_x",
                                           "hud_focus_row_value_x"};
@@ -399,9 +401,8 @@ inline bool place_rule_miss(int rule, bool portrait, const PlaceWindow& w, doubl
                                          "hud_rack_dim_h",        "hud_rack_row_y",     "hud_rack_hit_h",
                                          "hud_debug_drawer_y",    "hud_debug_drawer_h"};
             double v[17] = {};
-            double vp[17] = {};
             for (int k = 0; k < 17; ++k) {
-                if (!place_at(names[k], sp, frame_w, frame_h, v[k]) || !place_at(names[k], up, frame_w, frame_h, vp[k])) {
+                if (!place_at(names[k], sp, frame_w, frame_h, v[k])) {
                     return false;
                 }
             }
@@ -412,7 +413,7 @@ inline bool place_rule_miss(int rule, bool portrait, const PlaceWindow& w, doubl
             over(v[2], band);                        // above the hand band
             over(v[4], v[5]);                        // Jan 14:17: the zoom rail under the column's last glyph
             over(v[5] + v[6], s.height);             // down to the lower edge at most
-            take(v[7] - v[8], vp[7] - vp[8]);        // on the same vertical as in portrait
+            take(v[7], v[8]);                        // on the vertical of the survival rail (operator 2026-12-28)
             over(v[9] + v[10], band);                // E25: the first row of the focus bar above the hand band
             over(v[11] + v[12], band);               // E26: the rack's shade ends above the hand band
             over(v[13] + v[14], band);               // and its first row

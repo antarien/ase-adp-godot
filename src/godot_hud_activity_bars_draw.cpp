@@ -14,8 +14,8 @@
  * @usecase     usecase:101305 - show skill progress
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
- * @modified    2026-12-09
- * @version     00.00.04.00007 [refine]
+ * @modified    2026-12-28
+ * @version     00.00.04.00009 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -102,6 +102,19 @@ bool ActivityBars::draw(UiPen& canvas, const ::godot::Transform2D& frame, const 
     drawn_layout_ = band ? &band_layout_ : &layout_;
     // the band row holds as many places as the surface width gives (E29), the strip beside the slots its fixed number
     const uint32_t places = band ? band_places_ : GODOT_RSM_BARS_MAX;
+    // ON A TOUCH SURFACE THE ROW GIVES WAY TO THE RESTING THUMBS (operator 2026-12-28 05:33, UXD-0202, hand_lane_x):
+    // a row whose bars enter a thumb's disc moves toward the middle with its sum and its taps, and where its column
+    // has no room it stands hidden; the switch stays, so the band still reaches the bars
+    shifted_ = *drawn_layout_;
+    const double row_w = static_cast<double>(places) * (shifted_.w + shifted_.gap) - shifted_.gap;
+    HandLane lane = now.thumbs;
+    lane.on = lane.touch;
+    double row_x = shifted_.x;
+    const bool room = hand_lane_clear(lane, row_x, shifted_.base - shifted_.h, row_x + row_w, shifted_.base) ||
+                      hand_lane_x(lane, 0.0, row_w, shifted_.base, shifted_.h, row_x);
+    const float shift = static_cast<float>(row_x - shifted_.x);
+    shifted_.x = row_x;
+    drawn_layout_ = &shifted_;
     activity_bars_order(now.bars, places, ordered_);
     // The lit actions: the bar a finger holds, else every action whose tool is in the hand.
     lit_.clear();
@@ -123,6 +136,10 @@ bool ActivityBars::draw(UiPen& canvas, const ::godot::Transform2D& frame, const 
     const ActivityRect toggle{switch_.position.x, switch_.position.y, switch_.size.x, switch_.size.y};
     if (switch_turns_ && !places_.empty() && !activity_switch_covered(toggle, now.covers)) {
         draw_toggle(canvas, frame, band_.shows);
+    }
+    if (!room) {
+        places_.clear();
+        return true;  // under a resting thumb with no room beside it: no dash, no bar, no sum and no tap
     }
     const ActivityBarsLayout& row = *drawn_layout_;
     canvas.draw_set_transform_matrix(frame);
@@ -181,13 +198,23 @@ bool ActivityBars::draw(UiPen& canvas, const ::godot::Transform2D& frame, const 
         // in the band the sum stands over its bar and rises with it, a fixed gap over the bar's top
         text.at = band && over != nullptr ? ::godot::Vector2(static_cast<float>(over->x) + band_text_off_.x,
                                                              static_cast<float>(over->y) + band_text_off_.y)
-                                          : text_at_;
+                                          : text_at_ + ::godot::Vector2(shift, 0.0f);
+        // the sum is a line of its own beside a resting thumb (UXD-0201): where its box enters a thumb's disc it
+        // moves toward the middle by the lane, and where its column has no room it is not drawn; the bars stay
+        double sum_x = static_cast<double>(text.at.x);
+        const double sum_y = static_cast<double>(text.at.y);
+        const double sum_w = data_.width(canvas, frame, text_size_);
+        const bool sum_room = hand_lane_clear(lane, sum_x, sum_y - text_size_, sum_x + sum_w, sum_y) ||
+                              hand_lane_x(lane, 0.0, sum_w, sum_y, text_size_, sum_x);
+        text.at.x = static_cast<float>(sum_x);
         text.size = text_size_;
         text.anchor = GODOT_TEXT_ANCHOR_START;
         text.color = ink_;
         text.opacity = 1.0;
         text.still = true;
-        data_.draw(canvas, frame, text);
+        if (sum_room) {
+            data_.draw(canvas, frame, text);
+        }
     }
     canvas.draw_set_transform_matrix(::godot::Transform2D());
     // THE GOAL OF THE LIT ACTION over the bars of the band (step 7): the strip of its practice, the line of its record

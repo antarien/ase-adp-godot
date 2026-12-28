@@ -55,7 +55,7 @@
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-09
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -63,6 +63,7 @@
  */
 
 #include <ase/adp/godot/godot_hud_bag_contents.hpp>
+#include <ase/adp/godot/godot_hud_hand_lane.hpp>
 #include <ase/adp/godot/godot_hud_ui_item_sprite.hpp>
 #include <ase/adp/godot/godot_hud_ui_svg_path.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
@@ -93,6 +94,7 @@ struct BeltHolsterFrame {
     std::string dragged;                // the item a moved drag holds
     const char* hot = nullptr;          // the belt place a moved drag stands over
     bool refused = false;               // the FitCheck refuses the dragged thing there
+    HandLane thumbs;                    // the resting thumbs (HandSlot::thumbs): a slot in a disc sinks clear of it
 };
 
 /** The part of the belt a touch landed on. */
@@ -159,6 +161,7 @@ private:
     double arc_sag_ = 0.0;             // hud_belt_arc_sag
     double arc_reach_ = 0.0;           // hud_belt_arc_reach
     std::vector<::godot::Vector2> at_;  // the middle of each slot, by slot number
+    std::vector<::godot::Vector2> shown_;  // the middle each slot was last drawn at: at_, sunk clear of a resting thumb
     std::vector<std::string> names_;   // the belt place of each slot, by slot number, built once per bind
     double half_ = 0.0;                // hud_belt_holster_half
     double radius_ = 0.0;              // hud_belt_holster_radius

@@ -5,7 +5,7 @@
  * @design      DSGN_016
  * @brief       Pins that the groundwater line is told when a figure it names changes, never per moved stock
  * @description Host test ase-adp-godot-gwline-test. same_groundwater_line and groundwater_line
- *              (godot_host_resource_manager.cpp), the part of the groundwater read without a Godot type
+ *              (godot_host_water_resource_manager.cpp), the part of the groundwater read without a Godot type
  *              (PLAN_ASE_VIVARIUM_PHASE_13_LOG, register F1526): the read told the line on every read in which the
  *              stock or the bank of one chunk moved, and 84 of 85 lines of the window run of 2026-12-02 11:55 stood
  *              word for word alike. At entry the line is told whole against the empty held view, a read in which only
@@ -19,8 +19,8 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @register    F1526
  * @created     2026-12-02
- * @modified    2026-12-02
- * @version     00.00.00.00000 [seed]
+ * @modified    2026-12-27
+ * @version     00.00.00.00001 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

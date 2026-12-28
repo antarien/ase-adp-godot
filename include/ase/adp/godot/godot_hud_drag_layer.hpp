@@ -56,8 +56,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0452 (flora.stow.v1), N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-12
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-28
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -131,7 +131,6 @@ struct DragLayerFrame {
     bool ground_hit = false;                             // the finger meets the ground (toUZ)
     ::godot::Vector3 ground;                             // the point it meets
     const StowAnswer* answer = nullptr;                  // flora.stow.v1: the last verdict, nullptr while none
-    double hand_band = 0.0;                              // the hand zone's offset (HudCover::hand), set by the HUD
 };
 
 /** What a release did. */

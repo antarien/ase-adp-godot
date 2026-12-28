@@ -15,8 +15,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-28
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -199,6 +199,10 @@ double flag_lift(double top, double bottom, double room_top, double room_bottom)
         return ase::math::max(room_bottom - bottom, room_top - top);
     }
     return 0.0;
+}
+
+double flag_squeeze(double top, double room_top) {
+    return ase::math::max(room_top - top, 0.0);
 }
 
 double flag_bend(double ax, double ay, double ey, double dir) {

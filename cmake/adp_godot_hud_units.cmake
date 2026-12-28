@@ -18,8 +18,8 @@ ASE ADAPTER BUILD GROUP
 @usecase     usecase:101019 - start the client window
 @design      DSGN_016
 @created     2026-11-28
-@modified    2026-12-09
-@version     00.00.02.00010 [refine]
+@modified    2026-12-28
+@version     00.00.02.00011 [refine]
 
 Copyright (c) Jan Ohlmann. All rights reserved.
 Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -150,6 +150,7 @@ target_sources(ase-adp-godot PRIVATE
     src/godot_hud_sign_reading.cpp      # SignReading: the open sign's leader, title, sentence, bar, reading, case and offer, bridge gap N0451 (usecase:100370 wilt from drought, 06.4)
     src/godot_hud_sign_reading_measure.cpp  # SignReading: every line of the open sign set and the reach of its flag the bar runs to (usecase:101440, EXT_2 R2.2)
     src/godot_hud_hand_slot.cpp         # HandSlot: the hand, the thing in it, its name, instruction, case, reading and stow button, bridge gap N0451 (usecase:100367 water a patch, 06.4)
+    src/godot_hud_hand_slot_draw.cpp    # HandSlot: draws the hand, the divider and the held thing's lines clear of the resting thumbs on touch (usecase:101440, PLAN_ASE_VIVARIUM_LANDSCAPE E30, E35, E36)
     src/godot_hud_hand_mode.cpp         # HandMode: what each mode adds to the hand, pour arcs, rain, verbs, readings, bridge gap N0454, N0449, N0462, N0461, N0463, N0457 (usecase:100367 water a patch, 06.4)
     src/godot_hud_ui_ground.cpp         # UiGround: the ground as the terrain port laid it, height and point on the HUD at a world place (usecase:5939 adapt area terrain, 06.3)
     src/godot_hud_ground_reticle.cpp    # GroundReticle: the brush ring in the breadth of the verb, the level patch, the first point of a bed (usecase:5939 adapt area terrain, 06.4)

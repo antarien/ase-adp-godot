@@ -24,8 +24,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-02
- * @version     00.00.23.00025 [init]
+ * @modified    2026-12-28
+ * @version     00.00.23.00026 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -208,8 +208,8 @@ bool VivariumHud::release(const ::godot::Vector2& point, VivariumHudFrame& now, 
     const bool tool_mode = mode_ == GODOT_HUD_MODE_WATER || mode_ == GODOT_HUD_MODE_PRUNE ||
                            mode_ == GODOT_HUD_MODE_SOW || mode_ == GODOT_HUD_MODE_TERRAIN ||
                            mode_ == GODOT_HUD_MODE_SAP || mode_ == GODOT_HUD_MODE_PLUG || mode_ == MODE_HOLD;
-    // The put-away zone is the foot over the hand band: it moves down with the bottom band (cover_.hand).
-    if (tool_mode && point.y - was.at.y > put_away_swipe_ && was.at.y - cover_.hand > put_away_zone_) {
+    // The put-away zone is the foot over the hand band: its token hud_gesture_put_away_zone carries cover.hand.
+    if (tool_mode && point.y - was.at.y > put_away_swipe_ && was.at.y > put_away_zone_) {
         VivariumHudRequest stow;
         stow.kind = VivariumHudRequest::ASK_STOW;
         out.push_back(stow);

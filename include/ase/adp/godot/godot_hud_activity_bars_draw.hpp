@@ -55,7 +55,7 @@
  * @actor       Skill Measurement Tracker (SKILMEATRA)
  * @created     2026-11-25
  * @modified    2026-12-03
- * @version     00.00.03.00006 [refine]
+ * @version     00.00.03.00007 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -65,6 +65,7 @@
 #include <ase/adp/godot/godot_hud_activity_bars.hpp>
 #include <ase/adp/godot/godot_hud_activity_goal_draw.hpp>
 #include <ase/adp/godot/godot_hud_activity_sess_draw.hpp>
+#include <ase/adp/godot/godot_hud_hand_lane.hpp>
 #include <ase/adp/godot/godot_hud_ui_shade.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
 #include <ase/adp/godot/godot_hud_ui_theme.hpp>
@@ -88,6 +89,7 @@ struct ActivityBarsFrame {
     std::string hand;                  // the item in the hand (HandThing::id), set by the HUD; empty while the hand is free
     uint32_t held = UINT32_MAX;        // the action of the bar a finger holds, set by the HUD; GODOT_RSM_ACTION_NONE: none
     std::vector<ActivityRect> covers;  // the verb chips the hand drew this frame (HandThingPlace::verbs), set by the HUD: the switch yields where one overlaps it
+    HandLane thumbs;                   // the resting thumbs (HandSlot::thumbs): a row in a disc moves toward the middle or hides
     bool flat = false;                 // a layer drawn after the bars stands over the band (window, drag, debug, toast), set by the HUD: the bars go flat through the pen
     UiShade* shade = nullptr;          // the view's shade of hud_rsm_bar.gdshader, set by the view; nullptr: flat through the pen
     std::vector<ActivityGoal> goals;   // the learning entries of the led figure as the skill port laid them, written by the view (step 7)
@@ -174,6 +176,7 @@ private:
     ::godot::Color ground_;                     // OVERLAY_SHADOW at hud_band_switch_alpha: the ground of the switch
     std::vector<UiTextBlock> words_;            // texts.hud.band.slots, texts.hud.band.bars, by GODOT_RSM_BAND_*
     const ActivityBarsLayout* drawn_layout_ = nullptr;  // the layout of the last draw: hit() and place() ask it
+    ActivityBarsLayout shifted_;                // the layout of this frame, moved clear of a resting thumb (hand_lane_x)
     ActivityBandState band_;                    // what the bottom band shows and since when (godot_hud_activity_bars.hpp)
     bool toggled_ = false;                      // toggle() was called since the last step()
     bool switch_drawn_ = false;                 // the switch stood in the last frame: there was a bar to turn to

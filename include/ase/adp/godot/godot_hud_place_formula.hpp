@@ -17,8 +17,13 @@
  *              middle bands (min(0, cover.hand)).
  *
  *              THE FORMULA. q = p + c0 + c1 (S.size.x - hud_frame_width) + c2 (S.size.y - hud_frame_height)
- *              + c3 cover.hand + c4 min(0, cover.hand) + c5 on a touch surface, p the value of design_tokens.json,
- *              c0 to c5 the row of the token in vivarium_hud_place.json.
+ *              + c3 cover.hand + c4 min(0, cover.hand) + c5 on a touch surface + c6 min(0, cover.hand) on a touch
+ *              surface, p the value of design_tokens.json, c0 to c6 the row of the token in vivarium_hud_place.json.
+ *
+ *              THE TOUCH TERM OF THE LANDSCAPE (operator 2026-12-28 05:33). The thumb places of the resting stick
+ *              ring and cross are fixed; a movable element drawn in the same state gives way. That state is touch
+ *              in landscape only, so the term is the product of touch and min(0, cover.hand): zero in portrait,
+ *              where the sticks lie far above the hand band, and zero on a PC, which draws no sticks.
  *
  *              THE BAND ROW. activity_bars_row lays the bars of the activity band (E29) over the surface width; the
  *              bind of the band (godot_hud_activity_bars_bind.cpp) and the acceptance program take the same rule.
@@ -36,8 +41,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-12-10
- * @modified    2026-12-10
- * @version     00.00.01.00002 [init]
+ * @modified    2026-12-28
+ * @version     00.00.01.00003 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -50,7 +55,7 @@
 
 namespace ase::adp::godot {
 
-constexpr int64_t GODOT_HUD_PLACE_TERMS = 6;  // c0 to c5: offset, S.x, S.y, hand, min(0, hand), touch
+constexpr int64_t GODOT_HUD_PLACE_TERMS = 7;  // c0 to c6: offset, S.x, S.y, hand, min(0, hand), touch, touch min(0, hand)
 
 /** The drawn surface in units and the terms of the formula it gives. */
 struct HudPlaceSurface {
@@ -88,7 +93,7 @@ inline constexpr const char* GODOT_HUD_SURFACE_WIDTH = "hud_surface_width";
 inline double hud_place_value(double p, const double (&c)[GODOT_HUD_PLACE_TERMS], const HudPlaceSurface& s,
                               double frame_width, double frame_height) {
     return p + c[0] + c[1] * (s.width - frame_width) + c[2] * (s.height - frame_height) + c[3] * s.hand +
-           c[4] * s.squeeze + c[5] * s.touch;
+           c[4] * s.squeeze + c[5] * s.touch + c[6] * s.squeeze * s.touch;
 }
 
 /**

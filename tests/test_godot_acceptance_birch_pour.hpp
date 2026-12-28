@@ -23,8 +23,8 @@
  * @usecase     usecase:101635 - show the plant stage
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-12-17
- * @modified    2026-12-17
- * @version     00.00.01.00001 [feat]
+ * @modified    2026-12-24
+ * @version     00.00.01.00002 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -33,12 +33,29 @@
 
 #include "test_godot_host_support.hpp"
 
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <thread>
 
 namespace ase::adp::godot::test {
+
+/**
+ * The breath after every host call of a wait, in microseconds. The host ticks on its own thread, so a call that finds
+ * no newer state only takes a core: the draft run of 2026-12-24 made 70866982 calls in the 4.30 s of the pour wait.
+ * One breath is 1/333 of the physics step of 1/30 s a call hands on, so the host never runs short of time to tick.
+ */
+constexpr int64_t BIRCH_BREATH_US = 100;
+
+/** One host call of a wait: hands on one physics step, counts it, then leaves the core for one breath. */
+inline bool birch_frame(GodotHostResourceManager& host, double frame_s, uint64_t& frames) {
+    const bool taken = host.advance(frame_s) == ase::kernel::HostStatusOk;
+    ++frames;
+    std::this_thread::sleep_for(std::chrono::microseconds(BIRCH_BREATH_US));
+    return taken;
+}
 
 /** What the pour stage measured; refused names why it stopped, and stays empty when the pour stood. */
 struct BirchPour {
@@ -49,6 +66,11 @@ struct BirchPour {
     double capacity_mm = 0.0;
     double fits_mm = 0.0;
     double pour_s = 0.0;
+    // Many steps or slow ones: the game seconds of ase-time the wait for the rise covered. The calls beside it are the
+    // frames filed to the host's thread, no steps: a call files its frame, returns and breathes (birch_frame), so their
+    // count over the seconds of the wait says whether the wait left the core to the host.
+    uint64_t pour_calls = 0u;
+    double pour_game_s = 0.0;
 };
 
 /**
@@ -78,7 +100,8 @@ inline bool birch_poured(GodotHostResourceManager& host, uint32_t patch_id, cons
  */
 inline BirchPour birch_pour(GodotHostResourceManager& host, uint32_t patch_id, double water_mm,
                             const std::function<bool()>& settle, const std::function<bool()>& in_time,
-                            const std::function<double()>& since_load_s) {
+                            const std::function<double()>& since_load_s,
+                            const std::function<uint64_t()>& frames_run) {
     BirchPour pour;
     auto soil_measured = [&]() {
         const VivariumPatchView* stand = host.get_patch_at(0u);
@@ -115,6 +138,8 @@ inline BirchPour birch_pour(GodotHostResourceManager& host, uint32_t patch_id, d
     }
     const double room_mm = pour.capacity_mm - pour.soil_before_mm;
     pour.fits_mm = room_mm < water_mm ? room_mm : water_mm;
+    const uint64_t frames_before = frames_run();
+    const double game_before_s = host.get_clock().elapsed_s;
     // The pour goes in before the clock may jump: frames run until the soil of the poured patch rose
     while (!birch_poured(host, patch_id, pour) && in_time()) {
         if (!settle()) {
@@ -123,6 +148,8 @@ inline BirchPour birch_pour(GodotHostResourceManager& host, uint32_t patch_id, d
         }
     }
     pour.pour_s = since_load_s();
+    pour.pour_calls = frames_run() - frames_before;
+    pour.pour_game_s = host.get_clock().elapsed_s - game_before_s;
     return pour;
 }
 

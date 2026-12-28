@@ -57,14 +57,15 @@
  * @register    N0454 (flora.patch.v1), N0449 (sky.weather.v1), N0462, N0461, N0463 (flora.root.v1), N0457,
  *              N0464 (height and slope under the brush), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.23.00023 [init]
+ * @modified    2026-12-28
+ * @version     00.00.23.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_hud_hand_lane.hpp>
 #include <ase/adp/godot/godot_hud_ui_activity_art.hpp>
 #include <ase/adp/godot/godot_hud_ui_hex_chip.hpp>
 #include <ase/adp/godot/godot_hud_ui_icon_class.hpp>
@@ -76,6 +77,7 @@
 
 #include <ase/adp/godot/godot_hud_ui_pen_decl.hpp>
 #include <godot_cpp/variant/color.hpp>
+#include <godot_cpp/variant/rect2.hpp>
 #include <godot_cpp/variant/transform2d.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 
@@ -111,6 +113,7 @@ struct HandSlotFrame {
     bool hot = false;                  // a drag stands over the hand
     bool hot_bad = false;              // and the hand refuses it
     bool toast_posted = false;         // a toast was posted since the view started
+    ::godot::Rect2 toast;              // the box of the toast standing this frame (Toast::box), empty while none stands
     // water
     double soil_rel = 0.0;             // S.soil: the soil water now, 0..1
     double after_rel = 0.0;            // the soil water after the pour, 0..1
@@ -169,6 +172,9 @@ public:
     /** The activity symbols the verb chips draw, read once by the view (hud_state_.hud_activities_); kept by address. */
     void bind_activities(const UiActivityArt& activities) { activities_ = &activities; }
 
+    /** The lane of this frame, laid by the hand slot before it draws the held thing (hand_lane_x). */
+    void clear_lane(const HandLane& lane) { lane_ = lane; }
+
     /** Draws what the mode adds round the hand and fills `lines`; false with the reason in `failed`. */
     bool draw(UiPen& canvas, const ::godot::Transform2D& frame, const HandSlotFrame& now,
               const HandThing& thing, const HandItemLook& look, HandLines& lines, std::string& failed);
@@ -217,6 +223,11 @@ private:
                     const std::vector<HudRun>& runs, double x, double y, double size, double anchor,
                     const ::godot::Color& color, std::string& failed);
 
+    /** As say, kept clear of the thumbs by `lane` (hand_lane_x): not drawn where the column has no room. */
+    bool say_clear(UiPen& canvas, const ::godot::Transform2D& frame, const HandLane& lane, UiTextBlock& block,
+                   const std::vector<HudRun>& runs, double x, double y, double size, double anchor,
+                   const ::godot::Color& color, std::string& failed) const;
+
     /** A count as the mockup prints it. */
     static std::string count(uint32_t value);
 
@@ -229,6 +240,7 @@ private:
     double rain_glyph_x_ = 0.0, rain_glyph_y_ = 0.0, rain_glyph_size_ = 0.0;        // hud_hand_rain_glyph_*
     double rain_text_x_ = 0.0, rain_text_y_ = 0.0, rain_text_size_ = 0.0;           // hud_hand_rain_text_*
     double root_x_ = 0.0, root_y_ = 0.0, root_size_ = 0.0;                          // hud_hand_root_text_*
+    HandLane lane_;                                                                  // clear_lane: this frame's lane
     double verb_distance_ = 0.0, verb_radius_ = 0.0, verb_two_ = 0.0, verb_three_ = 0.0;  // hud_hand_verb_*
     double verb_label_dy_ = 0.0, verb_label_size_ = 0.0;
     double dry_below_ = 0.0;                                                         // hud_focus_soil_dry_below

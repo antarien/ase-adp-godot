@@ -12,8 +12,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
- * @modified    2026-11-10
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-28
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -113,10 +113,12 @@ bool ScreenShade::draw(UiPen& canvas, const ::godot::Transform2D& frame, const H
     const float right = surface.position.x + surface.size.x;
     const float top = surface.position.y;
     const float bottom = surface.position.y + surface.size.y;
-    // The head on the top band, the foot on the bottom band (the band zone and the hand zone of hud.zones).
+    // The head on the top band, the foot on the bottom band (the band zone and the hand zone of hud.zones). The
+    // foot's top hud_shade_foot_y carries cover.hand in its place row; hud_frame_height has none, so its end alone
+    // takes cover.hand, once, and stands on the surface's lower edge.
     const float head_top = static_cast<float>(cover.head);
     const float head = static_cast<float>(head_h_ + cover.head);
-    const float foot = static_cast<float>(foot_y_ + cover.hand);
+    const float foot = static_cast<float>(foot_y_);
     const float foot_end = static_cast<float>(height_ + cover.hand);
     const float texel = static_cast<float>(texel_);
 

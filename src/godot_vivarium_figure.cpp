@@ -36,7 +36,7 @@
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-13
  * @modified    2026-12-07
- * @version     00.00.27.00040 [refine]
+ * @version     00.00.27.00041 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -45,6 +45,7 @@
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_figure_scene.hpp>
+#include <ase/adp/godot/godot_host_camp_view.hpp>  // VivariumCampBodyView: the camp bodies a figure stands among
 #include <ase/adp/godot/godot_figure_stand.hpp>
 #include <ase/adp/godot/godot_figure_level.hpp>
 #include <ase/adp/godot/godot_figure_node.hpp>

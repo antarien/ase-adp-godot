@@ -43,7 +43,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-07
  * @modified    2026-12-24
- * @version     00.00.01.00015 [refine]
+ * @version     00.00.01.00016 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -365,45 +365,43 @@ inline world_acc::Trace host_lapse_end(const std::vector<world_acc::Param>& para
     return trace;
 }
 
-// Seconds of wall time the world may load before the birch run gives it up, the hold of the start screen in
-// AC-AVT-ADP-GODOT-0013 (params.seconds).
-inline constexpr double BIRCH_LOAD_S = 30.0;
-
 /**
  * The start world ends its loading before birch_stage_windows (test_godot_acceptance_birch.hpp) acts, one frame per
  * frame_s of wall time as the window draws it: the start screen hides the world until every unit is ready, so nobody
- * acts under it, and neither does the scenario. The bound of the loading judges nothing: false, with the cause in the
- * output, when the host refuses a frame or the loading never ends, and the output names the units it waited for.
+ * acts under it, and neither does the scenario. The bound load_s (params.load_s of the criterion, seconds of wall
+ * time) judges nothing: false, with the cause in fault for the verdict to name, when the host refuses a frame or the
+ * loading never ends, and that cause names every unit it waited for.
  */
-inline bool birch_world_loaded(GodotHostResourceManager& host, double frame_s) {
+inline bool birch_world_loaded(GodotHostResourceManager& host, double frame_s, double load_s, std::string& fault) {
     const auto frame = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
         std::chrono::duration<double>(frame_s));
-    const auto frames = static_cast<uint32_t>(BIRCH_LOAD_S / frame_s);
+    const auto frames = static_cast<uint32_t>(load_s / frame_s);
     auto due = std::chrono::steady_clock::now();
     for (uint32_t i = 0u; i < frames && !host.units_ready(); ++i) {
         due += frame;
         const ase::kernel::HostStatus status = host.advance(frame_s);
         if (status != ase::kernel::HostStatusOk) {
-            std::printf("birch loading refused frame=%u status=%u\n", i, static_cast<uint32_t>(status));
+            fault = "loading refused at frame " + std::to_string(i) + ", status " +
+                    std::to_string(static_cast<uint32_t>(status));
             return false;
         }
         std::this_thread::sleep_until(due);
     }
-    if (!host.units_ready()) {
-        std::printf("birch loading never ended in %.1f s\n", BIRCH_LOAD_S);
-        // the units the start screen still waits for, by name, phase and the ready phase they did not reach
-        for (const VivariumBundleUnit& named : host.get_bundle().units) {
-            const uint32_t id = ase::kernel::KernelEmbeddedHost::name_id(named.unit.c_str());
-            for (const VivariumUnitView& unit : host.get_units()) {
-                if (unit.object_id == id && !unit_ready(unit)) {
-                    std::printf("birch unit not ready unit=%s phase=%u ready=%u ms=%.1f\n", named.unit.c_str(),
-                                unit.phase, unit.phases.ready, unit.ms);
-                }
+    if (host.units_ready()) {
+        return true;
+    }
+    fault = "loading never ended in " + std::to_string(load_s) + " s, units not ready:";
+    // the units the start screen still waits for, by name, phase and the ready phase they did not reach
+    for (const VivariumBundleUnit& named : host.get_bundle().units) {
+        const uint32_t id = ase::kernel::KernelEmbeddedHost::name_id(named.unit.c_str());
+        for (const VivariumUnitView& unit : host.get_units()) {
+            if (unit.object_id == id && !unit_ready(unit)) {
+                fault += " " + named.unit + " (phase " + std::to_string(unit.phase) + " of " +
+                         std::to_string(unit.phases.ready) + ", " + std::to_string(unit.ms) + " ms)";
             }
         }
-        return false;
     }
-    return true;
+    return false;
 }
 
 }  // namespace ase::adp::godot::test

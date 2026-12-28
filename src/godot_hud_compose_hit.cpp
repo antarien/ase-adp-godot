@@ -9,7 +9,8 @@
  *              the focus ring, the signs, the rail and the sky band. What none of them takes falls to the world:
  *              the things on the ground, the tool place in the world, the trunk, the stand of the tree and the
  *              ground, each only where the mode lays it (hud.modes.<mode>.hits). The sky band is asked on the top
- *              band (cover_.head), the bag icon, the belt and the hand on the bottom band (cover_.hand). Where a tap
+ *              band (cover_.head), the bag icon, the belt and the hand where their tokens place them, which already
+ *              carry cover.hand (anchor U), so the point is asked there unmoved. Where a tap
  *              lands on each part, for the view's place lines, answers godot_hud_compose_place.cpp.
  *
  * @module      ase-adp-godot
@@ -20,8 +21,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-29
- * @version     00.00.21.00022 [init]
+ * @modified    2026-12-28
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -87,8 +88,8 @@ VivariumHudHit VivariumHud::hit(const ::godot::Vector2& point, const VivariumHud
         if (window.part != nullptr) {
             return keyed(window.part, window.key);
         }
-        // The bag icon, the belt and the hand stand on the bottom band, cover_.hand below the middle one.
-        const ::godot::Vector2 at_hand = point - ::godot::Vector2(0.0f, static_cast<float>(cover_.hand));
+        // The bag icon, the belt and the hand stand on the bottom band, placed there by their tokens.
+        const ::godot::Vector2& at_hand = point;
         // The band switch in the gap of the dividers over the hand turns the band to the slots or the bars
         // (operator order 2026-11-25); while the bars hold the band, the hidden slots take no tap.
         if (bars_.switch_hit(at_hand)) {

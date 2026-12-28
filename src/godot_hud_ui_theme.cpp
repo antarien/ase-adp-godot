@@ -19,8 +19,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-09
- * @modified    2026-12-09
- * @version     00.00.22.00023 [init]
+ * @modified    2026-12-28
+ * @version     00.00.22.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -441,7 +441,7 @@ bool UiTheme::zone(const std::string& name, ::godot::Rect2& out) const {
 
 ::godot::Rect2 hud_cover_dim(const HudCover& cover, double y, double h) {
     const double top = y + cover.head;
-    const double bottom = y + h + cover.hand;
+    const double bottom = top + h;  // h carries cover.hand in its place row (hud_sys_dim_h, hud_rack_dim_h)
     return ::godot::Rect2(cover.surface.position.x, static_cast<float>(top), cover.surface.size.x,
                           static_cast<float>(bottom - top));
 }

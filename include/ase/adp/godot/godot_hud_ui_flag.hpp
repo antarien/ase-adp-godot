@@ -28,8 +28,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-28
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -75,6 +75,9 @@ public:
 
     /** How far a flag from `top` to `bottom` moves vertically so it stays between the region's top and bottom. */
     double lift(double top, double bottom) const;
+
+    /** How far the elbow of a flag whose top stands at `top` moves down so it ends under the region's top (K10). */
+    double squeeze(double top) const;
 
     /** The x of the leader line's bend from the anchor at (`ax`, `ay`) to the bar's height `ey` towards `dir`: 45° (R2.1). */
     double bend(double ax, double ay, double ey, double dir) const;

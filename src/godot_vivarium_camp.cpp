@@ -30,7 +30,7 @@
  * @actor       Funken (FNKN)
  * @created     2026-11-21
  * @modified    2026-12-08
- * @version     00.00.22.00032 [init]
+ * @version     00.00.22.00033 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,11 +39,13 @@
 
 #include <ase/adp/godot/godot_vivarium_node.hpp>
 #include <ase/adp/godot/godot_camp_load.hpp>
+#include <ase/adp/godot/godot_host_camp_view.hpp>  // VivariumCampBodyView, VivariumCampRefuelView: the camp bodies and keepers this file draws
 #include <ase/adp/godot/godot_figure_step.hpp>  // figure_ring_drawn: a camp body drawn between its two fixed states (PLAN_ASE_TICK T.5)
 #include <ase/adp/godot/godot_vivarium_camp.hpp>
 #include <ase/adp/godot/godot_vivarium_camp_hull.hpp>
 #include <ase/adp/godot/godot_view_support.hpp>
 #include <ase/adp/godot/types.hpp>
+#include <ase/math/math.hpp>  // sqrt, abs, max: the reach of a hull and the change of the ground under a body
 #include <ase/kernel/kernel_types_port.hpp>  // HostRequestsMax: the room of a port queue, the corners one frame files (B1467)
 
 #include <godot_cpp/classes/camera3d.hpp>
@@ -70,6 +72,9 @@ constexpr const char* kCampLogRole = "camp.log";    // the role of the logs a ke
 constexpr const char* kCampRootName = "Camp";        // the node the camp bodies are drawn under
 constexpr const char* kCampBodyName = "CampBody_";   // the prefix of a body node, followed by its entity id
 constexpr uint32_t kCampKeeperShift = 32u;           // keeper << 32 | body: one key per keeper and the body he tends
+constexpr double kCampStandMoveM = 0.0002;           // a body whose place moved further than this, metres, writes its stand line again (vivarium_camp_geometry.py)
+constexpr int kCampStandPlaceDigits = 4;             // decimals of the place in the stand line, metres
+constexpr int kCampStandTurnDigits = 5;              // decimals of the rotation vector and of the ground in the stand line
 
 using ase::kernel::HostStatus;
 
@@ -97,6 +102,26 @@ const CampMake* find_make(const VivariumCampState& camp, const std::string& role
     return ::godot::Basis(turn / angle, angle);
 }
 
+// metres from the centre of mass of a make to its farthest hull corner: the arm a turn moves its end on
+double hull_reach(const CampMake& make) {
+    float reach = 0.0f;
+    for (size_t i = 0u; i + 2u < make.hull.size(); i += 3u) {
+        const float east = static_cast<float>(make.hull[i]);
+        const float up = static_cast<float>(make.hull[i + 1u]);
+        const float north = static_cast<float>(make.hull[i + 2u]);
+        reach = ase::math::max(reach, ase::math::sqrt(east * east + up * up + north * north));
+    }
+    return static_cast<double>(reach);
+}
+
+// whether the ground of a body changed since its last stand line: measured for the first time, lost, or moved
+// further than kCampStandMoveM; NaN stands for not measured
+bool camp_low_changed(double before, double now) {
+    const bool had = std::isfinite(before);
+    const bool has = std::isfinite(now);
+    return had != has || (had && ase::math::abs(now - before) > kCampStandMoveM);
+}
+
 }  // namespace
 
 void restart_camp(VivariumCampState& camp) {
@@ -116,6 +141,8 @@ void restart_camp(VivariumCampState& camp) {
     }
     camp.drawn.clear();
     camp.framed.clear();
+    camp.stood.clear();
+    camp.stood_low.clear();
     for (auto& [cell, flame] : camp.flames) {
         if (flame != nullptr) {
             flame->queue_free();
@@ -166,6 +193,7 @@ void VivariumView::follow_camp() {
         if (take_camp_load(load)) {
             for (const CampMake& make : load.makes) {
                 camp_.meshes[make.make] = make.mesh;
+                camp_.reach[make.make] = hull_reach(make);
             }
             note("camp role " + text_of(role) + " makes=" + ::godot::String::num_uint64(load.makes.size()) +
                  " refused=" + ::godot::String::num_uint64(load.refused) +
@@ -346,6 +374,35 @@ void VivariumView::follow_camp() {
             note("camp body " + ::godot::String::num_uint64(body.object_id) + " framed " + (inside ? "1" : "0") +
                  " make " + ::godot::String::num_uint64(body.make) + " east=" + ::godot::String::num(body.x, 3) +
                  " up=" + ::godot::String::num(body.y, 3) + " north=" + ::godot::String::num(body.z, 3));
+        }
+        // THE STAND OF A BODY AS ase-physics HOLDS IT (register B5271): place and turn in the frame of the patch and the
+        // height of the lowest hull corner over the ground under it (HUB_PHYS_BODY_LOW, nan until measured), written
+        // when the body is first placed and again whenever its place moved further than kCampStandMoveM, its turn
+        // moved its farthest hull corner further than that, or its ground was measured, lost or changed by more:
+        // a body that rests writes no further line, one that slides, tips or sinks writes the line that shows it
+        const ::godot::Transform3D pose(turn_of(body), ::godot::Vector3(static_cast<float>(body.x),
+                                                                      static_cast<float>(body.y),
+                                                                      static_cast<float>(body.z)));
+        const auto stood = camp_.stood.find(body.object_id);
+        const auto stood_low = camp_.stood_low.find(body.object_id);
+        const auto reach = camp_.reach.find(body.make);
+        const double arm = reach == camp_.reach.end() ? 0.0 : reach->second;
+        const bool first = stood == camp_.stood.end() || stood_low == camp_.stood_low.end();
+        const bool moved = !first && stood->second.origin.distance_to(pose.origin) > kCampStandMoveM;
+        const bool tipped = !first && static_cast<double>(stood->second.basis.get_rotation_quaternion().angle_to(
+                                          pose.basis.get_rotation_quaternion())) * arm > kCampStandMoveM;
+        const bool grounded = !first && camp_low_changed(stood_low->second, body.low);
+        if (first || moved || tipped || grounded) {
+            camp_.stood[body.object_id] = pose;
+            camp_.stood_low[body.object_id] = body.low;
+            note("camp stand " + ::godot::String::num_uint64(body.object_id) + " make " +
+                 ::godot::String::num_uint64(body.make) + " east=" + ::godot::String::num(body.x, kCampStandPlaceDigits) +
+                 " up=" + ::godot::String::num(body.y, kCampStandPlaceDigits) +
+                 " north=" + ::godot::String::num(body.z, kCampStandPlaceDigits) +
+                 " tx=" + ::godot::String::num(body.tx, kCampStandTurnDigits) +
+                 " ty=" + ::godot::String::num(body.ty, kCampStandTurnDigits) +
+                 " tz=" + ::godot::String::num(body.tz, kCampStandTurnDigits) +
+                 " low=" + ::godot::String::num(body.low, kCampStandTurnDigits));
         }
     }
     // THE NEW NODES AS ONE LINE OVER THEM (F1909, INST_ASE_LOG 6.2): a frame that drew bodies for the first time names

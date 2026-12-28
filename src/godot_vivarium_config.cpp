@@ -28,8 +28,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-10-18
- * @modified    2026-12-09
- * @version     00.00.22.00026 [refine]
+ * @modified    2026-12-28
+ * @version     00.00.22.00027 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -49,6 +49,7 @@
 #include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/file_access.hpp>
+#include <godot_cpp/classes/input.hpp>
 #include <godot_cpp/classes/json.hpp>
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/project_settings.hpp>
@@ -294,6 +295,19 @@ bool VivariumView::load_modes(const ::godot::Dictionary& root) {
     ::godot::Dictionary still;
     if (!read_section(modes, "still", still) || !read_text(still, "argument", modes_.still_argument)) {
         return fail_config("modes.still");
+    }
+    // the touch surface of a window without one (usecase:101440, PLAN_ASE_VIVARIUM_LANDSCAPE decision 9): on the
+    // launch argument the mouse becomes a thumb, and DisplayServer::is_touchscreen_available answers what it answers
+    // on the Pixel 8, so the place table and the resting sticks read a touch surface (godot_hud_place_table.cpp,
+    // godot_vivarium_figure_controls.cpp)
+    ::godot::Dictionary touch;
+    if (!read_section(modes, "touch", touch) || !read_text(touch, "argument", modes_.touch_argument)) {
+        return fail_config("modes.touch");
+    }
+    ::godot::Input* input = ::godot::Input::get_singleton();
+    if (input != nullptr && launched_with(modes_.touch_argument)) {
+        input->set_emulate_touch_from_mouse(true);
+        note("touch launch=1 emulate_touch_from_mouse=1");
     }
     // the stage's depth of perception (usecase:101440): the bridge reads the number after it (load_hud_bridge)
     ::godot::Dictionary perception;

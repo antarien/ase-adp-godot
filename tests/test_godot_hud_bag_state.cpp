@@ -32,8 +32,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-12-06
- * @version     00.00.01.00006 [init]
+ * @modified    2026-12-27
+ * @version     00.00.01.00007 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -141,12 +141,14 @@ TEST_CASE("EXT_2 row 19g: the chosen thing carries condition bar 1 with its numb
 
     // the chain: the gear record's spoil (ENT_FOOD_ROT_LEVEL) and wear (HUB_EQP_ITEM_WEAR, N0643) into the gear view,
     // to the carried thing, into the bag (F1615)
-    const std::string record = tree_text("src/godot_host_resource_manager.cpp");
+    const std::string keys = tree_text("src/godot_host_figure_resource_manager.hpp");
+    REQUIRE(!keys.empty());
+    CHECK(keys.find("kFigureKeySpoil = \"spoil\"") != std::string::npos);
+    CHECK(keys.find("kFigureKeyWear = \"wear\"") != std::string::npos);
+    CHECK(keys.find("kFigureKeyPiece = \"piece\"") != std::string::npos);
+    const std::string record = tree_text("src/godot_host_figure_resource_manager.cpp");
     REQUIRE(!record.empty());
-    CHECK(record.find("kFigureKeySpoil = \"spoil\"") != std::string::npos);
     CHECK(record.find("out.spoil = spoil;") != std::string::npos);
-    CHECK(record.find("kFigureKeyWear = \"wear\"") != std::string::npos);
-    CHECK(record.find("kFigureKeyPiece = \"piece\"") != std::string::npos);
     CHECK(record.find("out.wear = wear;") != std::string::npos);
     const std::string spoil = tree_text("src/godot_vivarium_hud_carry_spoil.cpp");
     REQUIRE(!spoil.empty());

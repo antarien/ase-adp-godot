@@ -30,8 +30,8 @@
  * @actor       Plant Keeper (PLNTKEEPER)
  * @register    carrier N0448
  * @created     2026-11-12
- * @modified    2026-12-11
- * @version     00.00.22.00026 [init]
+ * @modified    2026-12-28
+ * @version     00.00.22.00027 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -107,6 +107,7 @@ struct VivariumModes {
     ::godot::String debug_argument;          // shows the debug buttons: the time lapse and the jump of this host's clock (godot_vivarium_debug.hpp)
     ::godot::String weather_argument;        // the word after it is the stage's weather, a GODOT_HUD_WEATHER_* key the bridge writes for the artefact's (usecase:5606, load_hud_bridge)
     ::godot::String still_argument;          // holds every HUD motion still, as the platform's reduced-motion setting does (usecase:101440, read_hud_still)
+    ::godot::String touch_argument;          // makes the mouse a thumb, so a window without a touch surface draws the resting sticks (usecase:101440, decision 9 of PLAN_ASE_VIVARIUM_LANDSCAPE)
     ::godot::String perception_argument;     // the number after it is the stage's perception level, one of hud.perception.levels, in place of hud.perception.start (usecase:101440, load_hud_bridge)
 };
 

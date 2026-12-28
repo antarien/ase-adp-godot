@@ -19,19 +19,25 @@
  *              core_landed_line takes the second reading and gives one line with the difference, so a run that
  *              breaks names what landed on its core while it ran. A measurement only: it changes no call it measures.
  *
+ *              interrupt_text takes the bare text of /proc/interrupts without an allocation, in some 30 microseconds,
+ *              so it may stand before and after every single call; call_landed_line reads two of them, the ones around
+ *              the longest call, after the last call (register B4997).
+ *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
  * @category    process/validation/check
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-17
- * @modified    2026-12-23
- * @version     00.00.01.00002 [feat]
+ * @modified    2026-12-27
+ * @version     00.00.01.00004 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
+
+#include <ase/adp/godot/godot_host_views_class.hpp>  // GodotHostCallStages: the stages the host stamped (P2137)
 
 #include <cctype>
 #include <cstdint>
@@ -42,6 +48,8 @@
 #include <string>
 
 #if defined(__linux__)
+#include <fcntl.h>         // open: the interrupts file, held open for every reading
+#include <unistd.h>        // pread: its text without an allocation
 #include <sched.h>         // sched_getcpu: the core the thread runs on
 #include <sys/resource.h>  // getrusage RUSAGE_THREAD: faults and switches of the calling thread
 #include <time.h>          // clock_gettime CLOCK_THREAD_CPUTIME_ID: the time of the calling thread on its core
@@ -83,13 +91,14 @@ inline CallReading call_reading() {
     return reading;
 }
 
-/** The interrupts one core took so far, by name; empty when the file or the core column is missing. */
-inline void core_interrupts(int cpu, CoreReading& reading) {
-    if (cpu < 0) {
+/** The interrupts one core took so far, by name, out of an open text of /proc/interrupts, which it closes; nothing
+ *  when the text or the core column is missing. */
+inline void core_interrupts(int cpu, CoreReading& reading, std::FILE* file) {
+    if (file == nullptr) {
         return;
     }
-    std::FILE* file = std::fopen("/proc/interrupts", "r");
-    if (file == nullptr) {
+    if (cpu < 0) {
+        std::fclose(file);
         return;
     }
     char line[16384];
@@ -148,7 +157,7 @@ inline CoreReading core_reading() {
         reading["nvcsw"] = usage.ru_nvcsw;
         reading["nivcsw"] = usage.ru_nivcsw;
     }
-    core_interrupts(cpu, reading);
+    core_interrupts(cpu, reading, std::fopen("/proc/interrupts", "r"));
 #endif
     return reading;
 }
@@ -184,6 +193,71 @@ inline std::string core_landed_line(const char* label, const CoreReading& from) 
     line += " irqs:";
     line += cpu_from != cpu_to ? " moved" : (landed.empty() ? " none" : landed);
     return line;
+}
+
+/** The bare text of /proc/interrupts at one moment and the core the reading thread stood on; size 0 without a text. */
+struct InterruptText {
+    int cpu = -1;
+    size_t size = 0u;
+    char text[65536] = {};
+};
+
+/** Takes the text without an allocation; a text longer than the buffer counts as none. */
+inline void interrupt_text(InterruptText& out) {
+    out.size = 0u;
+#if defined(__linux__)
+    static const int file = ::open("/proc/interrupts", O_RDONLY | O_CLOEXEC);
+    out.cpu = sched_getcpu();
+    while (file >= 0 && out.size < sizeof out.text) {
+        const ssize_t got = ::pread(file, out.text + out.size, sizeof out.text - out.size, static_cast<off_t>(out.size));
+        if (got <= 0) {
+            return;
+        }
+        out.size += static_cast<size_t>(got);
+    }
+    out.size = 0u;
+#endif
+}
+
+/**
+ * The interrupts that landed between two texts taken around one call: ` <name>=<count> ...`, "none", "moved" when the
+ * thread changed its core, "unread" without a text. The two readings lie inside the span, so an interrupt that hit a
+ * reading itself stands here too: "none" clears the interrupts of the call, a count only makes them possible.
+ */
+inline std::string call_landed_line(InterruptText& from, InterruptText& to) {
+    if (from.size == 0u || to.size == 0u) {
+        return " unread";
+    }
+    if (from.cpu != to.cpu) {
+        return " moved";
+    }
+    CoreReading before;
+    CoreReading after;
+#if defined(__linux__)
+    core_interrupts(from.cpu, before, ::fmemopen(from.text, from.size, "r"));
+    core_interrupts(to.cpu, after, ::fmemopen(to.text, to.size, "r"));
+#endif
+    std::string landed;
+    for (const auto& [name, count] : after) {
+        const auto was = before.find(name);
+        const int64_t gained = count - (was != before.end() ? was->second : 0);
+        landed += gained > 0 ? " " + name.substr(4) + "=" + std::to_string(gained) : "";
+    }
+    return after.empty() ? " unread" : (landed.empty() ? " none" : landed);
+}
+
+/**
+ * The stages of the longest frame call as the host stamped them (GodotHostResourceManager::last_call_stages, P2137),
+ * in the order the call runs them, and the rest: the wall time of the sample no stage holds. A pause the scenario adds
+ * after the call (stall_us) stands in the rest, so the rest tells a slow stage from a wait outside every stage.
+ */
+inline std::string stage_cause(int64_t wall_ns, const GodotHostCallStages& stages) {
+    const int64_t staged_ns = static_cast<int64_t>(stages.head_ns) + stages.entry_ns + stages.lock_ns +
+                              stages.adopt_ns + stages.swap_ns + stages.tail_ns;
+    return ", its stages: head " + std::to_string(stages.head_ns) + " ns, entry " + std::to_string(stages.entry_ns) +
+           " ns, lock " + std::to_string(stages.lock_ns) + " ns, adopt " + std::to_string(stages.adopt_ns) +
+           " ns, swap " + std::to_string(stages.swap_ns) + " ns, tail " + std::to_string(stages.tail_ns) +
+           " ns, outside every stage " + std::to_string(wall_ns - staged_ns) + " ns";
 }
 
 }  // namespace ase::adp::godot::test

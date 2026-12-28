@@ -1,6 +1,6 @@
 {
   "judge": "lib/criteria_consistency.py",
-  "written": "2026-12-24T12:35:51",
+  "written": "2026-12-28T08:01:18",
   "criteria": [
     {
       "id": "AC-AVT-ADP-GODOT-0000",
@@ -10,6 +10,15 @@
       "criteria": 55,
       "findings": [],
       "nominal_detail": "all 55 criteria of the series can turn green together"
+    },
+    {
+      "id": "AC-AVT-ADP-GODOT-UXD-0000",
+      "red": false,
+      "judged": true,
+      "judge": "harness",
+      "criteria": 101,
+      "findings": [],
+      "nominal_detail": "all 101 criteria of the series can turn green together"
     }
   ]
 }

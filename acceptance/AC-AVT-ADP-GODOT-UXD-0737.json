@@ -1,0 +1,34 @@
+{
+  "id": "AC-AVT-ADP-GODOT-UXD-0737",
+  "statement": "Die Tippflaeche des Slots der Taste 7 (E33) steht im Querformat mit ihrer Mitte 71,133 Einheiten rechts der Mittelachse (471,133 auf dem Pixel 8) und auf Hoehe 319 von 360, genau auf dem Sollplatz des gezeichneten Slots.",
+  "origin": "Betreiberansage 2026-12-28: die flache Sammelakte der Tippflaechen wird durch die Reihe UXD abgeloest, ein Kriterium je Slot.",
+  "usecase": "usecase:101396 - assure engine component quality",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_LANDSCAPE step 4",
+  "scenario": "hud_tap_place",
+  "given": "the way a tap takes to the belt of ten slots, its tokens and place rows of the tree; without Godot",
+  "when": "the HUD is laid on 1440 x 1080, 1920 x 1080, 2400 x 1080 and 3200 x 1440",
+  "then": "tap_miss, the distance of the tap place to its target, stays at most 0.334 units on every screen",
+  "params": {
+    "element": 337.0,
+    "moves": 0.0
+  },
+  "counter": {
+    "moves": 1.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "tap_miss",
+    "bound": 0.334,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "basis": "Target on 800 x 360 units; a slot the belt does not lay counts as a miss of the whole width. The counter moves the tap by the height difference to the portrait frame once more, so the finger misses the drawn slot, and turns red.",
+  "sources": {
+    "params.element": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md, rows E33 and K8 (code 330 + slot); targets in adapter/ase-adp-godot/tests/test_godot_acceptance_uxd_rows.hpp",
+    "params.moves": "measured: 0 judges the tree as it stands; adapter/ase-adp-godot/tests/test_godot_acceptance_uxd.hpp",
+    "counter.moves": "measured: 1 further move by cover.hand (-280 units), the fault of the run clients/avt-client-android/build/acceptance/figure-20261227-205357",
+    "measure.bound": "measured: 0.334 units, one pixel at 3 pixels per unit on 2400 x 1080; clients/sha-client-web/sha-web-styles/src/theme.css hud_frame_width",
+    "measure.from_s": "measured: one sample per screen; adapter/ase-adp-godot/tests/test_godot_acceptance_place.hpp kPlaceWindows"
+  }
+}

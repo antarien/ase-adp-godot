@@ -10,9 +10,9 @@
  *              fading in with the view (class fade), as one flag (EXT_2 R2): the bar stands the mockup's height
  *              elbow_y - anchor_y below the projected fire and the leader bends into it at 45° (UiFlag::bend, R2.1),
  *              towards the side with more room in the world region (UiFlag::side); the bar runs from the elbow over UiFlag::run of the
- *              widest member of the card (widest(), R2.2 and R2.4), moved back by UiFlag::fit and up or down by
- *              UiFlag::lift until the whole card stands inside the region (R2.5, R3); bx is the left of the flag's
- *              text box (UiFlag::box) and ey the lifted baseline:
+ *              widest member of the card (widest(), R2.2 and R2.4), moved back by UiFlag::fit and its line squeezed by
+ *              UiFlag::squeeze until the card ends under the region's free top edge (K10); bx is the left of the flag's
+ *              text box (UiFlag::box) and ey the squeezed baseline:
  *
  *                leader   a polyline from the projected fire over the elbow to the bar's far end in DOMAIN_CUT, so the
  *                         card hangs on the fire in the world and moves with it (EXT_2 rows 16, 16a)
@@ -47,8 +47,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), B0657 (camp state port), B0662 (smoke grade), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-28
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

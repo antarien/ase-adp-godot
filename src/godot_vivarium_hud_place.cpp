@@ -35,8 +35,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-06
- * @version     00.00.42.00054 [init]
+ * @modified    2026-12-28
+ * @version     00.00.42.00055 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -129,14 +129,11 @@ void VivariumView::note_hud_places() {
     uint32_t band_shows = GODOT_RSM_BAND_SLOTS;
     VivariumHudPlaces::band_place(hud_state_.hud_, band_switch, band_hidden, band_shows);
     // The places a drag is carried to on the bottom band, while it shows: the hand's drop square and both holsters.
-    // DragLayer::aim asks them at the finger less cover.hand, so they stand that far down in the middle band's frame.
+    // DragLayer::aim asks them at the finger itself: their tokens carry cover.hand (anchor U).
     std::vector<std::pair<std::string, ::godot::Rect2>> drops;
     if (!bag_hidden) {
         drops.emplace_back(GODOT_HUD_PLACE_HAND, hud_state_.hud_.drag().hand_drop());
         hud_state_.hud_.belt().holster_places(drops);
-        for (std::pair<std::string, ::godot::Rect2>& drop : drops) {
-            drop.second.position.y += static_cast<float>(hud_state_.hud_now_.cover.hand);
-        }
     }
     std::vector<ActionFanPlace> fan;
     VivariumHudPlaces::fan_places(hud_state_.hud_, fan);

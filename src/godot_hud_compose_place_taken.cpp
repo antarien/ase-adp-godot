@@ -8,7 +8,8 @@
  *              draws in every mode that names its layer, context_places every part a mode, a tap or a window adds;
  *              VivariumView::bridge_signs hands both into SignMarkerFrame::taken, and SignMarker::place tests each
  *              sign's tap square against them. Each part is the box its block kept while drawing, shifted onto the
- *              band draw() put the block on: the top band by cover_.head, the bottom band by cover_.hand.
+ *              band draw() put the block on: the top band by cover_.head; the bottom band's boxes stand where their
+ *              tokens put them, which already carry cover.hand (anchor U).
  *              godot_hud_compose_place.cpp answers the rects a tap is asked on; this unit reads those answers and
  *              the drawn boxes, it asks no tap.
  *
@@ -20,8 +21,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    T0442, carrier N0448
  * @created     2026-11-28
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-28
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -109,16 +110,11 @@ void VivariumHudPlaces::static_places(const VivariumHud& hud, std::vector<::godo
     // the belt's holsters stand on the bottom band while the slots show, held or empty, as hit() asks them there;
     // the hand's dividers, its empty hexagon and its words on the same band, whether it holds a thing or not
     if (hud.shows(VivariumHud::LAYER_INVENTORY) && hud.bars_.band() != GODOT_RSM_BAND_BARS) {
-        const size_t from = out.size();
         hud.hand_.places(out);
         hud.belt_.strap_places(out);
-        for (size_t index = from; index < out.size(); ++index) {
-            out[index].position.y += static_cast<float>(hud.cover_.hand);
-        }
         std::vector<std::pair<std::string, ::godot::Rect2>> holsters;
         hud.belt_.holster_places(holsters);
-        for (std::pair<std::string, ::godot::Rect2>& holster : holsters) {
-            holster.second.position.y += static_cast<float>(hud.cover_.hand);
+        for (const std::pair<std::string, ::godot::Rect2>& holster : holsters) {
             out.push_back(holster.second);
         }
     }
@@ -205,10 +201,9 @@ void VivariumHudPlaces::context_places(const VivariumHud& hud, std::vector<::god
     }
     // the reading of a single tap, its leader and its words, while a thing is chosen
     hud.select_.places(out);
-    // the toast over the hand while it stands, drawn on the bottom band
+    // the toast over the hand while it stands, where its token places it
     ::godot::Rect2 toast;
     if (hud.toast_.place(toast)) {
-        toast.position.y += static_cast<float>(hud.cover_.hand);
         out.push_back(toast);
     }
     // the open windows: their outlines, their crosses and their grips

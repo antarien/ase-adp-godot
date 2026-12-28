@@ -26,7 +26,7 @@
   "sources": {
     "params.frame_s": "measured: clients/avt-client-android/config/vivarium_start.json view.frame_budget_ms 16.7, one frame of the window in seconds",
     "params.seconds": "measured: adapter/ase-adp-godot/acceptance/AC-AVT-ADP-GODOT-0004.json params.seconds 5.0, the run of the same boot the tick budget judges",
-    "counter.frame_s": "measured: kernel/ase-kernel/src/embedded/kernel_embedded_host.cpp advance refuses an elapsed time below 0 with HostStatusInvalidArgument; the frame of params.frame_s running backwards",
+    "counter.frame_s": "measured: kernel/ase-kernel/src/embedded/kernel_embedded_run_host.cpp advance refuses an elapsed time below 0 with HostStatusInvalidArgument; the frame of params.frame_s running backwards",
     "measure.quantile": "every step of the run, the largest",
     "measure.bound": "no abort at all: 0",
     "measure.from_s": "the first step after the boot"

@@ -72,8 +72,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.24.00024 [init]
+ * @modified    2026-12-28
+ * @version     00.00.24.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -385,9 +385,6 @@ private:
 
     /** The frame of the top band (the zone band): the middle band's `frame` moved by cover_.head. */
     ::godot::Transform2D head_frame(const ::godot::Transform2D& frame) const;
-
-    /** The frame of the bottom band (the zone hand): the middle band's `frame` moved by cover_.hand. */
-    ::godot::Transform2D hand_frame(const ::godot::Transform2D& frame) const;
 
     /** The inventory layer: the hand, the belt, the bag, the windows and the reading of a single tap. */
     bool draw_inventory(UiPen& canvas, const ::godot::Transform2D& frame, VivariumHudFrame& now,

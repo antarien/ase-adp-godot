@@ -10,9 +10,9 @@
  *              the view (class fade), as one flag (EXT_2 R2): the bar stands the mockup's height
  *              elbow_y - anchor_y above the pictogram and the leader bends into it at 45° (UiFlag::bend, R2.1),
  *              towards the side with more room in the world region (UiFlag::side); the bar runs from the elbow over UiFlag::run of the widest
- *              member (title, pose, arrows, words: R2.2, R2.4), moved back by UiFlag::fit and up or down by
- *              UiFlag::lift until the flag stands inside the region (R2.5, R3); bx is the left of the flag's text box
- *              (UiFlag::box) and ey the lifted baseline:
+ *              member (title, pose, arrows, words: R2.2, R2.4), moved back by UiFlag::fit and its line squeezed by
+ *              UiFlag::squeeze until the flag ends under the region's free top edge (K10); bx is the left of the flag's
+ *              text box (UiFlag::box) and ey the squeezed baseline:
  *
  *                leader   a polyline from the pictogram over the elbow to the bar's far end in DOMAIN_SKY
  *                title    survival.rest.sleep while the figure sleeps, survival.rest.sit otherwise, at
@@ -40,8 +40,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), N0530 (survival facets without a value), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-28
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

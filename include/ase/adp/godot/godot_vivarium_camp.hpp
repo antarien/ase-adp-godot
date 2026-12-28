@@ -23,7 +23,7 @@
  * @actor       Funken (FNKN)
  * @created     2026-11-21
  * @modified    2026-12-05
- * @version     00.00.21.00024 [init]
+ * @version     00.00.21.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -39,6 +39,7 @@
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
+#include <godot_cpp/variant/transform3d.hpp>
 
 #include <cstdint>
 #include <string>
@@ -62,6 +63,9 @@ struct VivariumCampState {
     ::godot::Node3D*         root = nullptr;         // the node the bodies are drawn under, a child of the scene
     std::unordered_map<uint32_t, ::godot::MeshInstance3D*> drawn;  // body → its node, as ingle.body.v1 last showed it
     std::unordered_map<uint32_t, bool> framed;       // body → whether its place lay in the camera frustum when last noted
+    std::unordered_map<uint32_t, ::godot::Transform3D> stood;  // body → its place and turn in the patch frame when its stand line was last written
+    std::unordered_map<uint32_t, double> stood_low;  // body → its lowest hull corner over the ground when its stand line was last written, NaN while unmeasured
+    std::unordered_map<uint32_t, double> reach;      // make → metres from its centre of mass to its farthest hull corner, filled as each load is taken
     std::unordered_map<uint32_t, ::godot::Node3D*> flames;  // fire cell → its flame: tongue, glow, smoke, sparks and ash bed
     std::unordered_map<uint32_t, uint32_t> flame_noted;     // fire cell → stage << 1 | framed, as its line last noted it
     ::godot::Ref<::godot::ShaderMaterial> flame_material;   // camp_flame.gdshader, loaded at the first fire cell

@@ -10,8 +10,10 @@
  *              after the hand, the belt and the bag icon, under the windows, the reading, the debug layer and the
  *              ghost, and gone wherever the inventory is (arrive, sky, sys, the open debug drawer); it moves up while
  *              the terrain or a thing in the hand occupies the foot (the mockup's busy). The sky band draws on the
- *              top band's frame, the hand, the belt, the bag icon and the toast on the bottom band's. This unit also
- *              answers where a thing was last drawn, in the middle band's units, which is where a drag takes it up.
+ *              top band's frame; the hand, the belt, the bag icon, the bars and the toast draw on the frame itself,
+ *              because their place tokens already stand on the bottom edge (PLAN_ASE_VIVARIUM_LANDSCAPE, anchor U:
+ *              the row of each token in vivarium_hud_place.json carries cover.hand, UiTheme::measure applies it once).
+ *              This unit also answers where a thing was last drawn, in the frame's units, where a drag takes it up.
  *
  *              THE TOP BAND BUILDS ONLY WHAT CHANGED (PLAN_ASE_TICK T.7 point 5, AC-AVT-ADP-GODOT-0011 and 0012): the
  *              arc readout, the band and the skill rings ready their glyphs in every frame, under the start screen,
@@ -27,8 +29,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-07
- * @version     00.00.27.00033 [refine]
+ * @modified    2026-12-28
+ * @version     00.00.27.00035 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -130,11 +132,10 @@ bool VivariumHud::draw(UiPen& canvas, const ::godot::Transform2D& frame, Vivariu
     rings_.ready(canvas, head, budget);
     share(HudDrawStep::SKILL_WARM);
     if (!shows(LAYER_INVENTORY)) {
-        const ::godot::Transform2D hand = hand_frame(frame);
-        hand_.ready(canvas, hand, budget);
-        bag_icon_.ready(canvas, hand, budget);
-        bars_.ready(canvas, hand, budget);
-        toast_.ready(canvas, hand, budget);
+        hand_.ready(canvas, frame, budget);
+        bag_icon_.ready(canvas, frame, budget);
+        bars_.ready(canvas, frame, budget);
+        toast_.ready(canvas, frame, budget);
         window_.ready(canvas, frame, budget);
         if (shows(LAYER_ARRIVE)) {
             trail_.ready_cases(canvas, frame, budget);  // the case lines the trail hides take what the layer left
@@ -146,10 +147,6 @@ bool VivariumHud::draw(UiPen& canvas, const ::godot::Transform2D& frame, Vivariu
 
 ::godot::Transform2D VivariumHud::head_frame(const ::godot::Transform2D& frame) const {
     return frame.translated_local(::godot::Vector2(0.0f, static_cast<float>(cover_.head)));
-}
-
-::godot::Transform2D VivariumHud::hand_frame(const ::godot::Transform2D& frame) const {
-    return frame.translated_local(::godot::Vector2(0.0f, static_cast<float>(cover_.hand)));
 }
 
 SurvivalViewFrame VivariumHud::survival(const VivariumHudFrame& now) const {
@@ -166,6 +163,7 @@ SurvivalViewFrame VivariumHud::survival(const VivariumHudFrame& now) const {
     view.all = mode_ == MODE_ALL;
     view.bag_open = window_.pack_open();
     view.level = shown_.level;  // PLAN_ASE_VIVARIUM_RSM_HUD_EXT Z8: the stage of flora.skill.v1, the water marks' fill
+    view.thumbs = hand_.thumbs();  // the ring's word yields to a resting thumb (hand_lane_clear)
     return view;
 }
 
@@ -317,10 +315,11 @@ bool VivariumHud::draw_layer(UiPen& canvas, const ::godot::Transform2D& frame, c
 
 bool VivariumHud::draw_inventory(UiPen& canvas, const ::godot::Transform2D& frame,
                                  VivariumHudFrame& now, std::string& failed) {
-    // The hand, the belt and the bag icon stand on the bottom band; the windows open over the middle one.
+    // The hand, the belt and the bag icon stand on the bottom band; the windows open over the middle one. Their
+    // tokens carry the band's place, so all draw on `frame` (anchor U of PLAN_ASE_VIVARIUM_LANDSCAPE).
     // The reading of a single tap stands over both windows (hand, bagWin, pouchWin, selLabel). hand() closes with
     // the toast (m.html 749), so it lies over the bag icon and under the windows.
-    const ::godot::Transform2D hand = hand_frame(frame);
+    const ::godot::Transform2D& hand = frame;
     ToastFrame toast;
     toast.now = wall_;  // the toast's until is a performance.now() in the mockup (m.html 931): the wall clock
     toast.busy = mode_ == GODOT_HUD_MODE_TERRAIN || hand_thing(now) != nullptr;
@@ -330,6 +329,7 @@ bool VivariumHud::draw_inventory(UiPen& canvas, const ::godot::Transform2D& fram
     // THE BAND SHOWS THE SLOTS OR THE BARS (operator order 2026-11-25): while the bars hold the whole band, the hand,
     // the belt and the bag icon stand hidden; hit() and the places ask the same, so no hidden slot takes a tap.
     const bool slots = bars_.band() != GODOT_RSM_BAND_BARS;
+    toast_.box(canvas, hand, toast, now.hand.toast);  // the toast's box first: a line the lane moves yields to it
     if (slots && !hand_.draw(canvas, hand, now.hand, failed)) {
         return false;
     }
@@ -352,6 +352,7 @@ bool VivariumHud::draw_inventory(UiPen& canvas, const ::godot::Transform2D& fram
         shares_.push_back(HudDrawShare{part.first, part.second});
     }
     share_step(HudDrawStep::INV_HAND, cpu_step);
+    now.belt.thumbs = hand_.thumbs();  // a slot in a thumb's disc sinks clear of it (hand_lane_drop)
     if (slots && !belt_.draw(canvas, hand, now.belt, failed)) {
         return false;
     }
@@ -374,6 +375,7 @@ bool VivariumHud::draw_inventory(UiPen& canvas, const ::godot::Transform2D& fram
                                                    chip.second.size.y});
         }
     }
+    now.bars.thumbs = hand_.thumbs();  // the row moves clear of a resting thumb or hides (hand_lane_x)
     if (!bars_.draw(canvas, hand, now.bars, failed)) {
         return false;
     }
@@ -460,15 +462,13 @@ bool VivariumHud::box_of(const std::string& key, ::godot::Rect2& box, double& k)
     }
     for (const BagThingPlace& place : belt_.places()) {
         if (place.key == key) {
-            box = place.box;
-            box.position.y += static_cast<float>(cover_.hand);  // the belt is drawn on the bottom band
+            box = place.box;  // the belt's tokens carry the bottom band's place (anchor U)
             k = place.k;
             return true;
         }
     }
     if (hand_.place().key == key) {
-        box = hand_.place().box;
-        box.position.y += static_cast<float>(cover_.hand);  // the hand is drawn on the bottom band
+        box = hand_.place().box;  // the hand's tokens carry the bottom band's place (anchor U)
         k = hand_.place().k;
         return true;
     }

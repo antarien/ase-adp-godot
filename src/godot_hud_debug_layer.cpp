@@ -14,8 +14,8 @@
  * @usecase     usecase:101120 - clock the growth cycle
  * @actor       Growth Clock Controller (GROWCLOCON)
  * @created     2026-11-10
- * @modified    2026-11-29
- * @version     00.00.22.00022 [init]
+ * @modified    2026-12-28
+ * @version     00.00.22.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -448,10 +448,11 @@ bool DebugLayer::hit(const ::godot::Vector2& point, const VivariumDebug& debug, 
 bool DebugLayer::drawer_place(const DebugLayerFrame& now, ::godot::Rect2& out) const {
     // The drawer stands under its line on the middle band and reaches across the surface and down to the end of the
     // hand band, as the mockup's drawer reaches the frame's foot (PLAN_ASE_VIVARIUM_PHASE_06_HUD, zones on a tall
-    // surface).
+    // surface). hud_debug_drawer_h carries cover.hand in its place row (R393: y + h on the lower edge), so it is
+    // taken as it stands, once.
     const ::godot::Rect2& surface = now.reach.surface;
     out = ::godot::Rect2(surface.position.x, static_cast<float>(drawer_y_), surface.size.x,
-                         static_cast<float>(drawer_h_ + now.reach.hand));
+                         static_cast<float>(drawer_h_));
     return now.open && surface.has_area();
 }
 

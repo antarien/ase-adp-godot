@@ -18,8 +18,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-28
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -137,7 +137,7 @@ TEST_CASE("EXT_2 row 15: no part of the fire flag, leader, bend, bar or card, li
     CHECK(ase::adp::godot::flag_segment_inside(0.0, 450.0, 200.0, 450.0, kl, kt, kr, kb) ==
           doctest::Approx((kr - kl) * (kr - kl)));
 
-    // every fire over the whole picture, its flag from the side with more room and lifted into the region: no flag
+    // every fire over the whole picture, its flag from the side with more room and squeezed under the top (K10): no flag
     // ends on the stick; the leader is excused only where every 45° slant crosses the stick's place: a fire inside
     // it, or beneath it closer to its foot than to either side (the region leaves no card below such a fire)
     int placed = 0;
@@ -146,7 +146,7 @@ TEST_CASE("EXT_2 row 15: no part of the fire flag, leader, bend, bar or card, li
             const double run = 150.0;
             dir = ase::adp::godot::flag_side(ax, 28.0, 336.0);
             ey = ay + 20.0;
-            ey += ase::adp::godot::flag_lift(ey + top_dy, ey + depth, 168.0, 548.0);
+            ey += ase::adp::godot::flag_squeeze(ey + top_dy, 168.0);
             column = place(ax, ay, dir, ey, run, kl, kt, kr, kb, 168.0, 548.0);
             const bool inside = ax > kl && ax < kr && ay > kt && ay < kb;
             const bool beneath = ay >= kb && ay - kb < ase::math::min(kr - ax, ax - kl);

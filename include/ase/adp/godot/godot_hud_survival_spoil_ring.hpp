@@ -29,13 +29,14 @@
  * @register    N0528 (survival rows of the inventory), N0530 (survival facets without a value), carrier N0448
  * @created     2026-11-20
  * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
  * SPDX-License-Identifier: LicenseRef-ASE-LIC
  */
 
+#include <ase/adp/godot/godot_hud_hand_lane.hpp>
 #include <ase/adp/godot/godot_hud_ui_motion.hpp>
 #include <ase/adp/godot/godot_hud_ui_ring.hpp>
 #include <ase/adp/godot/godot_hud_ui_text_class.hpp>
@@ -68,8 +69,9 @@ public:
      *  EXT_2 Anhang A R1 point 1: rings without text at rest); false with the reason. */
     bool set(const SurvivalSpoilFrame& food, bool opened, std::string& failed);
 
-    /** Draws the ring under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion. */
-    void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still);
+    /** Draws the ring under `frame`, `elapsed` seconds after the view appeared; `still` holds every motion; the word
+     *  is not drawn where it enters the disc of a thumb resting by `thumbs` (hand_lane_clear). */
+    void draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still, const HandLane& thumbs);
 
     /** Appends the boxes of the ring and the word as last drawn, a context part a world sign never covers. */
     void places(std::vector<::godot::Rect2>& out) const;

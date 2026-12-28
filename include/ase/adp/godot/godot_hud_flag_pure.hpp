@@ -19,8 +19,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-28
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -112,6 +112,14 @@ void flag_keep_clear_all(double ax, double ay, double run, double top_dy, double
  * its top at the top edge.
  */
 double flag_lift(double top, double bottom, double room_top, double room_bottom);
+
+/**
+ * How far the elbow of a flag whose top stands at `top` moves down so the flag ends under the region's free top edge
+ * `room_top` (PLAN_ASE_VIVARIUM_LANDSCAPE K10, Jan 09.12. 14:44): the line is bounded from above only and squeezed,
+ * never scaled; flag, text and glyphs keep their size, and nothing lifts a flag upwards. Zero when the flag stands
+ * under the edge.
+ */
+double flag_squeeze(double top, double room_top);
 
 /**
  * The x of the bend of a flag's leader line (R2.1): the line leaves its anchor at (`ax`, `ay`) towards `dir` and turns

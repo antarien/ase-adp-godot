@@ -13,8 +13,8 @@
  * @usecase     usecase:101554 - receive player input
  * @actor       Player Input Warden (PLAYINPWAR)
  * @created     2026-11-14
- * @modified    2026-12-04
- * @version     00.00.21.00023 [init]
+ * @modified    2026-12-28
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -188,9 +188,14 @@ bool FigureFocus::draw(UiPen& canvas, const ::godot::Transform2D& frame, const F
     (now.led_self ? comb_word_ai_ : comb_word_self_).draw(canvas, frame, text);
 
     // THE SPINE: from body_share of the reach right of the axis out by soul_dx, kept soul's room off the right edge;
-    // its row follows the body's middle, held between one comb under the head bar and spine_low over the dock
+    // its row follows the body's middle, held between the comb's foot and spine_low over the dock. The comb's foot is
+    // the lower of the hexagon and its word (VOLTAR, PARA A IA); the soul's label top stands comb_pad under it, so on a
+    // small figure across (Jan 28.12.) the words AI/PC never lie on the comb's word.
+    const double comb_foot = ase::math::max(comb_y + comb_r, comb_y + comb_word_dy_);
+    const double spine_floor = comb_foot + comb_pad_ - (soul_label_dy_ - soul_label_size_);
     const double spine_y = ase::math::min(
-        ase::math::max(static_cast<double>(centre_.y), head_bar_ + comb_pad_ + comb_r + comb_r), spine_low_);
+        ase::math::max(static_cast<double>(centre_.y), ase::math::max(head_bar_ + comb_pad_ + comb_r + comb_r, spine_floor)),
+        spine_low_);
     const double words_w = ase::math::max(soul_label_.width(canvas, frame, soul_label_size_),
                                           (now.led_self ? soul_player_ : soul_ai_).width(canvas, frame, soul_value_size_));
     const double words_top = spine_y + soul_label_dy_ - soul_label_size_;

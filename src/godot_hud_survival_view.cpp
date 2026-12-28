@@ -14,7 +14,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-12-09
- * @version     00.00.04.00007 [refine]
+ * @version     00.00.04.00008 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -121,7 +121,7 @@ void SurvivalView::draw_context(UiPen& canvas, const ::godot::Transform2D& frame
     fire_.draw(canvas, frame, now.elapsed, now.still);
     rest_.draw(canvas, frame, now.elapsed, now.still);
     air_.draw(canvas, frame, now.elapsed, now.still);
-    food_.draw(canvas, frame, now.elapsed, now.still);
+    food_.draw(canvas, frame, now.elapsed, now.still, now.thumbs);
     water_.draw(canvas, frame, now.elapsed, now.still);
 }
 

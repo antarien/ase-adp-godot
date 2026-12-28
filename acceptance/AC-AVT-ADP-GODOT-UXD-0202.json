@@ -1,0 +1,35 @@
+{
+  "id": "AC-AVT-ADP-GODOT-UXD-0202",
+  "statement": "Im Querformat bleibt auf einem Touch-Geraet der Platz des ruhenden Drehkreuzes (E20) frei: Kein HUD-Element, das im selben Zustand gezeichnet wird, reicht mehr als 0,334 Einheiten in den Kreis der Kreuzarme um seine Ruhelage hinein.",
+  "origin": "Betreiberansage 2026-12-28 05:33: Ueberdeckung zaehlt nur bei gleichzeitiger Sichtbarkeit; der Platz des Daumens ist fest, das bewegliche Element weicht.",
+  "usecase": "usecase:101396 - assure engine component quality",
+  "state": "active",
+  "phase": "red_first",
+  "plan": "PLAN_ASE_VIVARIUM_LANDSCAPE step 4",
+  "scenario": "hud_thumb_clear",
+  "given": "the drawn box of every element that stands without a tap in any state of the hand band, laid from the token values and place rows of the tree, and the resting cross; without Godot",
+  "when": "the HUD is laid on 1440 x 1080, 1920 x 1080, 2400 x 1080 and 3200 x 1440",
+  "then": "thumb_overlap, the depth to which the deepest box enters the disc of the cross arms, stays at most 0.334 units on every screen",
+  "params": {
+    "element": 20.0,
+    "cover": 0.0
+  },
+  "counter": {
+    "cover": 1.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "thumb_overlap",
+    "bound": 0.334,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "basis": "On a touch surface the resting cross is drawn in every state of the hand band while the player camera stands, so an element of any state meets it. AC-AVT-ADP-GODOT-UXD-0020 holds the rest place itself, so the criterion turns green only by another element moving away or being hidden in that state. The disc counts whole, since the thumb rests between the arms. The counter lays the sign of the bag on the rest centre and turns red.",
+  "sources": {
+    "params.element": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md, row E20; the reach of the cross is hud_figure_orbit_cross_reach of clients/sha-client-web/sha-web-styles/src/theme.css",
+    "params.cover": "measured: 0 judges the tree as it stands; adapter/ase-adp-godot/tests/test_godot_acceptance_overlap.hpp hud_thumb_clear",
+    "counter.cover": "measured: 1 lays a disc of hud_bag_icon_radius on the rest centre; adapter/ase-adp-godot/tests/test_godot_acceptance_overlap.hpp hud_thumb_clear",
+    "measure.bound": "measured: 0.334 units, one pixel at 3 pixels per unit on 2400 x 1080; clients/sha-client-web/sha-web-styles/src/theme.css hud_frame_width",
+    "measure.from_s": "measured: one sample per screen, every sample judged; adapter/ase-adp-godot/tests/test_godot_acceptance_place.hpp kPlaceWindows"
+  }
+}

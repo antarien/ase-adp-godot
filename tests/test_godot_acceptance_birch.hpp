@@ -10,7 +10,7 @@
  *              world) holds the run as the start screen holds the window: the start
  *              screen hides the world until every unit is ready, so nobody acts under it, and neither does the
  *              scenario. The bound of the loading judges nothing: a world that still loads at its end leaves the trace
- *              of the scenario empty, and the output names the units it waited for.
+ *              of the scenario empty, and the verdict names the units it waited for.
  *
  *                birch_stage_windows  the five picture points of the birch on place 0 (debug_stage 0 to 3): seedling,
  *                                  young, half grown, grown in summer and in winter, each landed on by ONE jump of
@@ -30,8 +30,8 @@
  * @usecase     usecase:101635 - show the plant stage
  * @actor       Worldkeeper Perception Relay (WORLPERREL)
  * @created     2026-12-11
- * @modified    2026-12-16
- * @version     00.00.01.00011 [feat]
+ * @modified    2026-12-24
+ * @version     00.00.01.00012 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -71,7 +71,8 @@ namespace ase::adp::godot::test {
 inline const std::vector<std::string>& window_params() {
     static const std::vector<std::string> names = {
         "seedling_max_m", "young_m", "young_low_m", "young_high_m", "half_m", "half_low_m", "half_high_m",
-        "grown_min_m",    "years_min", "wall_s",  "water_mm",    "skip_point", "frame_s",  "stage_hops",
+        "grown_min_m",    "years_min", "load_s",  "wall_s",      "water_mm",   "skip_point", "frame_s",
+        "stage_hops",
         "camera_distance_m", "camera_height_m", "camera_look_m", "camera_fov_deg", "camera_heading_deg"};
     return names;
 }
@@ -95,6 +96,8 @@ inline world_acc::Trace birch_stage_windows(const std::vector<world_acc::Param>&
     // reads only "the scenario recorded no signal" (run of 2026-12-12 18:16: no birch point line, the cause unseen)
     auto stop = [&](const char* cause) {
         std::printf("birch stop before the first point: %s\n", cause);
+        start_diag()["birch_stage_windows" + std::to_string(world_acc::param_of(params, "skip_point"))] =
+            std::string("birch stop before the first point: ") + cause;
         return trace;
     };
     for (const std::string& name : window_params()) {
@@ -113,8 +116,9 @@ inline world_acc::Trace birch_stage_windows(const std::vector<world_acc::Param>&
         return stop("the host did not boot");
     }
     GodotHostResourceManager& host = env.resources;
-    if (!birch_world_loaded(host, frame_s)) {
-        return stop("the start world did not load");
+    std::string load_fault;
+    if (!birch_world_loaded(host, frame_s, value("load_s"), load_fault)) {
+        return stop(("the start world did not load: " + load_fault).c_str());
     }
     // wall_s runs from the end of the loading
     const auto deadline = std::chrono::steady_clock::now() +
@@ -128,14 +132,17 @@ inline world_acc::Trace birch_stage_windows(const std::vector<world_acc::Param>&
     auto since_load_s = [&]() {
         return std::chrono::duration<double>(std::chrono::steady_clock::now() - loaded_at).count();
     };
-    // Frames of one physics step each, handed on at once, until the host laid what was filed; never a wall time pause
+    // Frames of one physics step each, never paced to wall time, until the host laid what was filed
+    uint64_t frames = 0u;
+    auto frame = [&]() { return birch_frame(host, frame_s, frames); };
     auto settle = [&]() {
-        bool ok = host.advance(frame_s) == ase::kernel::HostStatusOk;
+        bool ok = frame();
         while (ok && host.pending_seconds() > 0.0 && in_time()) {
-            ok = host.advance(frame_s) == ase::kernel::HostStatusOk;
+            ok = frame();
         }
         return ok;
     };
+    auto frames_run = [&]() { return frames; };
     while (host.get_patch_at(0u) == nullptr && in_time()) {
         if (!settle()) {
             return stop("a frame failed while the first patch was awaited");
@@ -174,7 +181,7 @@ inline world_acc::Trace birch_stage_windows(const std::vector<world_acc::Param>&
     }
     // THE POUR (test_godot_acceptance_birch_pour.hpp): the soil record of the patch, the pour on it and the rise;
     // the seek bounds, the event codes and the stage occurrences of other patches can stand already
-    const BirchPour pour = birch_pour(host, patch_id, value("water_mm"), settle, in_time, since_load_s);
+    const BirchPour pour = birch_pour(host, patch_id, value("water_mm"), settle, in_time, since_load_s, frames_run);
     if (pour.refused != nullptr) {
         // the soil wait names what stood at place 0 beside its cause (register B3845, 0015)
         if (!pour.stood.empty()) {
@@ -215,6 +222,17 @@ inline world_acc::Trace birch_stage_windows(const std::vector<world_acc::Param>&
                 host.get_event_codes().season, host.get_clock().date_known ? 1 : 0, host.pending_seconds(),
                 in_time() ? 1 : 0, patch_s, pour.soil_s, pour.soil_before_mm, pour.capacity_mm, pour.fits_mm,
                 pour.pour_s, since_load_s(), stage_on_arc() ? 1 : 0);
+    // the same waits for the verdict line of a missed point: the seconds since the load each wait ended at, and
+    // which of the last wait's records stood when it ended (B4896: point 1 missed with wall_left_s -0.0028)
+    const std::string waits = " waits_s patch=" + std::to_string(patch_s) + " soil=" + std::to_string(pour.soil_s) +
+                              " pour=" + std::to_string(pour.pour_s) +
+                              " pour_calls=" + std::to_string(pour.pour_calls) +
+                              " pour_game_s=" + std::to_string(pour.pour_game_s) +
+                              " ready=" + std::to_string(since_load_s()) +
+                              " poured=" + (poured() ? "1" : "0") +
+                              " seek_bounds=" + (host.get_clock().seek_bounds_known ? "1" : "0") +
+                              " event_codes=" + (host.get_event_codes().known ? "1" : "0") +
+                              " stage_on_arc=" + (stage_on_arc() ? "1" : "0");
     trace.dt = 1.0f;
     double seq = 0.0;
     // A jump goes out under the next request number and is followed until ase-time judged that number
@@ -224,7 +242,7 @@ inline world_acc::Trace birch_stage_windows(const std::vector<world_acc::Param>&
         }
         bool ok = true;
         while (ok && in_time() && !(host.get_clock().seek_known && host.get_clock().seek_seq >= seq)) {
-            ok = host.advance(frame_s) == ase::kernel::HostStatusOk;
+            ok = frame();
         }
         // landed only on ase-time's own verdict for this number: a wait the wall time ended is no landing
         const bool judged = host.get_clock().seek_known && host.get_clock().seek_seq >= seq;
@@ -292,7 +310,7 @@ inline world_acc::Trace birch_stage_windows(const std::vector<world_acc::Param>&
         while (host.get_clock().day != day_before && host.get_clock().year == year_before &&
                host.get_clock().month == month_before && host.get_clock().month_day == month_day_before &&
                in_time()) {
-            if (host.advance(frame_s) != ase::kernel::HostStatusOk) {
+            if (!frame()) {
                 return false;
             }
         }
@@ -443,6 +461,20 @@ inline world_acc::Trace birch_stage_windows(const std::vector<world_acc::Param>&
         times.bake_ticks = bake_ticks;
         times.height_from_m = height_from_m;
         birch_point_lines(host, point, patch_id, patch(), at, inside, height_m(), leaves(), times);
+        // THE FIRST MISSED POINT STANDS IN THE VERDICT (B4896): the printed lines go with the log of the run, so the
+        // record of a red draft read "window_miss 1 at sample 1" and named neither the point nor the birch it found
+        std::string& diag = start_diag()["birch_stage_windows" + std::to_string(world_acc::param_of(params, "skip_point"))];
+        if (point == 0u) {
+            diag.clear();
+        }
+        if (!inside && diag.empty()) {
+            diag = "birch point=" + std::to_string(point + 1u) + " of " + std::to_string(jump_to.size()) + " (" +
+                   picture[landed] + ") missed: landed=" + (at ? "1" : "0") + " height_m=" + std::to_string(height_m()) +
+                   " leaves=" + std::to_string(at ? leaves() : 0u) + " year=" + std::to_string(host.get_clock().year) +
+                   " season=" + std::to_string(host.get_clock().season) + " jump_s=" + std::to_string(times.jump_s) +
+                   " bake_s=" + std::to_string(times.bake_s) + " bake_ticks=" + std::to_string(times.bake_ticks) +
+                   " wall_left_s=" + std::to_string(times.wall_left_s) + waits;
+        }
 #ifdef ASE_ADP_GODOT_ACCEPTANCE_DIR
         if (at && skip_point == 0) {
             const std::string path =

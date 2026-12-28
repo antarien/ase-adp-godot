@@ -34,7 +34,7 @@
  * @register    N0532, B0657, B0662, E0257, D2500, N0639, F1710, carrier N0448
  * @created     2026-11-28
  * @modified    2026-12-03
- * @version     00.00.21.00023 [init]
+ * @version     00.00.21.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -45,6 +45,7 @@
 #include <ase/adp/godot/godot_vivarium_hud_bridge_read.hpp>
 #include <ase/adp/godot/godot_hud_debug_rsm.hpp>
 #include <ase/adp/godot/godot_plant_brook.hpp>
+#include <ase/adp/godot/godot_host_camp_view.hpp>  // VivariumCampBodyView, VivariumCampRefuelView: the camp bodies and keepers the HUD reads
 #include <ase/adp/godot/godot_host_current_view.hpp>
 #include <ase/adp/godot/godot_vivarium_hud_water_places_pure.hpp>
 #include <ase/adp/godot/types.hpp>

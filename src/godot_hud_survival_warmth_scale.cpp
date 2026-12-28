@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-30
- * @version     00.00.23.00023 [refine]
+ * @modified    2026-12-28
+ * @version     00.00.23.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -197,7 +197,7 @@ void SurvivalWarmthScale::draw(UiPen& canvas, const ::godot::Transform2D& frame,
     const double dir = flag_.side(leader_x_);
     const double elbow_y = y - rise_;
     const double run = flag_.run(widest);
-    const double scale_y = elbow_y + flag_.lift(elbow_y - above, elbow_y + tick_dy_);
+    const double scale_y = elbow_y + flag_.squeeze(elbow_y - above);  // K10: squeezed under the top, never lifted
     // The leader line bends at 45° into the scale (UiFlag::bend, R2.1), from the rail at leader_x to scale_y.
     const double ex = flag_.bend(leader_x_, y, scale_y, dir);
     const double column = flag_.fit(ex, dir, run);

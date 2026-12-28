@@ -21,7 +21,7 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-11
  * @modified    2026-12-24
- * @version     00.00.01.00002 [feat]
+ * @version     00.00.01.00003 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -90,8 +90,11 @@ inline std::string units_missing(const GodotHostResourceManager& host, bool hidd
         if (found != 1u) {
             missing += "\n  " + unit.unit + ": " + std::to_string(found) + " views under its id";
         } else if (!unit_ready(*held)) {
-            missing += "\n  " + unit.unit + ": phase " + std::to_string(held->phase) + " (" +
-                       unit_phase_name(*held) + ") ms " + std::to_string(held->ms);
+            // "unit <name> phase <p> of ready <r>" is what the harness reads to bind a red loading to the unit that did
+            // not get ready (lib/unit_acceptance.py READY_UNIT, register B5098)
+            missing += "\n  unit " + unit.unit + " phase " + std::to_string(held->phase) + " of ready " +
+                       std::to_string(held->phases.ready) + " (" + unit_phase_name(*held) + ") ms " +
+                       std::to_string(held->ms) + ";";
         }
     }
     return missing;
@@ -139,6 +142,8 @@ inline world_acc::Trace unit_load_ready(const std::vector<world_acc::Param>& par
     }
     std::printf("unit_load_ready: %s%s\n", missing.empty() ? "every unit is ready" : "units not ready:",
                 missing.c_str());
+    start_diag()["unit_load_ready" + std::to_string(world_acc::param_of(params, "units_hidden"))] =
+        missing.empty() ? "every unit is ready" : "units not ready:" + missing;
     return trace;
 }
 
@@ -155,6 +160,11 @@ inline const std::vector<std::string>& tiles_loaded_params() {
  * units that load on several cores show. The tiles that stay grey or loading go to the standard output by unit. withheld 1
  * (the counter probe) keeps the first unit of the load order from loading: its tile and every tile that needs it stay
  * grey.
+ *
+ * WALL TIME IS WAITED ONLY WHILE A UNIT LOADS. The load runs on threads of its own, so its frames are paced; once every
+ * unit reports ready the rest is the clock of the screen alone, which goes on by frame_s per frame without a wait and
+ * never slower than the wall. A done tile stays done, so with every tile done the world is still and the run leaps to
+ * its last frame (acc::leap). The two runs waited 50 s each and held the fast run of the adapter for 101.8 s.
  */
 inline world_acc::Trace start_tiles_loaded(const std::vector<world_acc::Param>& params) {
     world_acc::Trace trace;
@@ -191,18 +201,26 @@ inline world_acc::Trace start_tiles_loaded(const std::vector<world_acc::Param>& 
     uint64_t wall_ms = 0u;
     uint32_t together = 0u;  // the most tiles that faded in side by side
     bool ahead = false;      // a tile lit while its unit did not load
+    world_acc::Rest rest;    // asleep once every tile is done
     for (uint32_t i = 0u; i < frames && !world_acc::stopped(trace); ++i) {
+        i = world_acc::leap(trace, i, frames, rest);
         due += frame;
         if (env.resources.advance(static_cast<double>(frame_s)) != ase::kernel::HostStatusOk) {
             return world_acc::Trace{};
         }
         const std::vector<VivariumUnitView>& views = env.resources.get_units();
+        bool loading = views.size() != tiles.size();
+        for (const VivariumUnitView& view : views) {
+            loading = loading || !unit_ready(view);
+        }
         for (std::size_t t = 0u; t < tiles.size() && t < views.size(); ++t) {
             const uint32_t phase = withheld && t == 0u ? views[t].phases.pending : views[t].phase;
             start_tile_load(tiles[t], views[t].phases, phase, views[t].ms);
         }
-        const auto now_ms = static_cast<uint64_t>(
+        const auto stood_ms = static_cast<uint64_t>(
             std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - began).count());
+        const auto frame_ms = static_cast<uint64_t>(static_cast<double>(i) * static_cast<double>(frame_s) * 1000.0);
+        const uint64_t now_ms = loading || stood_ms > frame_ms ? stood_ms : frame_ms;
         show_ms += start_show_step(now_ms - wall_ms);
         wall_ms = now_ms;
         start_tiles_open(tiles, GODOT_TILE_BEAT_MS, now_ms, show_ms);
@@ -215,7 +233,10 @@ inline world_acc::Trace start_tiles_loaded(const std::vector<world_acc::Param>& 
         together = fading > together ? fading : together;
         const bool loaded = !tiles.empty() && start_tiles_done(tiles) && !ahead && together >= side_by_side;
         world_acc::record(trace, "tiles_loaded", loaded ? 1.0f : 0.0f);
-        std::this_thread::sleep_until(due);
+        rest.asleep = !tiles.empty() && start_tiles_done(tiles);
+        if (loading) {
+            std::this_thread::sleep_until(due);
+        }
     }
     std::string grey;
     for (const GodotStartTile& tile : tiles) {

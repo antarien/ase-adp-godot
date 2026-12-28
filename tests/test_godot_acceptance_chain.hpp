@@ -30,8 +30,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-12-11
- * @modified    2026-12-11
- * @version     00.00.01.00000 [feat]
+ * @modified    2026-12-27
+ * @version     00.00.01.00001 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -291,7 +291,7 @@ inline const EffectLink EFFECT_LINKS[] = {
     {"src/godot_vivarium_load.cpp", "resources_\\.get_units\\(\\)"},
     {"src/godot_vivarium_load.cpp", "start_tile_load\\(tiles\\[i\\], units\\[i\\]\\.phases"},
     {"src/godot_start_tiles.cpp", "unit_load_share\\(tile\\.phases, tile\\.phase\\)"},
-    {"src/godot_host_resource_manager.cpp", "snapshot_all\\(\\*host_, GODOT_UNIT_PORT"},
+    {"src/godot_host_unit_resource_manager.cpp", "snapshot_all\\(\\*host_, GODOT_UNIT_PORT"},
 };
 
 /** The shader files StartEffect binds: the file names of the shader paths in its header. */

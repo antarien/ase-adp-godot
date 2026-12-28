@@ -45,8 +45,8 @@
  * @usecase     usecase:100364 - host the engine embedded
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @created     2026-12-09
- * @modified    2026-12-24
- * @version     00.00.01.00013 [feat]
+ * @modified    2026-12-27
+ * @version     00.00.01.00016 [feat]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -72,6 +72,7 @@
 #include <map>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace ase::adp::godot::test {
@@ -82,9 +83,20 @@ namespace host_acc = ase::tests::acceptance;
 // the log: the thread writes a queued line between two ticks, at its next wake, and the log reaches the file later.
 inline constexpr uint32_t TICK_NOTE_FLUSH_FRAMES = 60u;
 
-// Seconds the world may load before a scenario of the running game gives it up, the hold of the start screen in
-// AC-AVT-ADP-GODOT-0013 (params.seconds). It judges nothing: a world that still loads then leaves the trace empty.
-inline constexpr float LOAD_HOLD_S = 30.0f;
+/**
+ * Seconds a scenario of the running game waits for the loading of the world: the bound of AC-AVT-ADP-GODOT-0013, read
+ * from its file, so the start screen and the running game hold one number (R0246). A world that still loads at its end
+ * is measured from there on (load_world). NaN when that file names none, which leaves the trace empty and red.
+ */
+inline float load_hold_s() {
+    static const float hold = [] {
+        const std::string file = "AC-AVT-ADP-GODOT-0013.json";
+        const host_acc::Criterion start = host_acc::parse_criterion(
+            file, ase::fileio::read_text(ase::fileio::path_join(ASE_ADP_GODOT_ACCEPTANCE_DIR, file)));
+        return start.fault.empty() && start.measure.bound > 0.0f ? start.measure.bound : std::nanf("");
+    }();
+    return hold;
+}
 
 /** Per budget_ms of a run of host_tick_budget: the measure lines of the units around its last step beyond the budget. */
 inline std::map<std::string, std::string>& tick_diag() {
@@ -100,14 +112,17 @@ inline const std::vector<std::string>& tick_params() {
 
 /**
  * The loading of the world, before any step of the game is judged: one frame each frame_s of wall time until every
- * unit of the bundle reports its first load over, as the start screen holds the window. False when they still load
- * after LOAD_HOLD_S or the host ends a frame in error.
+ * unit of the bundle reports its first load over, as the start screen holds the window, at most load_hold_s(). False
+ * when the host ends a frame in error or the hold has no number.
  */
 inline bool load_world(AdapterEnvironment& env, float frame_s) {
+    if (std::isnan(load_hold_s())) {
+        return false;
+    }
     const auto frame = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
         std::chrono::duration<double>(static_cast<double>(frame_s)));
     auto due = std::chrono::steady_clock::now();
-    const auto frames = static_cast<uint32_t>(LOAD_HOLD_S / frame_s);
+    const auto frames = static_cast<uint32_t>(load_hold_s() / frame_s);
     for (uint32_t i = 0u; i < frames && !env.resources.units_ready(); ++i) {
         due += frame;
         if (env.resources.advance(static_cast<double>(frame_s)) != ase::kernel::HostStatusOk) {
@@ -115,7 +130,19 @@ inline bool load_world(AdapterEnvironment& env, float frame_s) {
         }
         std::this_thread::sleep_until(due);
     }
-    return env.resources.units_ready();
+    return true;
+}
+
+/** The units that still load, by name with their phase; empty once every unit is ready. */
+inline std::string units_loading(const AdapterEnvironment& env) {
+    const std::vector<VivariumUnitView>& units = env.resources.get_units();
+    std::string loading;
+    for (std::size_t u = 0u; u < units.size(); ++u) {
+        if (!unit_ready(units[u])) {
+            loading += " " + env.resources.get_bundle().units[u].unit + " at phase " + std::to_string(units[u].phase);
+        }
+    }
+    return loading;
 }
 
 /** The cycle measure of the window over the booted host: every unit, every schedule, every organ port. */
@@ -185,27 +212,18 @@ inline host_acc::Trace host_tick_budget(const std::vector<host_acc::Param>& para
         tick_diag()[run_key] = "the host did not boot: status " + std::to_string(static_cast<int>(env.booted));
         return trace;
     }
-    if (!load_world(env, frame_s)) {
-        // a world that never ends its loading has no step of the game to judge: which units still load, where, and
-        // how many milliseconds their systems took since the start (a unit in warm-up stays there while its systems
-        // take more than HUB_CONST_KRN_UNIT_CALM_US a pass; the record carries the sum, the run names it)
-        const std::vector<VivariumUnitView>& units = env.resources.get_units();
-        uint32_t ready = 0u;
-        std::string loading;
-        for (const VivariumUnitView& unit : units) {
-            if (unit_ready(unit)) {
-                ++ready;
-            } else if (loading.size() < 400u) {
-                loading += " unit " + std::to_string(unit.object_id) + " phase " + std::to_string(unit.phase) +
-                           " of ready " + std::to_string(unit.phases.ready) + " ms " +
-                           std::to_string(static_cast<uint64_t>(unit.ms)) + ";";
-            }
-        }
-        tick_diag()[run_key] = "the world did not end its loading within " + std::to_string(LOAD_HOLD_S) + " s: " +
-                               std::to_string(ready) + " of " + std::to_string(units.size()) +
-                               " units ready, share " + std::to_string(env.resources.units_share()) + ";" + loading;
+    // THE LOADING IS WAITED FOR, NEVER JUDGED HERE (register B5098): a unit that still loads at the end of the hold is
+    // the red of AC-AVT-ADP-GODOT-0023, and the steps from there on are judged like every other. Once per process: the
+    // counter probe steps the same host and does not wait a second hold.
+    static const bool stepped = load_world(env, frame_s);
+    const std::string loading = units_loading(env);
+    if (!stepped) {
+        tick_diag()[run_key] = "the host refused a step of the loading, or AC-AVT-ADP-GODOT-0013 names no hold; units "
+                               "loading:" + loading;
         return trace;
     }
+    const std::string beside = loading.empty() ? "" : "; the steps were judged beside units still loading after " +
+                                                      std::to_string(load_hold_s()) + " s:" + loading;
     trace.dt = frame_s;
     const auto frames = static_cast<uint32_t>(seconds / frame_s);
     // THE FRAME IS PACED TO frame_s OF WALL TIME (B2328): with host_thread the step runs on the host's thread and
@@ -216,7 +234,8 @@ inline host_acc::Trace host_tick_budget(const std::vector<host_acc::Param>& para
         std::chrono::duration<double>(static_cast<double>(frame_s)));
     // THE UNITS OF EACH STEP (T0715): the line is written between two ticks, outside the step last_tick_usec measures.
     CycleMeasure cycles = host_cycles(env);
-    const bool cycles_ready = cycle_measure_valid(cycles) && env.resources.measure_begin(cycles);
+    const bool cycles_valid = cycle_measure_valid(cycles);
+    const bool cycles_ready = cycles_valid && env.resources.measure_begin(cycles);
     std::vector<std::string> earlier;
     (void)take_log_lines(earlier);  // the cursor past every line before this run
     tick_diag().erase(run_key);
@@ -239,7 +258,7 @@ inline host_acc::Trace host_tick_budget(const std::vector<host_acc::Param>& para
         if (advanced != ase::kernel::HostStatusOk) {
             // the third exit names itself as the boot and the loading do: the frame and the status the host answered
             tick_diag()[run_key] = "the host refused step " + std::to_string(i) + " of " + std::to_string(frames) +
-                                   ": status " + std::to_string(static_cast<int>(advanced));
+                                   ": status " + std::to_string(static_cast<int>(advanced)) + beside;
             step_sample_end();
             return host_acc::Trace{};
         }
@@ -271,6 +290,8 @@ inline host_acc::Trace host_tick_budget(const std::vector<host_acc::Param>& para
     if (!cycles_ready) {
         // no mark stands in the log, so no late step can be named: each counts as unnamed, never as none
         trace.late_steps.unnamed = static_cast<uint32_t>(late.size());
+        tick_diag()[run_key] = std::string("no late step is named: ") +
+                               (cycles_valid ? "measure_begin" : "cycle_measure_valid") + " refused the cycle measure" + beside;
         return trace;
     }
     if (late_over == frames) {
@@ -297,11 +318,13 @@ inline host_acc::Trace host_tick_budget(const std::vector<host_acc::Param>& para
     for (const uint32_t step : late) {
         taken_late_ms += taken != nullptr && step < taken->samples.size() ? static_cast<double>(taken->samples[step]) : 0.0;
     }
-    tick_diag()[run_key] = late_units(lines, late_over) + "; machine: swap free " + std::to_string(swap_free_start) +
+    const std::string unread = written ? "" : "; the log of the run holds no line of that frame, " +
+                                              std::to_string(lines.size()) + " lines read";
+    late_causes(lines, late, trace);
+    tick_diag()[run_key] = late_units(lines, late_over) + unread + "; machine: swap free " + std::to_string(swap_free_start) +
                            " kB at the window start, " + std::to_string(faults_window) +
                            " major page faults of the process in the window, " + std::to_string(taken_late_ms) +
-                           " ms stolen by the hypervisor inside the " + std::to_string(late.size()) + " late steps";
-    late_causes(lines, late, trace);
+                           " ms stolen by the hypervisor inside the " + std::to_string(late.size()) + " late steps" + beside;
     return trace;
 }
 
@@ -411,7 +434,16 @@ inline host_acc::Trace main_wait(const std::vector<host_acc::Param>& params) {
     // THE LONGEST CALL NAMES WHAT IT WAS (2026-12-23): the run of 22:03 broke at frame 221 with 5871 ns, no switch and
     // no interrupt on the core, one page fault somewhere in the scenario, and no line tied that fault to the frame.
     CallReading top_call;
+    GodotHostCallStages top_stages;  // read after the measured call, only when it is the longest so far (P2137)
+    // THE INTERRUPTS OF THE LONGEST CALL ALONE (B4997): the line of the core counts over all calls of the scenario, so
+    // its LOC=1 named no call. Two texts around each call, kept for the longest, read after the last one.
+    static InterruptText texts[4];
+    InterruptText* irq_from = &texts[0];
+    InterruptText* irq_to = &texts[1];
+    InterruptText* top_irq_from = &texts[2];
+    InterruptText* top_irq_to = &texts[3];
     for (uint32_t i = 0u; i < frames; ++i) {
+        interrupt_text(*irq_from);
         const CallReading call_from = call_reading();
         const auto begin = std::chrono::steady_clock::now();
         if (env.resources.advance(static_cast<double>(frame_s)) != ase::kernel::HostStatusOk) {
@@ -422,6 +454,7 @@ inline host_acc::Trace main_wait(const std::vector<host_acc::Param>& params) {
         }
         const auto end = std::chrono::steady_clock::now();
         const CallReading call_to = call_reading();
+        interrupt_text(*irq_to);
         const auto waited = std::chrono::duration_cast<std::chrono::microseconds>(end - begin);
         const int64_t waited_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(end - begin).count();
         first_ns = first_ns < 0 ? waited_ns : first_ns;
@@ -429,20 +462,26 @@ inline host_acc::Trace main_wait(const std::vector<host_acc::Param>& params) {
         if (waited_ns > top_ns) {
             top_call = CallReading{call_to.cpu_ns - call_from.cpu_ns, call_to.minflt - call_from.minflt,
                                    call_to.nvcsw - call_from.nvcsw, call_to.nivcsw - call_from.nivcsw};
+            top_stages = env.resources.last_call_stages();
+            std::swap(irq_from, top_irq_from);
+            std::swap(irq_to, top_irq_to);
         }
         top_ns =waited_ns > top_ns ? waited_ns : top_ns;
         host_acc::record(trace, "main_wait_usec", static_cast<float>(waited.count()));
     }
     const double scenario_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - scenario_from).count();
     const std::string landed = core_landed_line("main_wait_core", core_from);
-    wait_diag()[std::to_string(stall_us)] = wait_cause(top_frame, top_ns, top_call) + "; " + landed;
+    const std::string staged = stage_cause(top_ns, top_stages);
+    wait_diag()[std::to_string(stall_us)] = wait_cause(top_frame, top_ns, top_call) + staged +
+                                            ", irqs around this call:" + call_landed_line(*top_irq_from, *top_irq_to) +
+                                            "; all calls: " + landed;
     // the scenario of back-to-back calls lasts well under a millisecond: microseconds, so its wall time reads above 0
     std::printf("main_wait frames=%u first_ns=%lld top_ns=%lld top_frame=%u top_cpu_ns=%lld top_minflt=%lld top_nvcsw=%lld "
-                "top_nivcsw=%lld scenario_s=%.6f\n%s\n", frames,
+                "top_nivcsw=%lld scenario_s=%.6f%s\n%s\n", frames,
                 static_cast<long long>(first_ns), static_cast<long long>(top_ns), top_frame,
                 static_cast<long long>(top_call.cpu_ns), static_cast<long long>(top_call.minflt),
                 static_cast<long long>(top_call.nvcsw), static_cast<long long>(top_call.nivcsw), scenario_s,
-                landed.c_str());
+                staged.c_str(), landed.c_str());
     return trace;
 }
 

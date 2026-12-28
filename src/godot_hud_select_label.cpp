@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-12
- * @modified    2026-11-28
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-28
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -222,18 +222,9 @@ bool SelectLabel::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     const auto added = [](const std::vector<UiTextBlock>& rows) {
         return static_cast<double>(rows.empty() ? 0 : rows.size() - 1);
     };
-    // Nor over the top or bottom edge (R2.5, R3): the elbow moves until the flag, from the cap of the name's first
-    // row down to the last row's baseline, stands inside the world region.
-    double low = elbow_y + facts_dy_;
-    if (with_facts) {
-        low += facts_step_ * static_cast<double>(facts_rows_.size());
-    }
-    low += facts_step_ * added(hint_rows_);
-    if (with_asset) {
-        low += hint_step_ + facts_step_ * added(asset_rows_);
-    }
-    const double ey =
-        elbow_y + flag_.lift(elbow_y + title_dy_ - facts_step_ * added(title_rows_) - title_size_, low);
+    // Nor over the top edge (K10, Jan 09.12. 14:44): the line is squeezed until the cap of the name's first row stands
+    // under the region's free top edge; it is bounded from above only, never lifted, and the flag keeps its size.
+    const double ey = elbow_y + flag_.squeeze(elbow_y + title_dy_ - facts_step_ * added(title_rows_) - title_size_);
     // THE LEADER LINE BENDS AT 45° (R2.1): from the box's top it turns into the bar as far to the side as the bar
     // lies above it (UiFlag::bend); the text column starts hud_select_text_gap beyond the bend.
     const ::godot::Vector2 from = at(ax, ay + anchor_dy_);

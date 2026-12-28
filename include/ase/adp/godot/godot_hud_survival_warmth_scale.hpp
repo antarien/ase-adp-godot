@@ -12,8 +12,8 @@
  *              the scale stands rise = hud_survival_comfort_rise above the heat row's foot and the leader bends into
  *              it at 45° (UiFlag::bend, R2.1), towards the side with more room in the world region (UiFlag::side); the bar runs
  *              over UiFlag::run of the widest member, the scale at its least length right - left or the word
- *              CONFORTO (R2.2, R2.4), moved back by UiFlag::fit and up or down by UiFlag::lift until the flag
- *              stands inside the region (R2.5, R3); x0 and x1 are the ends of the flag's text box (UiFlag::box), sy
+ *              CONFORTO (R2.2, R2.4), moved back by UiFlag::fit and its line squeezed by UiFlag::squeeze
+ *              until the flag ends under the region's free top edge (K10); x0 and x1 are the ends of the flag's text box (UiFlag::box), sy
  *              the lifted baseline:
  *
  *                leader   a polyline from (hud_survival_comfort_leader_x, y) over the elbow to the scale's near
@@ -47,8 +47,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528 (survival rows of the inventory), N0530 (facets without a hub value), carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-30
- * @version     00.00.23.00023 [refine]
+ * @modified    2026-12-28
+ * @version     00.00.23.00024 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

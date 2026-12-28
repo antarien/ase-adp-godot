@@ -17,8 +17,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    carrier N0448
  * @created     2026-11-10
- * @modified    2026-12-09
- * @version     00.00.25.00027 [refine]
+ * @modified    2026-12-28
+ * @version     00.00.25.00028 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -358,7 +358,6 @@ void VivariumHud::fill(VivariumHudFrame& now) const {
     now.sheet.cover = now.cover;
     now.rack.cover = now.cover;
     now.debug.reach = now.cover;
-    now.drag.hand_band = now.cover.hand;
 
     now.drag.window = &window_;
     now.drag.pack_things = now.window.pack_things;

@@ -14,7 +14,7 @@
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-20
  * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -100,7 +100,8 @@ bool SurvivalSpoilRing::set(const SurvivalSpoilFrame& food, bool opened, std::st
     return true;
 }
 
-void SurvivalSpoilRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still) {
+void SurvivalSpoilRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, double elapsed, bool still,
+                             const HandLane& thumbs) {
     drawn_.clear();
     if (theme_ == nullptr || !shown_) {
         return;
@@ -135,11 +136,18 @@ void SurvivalSpoilRing::draw(UiPen& canvas, const ::godot::Transform2D& frame, d
     word.fade = true;
     word.elapsed = elapsed;
     word.still = still;
+    // the word's box: its run about the anchor over the cap height above the baseline. ON A TOUCH SURFACE IT YIELDS
+    // TO THE RESTING STICK (operator 2026-12-28 05:33, UXD-0201): where the box enters a thumb's disc the word is not
+    // drawn while the thumb rests there; it only names the bag, and the ring keeps its place
+    const double wide = word_.width(canvas, frame, word.size);
+    const double left = word.at.x - wide * word.anchor;
+    if (!hand_lane_clear(thumbs, left, word.at.y - word.size, left + wide, word.at.y)) {
+        return;
+    }
     word_.draw(canvas, frame, word);
     canvas.draw_set_transform_matrix(frame);
-    // the word keeps its box as drawn: its run about the anchor over the cap height above the baseline
-    const double wide = word_.width(canvas, frame, word.size);
-    drawn_.push_back(::godot::Rect2(static_cast<float>(word.at.x - wide * word.anchor),
+    // the word keeps its box as drawn
+    drawn_.push_back(::godot::Rect2(static_cast<float>(left),
                                     static_cast<float>(word.at.y - word.size), static_cast<float>(wide),
                                     static_cast<float>(word.size)));
 }

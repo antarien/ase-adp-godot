@@ -18,7 +18,7 @@
  * @actor       Funken (FNKN)
  * @created     2026-11-21
  * @modified    2026-11-21
- * @version     00.00.21.00021 [init]
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -45,6 +45,7 @@ struct VivariumCampBodyView {
     double   tx = 0.0;       // rotation vector, east component, radians
     double   ty = 0.0;       // rotation vector, up component, radians
     double   tz = 0.0;       // rotation vector, north component, radians
+    double   low = 0.0;      // metres of the lowest hull corner over the ground under it, negative inside the ground (HUB_PHYS_BODY_LOW); NaN while ase-physics has not measured it
 };
 
 /**

@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528, N0530, carrier N0448
  * @created     2026-11-20
- * @modified    2026-11-29
- * @version     00.00.21.00021 [init]
+ * @modified    2026-12-28
+ * @version     00.00.21.00022 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -275,15 +275,15 @@ void SurvivalRestCard::draw(UiPen& canvas, const ::godot::Transform2D& frame, do
     widest = ::ase::math::max(widest, arrow_dx_ + head_dx_ + arrow_line_ * GODOT_HALF);
     widest = ::ase::math::max(widest, word_dx_ + fatigue_.width(canvas, frame, word_size_));
     widest = ::ase::math::max(widest, word_dx_ + warmth_.width(canvas, frame, word_size_));
-    double depth = ::ase::math::max(pose_dy_ + k, ::ase::math::max(fatigue_tail_dy_, warmth_tail_dy_));
-    depth = ::ase::math::max(depth, ::ase::math::max(fatigue_word_dy_, warmth_word_dy_));
     const double height = ::ase::math::min(title_dy_ - title_size_, pose_dy_ - k);
     const double px_pin = static_cast<double>(pin.x);
     const double dir = flag_.side(px_pin);
     const double py_pin = static_cast<double>(pin.y);
     const double elbow_y = py_pin + elbow_y_ - anchor_y_;
     const double run = flag_.run(widest);
-    const double ey = elbow_y + flag_.lift(elbow_y + height, elbow_y + depth);
+    // K10 (Jan 09.12. 14:44): the line is squeezed until the card's top stands under the region's free top edge; it is
+    // bounded from above only, never lifted, and the card keeps its size
+    const double ey = elbow_y + flag_.squeeze(elbow_y + height);
     // The leader line bends at 45° into the bar (UiFlag::bend, R2.1), from the figure to the bar's height ey.
     const double ex = flag_.bend(px_pin, py_pin, ey, dir);
     const double column = flag_.fit(ex, dir, run);

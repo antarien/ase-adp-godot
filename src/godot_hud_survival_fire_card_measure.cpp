@@ -7,7 +7,7 @@
  *              lines of the card are one group (R2.4): the title, the five stages, the log with its fuel and burn
  *              time, and the row of air, smoke and ash share one width, the width of the widest of them, so every
  *              line ends on the same edge. The depth is how far the card reaches below the elbow's baseline, the
- *              lower bound UiFlag::lift holds inside the world region.
+ *              lower bound the keep-out of the stick (UiFlag::clear) takes for the card.
  *
  * @module      ase-adp-godot
  * @layer       5 (Adapter)
@@ -17,8 +17,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0528
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-28
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -76,7 +76,7 @@ void SurvivalFireCard::keep_clear(double run, double& dir, double& ey, double& c
 void SurvivalFireCard::place(double fx, double fy, double run, double elbow_y, double& dir, double& ey,
                              double& column) const {
     dir = flag_.side(fx);
-    ey = elbow_y + flag_.lift(elbow_y + title_dy_ - title_size_, elbow_y + depth());
+    ey = elbow_y + flag_.squeeze(elbow_y + title_dy_ - title_size_);  // K10: squeezed under the top, never lifted
     column = flag_.fit(flag_.bend(fx, fy, ey, dir), dir, run);
     keep_clear(run, dir, ey, column);
 }

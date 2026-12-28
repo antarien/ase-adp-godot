@@ -14,8 +14,8 @@
  * @register    N0454 (flora.patch.v1), N0449 (sky.weather.v1), N0462, N0461, N0463 (flora.root.v1), N0457,
  *              N0464 (height and slope under the brush), carrier N0448: gaps of the bridge, never of this unit
  * @created     2026-11-10
- * @modified    2026-12-04
- * @version     00.00.22.00023 [init]
+ * @modified    2026-12-28
+ * @version     00.00.22.00025 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -216,6 +216,26 @@ bool HandMode::say(UiPen& canvas, const ::godot::Transform2D& frame, UiTextBlock
     return true;
 }
 
+bool HandMode::say_clear(UiPen& canvas, const ::godot::Transform2D& frame, const HandLane& lane, UiTextBlock& block,
+                         const std::vector<HudRun>& runs, double x, double y, double size, double anchor,
+                         const ::godot::Color& color, std::string& failed) const {
+    if (!block.set(runs, failed)) {
+        return false;
+    }
+    if (!hand_lane_x(lane, anchor, block.width(canvas, frame, size), y, size, x)) {
+        return true;  // no room in the column beside the thumb: hidden while the thing is held
+    }
+    UiTextPlace place;
+    place.at = at(x, y);
+    place.size = size;
+    place.anchor = anchor;
+    place.color = color;
+    place.opacity = 1.0;
+    block.draw(canvas, frame, place);
+    canvas.draw_set_transform_matrix(frame);
+    return true;
+}
+
 std::string HandMode::count(uint32_t value) {
     return hud_whole(static_cast<int64_t>(value));
 }
@@ -282,8 +302,13 @@ bool HandMode::water(UiPen& canvas, const ::godot::Transform2D& frame, const Han
     } else {
         runs = rain_coming_;
     }
-    return say(canvas, frame, rain_text_, runs, rain_text_x_, rain_text_y_, rain_text_size_, GODOT_TEXT_ANCHOR_START,
-               sky_, failed);
+    // the rain's word gives way to the resting stick on every touch surface, held thing or not (operator 2026-12-28
+    // 05:33, UXD-0201): it moves where the stick zone ends and is not drawn where its column has no room; the glyph
+    // stands clear of the ring and keeps its place
+    HandLane rain = lane_;
+    rain.on = lane_.touch;
+    return say_clear(canvas, frame, rain, rain_text_, runs, rain_text_x_, rain_text_y_, rain_text_size_,
+                     GODOT_TEXT_ANCHOR_START, sky_, failed);
 }
 
 bool HandMode::terrain(UiPen& canvas, const ::godot::Transform2D& frame, const HandSlotFrame& now,
@@ -344,7 +369,8 @@ bool HandMode::terrain(UiPen& canvas, const ::godot::Transform2D& frame, const H
 
     // The root zone under the brush.
     if (now.brush_on && now.in_roots && op != GODOT_HUD_VERB_OP_MEASURE && op != GODOT_HUD_VERB_OP_LEVEL &&
-        !say(canvas, frame, label_text_, roots_, root_x_, root_y_, root_size_, GODOT_TEXT_ANCHOR_END, alert_, failed)) {
+        !say_clear(canvas, frame, lane_, label_text_, roots_, root_x_, root_y_, root_size_, GODOT_TEXT_ANCHOR_END,
+                   alert_, failed)) {
         return false;
     }
 

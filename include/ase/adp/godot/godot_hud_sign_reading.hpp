@@ -10,7 +10,7 @@
  *
  *              THE COLUMN. The reading opens to the side with more room inside the world region (UiFlag::side,
  *              EXT_2 R2.5, dir = +1 or -1). The elbow stands at the height y + hud_sign_elbow_dy,
- *              moved by UiFlag::lift into the region, and the leader bends into it at 45° (UiFlag::bend, R2.1); the
+ *              its line squeezed by UiFlag::squeeze under the region's free top edge (K10), and the leader bends into it at 45° (UiFlag::bend, R2.1); the
  *              column at bx, the elbow moved hud_sign_column_gap on and moved back by
  *              UiFlag::fit just far enough that the bar ends inside the region (R3). A leader in the sign's tone at hud_line runs from (x + dir * hud_sign_anchor_gap, y -
  *              hud_sign_anchor_gap) over the elbow hud_sign_run along. Every line is anchored at its start to the
@@ -51,8 +51,8 @@
  * @register    N0461 (the state fields of each sign case), N0451 (the place of a thing), N0457 (birch sap),
  *              N0460 (season and light), carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.22.00023 [init]
+ * @modified    2026-12-28
+ * @version     00.00.22.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.

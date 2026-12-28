@@ -18,8 +18,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-12-06
- * @version     00.00.01.00004 [init]
+ * @modified    2026-12-28
+ * @version     00.00.01.00005 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -263,15 +263,20 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     CHECK(ase::adp::godot::flag_fit(100.0, -1.0, 100.0, 24.0, 336.0) == doctest::Approx(124.0));
     CHECK(ase::adp::godot::flag_fit(30.0, 1.0, 400.0, 24.0, 336.0) == doctest::Approx(24.0));
     CHECK(ase::adp::godot::flag_fit(300.0, -1.0, 400.0, 24.0, 336.0) == doctest::Approx(336.0));
+    // K10 vertically: the free top edge 168; a flag over it is squeezed down, a flag under it stays, nothing lifts
+    CHECK(ase::adp::godot::flag_squeeze(200.0, 168.0) == doctest::Approx(0.0));
+    CHECK(ase::adp::godot::flag_squeeze(150.0, 168.0) == doctest::Approx(18.0));
+    CHECK(ase::adp::godot::flag_squeeze(500.0, 168.0) == doctest::Approx(0.0));
     // R2.5 vertically: the world region [168, 548]; a flag over the top moves down, under the bottom moves up
     CHECK(ase::adp::godot::flag_lift(200.0, 300.0, 168.0, 548.0) == doctest::Approx(0.0));
     CHECK(ase::adp::godot::flag_lift(150.0, 250.0, 168.0, 548.0) == doctest::Approx(18.0));
     CHECK(ase::adp::godot::flag_lift(500.0, 580.0, 168.0, 548.0) == doctest::Approx(-32.0));
+    CHECK(ase::adp::godot::flag_lift(180.0, 600.0, 168.0, 548.0) == doctest::Approx(-12.0));
     // R2.1: the leader bends at 45°, as far to the side as the bar lies above or below the anchor
     CHECK(ase::adp::godot::flag_bend(100.0, 200.0, 170.0, 1.0) == doctest::Approx(130.0));
     CHECK(ase::adp::godot::flag_bend(100.0, 200.0, 240.0, -1.0) == doctest::Approx(60.0));
     CHECK(ase::adp::godot::flag_bend(100.0, 200.0, 200.0, 1.0) == doctest::Approx(100.0));
-    CHECK(ase::adp::godot::flag_lift(180.0, 600.0, 168.0, 548.0) == doctest::Approx(-12.0));
+    CHECK(ase::adp::godot::flag_squeeze(168.0, 168.0) == doctest::Approx(0.0));
     CHECK(flag_text_max(4.0, 162.0) == doctest::Approx(154.0));
     CHECK(flag_text_max(100.0, 162.0) == doctest::Approx(0.0));
     CHECK(flag_breaks({}, 3.0, 154.0).empty());
@@ -368,8 +373,8 @@ TEST_CASE("EXT_2 rule R2.2 and R2.6: a flag's bar runs as far as its widest line
     CHECK(holds(sign, "const double dir = flag_.side(x);"));
     CHECK(holds(sign, "const double bx = flag_.fit(lx, dir, run);"));
     CHECK(!holds(select, "split_x_"));
-    CHECK(holds(select, "elbow_y + flag_.lift(elbow_y + title_dy_ - facts_step_ * added(title_rows_) - title_size_, low);"));
-    CHECK(holds(sign, "elbow_y + flag_.lift(elbow_y + title_dy_ - title_up - title_size_, elbow_y + depth(now, sign));"));
+    CHECK(holds(select, "elbow_y + flag_.squeeze(elbow_y + title_dy_ - facts_step_ * added(title_rows_) - title_size_);"));
+    CHECK(holds(sign, "elbow_y + flag_.squeeze(elbow_y + title_dy_ - title_up - title_size_);"));
     CHECK(holds(flag, "{\"hud_flag_room_bottom\", &room_bottom_}}"));
     CHECK(!holds(sign, "split_x_"));
     CHECK(!holds(select, "GODOT_TEXT_ANCHOR_END"));
@@ -396,7 +401,7 @@ TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a ta
     // SurvivalFireCard::place lifts the bar into the region, bends at 45° and fits it, then keeps it off the stick
     const std::string measure = tree_text("src/godot_hud_survival_fire_card_measure.cpp");
     REQUIRE_MESSAGE(!measure.empty(), "src/godot_hud_survival_fire_card_measure.cpp");
-    CHECK(holds(measure, "ey = elbow_y + flag_.lift(elbow_y + title_dy_ - title_size_, elbow_y + depth());"));
+    CHECK(holds(measure, "ey = elbow_y + flag_.squeeze(elbow_y + title_dy_ - title_size_);"));
     CHECK(holds(measure, "column = flag_.fit(flag_.bend(fx, fy, ey, dir), dir, run);"));
     CHECK(holds(measure, "dir = flag_.side(fx);"));
     CHECK(holds(card, "const ::godot::PackedVector2Array leader = flag_.leader(fire_, ey, dir, column + dir * run);"));
@@ -412,7 +417,7 @@ TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a ta
     REQUIRE_MESSAGE(!rest.empty(), "src/godot_hud_survival_rest_card.cpp");
     CHECK(holds(rest, "const double dir = flag_.side(px_pin);"));
     CHECK(holds(rest, "const double run = flag_.run(widest);"));
-    CHECK(holds(rest, "const double ey = elbow_y + flag_.lift(elbow_y + height, elbow_y + depth);"));
+    CHECK(holds(rest, "const double ey = elbow_y + flag_.squeeze(elbow_y + height);"));
     CHECK(holds(rest, "const double ex = flag_.bend(px_pin, py_pin, ey, dir);"));
     CHECK(holds(rest, "const ::godot::PackedVector2Array leader = flag_.leader(pin, ey, dir, column + dir * run);"));
     CHECK(!holds(rest, "column_x_"));
@@ -424,7 +429,7 @@ TEST_CASE("EXT_2 rows 16 and 16a: the fire card hangs on the fire, opens on a ta
     REQUIRE_MESSAGE(!warmth.empty(), "src/godot_hud_survival_warmth_scale.cpp");
     CHECK(holds(warmth, "const double dir = flag_.side(leader_x_);"));
     CHECK(holds(warmth, "const double run = flag_.run(widest);"));
-    CHECK(holds(warmth, "const double scale_y = elbow_y + flag_.lift(elbow_y - above, elbow_y + tick_dy_);"));
+    CHECK(holds(warmth, "const double scale_y = elbow_y + flag_.squeeze(elbow_y - above);"));
     CHECK(holds(warmth, "const ::godot::PackedVector2Array leader = flag_.leader(at(leader_x_, y), scale_y, dir, near);"));
     CHECK(holds(warmth, "const double ex = flag_.bend(leader_x_, y, scale_y, dir);"));
     CHECK(holds(warmth, "scale.push_back(at(x1, scale_y));"));

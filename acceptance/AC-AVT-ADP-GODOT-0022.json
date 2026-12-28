@@ -8,7 +8,7 @@
   "scenario": "hud_landscape_place",
   "given": "the tokens of clients/sha-client-web/sha-web-styles/src/theme.css and the rows of clients/avt-client-android/config/vivarium_hud_place.json, laid with the place formula the window takes; without Godot",
   "when": "the HUD is laid on 1440 x 1080, 1920 x 1080, 2400 x 1080 and 3200 x 1440 and on the portrait build 720 x 1280",
-  "then": "place_miss stays at most 0.001 units on every screen: hud_survival_rail_top/_bottom equal hud_rail_top/_bottom and the bottom stays above the hand band (548 + cover.hand); hud_figure_zoom_top stands at or below hud_rail_system_y, hud_figure_zoom_top + hud_figure_zoom_length at most the surface height, hud_figure_zoom_x - hud_survival_rail_x as in portrait; hud_focus_row_y + hud_focus_row_step, hud_rack_dim_y + hud_rack_dim_h and hud_rack_row_y + hud_rack_hit_h at most the hand band; hud_debug_drawer_y + hud_debug_drawer_h equal the surface height and hud_debug_drawer_y at least 168",
+  "then": "place_miss stays at most 0.001 units on every screen: hud_survival_rail_top/_bottom equal hud_rail_top/_bottom and the bottom stays above the hand band (548 + cover.hand); hud_figure_zoom_top stands at or below hud_rail_system_y, hud_figure_zoom_top + hud_figure_zoom_length at most the surface height, hud_figure_zoom_x equal to hud_survival_rail_x; hud_focus_row_y + hud_focus_row_step, hud_rack_dim_y + hud_rack_dim_h and hud_rack_row_y + hud_rack_hit_h at most the hand band; hud_debug_drawer_y + hud_debug_drawer_h equal the surface height and hud_debug_drawer_y at least 168",
   "params": {
     "rule": 7.0,
     "portrait": 0.0

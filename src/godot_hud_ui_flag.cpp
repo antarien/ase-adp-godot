@@ -15,8 +15,8 @@
  * @usecase     usecase:101440 - grow the interface with skills
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-29
- * @modified    2026-11-29
- * @version     00.00.01.00001 [init]
+ * @modified    2026-12-28
+ * @version     00.00.01.00002 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -99,6 +99,10 @@ void UiFlag::clear(const std::vector<::godot::Rect2>& keeps, const ::godot::Vect
 
 double UiFlag::lift(double top, double bottom) const {
     return flag_lift(top, bottom, room_top_, room_bottom_);
+}
+
+double UiFlag::squeeze(double top) const {
+    return flag_squeeze(top, room_top_);
 }
 
 double UiFlag::bend(double ax, double ay, double ey, double dir) const {

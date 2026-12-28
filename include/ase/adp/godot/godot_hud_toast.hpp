@@ -29,7 +29,7 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @created     2026-11-10
  * @modified    2026-12-03
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -79,6 +79,12 @@ public:
      * is posted by an act and drawn in the same frame, so its word cannot wait for its own readying.
      */
     void ready(const UiPen& canvas, const ::godot::Transform2D& frame, int64_t& budget);
+
+    /**
+     * The box the toast takes at `now` under `frame`, before it is drawn: the hand lays its moved lines clear of it in
+     * the same frame (hand_lane_x, UXD-0200); an empty box and false while none stands.
+     */
+    bool box(const UiPen& canvas, const ::godot::Transform2D& frame, const ToastFrame& now, ::godot::Rect2& out);
 
     /** The box of the toast as last drawn (mockup units, unshifted by the band); false while none was drawn. */
     bool place(::godot::Rect2& out) const;

@@ -29,7 +29,7 @@
  * @register    carrier N0448
  * @created     2026-11-25
  * @modified    2026-12-09
- * @version     00.00.04.00007 [refine]
+ * @version     00.00.04.00008 [refine]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -67,6 +67,7 @@ struct SurvivalViewFrame {
     bool all = false;                          // the mode "show everything" (EXT_2 U.0): contextual marks stand too
     bool bag_open = false;                     // the bag window is the one open flag (EXT_2 row 142): the ring names ESTRAGO
     uint32_t level = 0;                        // the perception stage the HUD resolved from flora.skill.v1: the water marks' fill (Z8)
+    HandLane thumbs;                           // the resting thumbs (HandSlot::thumbs): the ring's word yields to their discs
 };
 
 /** The eight survival marks of the HUD. */

@@ -1,0 +1,36 @@
+{
+  "id": "AC-AVT-ADP-GODOT-UXD-0039",
+  "statement": "Der Wurzeltext der Hand (E39) endet im Querformat 24 Einheiten vor dem rechten Rand (776 auf dem Pixel 8) mit der Grundlinie auf Hoehe 223, frei ueber der Ablesung und dem Knopf zum Weglegen.",
+  "origin": "Betreiberansage 2026-12-28 04:28 und 04:38: ein Kriterium je Element mit exaktem Sollplatz, und nichts liegt aufeinander.",
+  "usecase": "usecase:101396 - assure engine component quality",
+  "state": "active",
+  "plan": "PLAN_ASE_VIVARIUM_LANDSCAPE step 4",
+  "scenario": "hud_element_place",
+  "given": "the parts of element E39 with their targets, the token values and place rows of the tree; without Godot",
+  "when": "the HUD is laid on 1440 x 1080, 1920 x 1080, 2400 x 1080 and 3200 x 1440 and every move the drawing adds is applied",
+  "then": "place_miss, the largest distance of a drawn part to its target, stays at most 0.334 units on every screen",
+  "params": {
+    "element": 39.0,
+    "moves": 0.0,
+    "shift": 0.0
+  },
+  "counter": {
+    "moves": 1.0
+  },
+  "measure": {
+    "kind": "percentile",
+    "signal": "place_miss",
+    "bound": 0.334,
+    "from_s": 0.0,
+    "quantile": 1.0
+  },
+  "basis": "The plan's token row lays this text on 303.38, on the put-away button at 312. It keeps its portrait distance to the divider at 272: 503 - 280 = 223. The counter moves it by the height difference to the portrait frame a second time and turns red.",
+  "sources": {
+    "params.element": "measured: docs/ase-docs/tech/clients/plans/vivarium/PLAN_ASE_VIVARIUM_LANDSCAPE.md, row E39; targets in adapter/ase-adp-godot/tests/test_godot_acceptance_uxd_rows.hpp",
+    "params.moves": "measured: 0 judges the tree as it stands; adapter/ase-adp-godot/tests/test_godot_acceptance_uxd.hpp",
+    "params.shift": "measured: 0 judges the tree as it stands; adapter/ase-adp-godot/tests/test_godot_acceptance_uxd.hpp",
+    "counter.moves": "measured: 1 further move by cover.hand (-280 units), the fault of the run clients/avt-client-android/build/acceptance/figure-20261227-205357",
+    "measure.bound": "measured: 0.334 units, one pixel at 3 pixels per unit on 2400 x 1080; clients/sha-client-web/sha-web-styles/src/theme.css hud_frame_width",
+    "measure.from_s": "measured: one sample per screen; adapter/ase-adp-godot/tests/test_godot_acceptance_place.hpp kPlaceWindows"
+  }
+}

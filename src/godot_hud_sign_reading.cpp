@@ -13,8 +13,8 @@
  * @actor       Interface Growth Director (INTEGRODIR)
  * @register    N0461, N0451, N0457, N0460, carrier N0448
  * @created     2026-11-10
- * @modified    2026-11-28
- * @version     00.00.22.00023 [init]
+ * @modified    2026-12-28
+ * @version     00.00.22.00024 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -352,11 +352,11 @@ bool SignReading::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
         return false;
     }
     const double run = flag_.run(widest);
-    // NOR OVER THE TOP OR BOTTOM EDGE (R2.5, R3): the elbow moves until the flag, from the cap of its first title row
-    // down to depth(), stands inside the world region; a broken title grows upwards from the elbow.
+    // NOR OVER THE TOP EDGE (K10, Jan 09.12. 14:44): the line is squeezed until the cap of the flag's first title row
+    // stands under the region's free top edge; it is bounded from above only and never lifted, the flag keeps its
+    // size; a broken title grows upwards from the elbow.
     const double title_up = line_step_ * static_cast<double>(title_rows_.empty() ? 0 : title_rows_.size() - 1);
-    const double ey =
-        elbow_y + flag_.lift(elbow_y + title_dy_ - title_up - title_size_, elbow_y + depth(now, sign));
+    const double ey = elbow_y + flag_.squeeze(elbow_y + title_dy_ - title_up - title_size_);
     // THE LEADER LINE BENDS AT 45° (R2.1): it leaves the disc hud_sign_anchor_gap out and turns into the bar as far
     // to the side as the bar lies above the disc (UiFlag::bend); the column starts hud_sign_column_gap beyond it.
     const ::godot::Vector2 anchor(static_cast<float>(x + dir * anchor_gap_), static_cast<float>(y - anchor_gap_));
@@ -371,7 +371,7 @@ bool SignReading::draw(UiPen& canvas, const ::godot::Transform2D& frame, const S
     double edge = 0.0;
     flag_.box(bx, dir, run, left, edge);
     const Column column{left, 1.0, GODOT_TEXT_ANCHOR_START, edge - left};
-    // the flag's text box as drawn() hands it out: the same top lift() kept inside the region, down to depth()
+    // the flag's text box as drawn() hands it out: the same top squeeze() kept under the free top edge, down to depth()
     const double top = ey + title_dy_ - title_up - title_size_;
     drawn_ = ::godot::Rect2(static_cast<float>(::ase::math::min(left, edge)), static_cast<float>(top),
                             static_cast<float>(::ase::math::abs(edge - left)),

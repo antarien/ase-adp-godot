@@ -8,7 +8,7 @@
   "scenario": "hud_landscape_place",
   "given": "the tokens of clients/sha-client-web/sha-web-styles/src/theme.css and the rows of clients/avt-client-android/config/vivarium_hud_place.json, laid with the place formula the window takes; without Godot",
   "when": "the HUD is laid on 1440 x 1080, 1920 x 1080, 2400 x 1080 and 3200 x 1440 and on the portrait build 720 x 1280",
-  "then": "place_miss of the x of hud_band_debug_x, hud_skill_ring_x, hud_survival_rail_x, hud_figure_zoom_x, hud_figure_zoom_hit_x, hud_hand_reading_x, hud_hand_put_away_x, hud_hand_root_text_x, hud_debug_fold_x, hud_forecast_source_x, hud_sheet_close_x, hud_survival_air_glyph_x, hud_focus_row_value_x stays at most 0.001 units on every screen",
+  "then": "place_miss of the x of hud_band_debug_x, hud_skill_ring_x, hud_survival_rail_x, hud_figure_zoom_hit_x (E17 by its tap place, its drawn line stands on the axis AC-AVT-ADP-GODOT-0022 judges), hud_hand_reading_x, hud_hand_put_away_x, hud_hand_root_text_x, hud_debug_fold_x, hud_forecast_source_x, hud_sheet_close_x, hud_survival_air_glyph_x, hud_focus_row_value_x stays at most 0.001 units on every screen",
   "params": {
     "rule": 3.0,
     "portrait": 0.0

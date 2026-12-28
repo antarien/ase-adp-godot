@@ -15,7 +15,7 @@
  * @register    N0451 (flora.carry.v1), carrier N0448
  * @created     2026-11-10
  * @modified    2026-12-09
- * @version     00.00.21.00022 [init]
+ * @version     00.00.21.00023 [init]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -168,6 +168,7 @@ bool BeltHolster::lay_out(const ::godot::Vector2& inner_left, const ::godot::Vec
             right = ase::math::max(right, static_cast<double>(at_.back().x));
         }
     }
+    shown_ = at_;  // until the first draw every slot stands at its place
 
     // The half arc: its chord on hud_belt_arc_y from the reach beyond the outer edge of the leftmost slot to as far
     // beyond the rightmost, sagging hud_belt_arc_sag; R = (c * c + s * s) / (2 * s) with the half chord c. With the
@@ -218,6 +219,16 @@ bool BeltHolster::draw(UiPen& canvas, const ::godot::Transform2D& frame, const B
         svg_stroke(canvas, outline, strap_ink_, strap_line_);
         svg_stroke_dashed(canvas, outline, shade_ink_, stitch_line_, stitch_dash_, stitch_gap_);
     }
+    // A SLOT IN A THUMB'S DISC SINKS CLEAR OF IT (operator 2026-12-28 05:33, UXD-0201/0202, hand_lane_drop): on a
+    // touch surface the end slot of a narrow row stands as deep under its place as it entered the ring or the cross,
+    // and its tap and its drop place sink with it, so the thing on it stays in reach
+    shown_ = at_;
+    for (size_t slot = 0; slot < at_.size(); ++slot) {
+        const double x = at_[slot].x;
+        const double y = at_[slot].y;
+        const double drop = hand_lane_drop(now.thumbs, x - half_, y - half_, x + half_, y + half_);
+        shown_[slot].y = static_cast<float>(y + drop);
+    }
     bool drawn = true;
     for (size_t slot = 0; drawn && slot < at_.size(); ++slot) {
         const BagThing* thing = nullptr;
@@ -238,7 +249,7 @@ bool BeltHolster::draw(UiPen& canvas, const ::godot::Transform2D& frame, const B
 
 bool BeltHolster::draw_holster(UiPen& canvas, const ::godot::Transform2D& frame, size_t slot, const BagThing* thing,
                                const BeltHolsterFrame& now, std::string& failed) {
-    const ::godot::Vector2& middle = at_[slot];
+    const ::godot::Vector2& middle = shown_[slot];
     const bool hot = now.hot != nullptr && names_[slot] == now.hot;
     const ::godot::Color& ink = hot ? (now.refused ? alert_ : life_) : (thing != nullptr ? edge_ : empty_);
     const double width = hot ? hot_line_ : line_;
@@ -279,7 +290,7 @@ BeltHolsterHit BeltHolster::hit(const ::godot::Vector2& point) const {
         return BeltHolsterHit{};
     }
     for (size_t slot = 0; slot < at_.size(); ++slot) {
-        if (square(at_[slot], half_).has_point(point)) {
+        if (square(shown_[slot], half_).has_point(point)) {
             return held_[slot].empty() ? BeltHolsterHit{GODOT_HUD_ACT_NOOP, std::string()}
                                        : BeltHolsterHit{GODOT_HUD_ACT_ITEM, held_[slot]};
         }
@@ -291,7 +302,7 @@ const char* BeltHolster::over(const ::godot::Vector2& point) const {
     const char* nearest = nullptr;
     double best = drop_radius_;
     for (size_t slot = 0; slot < at_.size(); ++slot) {
-        const double distance = point.distance_to(at_[slot]);
+        const double distance = point.distance_to(shown_[slot]);
         if (distance < best) {
             best = distance;
             nearest = names_[slot].c_str();
@@ -306,7 +317,7 @@ void BeltHolster::holster_places(std::vector<std::pair<std::string, ::godot::Rec
     }
     const ::godot::Vector2 half(static_cast<float>(half_), static_cast<float>(half_));
     for (size_t slot = 0; slot < at_.size(); ++slot) {
-        out.emplace_back(names_[slot], ::godot::Rect2(at_[slot] - half, half * 2.0f));
+        out.emplace_back(names_[slot], ::godot::Rect2(shown_[slot] - half, half * 2.0f));
     }
 }
 

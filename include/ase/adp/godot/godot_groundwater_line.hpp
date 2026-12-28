@@ -24,8 +24,8 @@
  * @actor       Entity Registry Steward (ENTIREGSTE)
  * @register    F1526
  * @created     2026-12-02
- * @modified    2026-12-02
- * @version     00.00.00.00000 [seed]
+ * @modified    2026-12-27
+ * @version     00.00.00.00001 [seed]
  *
  * Copyright (c) Jan Ohlmann. All rights reserved.
  * Licensed to ANTARES SIMULACAO LTDA. Use is governed by LICENSE.md and PJV.md in this repository.
@@ -44,7 +44,11 @@ namespace ase::adp::godot {
 bool same_groundwater_line(const std::vector<VivariumGroundwaterView>& read,
                            const std::vector<VivariumGroundwaterView>& held);
 
-/** The line of a read: what it names, then the stock and bank sums of the read and the changed reads so far. */
+/**
+ * The line of a read: what it names, then the stock and bank sums of the read and the changed reads so far. Two
+ * tell it: read_groundwater whenever the read changed, and stop_host_thread (godot_host_handover_resource_manager.cpp)
+ * once more when the host stops, so the changed reads since the last line are not lost at the stop.
+ */
 std::string groundwater_line(const std::vector<VivariumGroundwaterView>& groundwater, uint64_t changed_reads);
 
 }  // namespace ase::adp::godot
