@@ -3,24 +3,22 @@
  "criteria": [],
  "module": "ase-adp-godot",
  "red": [],
- "root_commit": "576bc34c2dd03ae31227460cd035abf22de1a0ed",
+ "root_commit": "7c4faba4c5c8c4accc83254b79074f9701498b3f",
  "source": {
-  "head": "576bc34c2dd03ae31227460cd035abf22de1a0ed",
+  "head": "7c4faba4c5c8c4accc83254b79074f9701498b3f",
   "paths": {
-   "modules/ase-render-data/acceptance/AC-AVT-RENDER-DATA-GROUND-0000.json": "145ffcc21dd62c5773cc709f3ee1937dfccf4d87be6ed8442ca3cc14e0f0243f",
-   "modules/ase-render-data/acceptance/AC-AVT-RENDER-DATA-GROUND-0001.json": "d0e67453e923bb32c12bdeea2fee0ba5ba854de1dfbc0f897f21bbbbfb1d33d0",
-   "modules/ase-render-data/src/ground/render_data_grnd_rst_hgt_calc_sys.cpp": "4a164ad25ae9a4de56b4061ae51cdf5533359f50b85cff555892e62088651415"
+   "clients/avt-client-android/build.sh": "21418de64084417d92464cad88590ef332fe1b52660dc0499f24d7056e752194",
+   "plugins/ase-pl-avatar/acceptance/AC-AVT-AVATAR-LEAD-0000.json": "efb9a9298c53fea53f78c88e5766e98a6179b29e7b3a781e26d73435eea50a32",
+   "plugins/ase-pl-avatar/acceptance/AC-AVT-AVATAR-LEAD-0001.json": "6eb48e990013322975c3464c01efb423207158b6cb64cfc9d47b57b259345cb6",
+   "plugins/ase-pl-avatar/acceptance/AC-AVT-AVATAR-LEAD-0002.json": "77a129f6fffc39f4246b93b1b3a2eb8b67b5c18242aa193b429c15828a14c554",
+   "plugins/ase-pl-avatar/tests/test_avatar_acceptance.cpp": "862ea5168ebe4f82bd70230be7a1c3433626b983e12fd98bc213ef1fabda09d7"
   },
-  "settled": false,
-  "taken_unix": 1798460746.6861186,
+  "settled": true,
+  "taken_unix": 1798461339.1762,
   "unit": "adapter/ase-adp-godot",
-  "unit_digest": "2e5b252b1758f697976e3f377e821500d47b52c8cb2040e2fa6b482a22b60bb8",
-  "unit_dirty": {
-   "adapter/ase-adp-godot/acceptance/verdict/budget_own_1_of_5.json": "87c36dff052004f5f51b9d213eda0beff6e57ba12e8a495d9b12dd81cde8cd02",
-   "adapter/ase-adp-godot/acceptance/verdict/drafts.json": "491c8bdcd9d93e97e118df1b8240d6dfac70b93226900c8fec079f8d456a9ef3",
-   "adapter/ase-adp-godot/acceptance/verdict/verdict.json": "672bb02a86706d280b2ed9d96bc5b78e0b02a04015dfd46609af2f85a61f9aed"
-  },
-  "unit_head": "e2023251308c05d1d760e1c471098b515f641fc6"
+  "unit_digest": "e49a66d6eb3503270954c34776c6fcd1743755ed9b96353cc4a55cf018a7c4c7",
+  "unit_dirty": {},
+  "unit_head": "4aec5bd203b64a33053ab20d77b8501e66c16181"
  },
- "written_unix": 1798460768
+ "written_unix": 1798461350
 }

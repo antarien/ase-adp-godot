@@ -24,7 +24,7 @@
    "source": "",
    "state": "active",
    "statement": "Steht jeder Teil der Startkonfiguration, laeuft der Ladebildschirm des Adapters bis zum Schritt render durch, dessen ruhige Bilder ihn heben: kein Schritt bleibt haengen, spaetestens nach der Obergrenze des Starts im Fenster.",
-   "wall_s": 0.05793437361717224
+   "wall_s": 0.06554359942674637
   },
   {
    "counter_aborted": true,
@@ -81,7 +81,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Ladebildschirm des Adapters zeigt jeden Ladeschritt mindestens 10 ms, bevor er zum naechsten geht, auch einen Schritt, dessen Teil schon stand.",
-   "wall_s": 0.06636308878660202
+   "wall_s": 0.09216540306806564
   },
   {
    "counter_aborted": true,
@@ -138,7 +138,7 @@
    "source": "",
    "state": "active",
    "statement": "Jeder Schritt der eingebetteten Engine, den der Adapter im Fenster faehrt, endet ordentlich: kein Schritt bricht ab, so dass das Spiel nach dem Start nur endet, wenn der Mensch es beendet.",
-   "wall_s": 0.6904056668281555
+   "wall_s": 0.9122386574745178
   },
   {
    "counter_aborted": true,
@@ -195,7 +195,7 @@
    "source": "",
    "state": "active",
    "statement": "Eine Figur, die geht, wird bei Bildern von 1/120 s bis 0,125 s und Durchgaengen jeder Laenge unter einem Schritt so gezeichnet, dass ihre Geschwindigkeit ueber den Boden sich von Bild zu Bild um hoechstens 0,2 m/s je Physikschritt aendert, den das Bild umfasst. Gebunden an Darstellung, Interpolation und Rechenbudget; Takt, Schrittlaenge und Physik werden dafuer nie veraendert.",
-   "wall_s": 0.02660408429801464
+   "wall_s": 0.02811284363269806
   },
   {
    "counter_aborted": true,
@@ -252,7 +252,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Zeichenzeit steht fest zwei Schritte hinter der simulierten Zeit der Wanduhr und rueckt je Bild genau um die Bildzeit vor; das gilt fuer Figur, Kamera, Lager und jeden bewegten Koerper der Uebergabe. Gebunden an Darstellung, Interpolation und Rechenbudget; Takt, Schrittlaenge und Physik werden dafuer nie veraendert.",
-   "wall_s": 0.054789815098047256
+   "wall_s": 0.05946388095617294
   },
   {
    "counter_aborted": true,
@@ -309,7 +309,7 @@
    "source": "",
    "state": "active",
    "statement": "Keine gezeichnete Lage einer gehenden Figur weicht von der Interpolation zwischen den zwei festen Zustaenden ab, zwischen denen ihre Zeichenzeit liegt, bei Bildern von 1/120 s bis 0,125 s und Durchgaengen jeder Laenge unter einem Schritt. Gebunden an Darstellung, Interpolation und Rechenbudget; Takt, Schrittlaenge und Physik werden dafuer nie veraendert.",
-   "wall_s": 0.027407847344875336
+   "wall_s": 0.028598371893167496
   },
   {
    "counter_aborted": true,
@@ -366,7 +366,7 @@
    "source": "",
    "state": "active",
    "statement": "Fuer jedes Bild liegt der Zustand nach der Zeichenzeit fertig in der Uebergabe, so dass zwischen zwei festen Zustaenden gezeichnet wird; kein Bild haelt an einem Zustand fest. Gebunden an Darstellung, Interpolation und Rechenbudget; Takt, Schrittlaenge und Physik werden dafuer nie veraendert.",
-   "wall_s": 0.05616879463195801
+   "wall_s": 0.06266706436872482
   },
   {
    "counter_aborted": true,
@@ -423,7 +423,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Teile draw_arc_readout, draw_band und draw_skill des HUD-Aufbaus (godot_hud_compose_*.cpp) bauen in einem Bild nur neu, was sich seit dem letzten Aufbau geaendert hat. Gebunden an Darstellung, Interpolation und Rechenbudget, nicht an die Physik: geloest wird diese Anforderung nie durch Aenderungen an Takt, Schrittlaenge oder Physik; die Physik rechnet fest in Schritten von 1/30 s (AC-AVT-PHYSICS-0016, AC-AVT-PHYSICS-0017).",
-   "wall_s": 0.03207104653120041
+   "wall_s": 0.037651561200618744
   },
   {
    "counter_aborted": true,
@@ -480,7 +480,7 @@
    "source": "",
    "state": "active",
    "statement": "Kein Aufbau von draw_arc_readout, draw_band oder draw_skill ueberschreitet view.frame_budget_ms. Gebunden an Darstellung, Interpolation und Rechenbudget, nicht an die Physik: geloest wird diese Anforderung nie durch Aenderungen an Takt, Schrittlaenge oder Physik; die Physik rechnet fest in Schritten von 1/30 s (AC-AVT-PHYSICS-0016, AC-AVT-PHYSICS-0017).",
-   "wall_s": 0.02796388790011406
+   "wall_s": 0.03309730440378189
   },
   {
    "counter_aborted": true,
@@ -537,7 +537,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Weltlauf der Startwelt traegt den Zeitraffer der Birke vom Samen bis zum Baum ohne Abbruch: jeder lange Schritt, den der Adapter dem eingebetteten Wirt gibt, endet ordentlich, und kein Schritt beendet den Prozess, auch nicht an der Entitaetsmaske.",
-   "wall_s": 1.8774999261950143e-05
+   "wall_s": 2.154100002371706e-05
   },
   {
    "counter_aborted": true,
@@ -590,7 +590,7 @@
    "source": "",
    "state": "active",
    "statement": "Kein Element des HUD aendert auf einem Bildschirm im Querformat Breite, Radius oder Schriftgroesse gegenueber dem Hochformat, ausser den Strichen, den Activity Bars (E29), der Slot-Gruppe mit ihren Werkzeugen (K8) und den Taschenfenstern (K9).",
-   "wall_s": 0.17947648465633392
+   "wall_s": 0.22711211442947388
   },
   {
    "counter_aborted": true,
@@ -643,7 +643,7 @@
    "source": "",
    "state": "active",
    "statement": "Die mittigen Elemente des HUD (Himmelsbogen E2 bis E5, Kalender- und Systemring E21 bis E23, Umschalter E31, Hand E32 mit Meldung E40, die inneren Enden der Trennlinie E30, die Guertelplaetze E33 und der Startknopf) stehen auf jedem Bildschirm im Querformat im selben Abstand zur Mitte der Flaeche wie im Hochformat zur Mitte des Rahmens.",
-   "wall_s": 0.006663843058049679
+   "wall_s": 0.012631855905056
   },
   {
    "counter_aborted": true,
@@ -696,7 +696,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Elemente am rechten Rand des HUD (E10, E11, E15, E17, E25, E36, E37, E39, E41, E57, E58, E60) stehen auf jedem Bildschirm im Querformat im selben Abstand zum rechten Rand wie im Hochformat.",
-   "wall_s": 0.006987270899116993
+   "wall_s": 0.01154323760420084
   },
   {
    "counter_aborted": true,
@@ -749,7 +749,7 @@
    "source": "",
    "state": "active",
    "statement": "Auf jedem Touch-Bildschirm im Querformat steht die Stickzone (E19) in der linken und die Drehzone (E20) in der rechten unteren Ecke, mit dem Fuss auf dem unteren Rand, und beide behalten ihre Groesse 180 x 201,3 aus dem Hochformat.",
-   "wall_s": 0.006387997884303331
+   "wall_s": 0.010690831579267979
   },
   {
    "counter_aborted": true,
@@ -802,7 +802,7 @@
    "source": "",
    "state": "active",
    "statement": "Auf jedem Bildschirm im Querformat reichen die Welt-Tippflaeche (E18) und die Trennlinie des Handbands (E30) ueber die ganze Breite bis zum Hochformatrand, und die Activity Bars (E29) sind halb so breit wie im Hochformat und fuellen die Reihe von Rand zu Rand symmetrisch mit so vielen Balken, dass der Abstand hoechstens der Hochformatabstand ist.",
-   "wall_s": 0.001532308990135789
+   "wall_s": 0.0019016889855265617
   },
   {
    "counter_aborted": true,
@@ -855,7 +855,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Taschenfenster Inventar (E28) und Beutel (E27) sind auf jedem Bildschirm im Querformat Quadrate von 7/18 der Flaechenhoehe, 140 x 140, und werden nie auf die Breite gezogen.",
-   "wall_s": 0.0011016520438715816
+   "wall_s": 0.0012523239711299539
   },
   {
    "counter_aborted": true,
@@ -908,7 +908,7 @@
    "source": "",
    "state": "active",
    "statement": "Auf jedem Bildschirm im Querformat steht die rechte Survival-Leiste (E15) auf den Hoehen der SINAIS-Leiste ueber dem Handband, die Zoomschiene (E17) darunter auf derselben Senkrechten bis hoechstens zum unteren Rand, Fokusleiste (E25) und Ablage (E26) enden ueber dem Handband, und die Debug-Schublade (E41) steht mit dem Fuss auf dem unteren Rand unter dem Kopfband.",
-   "wall_s": 0.004961047787219286
+   "wall_s": 0.0060631101951003075
   },
   {
    "counter_aborted": true,
@@ -965,7 +965,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Boden gilt dem Ladebildschirm erst als gelegt, wenn jedes Feld jedes Sichtfensters seine Kachel traegt, nie schon mit der ersten Kachel.",
-   "wall_s": 0.002021634019911289
+   "wall_s": 0.0020629919599741697
   },
   {
    "counter_aborted": true,
@@ -1022,7 +1022,7 @@
    "source": "",
    "state": "active",
    "statement": "Jede Einheit steht im Ladebildschirm mindestens 10 ms als ladend, auch wenn ihre Ladung keine Zeit braucht, und die Kachel zeigt die gemessene Ladezeit.",
-   "wall_s": 0.0525999441742897
+   "wall_s": 0.10536102205514908
   },
   {
    "counter_aborted": true,
@@ -1071,7 +1071,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Kacheln des Ladebildschirms haben auf jedem Geraet dieselbe Groesse; mehr Flaeche zeigt mehr Spalten, und keine Kachel und keine Zone ist beschnitten oder verdeckt.",
-   "wall_s": 0.09641615301370621
+   "wall_s": 0.14609305560588837
   },
   {
    "counter_aborted": true,
@@ -1128,7 +1128,7 @@
    "source": "",
    "state": "active",
    "statement": "Jede Kachel des Ladebildschirms traegt den eigenen Kurznamen ihrer Einheit, deren Version und den Status als Abzeichen in der Farbe der Statuskette; die Versionszeilen tragen dieselben Abzeichen und keine Klammern.",
-   "wall_s": 0.00823289155960083
+   "wall_s": 0.007398307789117098
   },
   {
    "counter_aborted": true,
@@ -1185,7 +1185,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Balken des Ladebildschirms faellt nie zurueck, steigt je Bild hoechstens um seine Rate, steht nie vor der letzten Bedingung der Hebung auf 100 Prozent und laeuft danach voll. Gebunden an Darstellung, Interpolation und Rechenbudget: geloest wird diese Anforderung nie durch Aenderungen an Takt, Schrittlaenge oder Physik.",
-   "wall_s": 1.5259398221969604
+   "wall_s": 1.9249365329742432
   },
   {
    "counter_aborted": true,
@@ -1242,7 +1242,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Kacheln des Ladebildschirms stehen die ersten zwei bis drei Sekunden grau und stark durchsichtig, auch wenn ihre Einheit laengst laedt; danach blendet jede gleichmaessig auf, deren Einheit laedt, ohne Sprung und ohne zurueckzufallen. Gebunden an Darstellung, Interpolation und Rechenbudget: geloest wird diese Anforderung nie durch Aenderungen an Takt, Schrittlaenge oder Physik.",
-   "wall_s": 0.061223115772008896
+   "wall_s": 0.05774958059191704
   },
   {
    "counter_aborted": true,
@@ -1291,7 +1291,7 @@
    "source": "",
    "state": "active",
    "statement": "Das Bild des Startbildschirms fuellt jede Anzeige in seinen eigenen Proportionen, die Ecke unten links bleibt frei fuer Feuer, Figur und Schattenwolf, und jede Farbe der Ansicht steht in der einen Palette.",
-   "wall_s": 0.004692514892667532
+   "wall_s": 0.005758779123425484
   },
   {
    "counter_aborted": true,
@@ -1348,7 +1348,7 @@
    "source": "",
    "state": "active",
    "statement": "Das Reifegrad-Abzeichen traegt fuer jeden der neun Zustaende der Statuskette sein Wort in Grossbuchstaben, als Grund jeden Farbkanal seiner Statusfarbe ganzzahlig durch vier geteilt und auf beiden Bildschirmen die verlangten Masse von Schrift, Hoehe, Innenabstand, Eckenradius und Rand.",
-   "wall_s": 0.09007803350687027
+   "wall_s": 0.11728158593177795
   },
   {
    "counter_aborted": true,
@@ -1405,7 +1405,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Versionszeilen stehen rechtsbuendig unten rechts: jede Beschriftung endet im verlangten Abstand links von ihrem Abzeichen, jedes Abzeichen am verlangten rechten Rand, Zeilenabstand und unterer Rand sind auf beiden Bildschirmen und in allen drei Bildern die verlangten.",
-   "wall_s": 0.03431684896349907
+   "wall_s": 0.03077838383615017
   },
   {
    "counter_aborted": true,
@@ -1462,7 +1462,7 @@
    "source": "",
    "state": "active",
    "statement": "Jeder Sechseckschalter des Eingangsmenues nimmt einen Tipp genau in seinem Sechseck an und keinen daneben; OFFLINE und RETOMAR stehen aktiv, ONLINE und NOVO inaktiv, COMECAR primaer, jeder Zustand in seinen eigenen Farben der Palette.",
-   "wall_s": 0.34332743287086487
+   "wall_s": 0.33602944016456604
   },
   {
    "counter_aborted": true,
@@ -1519,7 +1519,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Verbindungslinien des Eingangsmenues folgen ihren verlangten Kurven auf einen Pixel: im Spielerbild gebogene Linien vom Startknopf zu allen vier Schaltern und zwischen den Paaren, im Wolfsbild das Netz aus fuenf Kanten, im Lagerfeuerbild der geschwungene Bogen mit seinem Band und der Linie durch alle fuenf Schalter, jede in Breite, Farbe und Deckkraft des Entwurfs.",
-   "wall_s": 0.0008178119896911085
+   "wall_s": 0.0006070269737392664
   },
   {
    "counter_aborted": true,
@@ -1576,7 +1576,7 @@
    "source": "",
    "state": "active",
    "statement": "Die fuenf Schalter und der Titel des Eingangsmenues stehen in allen drei Bildern auf dem Querbild des Pixel 8 und auf dem 4K-Vollbild genau an den Orten und in den Groessen des Entwurfs.",
-   "wall_s": 0.0013481939677149057
+   "wall_s": 0.0013089909916743636
   },
   {
    "counter_aborted": true,
@@ -1617,7 +1617,7 @@
    "source": "",
    "state": "active",
    "statement": "Das Eingangsmenue zeigt nie zweimal nacheinander dasselbe Bild, auch nicht ueber einen Neustart hinweg, und jedes der drei Bilder kommt auf lange Sicht gleich oft.",
-   "wall_s": 0.12559464573860168
+   "wall_s": 0.08915247023105621
   },
   {
    "counter_aborted": true,
@@ -1674,7 +1674,7 @@
    "source": "",
    "state": "active",
    "statement": "Jeder Bildschirm zeigt das Eingangsmenue in dem Bild, das zu seinen Seitenverhaeltnissen gehoert, ganz und nie vergroessert; das Spielerbild und das Lagerfeuerbild tragen ein bewegtes Feuer, das Wolfsbild keines.",
-   "wall_s": 0.012045628391206264
+   "wall_s": 0.014157471247017384
   },
   {
    "counter_aborted": true,
@@ -1731,7 +1731,7 @@
    "source": "",
    "state": "active",
    "statement": "Kein Teil des Eingangsmenues ragt ueber den Bildrand: kein Sechseck, kein Titel, keine Versionszeile, kein Abzeichen und keine Verbindungslinie, in allen drei Bildern auf dem Querbild des Pixel 8 und auf dem 4K-Vollbild.",
-   "wall_s": 0.06287273019552231
+   "wall_s": 0.034084562212228775
   },
   {
    "counter_aborted": true,
@@ -1788,7 +1788,7 @@
    "source": "",
    "state": "active",
    "statement": "Das Eingangsmenue oeffnet mit OFFLINE und RETOMAR gewaehlt, und COMECAR startet dann den letzten Stand; NOVO und RETOMAR stehen nur bei OFFLINE samt ihren Linien da und nehmen nur dann einen Tipp an; jede Wahl startet den Modus, den sie zeigt.",
-   "wall_s": 0.0013122260570526123
+   "wall_s": 0.0008283500210382044
   },
   {
    "counter_aborted": true,
@@ -1845,7 +1845,7 @@
    "source": "",
    "state": "active",
    "statement": "Das Eingangsmenue und seine Bausteine tragen keine Farbe, keine Schriftdatei und keine Laenge in sich: jede Farbe der Layoutdatei ist eine Farbe von SHA, und jedes Abzeichen eines Reifegrads hat dieselbe Farbe wie der Status in SHA und im Katalog.",
-   "wall_s": 0.0316227488219738
+   "wall_s": 0.024865156039595604
   },
   {
    "counter_aborted": true,
@@ -1898,7 +1898,7 @@
    "source": "",
    "state": "active",
    "statement": "Abzeichen, Sechseckschalter, Verbindungslinie und Versionszeilen sind Bausteine des ganzen Spiels: jeder hat mindestens zwei Verwender, mindestens einen davon ausserhalb des Eingangsmenues, und keiner nennt das Eingangsmenue.",
-   "wall_s": 0.6313183903694153
+   "wall_s": 0.5551823973655701
   },
   {
    "counter_aborted": true,
@@ -1947,7 +1947,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Spielerfigur ist 1,78 m hoch, von den Sohlen bis zum Scheitel, mit hoechstens 0,02 m Abweichung: das Rezept villager_body nennt diese Hoehe als Anpassung der ganzen Figur, der Bau der Figurdatei fuehrt die Anpassung aus und prueft die geschriebene Datei gegen sie, und der Platzhalterkoerper der Szene steht auf derselben Hoehe.",
-   "wall_s": 0.07213851064443588
+   "wall_s": 0.0005219859885983169
   },
   {
    "counter_aborted": true,
@@ -1988,7 +1988,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Adapter ase-adp-godot reicht die drei Werte des Materialzustands von ase-render-data (HUB_RND_MATL_RUST, HUB_RND_MATL_HUMUS, HUB_RND_MATL_ORE) als Shader-Parameter weiter und liest keine Rohzeile des Materialzustands (HUB_ENT_MTL_RUST, HUB_PED_CELL_HUMUS, HUB_GIS_MINR_GENS) selbst: der Adapter rechnet keinen Zustand.",
-   "wall_s": 0.040867384523153305
+   "wall_s": 0.04173310101032257
   },
   {
    "counter_aborted": true,
@@ -2045,7 +2045,7 @@
    "source": "",
    "state": "active",
    "statement": "Ladebildschirm und Eingangsmenue zeigen Sonnenstrahlen und Lagerfeuer aus den Shadern von SHA: das Menue bindet beide Shader, der Ladebildschirm legt Strahlen und Feuer ueber sein Bild, das Eingangsmenue das Feuer, jedes Bild leert beide, und Kacheln und Hauptbalken folgen den Einheiten am Port hub.unit.v1.",
-   "wall_s": 0.007733126170933247
+   "wall_s": 0.007264839019626379
   },
   {
    "counter_aborted": true,
@@ -2090,7 +2090,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Status- und Schichtfarben, die der Ladebildschirm mit dem Katalog teilt, haben eine einzige Quelle, die Palette von SHA: die Katalogrouten des Webservers und der Modulkatalog nennen jede Farbe als Token aus colors.ts und tragen keinen eigenen Farbwert.",
-   "wall_s": 0.004909760784357786
+   "wall_s": 0.0036023419816046953
   },
   {
    "counter_aborted": true,
@@ -2147,7 +2147,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Lade-Shader start_sun_rays.gdshader und start_camp_fire.gdshader liegen nach ase npm sha -b Byte fuer Byte in clients/avt-client-android/public/shaders/godot/; keiner schreibt eine Farbzahl, jede Farbe ist ein Uniform ohne Vorgabewert (fire_glow), und das Eingangsmenue setzt jeden dieser Uniforms aus einem Token von colors.json (AVT_LOADER_SHADER_GLOW_ACCENT).",
-   "wall_s": 0.002779071917757392
+   "wall_s": 0.012199796736240387
   },
   {
    "counter_aborted": true,
@@ -2196,7 +2196,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Kacheln des Ladebildschirms haben auf jedem Geraet dieselbe Groesse; mehr Flaeche zeigt mehr Spalten, und keine Kachel und keine Zone ist beschnitten oder verdeckt.",
-   "wall_s": 0.10760503262281418
+   "wall_s": 0.09414784610271454
   },
   {
    "counter_aborted": true,
@@ -2253,7 +2253,7 @@
    "source": "",
    "state": "active",
    "statement": "Jede Kachel des Ladebildschirms traegt den eigenen Kurznamen ihrer Einheit, deren Version und den Status als Abzeichen in der Farbe der Statuskette; die Versionszeilen tragen dieselben Abzeichen und keine Klammern.",
-   "wall_s": 0.006283121183514595
+   "wall_s": 0.006846204865723848
   },
   {
    "counter_aborted": true,
@@ -2310,7 +2310,7 @@
    "source": "",
    "state": "active",
    "statement": "Eine Einheit, die nicht laedt, wird mit ihrem Namen als Fehler gemeldet, sobald die Haltefrist des Ladebildschirms von 30 s um ist; vorher wird keine gemeldet und danach keine andere.",
-   "wall_s": 0.058627791702747345
+   "wall_s": 0.058338284492492676
   },
   {
    "counter_aborted": true,
@@ -2367,7 +2367,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Kacheln des Ladebildschirms leuchten in der Reihenfolge auf, in der ihre Einheiten zu laden beginnen: die erste steht eine Sekunde allein, danach folgen die naechsten versetzt, hoechstens vier blenden zugleich ein, nie zwei im selben Augenblick und keine vor ihrer Einheit; keine wird ohne Grund zurueckgehalten, und der Balken zeigt nie mehr als den Anteil der leuchtenden Kacheln.",
-   "wall_s": 1.975167989730835
+   "wall_s": 1.9101670980453491
   },
   {
    "counter_aborted": true,
@@ -2416,7 +2416,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Kacheln des Ladebildschirms haben auf jedem Geraet dieselbe Groesse; mehr Flaeche zeigt mehr Spalten, und keine Kachel und keine Zone ist beschnitten oder verdeckt.",
-   "wall_s": 0.10618700087070465
+   "wall_s": 0.12314648181200027
   },
   {
    "counter_aborted": true,
@@ -2473,7 +2473,7 @@
    "source": "",
    "state": "active",
    "statement": "Jede Kachel des Ladebildschirms traegt den eigenen Kurznamen ihrer Einheit, deren Version und den Status als Abzeichen in der Farbe der Statuskette; die Versionszeilen tragen dieselben Abzeichen und keine Klammern.",
-   "wall_s": 0.006309842225164175
+   "wall_s": 0.007504749111831188
   },
   {
    "counter_aborted": true,
@@ -2514,7 +2514,7 @@
    "source": "",
    "state": "active",
    "statement": "Jede Seite jeder Kachel des Ladebildschirms und ihr Rahmen decken ganze Bildpunkte, auch in einem Fenster, in dem das Raster schrumpft, damit alle Kacheln hineinpassen: keine Rahmenlinie faellt weg, und keine Kachel rueckt dafuer um mehr als einen halben Bildpunkt.",
-   "wall_s": 0.0355893112719059
+   "wall_s": 0.04086343199014664
   },
   {
    "counter_aborted": true,
@@ -2567,7 +2567,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Rahmen der Anzeige (E1) spannt im Querformat auf jedem Bildschirm genau 360 Einheiten ueber die kurze Seite; eine Einheit ist die kurze Seite geteilt durch 360, der Hochformatrahmen bleibt 360 x 640.",
-   "wall_s": 0.0001078830027836375
+   "wall_s": 9.215300087817013e-05
   },
   {
    "counter_aborted": true,
@@ -2620,7 +2620,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Himmelsbogen (E2) steht im Querformat oben in der Mitte: sein Kreismittelpunkt liegt auf der senkrechten Mittelachse der Flaeche (400 auf dem Pixel 8) und 268 Einheiten ueber dem oberen Rand.",
-   "wall_s": 0.0005153549718670547
+   "wall_s": 0.00046452900278382003
   },
   {
    "counter_aborted": true,
@@ -2673,7 +2673,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Himmelsbogens (E3) liegt im Querformat oben in der Mitte: linke obere Ecke 144 Einheiten links der Mittelachse (256 auf dem Pixel 8) und 18 unter dem oberen Rand, 276 breit und 82 hoch.",
-   "wall_s": 0.0004568140138871968
+   "wall_s": 0.00041112001053988934
   },
   {
    "counter_aborted": true,
@@ -2726,7 +2726,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Nadel des Himmelsbogens (E4) steht im Querformat auf der senkrechten Mittelachse (400 auf dem Pixel 8) und beginnt 20 Einheiten unter dem oberen Rand.",
-   "wall_s": 0.000291895994450897
+   "wall_s": 0.0002497670066077262
   },
   {
    "counter_aborted": true,
@@ -2779,7 +2779,7 @@
    "source": "",
    "state": "active",
    "statement": "Datum und naechstes Ereignis (E5) beginnen im Querformat 5 Einheiten rechts der Mittelachse (405 auf dem Pixel 8), das Datum auf Hoehe 91, das Naechste auf Hoehe 100 unter dem oberen Rand.",
-   "wall_s": 0.0006434239912778139
+   "wall_s": 0.0006539850146509707
   },
   {
    "counter_aborted": true,
@@ -2832,7 +2832,7 @@
    "source": "",
    "state": "active",
    "statement": "Das Zahlenfeld links neben dem Debug-Kaefer (E7) reicht im Querformat von 62 bis 36 Einheiten vor dem rechten Rand (738 bis 764 auf dem Pixel 8), seine Mitte steht 12 Einheiten unter dem oberen Rand.",
-   "wall_s": 0.00044827000238001347
+   "wall_s": 0.00039990799268707633
   },
   {
    "counter_aborted": true,
@@ -2885,7 +2885,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Sonnenzeile der Tagesphasen (E8) beginnt im Querformat 20 Einheiten vom linken Rand auf Hoehe 119, ihre Zeichen stehen 5,2 Einheiten auseinander und sind 8,5 gross.",
-   "wall_s": 0.00044158598757348955
+   "wall_s": 0.0005477460217662156
   },
   {
    "counter_aborted": true,
@@ -2938,7 +2938,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Himmelsbands (E9) beginnt im Querformat 8 Einheiten vom linken Rand auf Hoehe 110 und ist 60 Einheiten schmaler als die Flaeche (740 auf dem Pixel 8).",
-   "wall_s": 0.0003684900002554059
+   "wall_s": 0.00042889200267381966
   },
   {
    "counter_aborted": true,
@@ -2991,7 +2991,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Debug-Kaefer (E10) steht im Querformat oben rechts: 20 Einheiten vor dem rechten Rand (780 auf dem Pixel 8) und 12 unter dem oberen Rand.",
-   "wall_s": 0.00023427899577654898
+   "wall_s": 0.00020362100622151047
   },
   {
    "counter_aborted": true,
@@ -3044,7 +3044,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Fertigkeitsringe DCD und ACD (E11) stehen im Querformat 20 Einheiten vor dem rechten Rand (780 auf dem Pixel 8), DCD mit der Mitte auf Hoehe 42,083, ACD auf Hoehe 73,167.",
-   "wall_s": 0.0011314779985696077
+   "wall_s": 0.001248106942512095
   },
   {
    "counter_aborted": true,
@@ -3097,7 +3097,7 @@
    "source": "",
    "state": "active",
    "statement": "Die SINAIS-Leiste (E13) steht im Querformat 10 Einheiten vom linken Rand: Schriftzug auf 6,8 und Hoehe 92,25, Linie von 104,85 bis 250,875, erstes Zeichen auf 112,669, Verlaufszeichen auf 259,875.",
-   "wall_s": 0.0015081129968166351
+   "wall_s": 0.0016712079523131251
   },
   {
    "counter_aborted": true,
@@ -3150,7 +3150,7 @@
    "source": "",
    "state": "active",
    "statement": "Die vier Zonen der Anzeige (E14) stehen in der Startkonfiguration mit ihren Rechtecken im Rahmen 720 x 1280: Band 0, 0, 720 x 336; Leiste 0, 336, 56 x 612; Welt 56, 336, 664 x 760; Hand 0, 1096, 720 x 184.",
-   "wall_s": 0.00015919799625407904
+   "wall_s": 0.00018200099293608218
   },
   {
    "counter_aborted": true,
@@ -3203,7 +3203,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Koerperleiste CORPO (E15) steht im Querformat 10 Einheiten vor dem rechten Rand (790 auf dem Pixel 8): Schriftzug auf 793,2 und Hoehe 92,25, Linie von 104,85 bis 250,875, auf denselben Hoehen wie SINAIS links.",
-   "wall_s": 0.0010658350074663758
+   "wall_s": 0.0011090559419244528
   },
   {
    "counter_aborted": true,
@@ -3256,7 +3256,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Waermeskala (E16) reicht im Querformat mit ihrem Wohlfuehlbereich von 83 bis 45,5 Einheiten vor dem rechten Rand (717 bis 754,5 auf dem Pixel 8).",
-   "wall_s": 0.0006416609976440668
+   "wall_s": 0.0005230189999565482
   },
   {
    "counter_aborted": true,
@@ -3309,7 +3309,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Zoomleiste der Kamera (E17) steht im Querformat auf derselben Senkrechten wie CORPO, 10 Einheiten vor dem rechten Rand (790 auf dem Pixel 8); ihre Schiene reicht von 282,075 bis 314, ihr Plus steht frei unter dem letzten Zeichen von CORPO.",
-   "wall_s": 0.0018117929575964808
+   "wall_s": 0.0016528849955648184
   },
   {
    "counter_aborted": true,
@@ -3362,7 +3362,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche der Welt (E18) beginnt im Querformat 24 Einheiten vom linken Rand auf Hoehe 168, reicht bis zum rechten Rand (776 breit auf dem Pixel 8) und ist 100 Einheiten hoch.",
-   "wall_s": 0.0003464980109129101
+   "wall_s": 0.0003276040079072118
   },
   {
    "counter_aborted": true,
@@ -3415,7 +3415,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Stickzone (E19) liegt im Querformat in der linken unteren Ecke: Zone ab 0 und Hoehe 158,7 bis zum unteren Rand, der ruhende Stickring mit der Mitte 90 Einheiten vom linken Rand auf Hoehe 265,1.",
-   "wall_s": 0.0017360589699819684
+   "wall_s": 0.0016927189426496625
   },
   {
    "counter_aborted": true,
@@ -3468,7 +3468,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Drehzone (E20) liegt im Querformat in der rechten unteren Ecke: Zone 180 Einheiten vor dem rechten Rand (620 auf dem Pixel 8) ab Hoehe 158,7, das ruhende Drehkreuz mit der Mitte 90 Einheiten vor dem rechten Rand (710) auf Hoehe 265,1.",
-   "wall_s": 0.0015189029509201646
+   "wall_s": 0.0015438200207427144
   },
   {
    "counter_aborted": true,
@@ -3521,7 +3521,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Jahresring des Kalenders (E21) steht im Querformat mit der Mitte auf der senkrechten Mittelachse (400 auf dem Pixel 8) und auf Hoehe 149,1, sein Radius ist 96 Einheiten.",
-   "wall_s": 0.001366649055853486
+   "wall_s": 0.0012251939624547958
   },
   {
    "counter_aborted": true,
@@ -3574,7 +3574,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Tagesring des Kalenders (E22) steht im Querformat im Jahresring, seine Mitte auf der senkrechten Mittelachse (400 auf dem Pixel 8) und auf Hoehe 149,1, sein Radius ist 56 Einheiten.",
-   "wall_s": 0.0011919509852305055
+   "wall_s": 0.0014277820009738207
   },
   {
    "counter_aborted": true,
@@ -3627,7 +3627,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Systemring (E23) steht im Querformat mit der Mitte auf der senkrechten Mittelachse (400 auf dem Pixel 8) und auf Hoehe 219,6.",
-   "wall_s": 0.0008514630026184022
+   "wall_s": 0.0010215629590675235
   },
   {
    "counter_aborted": true,
@@ -3680,7 +3680,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Fortschrittsnotiz (E24) beginnt im Querformat oben links, 9 Einheiten vom linken Rand, mit der Grundlinie auf Hoehe 15,2.",
-   "wall_s": 0.0004977619973942637
+   "wall_s": 0.0005398609791882336
   },
   {
    "counter_aborted": true,
@@ -3733,7 +3733,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Fokusleiste (E25) steht im Querformat ueber dem Handband: Titel auf Hoehe 189,943, erste Zeile auf Hoehe 197,277, die Werte enden 10 Einheiten vor dem rechten Rand (790 auf dem Pixel 8).",
-   "wall_s": 0.0008195840055122972
+   "wall_s": 0.0008042060071602464
   },
   {
    "counter_aborted": true,
@@ -3786,7 +3786,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Ablage (E26) steht im Querformat links: Ruecken 44 Einheiten vom linken Rand ab Hoehe 194,434, Titel auf 58 und Hoehe 189,627, erste Zeile auf Hoehe 198,135.",
-   "wall_s": 0.0015539790038019419
+   "wall_s": 0.0018475990509614348
   },
   {
    "counter_aborted": true,
@@ -3839,7 +3839,7 @@
    "source": "",
    "state": "active",
    "statement": "Das Fenster des Beutels (E27) steht im Querformat rechts in der Mitte: linke obere Ecke 236 Einheiten vor dem rechten Rand (564 auf dem Pixel 8) und auf Hoehe 100.",
-   "wall_s": 0.0006647140253335238
+   "wall_s": 0.0008091739728115499
   },
   {
    "counter_aborted": true,
@@ -3892,7 +3892,7 @@
    "source": "",
    "state": "active",
    "statement": "Das Fenster der Tasche (E28) steht im Querformat rechts in der Mitte: linke obere Ecke 236 Einheiten vor dem rechten Rand (564 auf dem Pixel 8) und auf Hoehe 100, links vom oberen Arm des Drehkreuzes.",
-   "wall_s": 0.00047750299563631415
+   "wall_s": 0.000497632019687444
   },
   {
    "counter_aborted": true,
@@ -3945,7 +3945,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Activity Bars (E29) stehen im Querformat unten im Handband: erster Balken 131 Einheiten vom linken, letzter 131 vom rechten Rand, frei zwischen den beiden festen Daumenplaetzen, Fuss auf 348 von 360, jeder 4,8 breit und 60 hoch, 51 Balken auf dem Pixel 8, die Summe links auf 27 und Hoehe 283.",
-   "wall_s": 0.0015905780019238591
+   "wall_s": 0.0016926679527387023
   },
   {
    "counter_aborted": true,
@@ -3998,7 +3998,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Trennlinie des Handbands (E30) liegt im Querformat auf Hoehe 272 von 360: links von 24 Einheiten nach dem linken Rand bis 34 vor der Mittelachse (366), rechts von 34 nach der Mittelachse (434) bis 24 vor dem rechten Rand (776 auf dem Pixel 8).",
-   "wall_s": 0.0015847269678488374
+   "wall_s": 0.0015104870544746518
   },
   {
    "counter_aborted": true,
@@ -4051,7 +4051,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Umschalter des Handbands (E31) sitzt im Querformat mittig auf der Trennlinie: 22 Einheiten links der Mittelachse (378 auf dem Pixel 8) ab Hoehe 264,842, 44 breit und 14 hoch.",
-   "wall_s": 0.0007810919778421521
+   "wall_s": 0.0006919560255482793
   },
   {
    "counter_aborted": true,
@@ -4104,7 +4104,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Hand (E32) steht im Querformat mit der Mitte auf der senkrechten Mittelachse (400 auf dem Pixel 8) und auf Hoehe 312 von 360, ihr Kreis hat den Radius 16,1.",
-   "wall_s": 0.0005025499849580228
+   "wall_s": 0.0004655109951272607
   },
   {
    "counter_aborted": true,
@@ -4157,7 +4157,7 @@
    "source": "",
    "state": "active",
    "statement": "Das Taschensymbol (E34) steht im Querformat unten links mit der Mitte 46 Einheiten vom linken Rand und auf Hoehe 317,5 von 360, frei vom festen Ring des Daumensticks, sein Kreis hat den Radius 21, die Traglast steht 31 darunter.",
-   "wall_s": 0.0008035139762796462
+   "wall_s": 0.0007128139841370285
   },
   {
    "counter_aborted": true,
@@ -4210,7 +4210,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Name des gehaltenen Dings (E35) beginnt im Querformat 24 Einheiten vom linken Rand mit der Grundlinie auf Hoehe 246, 26 ueber der Trennlinie des Handbands.",
-   "wall_s": 0.00040856501436792314
+   "wall_s": 0.0003641420044004917
   },
   {
    "counter_aborted": true,
@@ -4263,7 +4263,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Ablesung des gehaltenen Dings (E36) endet im Querformat 24 Einheiten vor dem rechten Rand (776 auf dem Pixel 8): ihre Beschriftung mit der Grundlinie auf Hoehe 246, ihr Wert darunter auf Hoehe 260, beide ueber der Trennlinie.",
-   "wall_s": 0.0008506120066158473
+   "wall_s": 0.000703327008523047
   },
   {
    "counter_aborted": true,
@@ -4316,7 +4316,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Knopf zum Weglegen (E37) steht im Querformat unten rechts mit der Mitte 42 Einheiten vor dem rechten Rand (758 auf dem Pixel 8) und auf Hoehe 312, sein Wort mit der Grundlinie auf Hoehe 328.",
-   "wall_s": 0.0008424869738519192
+   "wall_s": 0.0007086470141075552
   },
   {
    "counter_aborted": true,
@@ -4369,7 +4369,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Wurzeltext der Hand (E39) endet im Querformat 24 Einheiten vor dem rechten Rand (776 auf dem Pixel 8) mit der Grundlinie auf Hoehe 223, frei ueber der Ablesung und dem Knopf zum Weglegen.",
-   "wall_s": 0.0006576420273631811
+   "wall_s": 0.0005728729884140193
   },
   {
    "counter_aborted": true,
@@ -4422,7 +4422,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Meldung der Hand (E40) steht im Querformat mittig auf der senkrechten Mittelachse (400 auf dem Pixel 8) mit der Grundlinie auf Hoehe 264,316, bei belegter Hand auf Hoehe 254,316.",
-   "wall_s": 0.0008813900058157742
+   "wall_s": 0.0007669149781577289
   },
   {
    "counter_aborted": true,
@@ -4475,7 +4475,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Debug-Schublade (E41) steht im Querformat 20 Einheiten vom linken Rand mit der ersten Zeile auf Hoehe 241,158, ihre Oberkante auf Hoehe 228, der Faltknopf 14 vor dem rechten Rand (786 auf dem Pixel 8), der Griff auf 3 und Hoehe 349.",
-   "wall_s": 0.00254297093488276
+   "wall_s": 0.0025359480641782284
   },
   {
    "counter_aborted": true,
@@ -4528,7 +4528,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Feuerkarte (E42) haengt im Querformat an ihrem Fuehrungsstrich, der am Feuer spaetestens auf Hoehe 232,474 beginnt und auf Hoehe 240,368 in die Waagerechte knickt.",
-   "wall_s": 0.0005966069875285029
+   "wall_s": 0.0004964189720340073
   },
   {
    "counter_aborted": true,
@@ -4581,7 +4581,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Unterkante der Taschenfenster (E43) reicht im Querformat hoechstens bis Hoehe 240 von 360, 32 Einheiten ueber der Trennlinie des Handbands.",
-   "wall_s": 0.00042003599810414016
+   "wall_s": 0.00034553700243122876
   },
   {
    "counter_aborted": true,
@@ -4634,7 +4634,7 @@
    "source": "",
    "state": "active",
    "statement": "Die logische Zeichenflaeche (E44) steht in der Startkonfiguration auf 2400 x 1080 Pixel, dem Bildschirm des Pixel 8 im Querformat.",
-   "wall_s": 5.977199907647446e-05
+   "wall_s": 5.8238998462911695e-05
   },
   {
    "counter_aborted": true,
@@ -4687,7 +4687,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Zeichen auf dem Himmelsbogen (E46) laufen im Querformat um denselben Mittelpunkt wie der Bogen: auf der senkrechten Mittelachse (400 auf dem Pixel 8), 268 Einheiten ueber dem oberen Rand.",
-   "wall_s": 0.00037458998849615455
+   "wall_s": 0.0003692510072141886
   },
   {
    "counter_aborted": true,
@@ -4740,7 +4740,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Vorschau der naechsten Tage im Himmelsband (E47) beginnt im Querformat 20 Einheiten vom linken Rand mit der Grundlinie auf Hoehe 119.",
-   "wall_s": 0.00020884099649265409
+   "wall_s": 0.00020789999689441174
   },
   {
    "counter_aborted": true,
@@ -4793,7 +4793,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Zustandszeichen an der linken Leiste (E48) stehen im Querformat 10 Einheiten vom linken Rand, das erste mit der Mitte auf Hoehe 142,031.",
-   "wall_s": 0.00039186401409097016
+   "wall_s": 0.00034185999538749456
   },
   {
    "counter_aborted": true,
@@ -4846,7 +4846,7 @@
    "source": "",
    "state": "active",
    "statement": "Das Wasserzeichen an der Koerperleiste (E49) steht im Querformat 10 Einheiten vor dem rechten Rand (790 auf dem Pixel 8), sein Wort 10 Einheiten daneben und 4 hoeher.",
-   "wall_s": 0.0005160350119695067
+   "wall_s": 0.0005004560225643218
   },
   {
    "counter_aborted": true,
@@ -4899,7 +4899,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Rastkarte (E50) haengt im Querformat an ihrem Fuehrungsstrich, der an der Figur spaetestens auf Hoehe 239,579 beginnt und auf Hoehe 228,526 in die Waagerechte knickt.",
-   "wall_s": 0.0006357899983413517
+   "wall_s": 0.000573372992221266
   },
   {
    "counter_aborted": true,
@@ -4952,7 +4952,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Fahne eines Zeichens der Welt (E51) bleibt im Querformat in ihrem freien Rechteck: links ab 28 Einheiten, rechts bis 24 vor dem rechten Rand (776 auf dem Pixel 8), oben ab Hoehe 168, unten bis Hoehe 268.",
-   "wall_s": 0.0009521329775452614
+   "wall_s": 0.0008391920127905905
   },
   {
    "counter_aborted": true,
@@ -5005,7 +5005,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Lesung an einem Zeichen der Welt (E52) steht im Querformat 21 Einheiten neben der senkrechten Linie ihrer Fahne.",
-   "wall_s": 0.0001555600028950721
+   "wall_s": 0.00012814899673685431
   },
   {
    "counter_aborted": true,
@@ -5058,7 +5058,7 @@
    "source": "",
    "state": "active",
    "statement": "Das Sechseck fuer den Wechsel der Kamera (E53) steht im Querformat oben links mit der Mitte 20 Einheiten vom linken Rand und auf Hoehe 42,083.",
-   "wall_s": 0.0008994140080176294
+   "wall_s": 0.0007603639969602227
   },
   {
    "counter_aborted": true,
@@ -5111,7 +5111,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Balken der Taetigkeit an der Hand (E54) stehen im Querformat unten: der erste 51 Einheiten rechts der Mittelachse (451 auf dem Pixel 8) mit dem Fuss auf Hoehe 292 von 360, die Schrift darueber auf Hoehe 269.",
-   "wall_s": 0.0008315870072692633
+   "wall_s": 0.0008665830246172845
   },
   {
    "counter_aborted": true,
@@ -5164,7 +5164,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Hinweis der Hand (E55) steht im Querformat mittig auf der senkrechten Mittelachse (400 auf dem Pixel 8) mit der Grundlinie auf Hoehe 257,842, 7 Einheiten ueber dem Umschalter.",
-   "wall_s": 0.00039979800931178033
+   "wall_s": 0.00038774500717408955
   },
   {
    "counter_aborted": true,
@@ -5217,7 +5217,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Beschriftung des gewaehlten Dings (E56) steigt im Querformat nie hoeher als Hoehe 171,421 von 360.",
-   "wall_s": 0.0004459249903447926
+   "wall_s": 0.0004929130082018673
   },
   {
    "counter_aborted": true,
@@ -5270,7 +5270,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Streifen der Vorhersage (E57) beginnt im Querformat 40 Einheiten vom linken Rand mit den Zeichen auf Hoehe 239,921, seine Quelle endet 24 vor dem rechten Rand (776 auf dem Pixel 8).",
-   "wall_s": 0.0014018650399520993
+   "wall_s": 0.0013963730307295918
   },
   {
    "counter_aborted": true,
@@ -5323,7 +5323,7 @@
    "source": "",
    "state": "active",
    "statement": "Das Kalenderblatt (E58) steht im Querformat mit dem Titel 24 Einheiten vom linken Rand auf Hoehe 172,316, mit dem Schliesszeichen 22 vor dem rechten Rand (778 auf dem Pixel 8) auf Hoehe 182,7 und mit der Sanduhr auf 36 und Hoehe 260,579.",
-   "wall_s": 0.0024275239557027817
+   "wall_s": 0.0025175840128213167
   },
   {
    "counter_aborted": true,
@@ -5376,7 +5376,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Regenhinweis der Hand (E59) steht im Querformat links: sein Zeichen 28 Einheiten vom linken Rand auf Hoehe 227, sein Text ab 38 mit der Grundlinie auf Hoehe 230, frei ueber dem Namen des gehaltenen Dings.",
-   "wall_s": 0.0007316910196095705
+   "wall_s": 0.0008027129806578159
   },
   {
    "counter_aborted": true,
@@ -5429,7 +5429,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Luftzeile der Koerperleiste (E60) steht im Querformat rechts: ihr Zeichen 84 Einheiten vor dem rechten Rand (716 auf dem Pixel 8), ihr Wort 74 davor (726) auf Hoehe 128.",
-   "wall_s": 0.0006111629772931337
+   "wall_s": 0.0006675689946860075
   },
   {
    "counter_aborted": true,
@@ -5482,7 +5482,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Verderbring der Nahrung (E61) liegt im Querformat um das Taschensymbol unten links: Mitte 46 Einheiten vom linken Rand auf Hoehe 316 von 360, sein Wort darueber auf Hoehe 288.",
-   "wall_s": 0.000689540000166744
+   "wall_s": 0.0007351569947786629
   },
   {
    "counter_aborted": true,
@@ -5535,7 +5535,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Wetterschleier (E62) deckt im Querformat den ganzen Bildschirm: seine Tropfen beginnen 20 Einheiten links vom linken Rand und 10 ueber dem oberen und laufen 20 rechts vom rechten Rand um (820 auf dem Pixel 8).",
-   "wall_s": 0.0011197980493307114
+   "wall_s": 0.0012314739869907498
   },
   {
    "counter_aborted": true,
@@ -5588,7 +5588,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Zeichenreihe der Koerperleiste CORPO (K1) steht im Querformat 10 Einheiten vor dem rechten Rand (790 auf dem Pixel 8), das erste Zeichen auf Hoehe 112,669, das Systemzeichen auf Hoehe 259,875.",
-   "wall_s": 0.0005093939835205674
+   "wall_s": 0.0006411609938368201
   },
   {
    "counter_aborted": true,
@@ -5641,7 +5641,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Zeichen der Seitenleisten stehen im Querformat in gleichen Schritten (K2): links 12,375 Einheiten je Schritt, rechts 24,534.",
-   "wall_s": 0.0002548870106693357
+   "wall_s": 0.00023613199300598353
   },
   {
    "counter_aborted": true,
@@ -5694,7 +5694,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Beschriftung einer Koerperzeile haengt im Querformat an ihrem Zeichen (K3): der Name endet 22 Einheiten vor dem rechten Rand (778 auf dem Pixel 8), Zahl und Spur beginnen 64 davor (736), die Spur endet 20 davor (780).",
-   "wall_s": 0.0007375010172836483
+   "wall_s": 0.0007652729982510209
   },
   {
    "counter_aborted": true,
@@ -5747,7 +5747,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Fertigkeitsringe teilen die Strecke zwischen dem Debug-Kaefer und dem Wort CORPO im Querformat in drei gleiche Luecken (K4).",
-   "wall_s": 0.000854059006087482
+   "wall_s": 0.000817849999293685
   },
   {
    "counter_aborted": true,
@@ -5800,7 +5800,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Warnung am Rand des Areals (K5) endet im Querformat 72 Einheiten vor dem rechten Rand (728 auf dem Pixel 8) auf Hoehe 18, links neben dem Zahlenfeld der Kopfzeile.",
-   "wall_s": 0.000767155026551336
+   "wall_s": 0.0007359469891525805
   },
   {
    "counter_aborted": true,
@@ -5853,7 +5853,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Hinweiszeile unter dem Namen des gehaltenen Dings (K6) beginnt im Querformat 24 Einheiten vom linken Rand mit der Grundlinie auf Hoehe 258,042 von 360.",
-   "wall_s": 0.0003732189943548292
+   "wall_s": 0.0003793009964283556
   },
   {
    "counter_aborted": true,
@@ -5906,7 +5906,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Fortschrittsnotiz oben links (K7) ist im Querformat linksbuendig gesetzt, Anker 0, in der Schriftgroesse 6,4 Einheiten.",
-   "wall_s": 0.00036845001159235835
+   "wall_s": 0.0003415890096221119
   },
   {
    "counter_aborted": true,
@@ -5959,7 +5959,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Halbbogen unter der Slotleiste (K8) liegt im Querformat mittig unter der Hand auf Hoehe 341 von 360, reicht 21,7 Einheiten ueber den aeusseren Slot hinaus und haengt 10 durch; die Leiste zaehlt 10 Slots mit halber Breite 10,5 und Abstand 5,333.",
-   "wall_s": 0.0012526540085673332
+   "wall_s": 0.00122165703214705
   },
   {
    "counter_aborted": true,
@@ -6012,7 +6012,7 @@
    "source": "",
    "state": "active",
    "statement": "Ein Taschenfenster (K9) ist im Querformat ein Quadrat von 140 x 140 Einheiten (420 x 420 Pixel auf dem Pixel 8) und wird nie auf die Breite gezogen.",
-   "wall_s": 0.0007383329793810844
+   "wall_s": 0.0006971450056880713
   },
   {
    "counter_aborted": true,
@@ -6065,7 +6065,7 @@
    "source": "",
    "state": "active",
    "statement": "Die senkrechte Linie einer Fahne an einem Ding der Welt (K10) steigt im Querformat ungestaucht 26 Einheiten ueber das Zeichen, bei der Auswahl 18.",
-   "wall_s": 0.0003020160074811429
+   "wall_s": 0.0003069349913857877
   },
   {
    "counter_aborted": true,
@@ -6118,7 +6118,7 @@
    "source": "",
    "state": "active",
    "statement": "Im Querformat liegt kein HUD-Element auf einem anderen, das im selben Bild gezeichnet wird: weder bei leerer Hand, bei einer Meldung, bei gehaltenem Werkzeug, beim Giessen mit Regenhinweis noch bei gezeigten Activity Bars; das gilt auch fuer Zoomleiste und letztes CORPO-Zeichen, SINAIS und jeden Slot.",
-   "wall_s": 0.048885200172662735
+   "wall_s": 0.04439957067370415
   },
   {
    "counter_aborted": true,
@@ -6171,7 +6171,7 @@
    "source": "",
    "state": "active",
    "statement": "Im Querformat bleibt auf einem Touch-Geraet der Platz des ruhenden Stickrings (E19) frei: Kein HUD-Element, das im selben Zustand gezeichnet wird, reicht mehr als 0,334 Einheiten in den Kreis des Rings um seine Ruhelage hinein.",
-   "wall_s": 0.049133628606796265
+   "wall_s": 0.045080795884132385
   },
   {
    "counter_aborted": true,
@@ -6224,7 +6224,7 @@
    "source": "",
    "state": "active",
    "statement": "Im Querformat bleibt auf einem Touch-Geraet der Platz des ruhenden Drehkreuzes (E20) frei: Kein HUD-Element, das im selben Zustand gezeichnet wird, reicht mehr als 0,334 Einheiten in den Kreis der Kreuzarme um seine Ruhelage hinein.",
-   "wall_s": 0.07599446177482605
+   "wall_s": 0.044951193034648895
   },
   {
    "counter_aborted": true,
@@ -6277,7 +6277,7 @@
    "source": "",
    "state": "active",
    "statement": "Auf einem Touch-Geraet im Querformat beginnt der Name des gehaltenen Dings (E35) im Haltezustand dort, wo die Zone des Stickrings endet (hud_figure_stick_zone_x plus hud_figure_stick_zone_w, 180 auf dem Pixel 8), und reicht hoechstens 0,334 Einheiten in den Kreis des ruhenden Stickrings; hat die linke Spalte bis zum Ende der Trennlinie (366) dort keinen Platz, wird er im Haltezustand nicht gezeichnet. Sein Platz im Ruhezustand bleibt unveraendert.",
-   "wall_s": 0.010501759126782417
+   "wall_s": 0.003688063006848097
   },
   {
    "counter_aborted": true,
@@ -6330,7 +6330,7 @@
    "source": "",
    "state": "active",
    "statement": "Auf einem Touch-Geraet im Querformat beginnt die Hinweiszeile unter dem Namen des gehaltenen Dings (K6) im Haltezustand dort, wo die Zone des Stickrings endet (hud_figure_stick_zone_x plus hud_figure_stick_zone_w, 180 auf dem Pixel 8), und reicht hoechstens 0,334 Einheiten in den Kreis des ruhenden Stickrings; hat die linke Spalte bis zum Ende der Trennlinie (366) dort keinen Platz, wird sie im Haltezustand nicht gezeichnet. Ihr Platz im Ruhezustand bleibt unveraendert.",
-   "wall_s": 0.00742645189166069
+   "wall_s": 0.003658388974145055
   },
   {
    "counter_aborted": true,
@@ -6383,7 +6383,7 @@
    "source": "",
    "state": "active",
    "statement": "Auf einem Touch-Geraet im Querformat beginnt die Fallzeile des gehaltenen Dings (E35) im Haltezustand dort, wo die Zone des Stickrings endet (hud_figure_stick_zone_x plus hud_figure_stick_zone_w, 180 auf dem Pixel 8), und reicht hoechstens 0,334 Einheiten in den Kreis des ruhenden Stickrings; hat die linke Spalte bis zum Ende der Trennlinie (366) dort keinen Platz, wird sie im Haltezustand nicht gezeichnet.",
-   "wall_s": 0.004100907128304243
+   "wall_s": 0.0036828340962529182
   },
   {
    "counter_aborted": true,
@@ -6436,7 +6436,7 @@
    "source": "",
    "state": "active",
    "statement": "Auf einem Touch-Geraet im Querformat endet die Ablesung des gehaltenen Dings (E36), Beschriftung und Wert, im Haltezustand dort, wo die Zone des Drehkreuzes beginnt (hud_figure_orbit_zone_x), und reicht hoechstens 0,334 Einheiten in den Kreis des ruhenden Drehkreuzes; hat die rechte Spalte ab dem Anfang der Trennlinie (434) dort keinen Platz, wird sie im Haltezustand nicht gezeichnet. Ihr Platz im Ruhezustand bleibt unveraendert.",
-   "wall_s": 0.004594639874994755
+   "wall_s": 0.004110584035515785
   },
   {
    "counter_aborted": true,
@@ -6489,7 +6489,7 @@
    "source": "",
    "state": "active",
    "statement": "Auf einem Touch-Geraet im Querformat endet der Wurzeltext der Hand (E39) im Haltezustand dort, wo die Zone des Drehkreuzes beginnt (hud_figure_orbit_zone_x), und reicht hoechstens 0,334 Einheiten in den Kreis des ruhenden Drehkreuzes; hat die rechte Spalte ab dem Anfang der Trennlinie (434) dort keinen Platz, wird er im Haltezustand nicht gezeichnet. Sein Platz im Ruhezustand bleibt unveraendert.",
-   "wall_s": 0.0043405951000750065
+   "wall_s": 0.003710675984621048
   },
   {
    "counter_aborted": true,
@@ -6542,7 +6542,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Slot der Taste 1 (E33) steht im Querformat als erster von links mit der Mitte 150,133 Einheiten links der Mittelachse (249,867 auf dem Pixel 8) und auf Hoehe 319 von 360.",
-   "wall_s": 0.0010163829429075122
+   "wall_s": 0.0008298130123876035
   },
   {
    "counter_aborted": true,
@@ -6595,7 +6595,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Slot der Taste 2 (E33) steht im Querformat als zweiter von links mit der Mitte 123,8 Einheiten links der Mittelachse (276,2 auf dem Pixel 8) und auf Hoehe 319 von 360.",
-   "wall_s": 0.0010186369763687253
+   "wall_s": 0.0008122510043904185
   },
   {
    "counter_aborted": true,
@@ -6648,7 +6648,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Slot der Taste 3 (E33) steht im Querformat als dritter von links mit der Mitte 97,467 Einheiten links der Mittelachse (302,533 auf dem Pixel 8) und auf Hoehe 319 von 360.",
-   "wall_s": 0.0010194480419158936
+   "wall_s": 0.0008122610161080956
   },
   {
    "counter_aborted": true,
@@ -6701,7 +6701,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Slot der Taste 4 (E33) steht im Querformat als vierter von links mit der Mitte 71,133 Einheiten links der Mittelachse (328,867 auf dem Pixel 8) und auf Hoehe 319 von 360.",
-   "wall_s": 0.0009649479761719704
+   "wall_s": 0.0008199139847420156
   },
   {
    "counter_aborted": true,
@@ -6754,7 +6754,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Slot der Taste 5 (E33) steht im Querformat links neben der Hand mit der Mitte 44,8 Einheiten links der Mittelachse (355,2 auf dem Pixel 8) und auf Hoehe 319 von 360.",
-   "wall_s": 0.0008797569898888469
+   "wall_s": 0.0008239920134656131
   },
   {
    "counter_aborted": true,
@@ -6807,7 +6807,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Slot der Taste 6 (E33) steht im Querformat rechts neben der Hand mit der Mitte 44,8 Einheiten rechts der Mittelachse (444,8 auf dem Pixel 8) und auf Hoehe 319 von 360.",
-   "wall_s": 0.000886568974237889
+   "wall_s": 0.0008208469953387976
   },
   {
    "counter_aborted": true,
@@ -6860,7 +6860,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Slot der Taste 7 (E33) steht im Querformat als zweiter rechts der Hand mit der Mitte 71,133 Einheiten rechts der Mittelachse (471,133 auf dem Pixel 8) und auf Hoehe 319 von 360.",
-   "wall_s": 0.0009378750110045075
+   "wall_s": 0.0008172389934770763
   },
   {
    "counter_aborted": true,
@@ -6913,7 +6913,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Slot der Taste 8 (E33) steht im Querformat als dritter rechts der Hand mit der Mitte 97,467 Einheiten rechts der Mittelachse (497,467 auf dem Pixel 8) und auf Hoehe 319 von 360.",
-   "wall_s": 0.000937454984523356
+   "wall_s": 0.0008122309809550643
   },
   {
    "counter_aborted": true,
@@ -6966,7 +6966,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Slot der Taste 9 (E33) steht im Querformat als vierter rechts der Hand mit der Mitte 123,8 Einheiten rechts der Mittelachse (523,8 auf dem Pixel 8) und auf Hoehe 319 von 360.",
-   "wall_s": 0.000934168987441808
+   "wall_s": 0.0008127120090648532
   },
   {
    "counter_aborted": true,
@@ -7019,7 +7019,7 @@
    "source": "",
    "state": "active",
    "statement": "Der Slot der Taste 0 (E33) steht im Querformat als letzter rechts mit der Mitte 150,133 Einheiten rechts der Mittelachse (550,133 auf dem Pixel 8) und auf Hoehe 319 von 360.",
-   "wall_s": 0.0009261129889637232
+   "wall_s": 0.0008184419712051749
   },
   {
    "counter_aborted": true,
@@ -7072,7 +7072,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche der Activity Bars (E29) beginnt im Querformat 131 Einheiten vom linken Rand und steht mit ihrem Fuss auf Hoehe 348 von 360, genau auf dem Sollplatz der gezeichneten Balken.",
-   "wall_s": 0.0013821270549669862
+   "wall_s": 0.0012096449499949813
   },
   {
    "counter_aborted": true,
@@ -7125,7 +7125,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Bandumschalters (E31) beginnt im Querformat 22 Einheiten links der Mittelachse (378 auf dem Pixel 8) auf Hoehe 264,842 von 360, genau auf dem Sollplatz des gezeichneten Umschalters.",
-   "wall_s": 0.0005406219861470163
+   "wall_s": 0.0005281679914332926
   },
   {
    "counter_aborted": true,
@@ -7178,7 +7178,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche der Hand (E32) steht im Querformat mit ihrer Mitte auf der Mittelachse (400 auf dem Pixel 8) und auf Hoehe 312 von 360, genau auf dem Sollplatz der gezeichneten Hand.",
-   "wall_s": 0.0005887920269742608
+   "wall_s": 0.00047094200272113085
   },
   {
    "counter_aborted": true,
@@ -7231,7 +7231,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Taschensymbols (E34) steht im Querformat mit ihrer Mitte 46 Einheiten vom linken Rand und auf Hoehe 317,5 von 360, genau auf dem Sollplatz des gezeichneten Symbols.",
-   "wall_s": 0.0005331779830157757
+   "wall_s": 0.0005057469825260341
   },
   {
    "counter_aborted": true,
@@ -7284,7 +7284,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Weglegens (E37) beginnt im Querformat 60 Einheiten vor dem rechten Rand (740 auf dem Pixel 8) auf Hoehe 294 von 360, ihrem Sollplatz um das gezeichnete Zeichen.",
-   "wall_s": 0.0005532960058189929
+   "wall_s": 0.00047327601350843906
   },
   {
    "counter_aborted": true,
@@ -7337,7 +7337,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Slots der Taste 1 (E33) steht im Querformat mit ihrer Mitte 150,133 Einheiten links der Mittelachse (249,867 auf dem Pixel 8) und auf Hoehe 319 von 360, genau auf dem Sollplatz des gezeichneten Slots.",
-   "wall_s": 0.0011120010167360306
+   "wall_s": 0.0009935989510267973
   },
   {
    "counter_aborted": true,
@@ -7390,7 +7390,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Slots der Taste 2 (E33) steht im Querformat mit ihrer Mitte 123,8 Einheiten links der Mittelachse (276,2 auf dem Pixel 8) und auf Hoehe 319 von 360, genau auf dem Sollplatz des gezeichneten Slots.",
-   "wall_s": 0.0011137350229546428
+   "wall_s": 0.0009334880160167813
   },
   {
    "counter_aborted": true,
@@ -7443,7 +7443,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Slots der Taste 3 (E33) steht im Querformat mit ihrer Mitte 97,467 Einheiten links der Mittelachse (302,533 auf dem Pixel 8) und auf Hoehe 319 von 360, genau auf dem Sollplatz des gezeichneten Slots.",
-   "wall_s": 0.0010862230556085706
+   "wall_s": 0.0009335370268672705
   },
   {
    "counter_aborted": true,
@@ -7496,7 +7496,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Slots der Taste 4 (E33) steht im Querformat mit ihrer Mitte 71,133 Einheiten links der Mittelachse (328,867 auf dem Pixel 8) und auf Hoehe 319 von 360, genau auf dem Sollplatz des gezeichneten Slots.",
-   "wall_s": 0.0011020529782399535
+   "wall_s": 0.0009420330170542002
   },
   {
    "counter_aborted": true,
@@ -7549,7 +7549,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Slots der Taste 5 (E33) steht im Querformat mit ihrer Mitte 44,8 Einheiten links der Mittelachse (355,2 auf dem Pixel 8) und auf Hoehe 319 von 360, genau auf dem Sollplatz des gezeichneten Slots.",
-   "wall_s": 0.0010856019798666239
+   "wall_s": 0.0009401799761690199
   },
   {
    "counter_aborted": true,
@@ -7602,7 +7602,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Slots der Taste 6 (E33) steht im Querformat mit ihrer Mitte 44,8 Einheiten rechts der Mittelachse (444,8 auf dem Pixel 8) und auf Hoehe 319 von 360, genau auf dem Sollplatz des gezeichneten Slots.",
-   "wall_s": 0.0010886179516091943
+   "wall_s": 0.0009375549852848053
   },
   {
    "counter_aborted": true,
@@ -7655,7 +7655,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Slots der Taste 7 (E33) steht im Querformat mit ihrer Mitte 71,133 Einheiten rechts der Mittelachse (471,133 auf dem Pixel 8) und auf Hoehe 319 von 360, genau auf dem Sollplatz des gezeichneten Slots.",
-   "wall_s": 0.0010901599889621139
+   "wall_s": 0.0009364020079374313
   },
   {
    "counter_aborted": true,
@@ -7708,7 +7708,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Slots der Taste 8 (E33) steht im Querformat mit ihrer Mitte 97,467 Einheiten rechts der Mittelachse (497,467 auf dem Pixel 8) und auf Hoehe 319 von 360, genau auf dem Sollplatz des gezeichneten Slots.",
-   "wall_s": 0.0010337949497625232
+   "wall_s": 0.000940479978453368
   },
   {
    "counter_aborted": true,
@@ -7761,7 +7761,7 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Slots der Taste 9 (E33) steht im Querformat mit ihrer Mitte 123,8 Einheiten rechts der Mittelachse (523,8 auf dem Pixel 8) und auf Hoehe 319 von 360, genau auf dem Sollplatz des gezeichneten Slots.",
-   "wall_s": 0.0009718890069052577
+   "wall_s": 0.0009396689711138606
   },
   {
    "counter_aborted": true,
@@ -7814,11 +7814,11 @@
    "source": "",
    "state": "active",
    "statement": "Die Tippflaeche des Slots der Taste 0 (E33) steht im Querformat mit ihrer Mitte 150,133 Einheiten rechts der Mittelachse (550,133 auf dem Pixel 8) und auf Hoehe 319 von 360, genau auf dem Sollplatz des gezeichneten Slots.",
-   "wall_s": 0.0010650729527696967
+   "wall_s": 0.0009360419935546815
   }
  ],
  "guard": {
-  "at_unix": 1798460766,
+  "at_unix": 1798461348,
   "by": "unit_acceptance_guard",
   "checks_only": [],
   "foreign": [],
@@ -7827,24 +7827,22 @@
  },
  "module": "ase-adp-godot",
  "red": [],
- "root_commit": "576bc34c2dd03ae31227460cd035abf22de1a0ed",
+ "root_commit": "7c4faba4c5c8c4accc83254b79074f9701498b3f",
  "source": {
-  "head": "576bc34c2dd03ae31227460cd035abf22de1a0ed",
+  "head": "7c4faba4c5c8c4accc83254b79074f9701498b3f",
   "paths": {
-   "modules/ase-render-data/acceptance/AC-AVT-RENDER-DATA-GROUND-0000.json": "145ffcc21dd62c5773cc709f3ee1937dfccf4d87be6ed8442ca3cc14e0f0243f",
-   "modules/ase-render-data/acceptance/AC-AVT-RENDER-DATA-GROUND-0001.json": "d0e67453e923bb32c12bdeea2fee0ba5ba854de1dfbc0f897f21bbbbfb1d33d0",
-   "modules/ase-render-data/src/ground/render_data_grnd_rst_hgt_calc_sys.cpp": "4a164ad25ae9a4de56b4061ae51cdf5533359f50b85cff555892e62088651415"
+   "clients/avt-client-android/build.sh": "21418de64084417d92464cad88590ef332fe1b52660dc0499f24d7056e752194",
+   "plugins/ase-pl-avatar/acceptance/AC-AVT-AVATAR-LEAD-0000.json": "efb9a9298c53fea53f78c88e5766e98a6179b29e7b3a781e26d73435eea50a32",
+   "plugins/ase-pl-avatar/acceptance/AC-AVT-AVATAR-LEAD-0001.json": "6eb48e990013322975c3464c01efb423207158b6cb64cfc9d47b57b259345cb6",
+   "plugins/ase-pl-avatar/acceptance/AC-AVT-AVATAR-LEAD-0002.json": "77a129f6fffc39f4246b93b1b3a2eb8b67b5c18242aa193b429c15828a14c554",
+   "plugins/ase-pl-avatar/tests/test_avatar_acceptance.cpp": "862ea5168ebe4f82bd70230be7a1c3433626b983e12fd98bc213ef1fabda09d7"
   },
-  "settled": false,
-  "taken_unix": 1798460746.6861186,
+  "settled": true,
+  "taken_unix": 1798461339.1762,
   "unit": "adapter/ase-adp-godot",
-  "unit_digest": "2e5b252b1758f697976e3f377e821500d47b52c8cb2040e2fa6b482a22b60bb8",
-  "unit_dirty": {
-   "adapter/ase-adp-godot/acceptance/verdict/budget_own_1_of_5.json": "87c36dff052004f5f51b9d213eda0beff6e57ba12e8a495d9b12dd81cde8cd02",
-   "adapter/ase-adp-godot/acceptance/verdict/drafts.json": "491c8bdcd9d93e97e118df1b8240d6dfac70b93226900c8fec079f8d456a9ef3",
-   "adapter/ase-adp-godot/acceptance/verdict/verdict.json": "672bb02a86706d280b2ed9d96bc5b78e0b02a04015dfd46609af2f85a61f9aed"
-  },
-  "unit_head": "e2023251308c05d1d760e1c471098b515f641fc6"
+  "unit_digest": "e49a66d6eb3503270954c34776c6fcd1743755ed9b96353cc4a55cf018a7c4c7",
+  "unit_dirty": {},
+  "unit_head": "4aec5bd203b64a33053ab20d77b8501e66c16181"
  },
- "written_unix": 1798460764
+ "written_unix": 1798461347
 }
