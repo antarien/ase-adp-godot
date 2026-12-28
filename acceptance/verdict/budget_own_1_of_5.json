@@ -1,0 +1,36 @@
+{
+  "build": "/mnt/code/SRC/GITHUB/ase/build/unit-acceptance/tree",
+  "criteria": [
+    {
+      "counter_aborted": false,
+      "counter_broke": false,
+      "counter_detail": "",
+      "counter_reached_s": 0.0,
+      "counter_reached_samples": 0,
+      "drawn_ranges": 0,
+      "fault": "the run did not finish: ended by the ctest timeout or a crash before its verdict",
+      "file": "AC-AVT-ADP-GODOT-0015.json",
+      "id": "AC-AVT-ADP-GODOT-0015",
+      "nominal_aborted": false,
+      "nominal_detail": "",
+      "nominal_measured": 0.0,
+      "nominal_passed": false,
+      "nominal_reached_s": 0.0,
+      "nominal_reached_samples": 0,
+      "property_detail": "",
+      "property_held": true,
+      "reached": true,
+      "red": true,
+      "source": "",
+      "state": "draft",
+      "statement": "Der Adapter stellt die Uhr der Startwelt nacheinander auf die fuenf Bildpunkte der Birke und legt an jedem das Bild der Birke ab, die dort steht, vom Keimling ueber die junge und die halbwuechsige bis zur grossen Birke im Sommerlaub und kahl im Winter, benannt mit Hoehe, Laub, Jahr und Jahreszeit; kein Bild wartet auf die Wanduhr, und der ganze Lauf braucht nur wenige Sekunden. Dass die Birke an jedem Punkt in ihrem Wuchsfenster steht, urteilt AC-AVT-PHYTOMER-0021 in der Einheit, die das Wachstum rechnet; dieses Kriterium bestaetigt es am Bild. Gebunden an Darstellung und Rechenbudget: geloest wird diese Anforderung nie durch Aenderungen an Takt, Schrittlaenge oder Physik, der Physiktakt von 1/30 s bleibt unveraendert.",
+      "wall_s": 0.0
+    }
+  ],
+  "module": "ase-adp-godot",
+  "red": [
+    "AC-AVT-ADP-GODOT-0015"
+  ],
+  "root_commit": "576bc34c2dd03ae31227460cd035abf22de1a0ed",
+  "written_unix": 1798460953
+}
